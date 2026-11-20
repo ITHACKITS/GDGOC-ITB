@@ -1,0 +1,26 @@
+# secrets
+.env*
+!.env.example
+
+# agent and tool working files (never publish; handbook rule 5)
+.claude/
+.playwright-mcp/
+.remember/
+notes-share/
+
+# third-party and reference material (handbook, abstract, recordings, mood images)
+docs/reference/
+*.mp4
+
+# build output
+node_modules/
+.next/
+out/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+
+# OS
+.DS_Store
+Thumbs.db
