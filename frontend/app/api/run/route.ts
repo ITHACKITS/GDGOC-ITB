@@ -1,0 +1,1147 @@
+import type { Dossier } from "@/lib/data/schemas";
+import type { AppLanguage } from "@/lib/i18n/use-language";
+import { compressCvForLlm } from "@/lib/v2/cv-local-extractor";
+import {
+  callGeminiJson,
+  getLastSuccessfulGeminiModel,
+  hasLiveGeminiKey,
+  isLiveLlmEnabled,
+} from "@/lib/v2/gemini-client";
+import {
+  runDeterministicAgents,
+  sanitizeEligibilityClaims,
+} from "@/lib/v2/reducer";
+import {
+  StartAnswersSchema,
+  type AgentId,
+  type CartographerOutput,
+  type ExaminerOutput,
+  type InspectorOutput,
+  type OfficeEvent,
+  type PlannerOutput,
+  type StartAnswers,
+  type TelegraphistOutput,
+} from "@/lib/v2/types";
+
+const MAX_BODY_BYTES = 100_000;
+const STAGGER_MS = 300;
+
+interface LiveInspectorHighlight {
+  schemeName: string;
+  statusNote: string;
+  nextStep: string;
+}
+
+interface LivePlannerAction {
+  title: string;
+  priority: "High" | "Medium" | "Low";
+  timeframe: string;
+  reason: string;
+}
+
+interface LiveTelegraphistMilestone {
+  window: string;
+  title: string;
+  detail: string;
+  basis: "reference_cycle" | "prep_milestone" | "confirmed";
+}
+
+interface LiveCartographerBudgetItem {
+  category: string;
+  coverage: string;
+  estimate: string;
+  note: string;
+}
+
+interface RawWave1SectionInspector {
+  aiSummary?: string;
+  summary?: string;
+  aiHighlights?: Array<{ schemeName?: string; statusNote?: string; nextStep?: string }>;
+  highlights?: Array<{ schemeName?: string; statusNote?: string; nextStep?: string }>;
+}
+
+interface RawWave1SectionPlanner {
+  aiSummary?: string;
+  summary?: string;
+  aiActions?: Array<{ title?: string; priority?: string; timeframe?: string; reason?: string }>;
+  actions?: Array<{ title?: string; priority?: string; timeframe?: string; reason?: string }>;
+}
+
+interface RawWave1SectionTelegraphist {
+  aiSummary?: string;
+  summary?: string;
+  aiMilestones?: Array<{ window?: string; title?: string; detail?: string; basis?: string }>;
+  milestones?: Array<{ window?: string; title?: string; detail?: string; basis?: string }>;
+}
+
+interface RawWave1SectionCartographer {
+  aiSummary?: string;
+  summary?: string;
+  aiBudgetItems?: Array<{ category?: string; coverage?: string; estimate?: string; note?: string }>;
+  budgetItems?: Array<{ category?: string; coverage?: string; estimate?: string; note?: string }>;
+}
+
+interface LiveWave1BatchedJson {
+  inspector?: RawWave1SectionInspector;
+  planner?: RawWave1SectionPlanner;
+  telegraphist?: RawWave1SectionTelegraphist;
+  cartographer?: RawWave1SectionCartographer;
+}
+
+interface RawWave2SectionExaminer {
+  aiSummary?: string;
+  summary?: string;
+  aiStrengths?: string[];
+  strengths?: string[];
+  aiImprovements?: string[];
+  improvements?: string[];
+  aiChecklist?: string[];
+  checklist?: string[];
+}
+
+interface RawWave2SectionCommunity {
+  aiBriefing?: string;
+  briefing?: string;
+  aiTips?: string[];
+  tips?: string[];
+}
+
+interface RawWave2SectionPostmaster {
+  aiBriefing?: string;
+  briefing?: string;
+  summary?: string;
+}
+
+interface LiveWave2BatchedJson {
+  examiner?: RawWave2SectionExaminer;
+  community?: RawWave2SectionCommunity;
+  consul?: RawWave2SectionCommunity;
+  postmaster?: RawWave2SectionPostmaster;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function normalizeLang(raw: unknown): AppLanguage {
+  return raw === "id" ? "id" : "en";
+}
+
+function guardLiveAgentText(text: string): string {
+  const preCleaned = text
+    .replace(/%/g, " percent")
+    .replace(
+      /\b(?:you\s+are\s+eligible|not\s+guaranteed|guaranteed|eligible|accepted|rejected)\b/gi,
+      (match) => {
+        const lower = match.toLowerCase();
+        if (lower.includes("eligible")) return "matching published criteria";
+        if (lower === "accepted") return "stronger";
+        if (lower === "rejected") return "flagged for revision";
+        return "subject to provider decision";
+      },
+    )
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const sanitized = sanitizeEligibilityClaims(preCleaned).text;
+  return sanitized
+    .replace(/%/g, " percent")
+    .replace(/\b(?:not\s+guaranteed|guaranteed|eligible|accepted|rejected)\b/gi, (match) => {
+      const lower = match.toLowerCase();
+      if (lower.includes("guaranteed")) return "subject to provider decision";
+      return "reviewed";
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function guardStringArray(items: unknown, maxCount: number): string[] {
+  if (!Array.isArray(items)) return [];
+  return items
+    .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    .slice(0, maxCount)
+    .map((item) => guardLiveAgentText(item));
+}
+
+function normalizePriority(raw: unknown): "High" | "Medium" | "Low" {
+  const lower = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (lower === "high" || lower === "tinggi") return "High";
+  if (lower === "low" || lower === "rendah") return "Low";
+  return "Medium";
+}
+
+function normalizeMilestoneBasis(
+  raw: unknown,
+): "reference_cycle" | "prep_milestone" | "confirmed" {
+  const lower = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (lower === "confirmed") return "confirmed";
+  if (lower === "reference_cycle") return "reference_cycle";
+  return "prep_milestone";
+}
+
+function destinationDisplayName(code: string, lang: AppLanguage): string {
+  const mapEn: Record<string, string> = {
+    GB: "the United Kingdom",
+    US: "the United States",
+    AU: "Australia",
+    JP: "Japan",
+    DE: "Germany",
+    NZ: "New Zealand",
+    HU: "Hungary",
+    TR: "Turkey",
+    EU: "Europe",
+    KR: "South Korea",
+    ID: "Indonesia",
+    ANY: "global destinations",
+  };
+  const mapId: Record<string, string> = {
+    GB: "Inggris (UK)",
+    US: "Amerika Serikat",
+    AU: "Australia",
+    JP: "Jepang",
+    DE: "Jerman",
+    NZ: "Selandia Baru",
+    HU: "Hungaria",
+    TR: "Turki",
+    EU: "Eropa",
+    KR: "Korea Selatan",
+    ID: "Indonesia",
+    ANY: "berbagai negara tujuan",
+  };
+  const upper = code.toUpperCase();
+  return (lang === "id" ? mapId[upper] : mapEn[upper]) ?? upper;
+}
+
+// ── Rich Data-Grounded Bilingual Fallbacks (used only if all live models return null) ──
+
+function buildFallbackInspector(
+  inspectorOut: InspectorOutput,
+  answers: StartAnswers,
+  dossier: Dossier,
+  lang: AppLanguage,
+): { aiSummary: string; aiHighlights: LiveInspectorHighlight[] } {
+  const destLabel = destinationDisplayName(answers.destination, lang);
+  const gpaText = dossier.degree?.gpa?.value ? `GPA ${dossier.degree.gpa.value}/4.0` : null;
+  const top = inspectorOut.schemes.slice(0, 4);
+
+  const aiSummary = guardLiveAgentText(
+    lang === "id"
+      ? `Inspector mengevaluasi ${inspectorOut.schemes.length} skema untuk ${answers.degree} di ${destLabel} (${answers.startYear})${gpaText ? ` dengan ${gpaText}` : ""}. ${inspectorOut.summaryLine}`
+      : `Inspector evaluated ${inspectorOut.schemes.length} scholarship schemes for ${answers.degree} in ${destLabel} (${answers.startYear})${gpaText ? ` with ${gpaText}` : ""}. ${inspectorOut.summaryLine}`,
+  );
+
+  const aiHighlights: LiveInspectorHighlight[] = top.map((s) => {
+    const firstUnknown = s.needsAnswerQuestions[0]?.label;
+    const statusNote =
+      lang === "id"
+        ? `${s.metCount} aturan terpenuhi, ${s.notMetCount} perlu perbaikan, ${s.unknownCount} perlu konfirmasi.`
+        : `${s.metCount} published rules met, ${s.notMetCount} gaps to address, ${s.unknownCount} items still to confirm.`;
+    const nextStep =
+      firstUnknown
+        ? lang === "id"
+          ? `Lengkapi konfirmasi: ${firstUnknown}.`
+          : `Confirm remaining detail: ${firstUnknown}.`
+        : lang === "id"
+          ? `Verifikasi pedoman resmi terbaru di situs ${s.shortName}.`
+          : `Verify the latest call guidelines on the official ${s.shortName} page.`;
+    return {
+      schemeName: guardLiveAgentText(s.schemeName),
+      statusNote: guardLiveAgentText(statusNote),
+      nextStep: guardLiveAgentText(nextStep),
+    };
+  });
+
+  return { aiSummary, aiHighlights };
+}
+
+function buildFallbackPlanner(
+  plannerOut: PlannerOutput,
+  focusSchemeName: string,
+  lang: AppLanguage,
+): { aiSummary: string; aiActions: LivePlannerAction[] } {
+  const items = plannerOut.items.slice(0, 5);
+  const aiSummary = guardLiveAgentText(
+    lang === "id"
+      ? `Planner menyusun ${items.length || 1} langkah prioritas untuk menutup celah persyaratan ${focusSchemeName} secara berurutan.`
+      : `Planner organized ${items.length || 1} prioritized preparation steps to close remaining requirements for ${focusSchemeName}.`,
+  );
+
+  const aiActions: LivePlannerAction[] =
+    items.length > 0
+      ? items.map((item, idx) => ({
+          title: guardLiveAgentText(item.label.replace(/^Find out:\s*/i, lang === "id" ? "Konfirmasi: " : "Confirm: ")),
+          priority: idx < 2 ? "High" : idx < 4 ? "Medium" : "Low",
+          timeframe:
+            lang === "id"
+              ? idx < 2
+                ? "1–2 minggu ke depan"
+                : "1–2 bulan sebelum pendaftaran"
+              : idx < 2
+                ? "Next 1–2 weeks"
+                : "1–2 months before submission",
+          reason: guardLiveAgentText(
+            lang === "id"
+              ? `Diperlukan untuk memperjelas status aturan ${item.area.replace(/_/g, " ")} pada ${focusSchemeName}.`
+              : `Needed to resolve the ${item.area.replace(/_/g, " ")} requirement for ${focusSchemeName}.`,
+          ),
+        }))
+      : [
+          {
+            title:
+              lang === "id"
+                ? `Finalisasi dokumen resmi ${focusSchemeName}`
+                : `Finalize official documents for ${focusSchemeName}`,
+            priority: "High",
+            timeframe: lang === "id" ? "Bulan ini" : "This month",
+            reason:
+              lang === "id"
+                ? "Pastikan transkrip, esai, dan surat rekomendasi siap sebelum pembukaan siklus."
+                : "Ensure transcripts, essays, and reference letters are ready ahead of the call window.",
+          },
+        ];
+
+  return { aiSummary, aiActions };
+}
+
+function buildFallbackTelegraphist(
+  telegraphistOut: TelegraphistOutput,
+  focusSchemeName: string,
+  answers: StartAnswers,
+  lang: AppLanguage,
+): { aiSummary: string; aiMilestones: LiveTelegraphistMilestone[] } {
+  const stops = telegraphistOut.stops.slice(0, 5);
+  const aiSummary = guardLiveAgentText(
+    lang === "id"
+      ? `Telegraphist memetakan referensi siklus dan tonggak persiapan menuju intake ${answers.startYear} untuk ${focusSchemeName}.`
+      : `Telegraphist mapped reference cycle windows and preparation milestones toward the ${answers.startYear} intake for ${focusSchemeName}.`,
+  );
+
+  const aiMilestones: LiveTelegraphistMilestone[] =
+    stops.length > 0
+      ? stops.map((stop) => ({
+          window: guardLiveAgentText(
+            stop.date ?? (lang === "id" ? "Tahap persiapan" : "Preparation window"),
+          ),
+          title: guardLiveAgentText(stop.label.slice(0, 90)),
+          detail: guardLiveAgentText(
+            stop.state === "reference"
+              ? lang === "id"
+                ? "Mengacu pada siklus terakhir; pantau pengumuman resmi untuk tanggal pasti."
+                : "Based on the last published cycle; check the provider page when the new call opens."
+              : lang === "id"
+                ? "Langkah persiapan yang disarankan sebelum tenggat resmi."
+                : "Recommended preparation milestone ahead of the official submission window.",
+          ),
+          basis:
+            stop.state === "reference"
+              ? "reference_cycle"
+              : stop.kind === "deadline" && stop.date
+                ? "confirmed"
+                : "prep_milestone",
+        }))
+      : [
+          {
+            window: `${answers.startYear - 1} Q2–Q4`,
+            title:
+              lang === "id"
+                ? `Pantau pembukaan pendaftaran ${focusSchemeName}`
+                : `Track ${focusSchemeName} application window`,
+            detail:
+              lang === "id"
+                ? "Siapkan tes bahasa, esai studi, dan surat rekomendasi 3 bulan sebelum pembukaan."
+                : "Complete language tests, study plan, and referee outreach 3 months before call opening.",
+            basis: "prep_milestone",
+          },
+        ];
+
+  return { aiSummary, aiMilestones };
+}
+
+function buildFallbackCartographer(
+  cartographerOut: CartographerOutput,
+  focusSchemeName: string,
+  lang: AppLanguage,
+): { aiSummary: string; aiBudgetItems: LiveCartographerBudgetItem[] } {
+  const rows = cartographerOut.rows.slice(0, 4);
+  const aiSummary = guardLiveAgentText(
+    lang === "id"
+      ? `Cartographer merangkum komponen pendanaan resmi ${focusSchemeName} beserta biaya persiapan awal yang perlu disiapkan pendaftar.`
+      : `Cartographer summarized published ${focusSchemeName} funding components alongside upfront applicant preparation costs.`,
+  );
+
+  const aiBudgetItems: LiveCartographerBudgetItem[] = rows.map((r) => ({
+    category: guardLiveAgentText(r.costType),
+    coverage: guardLiveAgentText(
+      lang === "id" ? `Mengacu pedoman ${r.schemeShortName}` : `Per ${r.schemeShortName} guidelines`,
+    ),
+    estimate: guardLiveAgentText(
+      lang === "id" ? "Lihat pedoman resmi" : "Check official handbook",
+    ),
+    note: guardLiveAgentText(r.scope),
+  }));
+
+  if (aiBudgetItems.length < 4) {
+    aiBudgetItems.push({
+      category: lang === "id" ? "Biaya tes bahasa & legalisasi dokumen" : "Language test & document prep",
+      coverage: lang === "id" ? "Mandiri (pra-keberangkatan)" : "Out-of-pocket before award",
+      estimate: lang === "id" ? "IDR 3,5–6 jt (estimasi umum)" : "USD 220–400 (typical prep)",
+      note:
+        lang === "id"
+          ? "Mencakup tes IELTS/TOEFL, terjemahan tersumpah, dan legalisasi ijazah/transkrip."
+          : "Covers IELTS/TOEFL registration, certified translations, and official transcript copies.",
+    });
+  }
+
+  return { aiSummary, aiBudgetItems: aiBudgetItems.slice(0, 4) };
+}
+
+function buildFallbackExaminer(
+  examinerOut: ExaminerOutput,
+  focusSchemeName: string,
+  lang: AppLanguage,
+): {
+  aiSummary: string;
+  aiStrengths: string[];
+  aiImprovements: string[];
+  aiChecklist: string[];
+} {
+  const checked = examinerOut.sections.filter((s) => s.status === "Checked");
+  const missing = examinerOut.sections.filter((s) => s.status !== "Checked");
+
+  const aiSummary = guardLiveAgentText(
+    lang === "id"
+      ? `Examiner memverifikasi ${checked.length} dari ${examinerOut.sections.length} bagian CV (${examinerOut.wordCount} kata) untuk persiapan ${focusSchemeName}.`
+      : `Examiner verified ${checked.length} of ${examinerOut.sections.length} CV evidence sections (${examinerOut.wordCount} words) for ${focusSchemeName}.`,
+  );
+
+  const aiStrengths =
+    checked.length > 0
+      ? checked
+          .slice(0, 3)
+          .map((s) =>
+            guardLiveAgentText(
+              lang === "id"
+                ? `${s.section} terverifikasi langsung dari CV (${s.exactQuote ?? "tercatat"}).`
+                : `${s.section} verified directly in CV (${s.exactQuote ?? "present"}).`,
+            ),
+          )
+      : [
+          guardLiveAgentText(
+            lang === "id"
+              ? "Profil akademik dasar sudah terekam untuk pemeriksaan awal."
+              : "Core academic profile details are captured for initial screening.",
+          ),
+        ];
+
+  const aiImprovements =
+    missing.length > 0
+      ? missing
+          .slice(0, 3)
+          .map((s) =>
+            guardLiveAgentText(
+              lang === "id"
+                ? `Tambahkan bukti tertulis untuk: ${s.section}.`
+                : `Add explicit written evidence for: ${s.section}.`,
+            ),
+          )
+      : [
+          guardLiveAgentText(
+            lang === "id"
+              ? "Pertajam rencana studi agar selaras dengan prioritas riset universitas tujuan."
+              : "Tailor your study plan and impact metrics tightly to your target programme.",
+          ),
+        ];
+
+  const aiChecklist =
+    lang === "id"
+      ? [
+          "Siapkan transkrip akademik resmi & terjemahan bahasa Inggris.",
+          "Hubungi 2–3 pemberi rekomendasi akademik/profesional lebih awal.",
+          "Selaraskan esai rencana studi dengan fokus riset tujuan.",
+        ]
+      : [
+          "Prepare official academic transcripts with certified English translations.",
+          "Confirm 2–3 academic or professional referees early.",
+          "Align your study or research proposal with target host departments.",
+        ];
+
+  return { aiSummary, aiStrengths, aiImprovements, aiChecklist };
+}
+
+function buildFallbackConsul(
+  answers: StartAnswers,
+  focusSchemeName: string,
+  lang: AppLanguage,
+): { aiBriefing: string; aiTips: string[] } {
+  const destLabel = destinationDisplayName(answers.destination, lang);
+  const aiBriefing = guardLiveAgentText(
+    lang === "id"
+      ? `Consul merangkum persiapan keberangkatan studi ${answers.degree} di ${destLabel} (${answers.startYear}) untuk jalur ${focusSchemeName}, termasuk adaptasi akademik, visa pelajar, dan jejaring PPI.`
+      : `Consul prepared destination guidance for ${answers.degree} study in ${destLabel} (${answers.startYear}) via ${focusSchemeName}, covering academic culture, student visa lead times, and Indonesian scholar networks (PPI).`,
+  );
+
+  const aiTips =
+    lang === "id"
+      ? [
+          `Mulai proses visa pelajar ${destLabel} segera setelah surat penerimaan resmi terbit.`,
+          `Hubungi Perhimpunan Pelajar Indonesia (PPI) di ${destLabel} untuk panduan akomodasi dan adaptasi kampus.`,
+          `Pelajari struktur riset, kalender semester, dan persyaratan kontak profesor/pembimbing di ${destLabel}.`,
+        ]
+      : [
+          `Start ${destLabel} student visa preparation as soon as your official university letter arrives.`,
+          `Connect with the Indonesian Students Association (PPI) in ${destLabel} for housing and arrival tips.`,
+          `Review academic calendar dates and supervisor outreach expectations in ${destLabel} ahead of intake ${answers.startYear}.`,
+        ];
+
+  return { aiBriefing, aiTips: aiTips.map(guardLiveAgentText) };
+}
+
+export async function POST(request: Request): Promise<Response> {
+  let rawText = "";
+  try {
+    rawText = await request.text();
+  } catch {
+    return Response.json(
+      { ok: false, error: "INVALID_BODY" },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  if (rawText.length > MAX_BODY_BYTES) {
+    return Response.json(
+      { ok: false, error: "PAYLOAD_TOO_LARGE" },
+      { status: 413, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  let parsedBody: Record<string, unknown>;
+  try {
+    parsedBody = JSON.parse(rawText) as Record<string, unknown>;
+  } catch {
+    return Response.json(
+      { ok: false, error: "INVALID_JSON" },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const cvText =
+    typeof parsedBody.cvText === "string" && parsedBody.cvText.trim().length > 0
+      ? parsedBody.cvText
+      : undefined;
+  const consent = parsedBody.consent === true;
+
+  if (cvText !== undefined && !consent) {
+    return Response.json(
+      {
+        ok: false,
+        error: "CONSENT_REQUIRED",
+        message: "Consent is required before processing CV text.",
+      },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const answersParse = StartAnswersSchema.safeParse(
+    parsedBody.answers ?? {
+      destination: "ANY",
+      degree: "Master",
+      startYear: 2027,
+    },
+  );
+
+  if (!answersParse.success) {
+    return Response.json(
+      { ok: false, error: "INVALID_ANSWERS" },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const lang = normalizeLang(parsedBody.lang);
+  const today =
+    typeof parsedBody.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsedBody.today)
+      ? parsedBody.today
+      : "2026-11-20";
+
+  const hasAnthropicKey = Boolean(
+    process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim().length > 0,
+  );
+  const liveGemini = isLiveLlmEnabled();
+  const mode: "live" | "simulated" =
+    hasLiveGeminiKey() || hasAnthropicKey ? "live" : "simulated";
+  const dossier = parsedBody.dossier as Dossier | undefined;
+
+  // Phase 0: Deterministic rules-first baseline (0 tokens, < 20ms)
+  const deterministic = runDeterministicAgents(
+    answersParse.data,
+    dossier,
+    cvText,
+    today,
+    { mode },
+  );
+
+  const encoder = new TextEncoder();
+
+  // Fast deterministic path for Vitest or when no live Gemini key is active
+  if (!liveGemini) {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(": ping\n\n"));
+        for (const ev of deterministic.events) {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(ev)}\n\n`));
+        }
+        controller.close();
+      },
+    });
+
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-store",
+        Connection: "keep-alive",
+      },
+    });
+  }
+
+  // Token-Optimal 2-Wave Batched Live Enterprise SSE Stream (2 total HTTP calls, ~70% quota savings):
+  // Wave 1 (1 batched live JSON call): Inspector, Planner, Telegraphist, Cartographer (staggered ~300ms per desk)
+  // Wave 2 (1 batched live JSON call): Examiner, Consul (destination-scoped), Postmaster (staggered ~300ms per desk)
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const completedAgents = new Set<AgentId>();
+      const sendEvent = (ev: OfficeEvent) => {
+        if (ev.type === "done") {
+          completedAgents.add(ev.agent);
+        }
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(ev)}\n\n`));
+      };
+
+      try {
+        controller.enqueue(encoder.encode(": ping\n\n"));
+
+        const taskEvent = deterministic.events.find((e) => e.type === "task");
+        sendEvent(
+          taskEvent ?? {
+            type: "task",
+            text: `Check ${answersParse.data.destination} ${answersParse.data.degree} scholarships (${answersParse.data.startYear})`,
+            mode: "live",
+          },
+        );
+
+        const inspectorOut = deterministic.outputs.inspector!;
+        const plannerOut = deterministic.outputs.planner!;
+        const telegraphistOut = deterministic.outputs.telegraphist!;
+        const cartographerOut = deterministic.outputs.cartographer!;
+        const examinerOut = deterministic.outputs.examiner!;
+        const communityOut = deterministic.outputs.community!;
+
+        const focusSchemeRow = inspectorOut.schemes.find(
+          (s) => s.schemeId === deterministic.focusSchemeId,
+        );
+        const focusSchemeName =
+          focusSchemeRow?.schemeName ?? deterministic.focusSchemeId;
+
+        const dossierCompact = {
+          citizenship: deterministic.effectiveDossier.citizenship ?? null,
+          residenceCountry: deterministic.effectiveDossier.residenceCountry ?? null,
+          birthDate: deterministic.effectiveDossier.birthDate ?? null,
+          priorDegree: deterministic.effectiveDossier.degree?.level ?? null,
+          gpa: deterministic.effectiveDossier.degree?.gpa?.value ?? null,
+          tests: (deterministic.effectiveDossier.tests ?? []).map(
+            (t) => `${t.test} ${t.score}`,
+          ),
+          workPeriods: deterministic.effectiveDossier.work?.length ?? 0,
+        };
+
+        const compressedCv = compressCvForLlm(cvText ?? "", 2200);
+        const langInstruction =
+          lang === "id"
+            ? "Write ALL values in natural, concise Indonesian (Bahasa Indonesia)."
+            : "Write ALL values in clear, natural, concise English.";
+        const honestyDirective =
+          "STRICT HONESTY RULE: Never output '%', 'eligible', 'accepted', 'rejected', or 'guaranteed' anywhere. Never override deterministic counts or present reference-cycle dates as confirmed deadlines.";
+
+        // ── WAVE 1: Spawn Inspector, Planner, Telegraphist, Cartographer (1 batched live JSON call) ──
+        sendEvent({
+          type: "spawn",
+          agent: "inspector",
+          label: "Audit published scholarship rules",
+          parent: "postmaster",
+        });
+        sendEvent({ type: "think", agent: "inspector" });
+        sendEvent({ type: "tool", agent: "inspector", tool: "rules.evaluate" });
+
+        sendEvent({
+          type: "spawn",
+          agent: "planner",
+          label: "Prioritize preparation checklist",
+          parent: "postmaster",
+        });
+        sendEvent({ type: "think", agent: "planner" });
+        sendEvent({ type: "tool", agent: "planner", tool: "packing.build" });
+
+        sendEvent({
+          type: "spawn",
+          agent: "telegraphist",
+          label: "Map cycle windows & milestones",
+          parent: "postmaster",
+        });
+        sendEvent({ type: "think", agent: "telegraphist" });
+        sendEvent({ type: "tool", agent: "telegraphist", tool: "route.build" });
+
+        sendEvent({
+          type: "spawn",
+          agent: "cartographer",
+          label: "Compile funding & budget guidance",
+          parent: "postmaster",
+        });
+        sendEvent({ type: "think", agent: "cartographer" });
+        sendEvent({ type: "tool", agent: "cartographer", tool: "costs.lookup" });
+
+        const wave1StartedAt = Date.now();
+        const wave1SystemPrompt = [
+          "You produce structured, publication-ready briefings for 4 scholarship specialist agents in the Overseas Agent Office: inspector, planner, telegraphist, and cartographer.",
+          langInstruction,
+          honestyDirective,
+          "Return strictly ONE valid JSON object with exact top-level keys: inspector, planner, telegraphist, cartographer.",
+          'Schema: { "inspector": { "aiSummary": string, "aiHighlights": [{ "schemeName": string, "statusNote": string, "nextStep": string }] }, "planner": { "aiSummary": string, "aiActions": [{ "title": string, "priority": "High"|"Medium"|"Low", "timeframe": string, "reason": string }] }, "telegraphist": { "aiSummary": string, "aiMilestones": [{ "window": string, "title": string, "detail": string, "basis": "reference_cycle"|"prep_milestone"|"confirmed" }] }, "cartographer": { "aiSummary": string, "aiBudgetItems": [{ "category": string, "coverage": string, "estimate": string, "note": string }] } }.',
+          "Keep arrays concise (3-4 items each) and strictly grounded in the provided data.",
+        ].join(" ");
+
+        const wave1UserPrompt = JSON.stringify({
+          today,
+          target: answersParse.data,
+          focusScheme: focusSchemeName,
+          dossier: dossierCompact,
+          cvContext: compressedCv.compressed.slice(0, 1400) || undefined,
+          inspectorBaseline: {
+            summaryLine: inspectorOut.summaryLine,
+            schemes: inspectorOut.schemes.slice(0, 4).map((s) => ({
+              schemeName: s.schemeName,
+              shortName: s.shortName,
+              met: s.metCount,
+              unmetOrPartly: s.notMetCount,
+              unknown: s.unknownCount,
+              keyUnknowns: s.needsAnswerQuestions.slice(0, 3).map((q) => q.label),
+            })),
+          },
+          plannerBaseline: plannerOut.items.slice(0, 6).map((item) => ({
+            area: item.area,
+            kind: item.kind,
+            label: item.label,
+            verdictStatus: item.verdictStatus,
+          })),
+          telegraphistBaseline: telegraphistOut.stops.slice(0, 6).map((stop) => ({
+            kind: stop.kind,
+            date: stop.date,
+            state: stop.state,
+            label: stop.label,
+          })),
+          cartographerBaseline: cartographerOut.rows.slice(0, 4).map((r) => ({
+            scheme: r.schemeShortName,
+            costType: r.costType,
+            scope: r.scope,
+            asOfDate: r.asOfDate,
+          })),
+        });
+
+        const wave1Live = await callGeminiJson<LiveWave1BatchedJson>({
+          systemPrompt: wave1SystemPrompt,
+          userPrompt: wave1UserPrompt,
+          maxOutputTokens: 1200,
+          temperature: 0.2,
+          timeoutMs: 12000,
+        });
+
+        const wave1Ms = Math.max(40, Date.now() - wave1StartedAt);
+        const wave1Model = wave1Live
+          ? getLastSuccessfulGeminiModel()
+          : "deterministic-grounded";
+
+        // Parse + guard Wave 1 outputs with rich data-grounded fallbacks
+        const fbInspector = buildFallbackInspector(
+          inspectorOut,
+          answersParse.data,
+          deterministic.effectiveDossier,
+          lang,
+        );
+        const rawInsp = wave1Live?.inspector;
+        const rawInspSummary = rawInsp?.aiSummary ?? rawInsp?.summary;
+        const rawInspHighlights = rawInsp?.aiHighlights ?? rawInsp?.highlights;
+        const inspectorAiSummary = rawInspSummary?.trim()
+          ? guardLiveAgentText(rawInspSummary)
+          : fbInspector.aiSummary;
+        const parsedInspHighlights: LiveInspectorHighlight[] = Array.isArray(rawInspHighlights)
+          ? rawInspHighlights
+              .filter(
+                (h) =>
+                  typeof h?.schemeName === "string" &&
+                  typeof h?.statusNote === "string",
+              )
+              .slice(0, 4)
+              .map((h) => ({
+                schemeName: guardLiveAgentText(h.schemeName!),
+                statusNote: guardLiveAgentText(h.statusNote!),
+                nextStep: guardLiveAgentText(h.nextStep ?? ""),
+              }))
+          : [];
+        const inspectorAiHighlights =
+          parsedInspHighlights.length > 0 ? parsedInspHighlights : fbInspector.aiHighlights;
+
+        const fbPlanner = buildFallbackPlanner(plannerOut, focusSchemeName, lang);
+        const rawPlan = wave1Live?.planner;
+        const rawPlanSummary = rawPlan?.aiSummary ?? rawPlan?.summary;
+        const rawPlanActions = rawPlan?.aiActions ?? rawPlan?.actions;
+        const plannerAiSummary = rawPlanSummary?.trim()
+          ? guardLiveAgentText(rawPlanSummary)
+          : fbPlanner.aiSummary;
+        const parsedPlanActions: LivePlannerAction[] = Array.isArray(rawPlanActions)
+          ? rawPlanActions
+              .filter((a) => typeof a?.title === "string" && a.title.trim().length > 0)
+              .slice(0, 5)
+              .map((a) => ({
+                title: guardLiveAgentText(a.title!),
+                priority: normalizePriority(a.priority),
+                timeframe: guardLiveAgentText(
+                  a.timeframe ?? (lang === "id" ? "Bulan ini" : "This month"),
+                ),
+                reason: guardLiveAgentText(a.reason ?? ""),
+              }))
+          : [];
+        const plannerAiActions =
+          parsedPlanActions.length > 0 ? parsedPlanActions : fbPlanner.aiActions;
+
+        const fbTele = buildFallbackTelegraphist(
+          telegraphistOut,
+          focusSchemeName,
+          answersParse.data,
+          lang,
+        );
+        const rawTele = wave1Live?.telegraphist;
+        const rawTeleSummary = rawTele?.aiSummary ?? rawTele?.summary;
+        const rawTeleMilestones = rawTele?.aiMilestones ?? rawTele?.milestones;
+        const telegraphistAiSummary = rawTeleSummary?.trim()
+          ? guardLiveAgentText(rawTeleSummary)
+          : fbTele.aiSummary;
+        const parsedTeleMilestones: LiveTelegraphistMilestone[] = Array.isArray(
+          rawTeleMilestones,
+        )
+          ? rawTeleMilestones
+              .filter(
+                (m) =>
+                  typeof m?.title === "string" &&
+                  m.title.trim().length > 0 &&
+                  typeof m?.window === "string",
+              )
+              .slice(0, 5)
+              .map((m) => ({
+                window: guardLiveAgentText(m.window!),
+                title: guardLiveAgentText(m.title!),
+                detail: guardLiveAgentText(m.detail ?? ""),
+                basis: normalizeMilestoneBasis(m.basis),
+              }))
+          : [];
+        const telegraphistAiMilestones =
+          parsedTeleMilestones.length > 0 ? parsedTeleMilestones : fbTele.aiMilestones;
+
+        const fbCarto = buildFallbackCartographer(cartographerOut, focusSchemeName, lang);
+        const rawCarto = wave1Live?.cartographer;
+        const rawCartoSummary = rawCarto?.aiSummary ?? rawCarto?.summary;
+        const rawCartoBudget = rawCarto?.aiBudgetItems ?? rawCarto?.budgetItems;
+        const cartographerAiSummary = rawCartoSummary?.trim()
+          ? guardLiveAgentText(rawCartoSummary)
+          : fbCarto.aiSummary;
+        const parsedCartoBudget: LiveCartographerBudgetItem[] = Array.isArray(rawCartoBudget)
+          ? rawCartoBudget
+              .filter((b) => typeof b?.category === "string" && b.category.trim().length > 0)
+              .slice(0, 4)
+              .map((b) => ({
+                category: guardLiveAgentText(b.category!),
+                coverage: guardLiveAgentText(b.coverage ?? ""),
+                estimate: guardLiveAgentText(b.estimate ?? ""),
+                note: guardLiveAgentText(b.note ?? ""),
+              }))
+          : [];
+        const cartographerAiBudgetItems =
+          parsedCartoBudget.length > 0 ? parsedCartoBudget : fbCarto.aiBudgetItems;
+
+        // Progressive ~300ms stagger across Wave 1 desks so 3D Agent Office shows each desk completing visibly
+        sendEvent({
+          type: "message",
+          from: "inspector",
+          to: "postmaster",
+          text: lang === "id" ? "Audit aturan selesai." : "Rules audit ready.",
+        });
+        sendEvent({
+          type: "done",
+          agent: "inspector",
+          ms: wave1Ms,
+          result: {
+            ...inspectorOut,
+            aiSummary: inspectorAiSummary,
+            aiHighlights: inspectorAiHighlights,
+            model: wave1Model,
+          },
+        });
+
+        await sleep(STAGGER_MS);
+        sendEvent({
+          type: "message",
+          from: "planner",
+          to: "postmaster",
+          text: lang === "id" ? "Rencana aksi siap." : "Action plan ready.",
+        });
+        sendEvent({
+          type: "done",
+          agent: "planner",
+          ms: wave1Ms + STAGGER_MS,
+          result: {
+            ...plannerOut,
+            aiSummary: plannerAiSummary,
+            aiActions: plannerAiActions,
+            model: wave1Model,
+          },
+        });
+
+        await sleep(STAGGER_MS);
+        sendEvent({
+          type: "message",
+          from: "telegraphist",
+          to: "postmaster",
+          text: lang === "id" ? "Linimasa siklus siap." : "Cycle timeline ready.",
+        });
+        sendEvent({
+          type: "done",
+          agent: "telegraphist",
+          ms: wave1Ms + STAGGER_MS * 2,
+          result: {
+            ...telegraphistOut,
+            aiSummary: telegraphistAiSummary,
+            aiMilestones: telegraphistAiMilestones,
+            model: wave1Model,
+          },
+        });
+
+        await sleep(STAGGER_MS);
+        sendEvent({
+          type: "message",
+          from: "cartographer",
+          to: "postmaster",
+          text: lang === "id" ? "Rincian biaya siap." : "Funding brief ready.",
+        });
+        sendEvent({
+          type: "done",
+          agent: "cartographer",
+          ms: wave1Ms + STAGGER_MS * 3,
+          result: {
+            ...cartographerOut,
+            aiSummary: cartographerAiSummary,
+            aiBudgetItems: cartographerAiBudgetItems,
+            model: wave1Model,
+          },
+        });
+
+        // ── WAVE 2: Spawn Examiner & Consul + Postmaster Synthesis (1 batched live JSON call) ──
+        sendEvent({
+          type: "spawn",
+          agent: "examiner",
+          label: "Review CV & document readiness",
+          parent: "postmaster",
+        });
+        sendEvent({ type: "think", agent: "examiner" });
+        sendEvent({ type: "tool", agent: "examiner", tool: "gemini.review" });
+
+        sendEvent({
+          type: "spawn",
+          agent: "community",
+          label: "Prepare destination & community notes",
+          parent: "postmaster",
+        });
+        sendEvent({ type: "think", agent: "community" });
+        sendEvent({ type: "tool", agent: "community", tool: "gemini.advise" });
+
+        sendEvent({ type: "think", agent: "postmaster" });
+
+        const wave2StartedAt = Date.now();
+        const wave2SystemPrompt = [
+          "You produce structured briefings for 3 scholarship specialists in the Overseas Agent Office: examiner (CV & document reviewer), community (Consul: destination culture, visa timing, housing & Indonesian scholar community PPI), and postmaster (lead coordinator executive synthesis).",
+          langInstruction,
+          honestyDirective,
+          "STRICT SCOPE ISOLATION: `examiner` reviews ONLY `compressedCv` and `deterministicSections` (never echo PII). `community` (Consul) MUST ONLY use `destinationContext` (destination, degree, startYear, schemes) and MUST NEVER reference any CV details or personal background. `postmaster` synthesizes Wave 1 + Wave 2 findings into 2-3 crisp executive sentences with one immediate next step.",
+          'Return strictly ONE valid JSON object with exact keys: { "examiner": { "aiSummary": string, "aiStrengths": string[], "aiImprovements": string[], "aiChecklist": string[] }, "community": { "aiBriefing": string, "aiTips": string[] }, "postmaster": { "aiBriefing": string } }.',
+        ].join(" ");
+
+        const wave2UserPrompt = JSON.stringify({
+          wave1Summaries: {
+            inspector: inspectorAiSummary,
+            planner: plannerAiSummary,
+            telegraphist: telegraphistAiSummary,
+            cartographer: cartographerAiSummary,
+          },
+          examinerContext: {
+            focusScheme: focusSchemeName,
+            deterministicSections: examinerOut.sections.map((s) => ({
+              section: s.section,
+              status: s.status,
+            })),
+            compressedCv:
+              compressedCv.compressed ||
+              "No CV text uploaded; applicant provided intake answers only.",
+          },
+          destinationContext: {
+            destination: answersParse.data.destination,
+            degree: answersParse.data.degree,
+            startYear: answersParse.data.startYear,
+            focusScheme: focusSchemeName,
+            matchedSchemes: inspectorOut.schemes.slice(0, 4).map((s) => s.shortName),
+          },
+        });
+
+        const wave2Live = await callGeminiJson<LiveWave2BatchedJson>({
+          systemPrompt: wave2SystemPrompt,
+          userPrompt: wave2UserPrompt,
+          maxOutputTokens: 1100,
+          temperature: 0.25,
+          timeoutMs: 12000,
+        });
+
+        const wave2Ms = Math.max(40, Date.now() - wave2StartedAt);
+        const wave2Model = wave2Live
+          ? getLastSuccessfulGeminiModel()
+          : "deterministic-grounded";
+
+        const fbExaminer = buildFallbackExaminer(examinerOut, focusSchemeName, lang);
+        const rawExam = wave2Live?.examiner;
+        const rawExamSummary = rawExam?.aiSummary ?? rawExam?.summary;
+        const examinerAiSummary = rawExamSummary?.trim()
+          ? guardLiveAgentText(rawExamSummary)
+          : fbExaminer.aiSummary;
+        const parsedStrengths = guardStringArray(
+          rawExam?.aiStrengths ?? rawExam?.strengths,
+          3,
+        );
+        const parsedImprovements = guardStringArray(
+          rawExam?.aiImprovements ?? rawExam?.improvements,
+          3,
+        );
+        const parsedChecklist = guardStringArray(
+          rawExam?.aiChecklist ?? rawExam?.checklist,
+          4,
+        );
+
+        const fbConsul = buildFallbackConsul(answersParse.data, focusSchemeName, lang);
+        const rawConsul = wave2Live?.community ?? wave2Live?.consul;
+        const rawConsulBriefing = rawConsul?.aiBriefing ?? rawConsul?.briefing;
+        const consulAiBriefing = rawConsulBriefing?.trim()
+          ? guardLiveAgentText(rawConsulBriefing)
+          : fbConsul.aiBriefing;
+        const parsedConsulTips = guardStringArray(
+          rawConsul?.aiTips ?? rawConsul?.tips,
+          4,
+        );
+
+        const rawPost = wave2Live?.postmaster;
+        const rawPostBriefing =
+          rawPost?.aiBriefing ?? rawPost?.briefing ?? rawPost?.summary;
+        const postmasterAiBriefing = rawPostBriefing?.trim()
+          ? guardLiveAgentText(rawPostBriefing)
+          : guardLiveAgentText(
+              lang === "id"
+                ? `${inspectorAiSummary} Prioritas pertama: ${plannerAiActions[0]?.title ?? focusSchemeName}.`
+                : `${inspectorAiSummary} Top immediate step: ${plannerAiActions[0]?.title ?? focusSchemeName}.`,
+            );
+
+        sendEvent({
+          type: "message",
+          from: "examiner",
+          to: "postmaster",
+          text: lang === "id" ? "CV selesai ditinjau." : "CV review ready.",
+        });
+        sendEvent({
+          type: "done",
+          agent: "examiner",
+          ms: wave2Ms,
+          result: {
+            ...examinerOut,
+            simulated: false,
+            aiSummary: examinerAiSummary,
+            aiStrengths:
+              parsedStrengths.length > 0 ? parsedStrengths : fbExaminer.aiStrengths,
+            aiImprovements:
+              parsedImprovements.length > 0
+                ? parsedImprovements
+                : fbExaminer.aiImprovements,
+            aiChecklist:
+              parsedChecklist.length > 0 ? parsedChecklist : fbExaminer.aiChecklist,
+            model: wave2Model,
+          },
+        });
+
+        await sleep(STAGGER_MS);
+        sendEvent({
+          type: "message",
+          from: "community",
+          to: "postmaster",
+          text: lang === "id" ? "Catatan tujuan siap." : "Destination brief ready.",
+        });
+        sendEvent({
+          type: "done",
+          agent: "community",
+          ms: wave2Ms + STAGGER_MS,
+          result: {
+            ...communityOut,
+            simulated: false,
+            aiBriefing: consulAiBriefing,
+            aiTips: parsedConsulTips.length > 0 ? parsedConsulTips : fbConsul.aiTips,
+            model: wave2Model,
+          },
+        });
+
+        await sleep(STAGGER_MS);
+        sendEvent({ type: "tool", agent: "postmaster", tool: "gemini.synthesize" });
+        sendEvent({
+          type: "done",
+          agent: "postmaster",
+          ms: wave2Ms + STAGGER_MS * 2,
+          result: {
+            ...deterministic.outputs.postmaster!,
+            mode: "live" as const,
+            aiBriefing: postmasterAiBriefing,
+            model: wave2Model,
+          },
+        });
+      } catch {
+        const allAgents: AgentId[] = [
+          "inspector",
+          "planner",
+          "telegraphist",
+          "cartographer",
+          "examiner",
+          "community",
+          "postmaster",
+        ];
+        for (const agent of allAgents) {
+          if (!completedAgents.has(agent)) {
+            sendEvent({
+              type: "done",
+              agent,
+              ms: 50,
+              result: deterministic.outputs[agent],
+            });
+          }
+        }
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-store",
+      Connection: "keep-alive",
+    },
+  });
+}
