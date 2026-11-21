@@ -1,0 +1,190 @@
+{
+  "suite": "DOC, YEARS, HOURS",
+  "cases": [
+    {
+      "id": "G-DOC-1a",
+      "schemeId": "fulbright-masters",
+      "ruleId": "ful-letters",
+      "dossier": {
+        "documentsReady": { "ref_letter_1": true, "ref_letter_2": true, "ref_letter_3": true }
+      },
+      "expect": { "status": "met", "reasonCode": "DOCUMENTS_READY" }
+    },
+    {
+      "id": "G-DOC-1b",
+      "schemeId": "fulbright-masters",
+      "ruleId": "ful-letters",
+      "dossier": {
+        "documentsReady": { "ref_letter_1": true, "ref_letter_2": true, "ref_letter_3": false }
+      },
+      "expect": { "status": "partly", "reasonCode": "DOCUMENTS_PARTIAL" }
+    },
+    {
+      "id": "G-DOC-1c",
+      "schemeId": "fulbright-masters",
+      "ruleId": "ful-letters",
+      "dossier": {
+        "documentsReady": { "ref_letter_1": false, "ref_letter_2": false, "ref_letter_3": false }
+      },
+      "expect": { "status": "not_met", "reasonCode": "DOCUMENTS_MISSING" }
+    },
+    {
+      "id": "G-DOC-1d",
+      "schemeId": "fulbright-masters",
+      "ruleId": "ful-letters",
+      "dossier": {
+        "documentsReady": { "ref_letter_1": true, "ref_letter_2": true }
+      },
+      "expect": { "status": "unknown", "reasonCode": "INPUT_MISSING" }
+    },
+    {
+      "id": "G-YRS-1",
+      "schemeId": "chevening",
+      "ruleId": "chev-degree-age",
+      "dossier": {
+        "degree": { "completedOn": "2024-10-06" }
+      },
+      "expect": { "status": "met", "reasonCode": "DEGREE_BEFORE_CUTOFF" }
+    },
+    {
+      "id": "G-YRS-2",
+      "schemeId": "chevening",
+      "ruleId": "chev-degree-age",
+      "dossier": {
+        "degree": { "completedOn": "2024-10-07" }
+      },
+      "expect": { "status": "not_met", "reasonCode": "DEGREE_AFTER_CUTOFF" }
+    },
+    {
+      "id": "G-YRS-3",
+      "schemeId": "chevening",
+      "ruleId": "chev-degree-age",
+      "dossier": {
+        "degree": { "completedOn": null }
+      },
+      "expect": { "status": "unknown", "reasonCode": "DONT_KNOW" }
+    },
+    {
+      "id": "G-YRS-4a",
+      "schemeId": "chevening",
+      "ruleId": "chev-degree-age",
+      "cycleOverride": { "referenceDates": { "degreeCutoffDate": "2024-10-31" } },
+      "dossier": {
+        "degree": { "completedOn": "2024-10-20" }
+      },
+      "expect": { "status": "met", "reasonCode": "DEGREE_BEFORE_CUTOFF" }
+    },
+    {
+      "id": "G-YRS-4b",
+      "schemeId": "chevening",
+      "ruleId": "chev-degree-age",
+      "dossier": {
+        "degree": { "completedOn": "2024-10-20" }
+      },
+      "expect": { "status": "not_met", "reasonCode": "DEGREE_AFTER_CUTOFF" }
+    },
+    {
+      "id": "G-HOURS-1",
+      "schemeId": "chevening",
+      "ruleId": "chev-work-hours",
+      "dossier": {
+        "degree": { "completedOn": "2022-07-15" },
+        "work": [
+          { "start": "2022-10-03", "end": "2023-10-01", "hoursPerWeek": 40, "type": "full_time" },
+          { "start": "2024-10-07", "end": "2025-06-08", "hoursPerWeek": 20, "type": "part_time" },
+          { "start": "2025-06-16", "end": "2025-06-22", "hoursPerWeek": 20, "type": "part_time" }
+        ]
+      },
+      "expect": { "status": "met", "reasonCode": "HOURS_AND_SPAN_MET", "totalHours": 2800, "spanMonths": 32 }
+    },
+    {
+      "id": "G-HOURS-2",
+      "schemeId": "chevening",
+      "ruleId": "chev-work-hours",
+      "dossier": {
+        "degree": { "completedOn": "2022-07-15" },
+        "work": [
+          { "start": "2022-10-03", "end": "2023-10-01", "hoursPerWeek": 40, "type": "full_time" },
+          { "start": "2024-10-07", "end": "2025-06-08", "hoursPerWeek": 20, "type": "part_time" },
+          { "start": "2025-06-16", "end": "2025-06-22", "hoursPerWeek": 19, "type": "part_time" }
+        ]
+      },
+      "expect": { "status": "not_met", "reasonCode": "HOURS_BELOW_MIN", "totalHours": 2799, "shortfallHours": 1 }
+    },
+    {
+      "id": "G-HOURS-3",
+      "schemeId": "chevening",
+      "ruleId": "chev-work-hours",
+      "dossier": {
+        "degree": { "completedOn": "2022-07-15" },
+        "work": [
+          { "start": "2022-01-03", "end": "2022-06-26", "hoursPerWeek": 40, "type": "full_time" },
+          { "start": "2022-10-03", "end": "2023-10-01", "hoursPerWeek": 40, "type": "full_time" },
+          { "start": "2024-10-07", "end": "2025-06-08", "hoursPerWeek": 20, "type": "part_time" },
+          { "start": "2025-06-16", "end": "2025-06-22", "hoursPerWeek": 20, "type": "part_time" }
+        ]
+      },
+      "expect": {
+        "status": "met",
+        "reasonCode": "HOURS_AND_SPAN_MET",
+        "totalHours": 2800,
+        "excludedBeforeDegreeHours": 1000
+      }
+    },
+    {
+      "id": "G-HOURS-4",
+      "schemeId": "chevening",
+      "ruleId": "chev-work-hours",
+      "dossier": {
+        "degree": { "completedOn": "2022-07-15" },
+        "work": [
+          { "start": "2022-10-03", "end": "2023-10-01", "hoursPerWeek": 40, "type": "full_time" },
+          { "start": "2024-10-07", "end": "2025-06-08", "hoursPerWeek": 20, "type": "part_time" }
+        ]
+      },
+      "expect": { "status": "not_met", "reasonCode": "HOURS_BELOW_MIN", "totalHours": 2780 }
+    },
+    {
+      "id": "G-HOURS-5",
+      "schemeId": "chevening",
+      "ruleId": "chev-work-hours",
+      "dossier": {
+        "degree": { "completedOn": "2022-07-15" },
+        "work": [
+          { "start": "2023-01-02", "end": "2023-12-31", "hoursPerWeek": 40, "type": "full_time" },
+          { "start": "2024-01-01", "end": "2024-08-18", "hoursPerWeek": 22, "type": "part_time" }
+        ]
+      },
+      "expect": { "status": "not_met", "reasonCode": "SPAN_BELOW_MIN", "totalHours": 2806 }
+    },
+    {
+      "id": "G-HOURS-6",
+      "schemeId": "chevening",
+      "ruleId": "chev-work-hours",
+      "dossier": {
+        "degree": { "completedOn": "2022-07-15" },
+        "work": [
+          { "start": "2023-01-01", "end": "2023-12-31", "hoursPerWeek": 40, "type": "full_time" },
+          { "start": "2023-06-01", "end": "2024-06-01", "hoursPerWeek": 20, "type": "part_time" }
+        ]
+      },
+      "expect": { "status": "unknown", "reasonCode": "INPUT_INVALID" }
+    },
+    {
+      "id": "G-HOURS-7",
+      "schemeId": "chevening",
+      "ruleId": "chev-work-hours",
+      "ruleParamsOverride": { "includeWindow": "any" },
+      "dossier": {
+        "degree": { "completedOn": "2022-07-15" },
+        "work": [
+          { "start": "2022-01-03", "end": "2022-06-26", "hoursPerWeek": 40, "type": "full_time" },
+          { "start": "2022-10-03", "end": "2023-10-01", "hoursPerWeek": 40, "type": "full_time" },
+          { "start": "2024-10-07", "end": "2025-06-08", "hoursPerWeek": 20, "type": "part_time" },
+          { "start": "2025-06-16", "end": "2025-06-22", "hoursPerWeek": 20, "type": "part_time" }
+        ]
+      },
+      "expect": { "status": "met", "reasonCode": "HOURS_AND_SPAN_MET", "totalHours": 3800 }
+    }
+  ]
+}

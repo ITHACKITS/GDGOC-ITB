@@ -1,0 +1,127 @@
+{
+  "suite": "AGE and BORN",
+  "cases": [
+    {
+      "id": "G-AGE-1",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-age-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "birthDate": "1991-01-01",
+        "plan": { "level": "S2", "criterion": "umum" }
+      },
+      "expect": { "status": "met", "reasonCode": "AGE_WITHIN_MAX" }
+    },
+    {
+      "id": "G-AGE-2",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-age-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "birthDate": "1990-12-31",
+        "plan": { "level": "S2", "criterion": "umum" }
+      },
+      "expect": { "status": "not_met", "reasonCode": "AGE_ABOVE_MAX" }
+    },
+    {
+      "id": "G-AGE-3",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-age-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "birthDate": "1986-01-01",
+        "plan": { "level": "S3", "criterion": "umum" }
+      },
+      "expect": { "status": "met", "reasonCode": "AGE_WITHIN_MAX" }
+    },
+    {
+      "id": "G-AGE-4",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-age-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "birthDate": "1985-12-31",
+        "plan": { "level": "S3", "criterion": "umum" }
+      },
+      "expect": { "status": "not_met", "reasonCode": "AGE_ABOVE_MAX" }
+    },
+    {
+      "id": "G-AGE-5",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-age-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S2", "criterion": "umum" }
+      },
+      "expect": { "status": "unknown", "reasonCode": "INPUT_MISSING" }
+    },
+    {
+      "id": "G-AGE-7",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-age-other-criteria",
+      "verifiedFixture": false,
+      "dossier": {
+        "birthDate": "1989-12-31",
+        "plan": { "level": "S2", "criterion": "cpns_pns" }
+      },
+      "expect": { "status": "met", "reasonCode": "AGE_WITHIN_MAX", "verified": false }
+    },
+    {
+      "id": "G-AGE-8",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-age-other-criteria",
+      "verifiedFixture": false,
+      "dossier": {
+        "birthDate": "1988-12-31",
+        "plan": { "level": "S2", "criterion": "cpns_pns" }
+      },
+      "expect": {
+        "status": "not_met",
+        "reasonCode": "AGE_ABOVE_MAX",
+        "effectiveSeverity": "required",
+        "verified": false
+      }
+    },
+    {
+      "id": "G-AGE-9",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-age-other-criteria",
+      "verifiedFixture": false,
+      "dossier": {
+        "birthDate": "1995-05-05",
+        "plan": { "level": "S2" }
+      },
+      "expect": { "status": "unknown", "reasonCode": "INPUT_MISSING" }
+    },
+    {
+      "id": "G-BORN-1",
+      "schemeId": "mext-research",
+      "ruleId": "mext-birth",
+      "verifiedFixture": true,
+      "dossier": {
+        "birthDate": "1992-04-02"
+      },
+      "expect": { "status": "met", "reasonCode": "BORN_ON_OR_AFTER_CUTOFF" }
+    },
+    {
+      "id": "G-BORN-2",
+      "schemeId": "mext-research",
+      "ruleId": "mext-birth",
+      "verifiedFixture": true,
+      "dossier": {
+        "birthDate": "1992-04-01"
+      },
+      "expect": { "status": "not_met", "reasonCode": "BORN_BEFORE_CUTOFF" }
+    },
+    {
+      "id": "G-BORN-3",
+      "schemeId": "mext-research",
+      "ruleId": "mext-birth",
+      "verifiedFixture": true,
+      "dossier": {
+        "birthDate": null
+      },
+      "expect": { "status": "unknown", "reasonCode": "DONT_KNOW" }
+    }
+  ]
+}

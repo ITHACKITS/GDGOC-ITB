@@ -1,0 +1,157 @@
+{
+  "suite": "GPA",
+  "cases": [
+    {
+      "id": "G-GPA-1",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S2", "criterion": "umum" },
+        "degree": { "gpa": { "value": "3.00", "scale": "4.0" } }
+      },
+      "expect": { "status": "met", "reasonCode": "GPA_AT_OR_ABOVE_MIN" }
+    },
+    {
+      "id": "G-GPA-2",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S2", "criterion": "umum" },
+        "degree": { "gpa": { "value": "2.99", "scale": "4.0" } }
+      },
+      "expect": { "status": "not_met", "reasonCode": "GPA_BELOW_MIN" }
+    },
+    {
+      "id": "G-GPA-3",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S3", "criterion": "umum" },
+        "degree": { "gpa": { "value": "3.25", "scale": "4.0" } }
+      },
+      "expect": { "status": "met", "reasonCode": "GPA_AT_OR_ABOVE_MIN" }
+    },
+    {
+      "id": "G-GPA-4",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S3", "criterion": "umum" },
+        "degree": { "gpa": { "value": "3.24", "scale": "4.0" } }
+      },
+      "expect": { "status": "not_met", "reasonCode": "GPA_BELOW_MIN" }
+    },
+    {
+      "id": "G-GPA-5",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S2", "criterion": "umum" },
+        "degree": { "gpa": { "value": "4.2", "scale": "5.0" } }
+      },
+      "expect": { "status": "unknown", "reasonCode": "SCALE_UNSUPPORTED" }
+    },
+    {
+      "id": "G-GPA-6a",
+      "schemeId": "mext-research",
+      "ruleId": "mext-gpa",
+      "verifiedFixture": true,
+      "dossier": {
+        "degree": { "gpa": { "value": "3.20", "scale": "4.0" } }
+      },
+      "expect": { "status": "met", "reasonCode": "GPA_AT_OR_ABOVE_MIN" }
+    },
+    {
+      "id": "G-GPA-6b",
+      "schemeId": "mext-research",
+      "ruleId": "mext-gpa",
+      "verifiedFixture": true,
+      "dossier": {
+        "degree": { "gpa": { "value": "3.19", "scale": "4.0" } }
+      },
+      "expect": { "status": "not_met", "reasonCode": "GPA_BELOW_MIN" }
+    },
+    {
+      "id": "G-GPA-7a",
+      "schemeId": "australia-awards",
+      "ruleId": "aas-gpa",
+      "verifiedFixture": false,
+      "dossier": {
+        "plan": { "level": "S2", "track": "non_targeted" },
+        "degree": { "gpa": { "value": "2.90", "scale": "4.0" } }
+      },
+      "expect": { "status": "met", "reasonCode": "GPA_AT_OR_ABOVE_MIN", "verified": false }
+    },
+    {
+      "id": "G-GPA-7b",
+      "schemeId": "australia-awards",
+      "ruleId": "aas-gpa",
+      "verifiedFixture": false,
+      "dossier": {
+        "plan": { "level": "S2", "track": "non_targeted" },
+        "degree": { "gpa": { "value": "2.89", "scale": "4.0" } }
+      },
+      "expect": { "status": "not_met", "reasonCode": "GPA_BELOW_MIN", "verified": false }
+    },
+    {
+      "id": "G-GPA-8",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S2", "criterion": "umum" },
+        "degree": { "gpa": { "value": "3,00", "scale": "4.0" } }
+      },
+      "expect": { "status": "met", "reasonCode": "GPA_AT_OR_ABOVE_MIN" }
+    },
+    {
+      "id": "G-GPA-9",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S2", "criterion": "umum" },
+        "degree": { "gpa": { "value": "2.995", "scale": "4.0" } }
+      },
+      "expect": { "status": "not_met", "reasonCode": "GPA_BELOW_MIN" }
+    },
+    {
+      "id": "G-GPA-10",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S2", "criterion": "umum" },
+        "degree": { "gpa": { "value": "3", "scale": "4.0" } }
+      },
+      "expect": { "status": "met", "reasonCode": "GPA_AT_OR_ABOVE_MIN" }
+    },
+    {
+      "id": "G-GPA-11",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S2", "criterion": "umum" },
+        "degree": { "gpa": { "value": "3.0a", "scale": "4.0" } }
+      },
+      "expect": { "status": "unknown", "reasonCode": "INPUT_INVALID" }
+    },
+    {
+      "id": "G-GPA-12",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-umum",
+      "verifiedFixture": true,
+      "dossier": {
+        "plan": { "level": "S2", "criterion": "umum" },
+        "degree": { "gpa": { "value": "4,5", "scale": "4.0" } }
+      },
+      "expect": { "status": "unknown", "reasonCode": "INPUT_INVALID" }
+    }
+  ]
+}

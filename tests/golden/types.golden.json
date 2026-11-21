@@ -1,0 +1,158 @@
+{
+  "suite": "TYPES",
+  "cases": [
+    {
+      "id": "G-MUST-1",
+      "schemeId": "chevening",
+      "ruleId": "chev-not-uk-resident",
+      "dossier": { "flags": { "isUkResident": false } },
+      "expect": { "status": "met", "reasonCode": "EXCLUSION_CLEAR" }
+    },
+    {
+      "id": "G-MUST-2",
+      "schemeId": "chevening",
+      "ruleId": "chev-not-uk-resident",
+      "dossier": { "flags": { "isUkResident": true } },
+      "expect": { "status": "not_met", "reasonCode": "EXCLUSION_TRIGGERED" }
+    },
+    {
+      "id": "G-MUST-3",
+      "schemeId": "chevening",
+      "ruleId": "chev-not-uk-resident",
+      "dossier": { "flags": { "isUkResident": null } },
+      "expect": { "status": "unknown", "reasonCode": "DONT_KNOW" }
+    },
+    {
+      "id": "G-MUST-4",
+      "schemeId": "chevening",
+      "ruleId": "chev-not-uk-resident",
+      "dossier": { "flags": {} },
+      "expect": { "status": "unknown", "reasonCode": "INPUT_MISSING" }
+    },
+    {
+      "id": "G-ENUM-1",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-prior-degree",
+      "dossier": { "plan": { "level": "S2" }, "degree": { "level": "S1" } },
+      "expect": { "status": "met", "reasonCode": "VALUE_ALLOWED" }
+    },
+    {
+      "id": "G-ENUM-2",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-prior-degree",
+      "dossier": { "plan": { "level": "S2" }, "degree": { "level": "S2" } },
+      "expect": { "status": "not_met", "reasonCode": "VALUE_NOT_ALLOWED" }
+    },
+    {
+      "id": "G-ENUM-3",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-prior-degree",
+      "dossier": { "plan": { "level": "S3" }, "degree": { "level": "S2" } },
+      "expect": { "status": "met", "reasonCode": "VALUE_ALLOWED" }
+    },
+    {
+      "id": "G-ENUM-4",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-prior-degree",
+      "dossier": { "degree": { "level": "S1" } },
+      "expect": { "status": "unknown", "reasonCode": "INPUT_MISSING" }
+    },
+    {
+      "id": "G-ENUM-5",
+      "schemeId": "australia-awards",
+      "ruleId": "aas-degree-prerequisite",
+      "dossier": { "plan": { "level": "S3" }, "degree": { "level": "S1" } },
+      "expect": { "status": "not_met", "reasonCode": "VALUE_NOT_ALLOWED" }
+    },
+    {
+      "id": "G-COM-1a",
+      "schemeId": "chevening",
+      "ruleId": "chev-return",
+      "dossier": { "commitments": { "chevening_return_home_2y": true } },
+      "expect": { "status": "met", "reasonCode": "COMMITMENT_AFFIRMED" }
+    },
+    {
+      "id": "G-COM-1b",
+      "schemeId": "chevening",
+      "ruleId": "chev-return",
+      "dossier": { "commitments": { "chevening_return_home_2y": false } },
+      "expect": { "status": "not_met", "reasonCode": "COMMITMENT_DECLINED" }
+    },
+    {
+      "id": "G-COM-1c",
+      "schemeId": "chevening",
+      "ruleId": "chev-return",
+      "dossier": { "commitments": { "chevening_return_home_2y": null } },
+      "expect": { "status": "unknown", "reasonCode": "DONT_KNOW" }
+    },
+    {
+      "id": "G-COM-2",
+      "schemeId": "mext-research",
+      "ruleId": "mext-commitment",
+      "dossier": {},
+      "expect": { "status": "not_applicable", "reasonCode": "NO_SERVICE_BOND" }
+    },
+    {
+      "id": "G-MAN-1",
+      "schemeId": "fulbright-masters",
+      "ruleId": "ful-leadership",
+      "dossier": {},
+      "expect": { "status": "unknown", "reasonCode": "MANUAL_REVIEW" }
+    },
+    {
+      "id": "G-MAN-2",
+      "schemeId": "daad-epos",
+      "ruleId": "daad-grades",
+      "dossier": {},
+      "expect": { "status": "unknown", "reasonCode": "MANUAL_REVIEW" }
+    },
+    {
+      "id": "G-MAN-3",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-loa-unconditional",
+      "dossier": { "flags": { "hasUnconditionalLoA": true } },
+      "expect": { "status": "unknown", "reasonCode": "MANUAL_REVIEW" }
+    },
+    {
+      "id": "G-WAIV-1",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-test-loa-waiver",
+      "dossier": { "flags": { "hasUnconditionalLoA": false } },
+      "expect": { "status": "not_applicable", "reasonCode": "WAIVER_NOT_ACTIVE" }
+    },
+    {
+      "id": "G-APPLY-1",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-age-umum",
+      "dossier": { "plan": { "criterion": "cpns_pns", "level": "S2" }, "birthDate": "1995-01-01" },
+      "expect": { "status": "not_applicable", "reasonCode": "RULE_NOT_APPLICABLE" }
+    },
+    {
+      "id": "G-APPLY-2",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-age-umum",
+      "dossier": { "plan": { "level": "S2" }, "birthDate": "1995-01-01" },
+      "expect": { "status": "unknown", "reasonCode": "INPUT_MISSING" }
+    },
+    {
+      "id": "G-NOTENC-1",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-test-accepted-min-umum",
+      "dossier": {
+        "plan": { "criterion": "cpns_pns", "level": "S2", "studyLocation": "domestic" },
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expect": { "status": "unknown", "reasonCode": "NOT_ENCODED_FOR_CRITERION" }
+    },
+    {
+      "id": "G-NOTENC-2",
+      "schemeId": "lpdp-share",
+      "ruleId": "lpdp-gpa-other-criteria",
+      "dossier": {
+        "plan": { "criterion": "afirmasi_papua", "level": "S2" },
+        "degree": { "gpa": { "value": "2.20", "scale": "4.0" } }
+      },
+      "expect": { "status": "unknown", "reasonCode": "NOT_ENCODED_FOR_CRITERION" }
+    }
+  ]
+}

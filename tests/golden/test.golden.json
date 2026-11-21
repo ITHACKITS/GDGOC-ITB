@@ -1,0 +1,365 @@
+{
+  "suite": "TEST and TEST-OTHER",
+  "cases": [
+    {
+      "id": "G-TEST-1",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "domestic", "criterion": "umum" },
+        "tests": [{ "test": "IELTS", "score": "6.0", "scale": "0-9", "takenOn": "2024-09-22" }],
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expectRules": {
+        "lpdp-test-accepted-min-umum": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "lpdp-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID" }
+      }
+    },
+    {
+      "id": "G-TEST-2",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "domestic", "criterion": "umum" },
+        "tests": [{ "test": "IELTS", "score": "6.0", "scale": "0-9", "takenOn": "2024-09-21" }],
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expectRules": {
+        "lpdp-test-accepted-min-umum": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "lpdp-test-valid": { "status": "not_met", "reasonCode": "TEST_EXPIRED" }
+      }
+    },
+    {
+      "id": "G-TEST-3",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "overseas", "criterion": "umum" },
+        "tests": [{ "test": "IELTS", "score": "6.0", "scale": "0-9", "takenOn": "2025-05-01" }],
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expectRules": {
+        "lpdp-test-accepted-min-umum": { "status": "not_met", "reasonCode": "SCORE_BELOW_MIN" },
+        "lpdp-test-valid": { "status": "unknown", "reasonCode": "DEPENDS_ON_SCORE" }
+      }
+    },
+    {
+      "id": "G-TEST-4",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "overseas", "criterion": "umum" },
+        "tests": [{ "test": "IELTS", "score": "6.5", "scale": "0-9", "takenOn": "2025-05-01" }],
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expectRules": {
+        "lpdp-test-accepted-min-umum": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "lpdp-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID" }
+      }
+    },
+    {
+      "id": "G-TEST-5a",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "domestic", "criterion": "umum" },
+        "tests": [{ "test": "DUOLINGO", "score": "105", "scale": "10-160", "takenOn": "2025-05-01" }],
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expectRules": {
+        "lpdp-test-accepted-min-umum": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "lpdp-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID" }
+      }
+    },
+    {
+      "id": "G-TEST-5b",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "domestic", "criterion": "umum" },
+        "tests": [{ "test": "DUOLINGO", "score": "104", "scale": "10-160", "takenOn": "2025-05-01" }],
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expectRules": {
+        "lpdp-test-accepted-min-umum": { "status": "not_met", "reasonCode": "SCORE_BELOW_MIN" },
+        "lpdp-test-valid": { "status": "unknown", "reasonCode": "DEPENDS_ON_SCORE" }
+      }
+    },
+    {
+      "id": "G-TEST-6",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "domestic", "criterion": "umum" },
+        "tests": [
+          { "test": "IELTS", "score": "7.0", "scale": "0-9", "takenOn": "2024-09-01" },
+          { "test": "IELTS", "score": "5.5", "scale": "0-9", "takenOn": "2026-03-01" }
+        ],
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expectRules": {
+        "lpdp-test-accepted-min-umum": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "lpdp-test-valid": { "status": "not_met", "reasonCode": "TEST_EXPIRED" }
+      }
+    },
+    {
+      "id": "G-TEST-7",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "domestic", "criterion": "umum" },
+        "tests": [
+          { "test": "IELTS", "score": "7.0", "scale": "0-9", "takenOn": "2024-09-01" },
+          { "test": "TOEFL_IBT", "score": "61", "scale": "0-120", "takenOn": "2025-05-01" }
+        ],
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expectRules": {
+        "lpdp-test-accepted-min-umum": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "lpdp-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID" }
+      }
+    },
+    {
+      "id": "G-TEST-8",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "domestic", "criterion": "umum" },
+        "tests": [{ "test": "Cambridge C1 Advanced", "score": "190", "takenOn": "2025-05-01" }],
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expectRules": {
+        "lpdp-test-accepted-min-umum": { "status": "not_met", "reasonCode": "TEST_NOT_ACCEPTED" },
+        "lpdp-test-valid": { "status": "unknown", "reasonCode": "DEPENDS_ON_SCORE" }
+      }
+    },
+    {
+      "id": "G-TEST-9",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "domestic", "criterion": "umum" },
+        "tests": [],
+        "flags": { "hasUnconditionalLoA": true }
+      },
+      "expectRules": {
+        "lpdp-test-loa-waiver": { "status": "met", "reasonCode": "WAIVER_ACTIVE" },
+        "lpdp-test-accepted-min-umum": { "status": "not_applicable", "reasonCode": "WAIVED_BY_hasUnconditionalLoA" },
+        "lpdp-test-valid": { "status": "not_applicable", "reasonCode": "WAIVED_BY_hasUnconditionalLoA" }
+      }
+    },
+    {
+      "id": "G-TEST-10",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "domestic", "criterion": "umum" },
+        "tests": [],
+        "flags": { "hasUnconditionalLoA": null }
+      },
+      "expectRules": {
+        "lpdp-test-loa-waiver": { "status": "unknown", "reasonCode": "DONT_KNOW" },
+        "lpdp-test-accepted-min-umum": { "status": "unknown", "reasonCode": "WAIVER_UNKNOWN" },
+        "lpdp-test-valid": { "status": "unknown", "reasonCode": "WAIVER_UNKNOWN" }
+      }
+    },
+    {
+      "id": "G-TEST-11",
+      "schemeId": "lpdp-share",
+      "dossier": {
+        "plan": { "level": "S2", "studyLocation": "domestic", "criterion": "umum" },
+        "tests": [{ "test": "IELTS", "score": "6.0", "scale": "0-9", "issuedOn": "2025-05-01" }],
+        "flags": { "hasUnconditionalLoA": false }
+      },
+      "expectRules": {
+        "lpdp-test-valid": { "status": "unknown", "reasonCode": "INPUT_MISSING" }
+      }
+    },
+    {
+      "id": "G-TEST-12",
+      "schemeId": "mext-research",
+      "dossier": {
+        "tests": [{ "test": "TOEFL_IBT", "score": "72", "scale": "0-120", "takenOn": "2025-05-01" }]
+      },
+      "expectRules": {
+        "mext-test-valid": { "status": "unknown", "reasonCode": "INPUT_MISSING" }
+      }
+    },
+    {
+      "id": "G-AAS-1",
+      "schemeId": "australia-awards",
+      "dossier": {
+        "plan": { "level": "S2", "track": "goi" },
+        "tests": [{ "test": "IELTS", "score": "6.0", "scale": "0-9", "takenOn": "2026-01-01" }]
+      },
+      "expectRules": {
+        "aas-test-min": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "aas-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID", "verified": false }
+      }
+    },
+    {
+      "id": "G-AAS-2",
+      "schemeId": "australia-awards",
+      "dossier": {
+        "plan": { "level": "S2", "track": "goi" },
+        "tests": [{ "test": "IELTS", "score": "6.0", "scale": "0-9", "takenOn": "2025-12-31" }]
+      },
+      "expectRules": {
+        "aas-test-valid": { "status": "not_met", "reasonCode": "TEST_EXPIRED" }
+      }
+    },
+    {
+      "id": "G-AAS-3",
+      "schemeId": "australia-awards",
+      "cycleOverride": { "referenceDates": { "testValidAnchor": "2027-01-01" } },
+      "dossier": {
+        "plan": { "level": "S2", "track": "goi" },
+        "tests": [{ "test": "IELTS", "score": "6.0", "scale": "0-9", "takenOn": "2025-12-31" }]
+      },
+      "expectRules": {
+        "aas-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID" }
+      }
+    },
+    {
+      "id": "G-AAS-4a",
+      "schemeId": "australia-awards",
+      "dossier": {
+        "plan": { "level": "S3", "track": "non_targeted" },
+        "tests": [{ "test": "IELTS", "score": "6.0", "scale": "0-9", "takenOn": "2026-06-01" }]
+      },
+      "expectRules": {
+        "aas-test-min": { "status": "not_met", "reasonCode": "SCORE_BELOW_MIN" }
+      }
+    },
+    {
+      "id": "G-AAS-4b",
+      "schemeId": "australia-awards",
+      "dossier": {
+        "plan": { "level": "S3", "track": "non_targeted" },
+        "tests": [{ "test": "IELTS", "score": "6.5", "scale": "0-9", "takenOn": "2026-06-01" }]
+      },
+      "expectRules": {
+        "aas-test-min": { "status": "met", "reasonCode": "TEST_SCORE_MET" }
+      }
+    },
+    {
+      "id": "G-MEXT-T1",
+      "schemeId": "mext-research",
+      "dossier": {
+        "tests": [{ "test": "TOEFL_IBT", "score": "72", "scale": "0-120", "issuedOn": "2024-07-01" }]
+      },
+      "expectRules": {
+        "mext-test-min": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "mext-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID" }
+      }
+    },
+    {
+      "id": "G-MEXT-T2",
+      "schemeId": "mext-research",
+      "dossier": {
+        "tests": [{ "test": "TOEFL_IBT", "score": "72", "scale": "0-120", "issuedOn": "2024-06-30" }]
+      },
+      "expectRules": {
+        "mext-test-min": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "mext-test-valid": { "status": "not_met", "reasonCode": "TEST_EXPIRED" }
+      }
+    },
+    {
+      "id": "G-MEXT-T3",
+      "schemeId": "mext-research",
+      "dossier": {
+        "tests": [{ "test": "DUOLINGO", "score": "130", "scale": "10-160", "issuedOn": "2025-03-01" }]
+      },
+      "expectRules": {
+        "mext-test-min": { "status": "not_met", "reasonCode": "TEST_NOT_ACCEPTED" }
+      }
+    },
+    {
+      "id": "G-MEXT-T4",
+      "schemeId": "mext-research",
+      "dossier": {
+        "tests": [{ "test": "IELTS", "score": "5.5", "scale": "0-9", "issuedOn": "2025-03-01" }]
+      },
+      "expectRules": {
+        "mext-test-min": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "mext-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID" }
+      }
+    },
+    {
+      "id": "G-MEXT-T5",
+      "schemeId": "mext-research",
+      "dossier": {
+        "tests": [{ "test": "JLPT", "score": "N1", "scale": "N5-N1", "issuedOn": "2025-03-01" }]
+      },
+      "expectRules": {
+        "mext-test-min": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "mext-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID" }
+      }
+    },
+    {
+      "id": "G-MEXT-T6",
+      "schemeId": "mext-research",
+      "dossier": {
+        "tests": [{ "test": "JLPT", "score": "N3", "scale": "N5-N1", "issuedOn": "2025-03-01" }]
+      },
+      "expectRules": {
+        "mext-test-min": { "status": "not_met", "reasonCode": "SCORE_BELOW_MIN" },
+        "mext-test-valid": { "status": "unknown", "reasonCode": "DEPENDS_ON_SCORE" }
+      }
+    },
+    {
+      "id": "G-FUL-1",
+      "schemeId": "fulbright-masters",
+      "dossier": {
+        "plan": { "plannedSubmission": "2027-02-15" },
+        "tests": [{ "test": "IELTS", "score": "6.5", "scale": "0-9", "takenOn": "2025-02-16" }]
+      },
+      "expectRules": {
+        "ful-test": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+        "ful-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID" }
+      }
+    },
+    {
+      "id": "G-FUL-2",
+      "schemeId": "fulbright-masters",
+      "dossier": {
+        "plan": { "plannedSubmission": "2027-02-15" },
+        "tests": [{ "test": "IELTS", "score": "6.5", "scale": "0-9", "takenOn": "2025-02-15" }]
+      },
+      "expectRules": {
+        "ful-test-valid": { "status": "not_met", "reasonCode": "TEST_EXPIRED" }
+      }
+    },
+    {
+      "id": "G-FUL-3",
+      "schemeId": "fulbright-masters",
+      "dossier": {
+        "plan": { "plannedSubmission": "2027-02-15" },
+        "tests": [{ "test": "TOEFL_IBT", "score": "4.5", "takenOn": "2026-01-01" }]
+      },
+      "expectRules": {
+        "ful-test": { "status": "unknown", "reasonCode": "SCALE_AMBIGUOUS" }
+      }
+    },
+    {
+      "id": "G-FUL-4",
+      "schemeId": "fulbright-masters",
+      "dossier": {
+        "plan": { "plannedSubmission": "2027-02-15" },
+        "tests": [{ "test": "TOEFL_IBT", "score": "4.5", "scale": "1.0-6.0", "takenOn": "2026-01-01" }]
+      },
+      "expectRules": {
+        "ful-test": { "status": "met", "reasonCode": "TEST_SCORE_MET" }
+      }
+    },
+    {
+      "id": "G-LAA-1",
+      "schemeId": "lpdp-australia-awards",
+      "dossier": {
+        "tests": [{ "test": "IELTS", "score": "6.5", "scale": "0-9", "lowestBand": "5.5", "takenOn": "2026-01-01" }]
+      },
+      "expectRules": {
+        "lpdp-aa-test": { "status": "not_met", "reasonCode": "COMPONENT_BELOW_MIN" }
+      }
+    },
+    {
+      "id": "G-LAA-2",
+      "schemeId": "lpdp-australia-awards",
+      "dossier": {
+        "tests": [{ "test": "IELTS", "score": "6.5", "scale": "0-9", "takenOn": "2026-01-01" }]
+      },
+      "expectRules": {
+        "lpdp-aa-test": { "status": "unknown", "reasonCode": "INPUT_MISSING" }
+      }
+    }
+  ]
+}
