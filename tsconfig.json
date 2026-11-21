@@ -1,0 +1,70 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": false,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/app/*": ["./frontend/app/*"],
+      "@/components/*": ["./frontend/components/*"],
+      "@/styles/*": ["./frontend/styles/*"],
+      "@/lib/i18n": ["./frontend/lib/i18n"],
+      "@/lib/i18n/*": ["./frontend/lib/i18n/*"],
+      "@/lib/storage": ["./frontend/lib/storage"],
+      "@/lib/storage/*": ["./frontend/lib/storage/*"],
+      "@/lib/v2/time-theme": ["./frontend/lib/v2/time-theme"],
+      "@/lib/v2/plans-storage": ["./frontend/lib/v2/plans-storage"],
+      "@/lib/v2/api-client": ["./frontend/lib/v2/api-client"],
+      "@/lib/v2/landmark-ascii-data": ["./frontend/lib/v2/landmark-ascii-data"],
+      "@/lib/v2/mascot-ascii-data": ["./frontend/lib/v2/mascot-ascii-data"],
+      "@/lib/v2/scene-extras-ascii-data": ["./frontend/lib/v2/scene-extras-ascii-data"],
+      "@/lib/v2/underwater-ascii-data": ["./frontend/lib/v2/underwater-ascii-data"],
+      "@/lib/data": ["./backend/src/data"],
+      "@/lib/data/*": ["./backend/src/data/*"],
+      "@/lib/engine": ["./backend/src/engine"],
+      "@/lib/engine/*": ["./backend/src/engine/*"],
+      "@/lib/plan": ["./backend/src/plan"],
+      "@/lib/plan/*": ["./backend/src/plan/*"],
+      "@/lib/hall-engine": ["./backend/src/hall-engine"],
+      "@/lib/v2": ["./backend/src/v2"],
+      "@/lib/v2/*": ["./backend/src/v2/*"],
+      "@/frontend/*": ["./frontend/*"],
+      "@/backend/*": ["./backend/*"],
+      "@/shared/*": ["./shared/*"],
+      "@/data/*": ["./data/*"],
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "frontend/next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    "frontend/.next/types/**/*.ts",
+    "frontend/.next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next",
+    ".next-*",
+    "frontend/.next",
+    "frontend/.next-*"
+  ]
+}

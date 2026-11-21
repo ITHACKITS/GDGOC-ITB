@@ -2,24 +2,42 @@
 .env*
 !.env.example
 
-# agent and tool working files (never publish; handbook rule 5)
+# agent, AI instructions, and internal working files (never publish; handbook rule 5)
+AGENTS.md
+CLAUDE.md
+GEMINI.md
 .claude/
+.agents/
 .playwright-mcp/
 .remember/
 notes-share/
 
-# third-party and reference material (handbook, abstract, recordings, mood images)
+# internal debug logs, old prototype screenshots, and draft critic notes
+docs/evidence/logs/
+docs/evidence/step9/
+docs/evidence/survey/
+docs/finalday/
+docs/trial/
+docs/specs/my-critic.md
+*.log
+
+# third-party and reference material (handbook, abstract, recordings, personal CVs)
 docs/reference/
 *.mp4
+*-CV.pdf
 
 # build output
 node_modules/
 .next/
+.next-*/
+frontend/.next/
+frontend/.next-*/
 out/
 test-results/
 playwright-report/
 *.tsbuildinfo
 next-env.d.ts
+frontend/next-env.d.ts
 
 # OS
 .DS_Store

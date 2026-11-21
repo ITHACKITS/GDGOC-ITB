@@ -1,0 +1,47 @@
+{
+  "name": "overseas",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Overseas: scholarship checker for Indonesian students (STACK 2026, team digendongtitut)",
+  "packageManager": "pnpm@10.13.1",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "next dev frontend",
+    "build": "next build frontend",
+    "start": "next start frontend",
+    "clean": "node -e \"for (const p of ['.next', '.next-dev', '.next-pseudo', '.next-verify', 'frontend/.next', 'frontend/.next-dev', 'frontend/.next-pseudo', 'frontend/.next-verify', 'test-results', '.playwright-mcp', 'tsconfig.tsbuildinfo']) require('node:fs').rmSync(p, { recursive: true, force: true });\"",
+    "lint": "pnpm lint:viewport && eslint .",
+    "lint:viewport": "tsx scripts/lint-viewport.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "palette-check": "tsx scripts/palette-check.ts",
+    "palette-check:selftest": "tsx scripts/palette-check.ts --self-test",
+    "check-svg": "tsx scripts/check-svg-budget.ts",
+    "contrast": "tsx scripts/contrast.ts",
+    "build-dataset": "tsx scripts/build-dataset.ts",
+    "validate-data": "node data/research/validate-seed.mjs && tsx scripts/validate-data.ts",
+    "check-sources": "tsx scripts/check-sources.ts",
+    "check-status": "tsx scripts/check-status.ts",
+    "perf": "tsx scripts/perf.ts"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.15.0",
+    "eslint-config-next": "16.4.6",
+    "fast-check": "4.10.3",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}
