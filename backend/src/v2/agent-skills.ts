@@ -1,0 +1,701 @@
+import { getRulesForScheme } from "@/lib/data/catalogue";
+import type { Dossier, DossierTest, DossierWorkPeriod } from "@/lib/data/schemas";
+import { inputsNeeded, runCheck } from "@/lib/engine";
+import { answersToDossier, filterSchemesByAnswers } from "@/lib/v2/reducer";
+import type { AgentId, StartAnswers } from "@/lib/v2/types";
+import type { AppLanguage } from "@/lib/i18n/use-language";
+
+export interface ExtractedCvProfile {
+  destination: string | null; // "GB" | "US" | "AU" | "JP" | "DE" | "NZ" | "HU" | "TR" | "EU" | "KR" | "ID" | "ANY"
+  degree: "Master" | "PhD" | null;
+  startYear: 2027 | 2028 | 2029 | null;
+  gpa: string | null;
+  englishScore: string | null;
+  fieldTag: "stem" | "social" | "arts" | null;
+  workYears: number | null;
+  educationSummary: string | null;
+  citizenship?: "ID" | "OTHER" | null;
+  residenceCountry?: "ID" | "OTHER" | null;
+  birthDate?: string | null; // YYYY-MM-DD
+  degreeLevel?: "S1" | "S2" | "S3" | null;
+  university?: string | null;
+  major?: string | null;
+  hasUnconditionalLoA?: boolean | null;
+  highlights?: string[];
+}
+
+export interface CvFollowUpQuestion {
+  id:
+    | "destination"
+    | "degreeAndYear"
+    | "gpa"
+    | "englishScore"
+    | "birthDate"
+    | "citizenship"
+    | "hasLoA";
+  question: string;
+  label: string;
+  placeholder: string;
+}
+
+export interface ExternalSkillReference {
+  readonly name: string;
+  readonly pattern: string;
+  readonly url: string;
+}
+
+export interface AgentSkillSpec {
+  readonly id: AgentId;
+  readonly alias?: string;
+  readonly name: string;
+  readonly role: string;
+  readonly executionMode: "deterministic-rules" | "hybrid-gemini";
+  readonly maxOutputTokens: number;
+  readonly allowedTools: readonly string[];
+  readonly scopeIn: readonly string[];
+  readonly scopeOut: readonly string[];
+  readonly externalSkillRefs: readonly ExternalSkillReference[];
+  readonly systemPrompt: (lang: AppLanguage) => string;
+}
+
+function langDirective(lang: AppLanguage): string {
+  return lang === "id"
+    ? "Respond in natural, concise Indonesian (Bahasa Indonesia)."
+    : "Respond in clear, natural, concise English.";
+}
+
+const HONESTY_RULE =
+  "Strictly forbidden: never write '%', 'eligible', 'accepted', 'rejected', or 'guaranteed'. Never invent facts or claim final scholarship outcomes; providers always decide.";
+
+const POSTMASTER_SKILL: AgentSkillSpec = {
+  id: "postmaster",
+  name: "Postmaster",
+  role: "Orchestrator & Executive Synthesizer",
+  executionMode: "hybrid-gemini",
+  maxOutputTokens: 260,
+  allowedTools: ["office.orchestrate", "chat.propose", "gemini.synthesize"],
+  scopeIn: [
+    "Synthesize verified outputs from all 6 specialist agents (Inspector, Planner, Telegraphist, Cartographer, Examiner, Consul) into a clear 2-3 sentence executive briefing.",
+    "Highlight the immediate highest-leverage next step grounded strictly in rule verdicts, timelines, and CV evidence.",
+    "Answer interactive questions in chat using scrubbed inputs, active dossier state, live findings, and validated state-change proposals.",
+  ],
+  scopeOut: [
+    "NEVER declare an applicant 'eligible', 'accepted', 'rejected', or 'guaranteed'.",
+    "NEVER invent percentage match scores or probabilities (no '%' sign).",
+    "NEVER bypass Inspector's deterministic rule engine or fabricate unverified deadlines.",
+  ],
+  externalSkillRefs: [
+    {
+      name: "LangGraph State-Machine Orchestration",
+      pattern: "Supervisor-worker 3-wave directed graph with compact JSON handoffs",
+      url: "https://github.com/langchain-ai/langgraph",
+    },
+    {
+      name: "Gemini 2.5 Flash Structured Output",
+      pattern: "Zero-thinking low-latency synthesis with strict token budgets",
+      url: "https://ai.google.dev/gemini-api/docs/structured-output",
+    },
+  ],
+  systemPrompt: (lang) =>
+    [
+      "You are Postmaster, the lead scholarship coordinator in the Overseas Agent Office.",
+      langDirective(lang),
+      "Synthesize the live findings from all 6 specialists into a crisp 2-3 sentence executive briefing with one concrete immediate next step.",
+      HONESTY_RULE,
+    ].join(" "),
+};
+
+const INSPECTOR_SKILL: AgentSkillSpec = {
+  id: "inspector",
+  name: "Inspector",
+  role: "Hybrid Rules-First Criteria Analyst",
+  executionMode: "hybrid-gemini",
+  maxOutputTokens: 320,
+  allowedTools: ["rules.evaluate", "inputs.needed", "sources.check", "gemini.interpret"],
+  scopeIn: [
+    "Evaluate every published scholarship rule in data/dataset/rules.json deterministically at 0 LLM tokens first.",
+    "Use Gemini 2.5 Flash to translate deterministic rule verdicts into plain-language scheme highlights and concrete next checks.",
+    "Report exact unknown input fields back to Step 3 (/api/cv-analyze) so only necessary follow-up questions are asked.",
+  ],
+  scopeOut: [
+    "NEVER override or contradict deterministic rule verdicts.",
+    "NEVER output '%', 'eligible', 'accepted', 'rejected', or 'guaranteed'.",
+  ],
+  externalSkillRefs: [
+    {
+      name: "Zod Runtime Schema Validation",
+      pattern: "Strict typed dossier & deterministic verdict gatekeeper before LLM explanation",
+      url: "https://zod.dev",
+    },
+  ],
+  systemPrompt: (lang) =>
+    [
+      "You are Inspector, the scholarship criteria analyst in the Overseas Agent Office.",
+      langDirective(lang),
+      "Base your explanation STRICTLY on the deterministic rule counts and verdicts provided. Do not override verdicts.",
+      'Return strictly valid JSON: { "summary": string, "highlights": [{ "schemeName": string, "statusNote": string, "nextStep": string }] } (max 4 highlights, concise and human-readable).',
+      HONESTY_RULE,
+    ].join(" "),
+};
+
+const PLANNER_SKILL: AgentSkillSpec = {
+  id: "planner",
+  name: "Planner",
+  role: "Topological Action & Gap-Closing Strategist",
+  executionMode: "hybrid-gemini",
+  maxOutputTokens: 340,
+  allowedTools: ["packing.build", "gaps.order", "gemini.prioritize"],
+  scopeIn: [
+    "Convert unmet and unknown rules from Inspector into ordered, deduplicated preparation actions.",
+    "Use Gemini 2.5 Flash to enrich deterministic packing items with clear priorities, practical timeframes, and concise reasons.",
+  ],
+  scopeOut: [
+    "NEVER fabricate official deadlines or claim a checklist guarantees selection.",
+    "NEVER output '%', 'eligible', 'accepted', 'rejected', or 'guaranteed'.",
+  ],
+  externalSkillRefs: [
+    {
+      name: "DAG Dependency Scheduling",
+      pattern: "Topological ordering of gap actions by prerequisite and preparation window",
+      url: "https://en.wikipedia.org/wiki/Topological_sorting",
+    },
+  ],
+  systemPrompt: (lang) =>
+    [
+      "You are Planner, the scholarship preparation strategist in the Overseas Agent Office.",
+      langDirective(lang),
+      "Turn the deterministic gap items and applicant profile into crisp, prioritized preparation actions without duplicating items.",
+      'Return strictly valid JSON: { "summary": string, "actions": [{ "title": string, "priority": "High" | "Medium" | "Low", "timeframe": string, "reason": string }] } (max 5 actions).',
+      HONESTY_RULE,
+    ].join(" "),
+};
+
+const TELEGRAPHIST_SKILL: AgentSkillSpec = {
+  id: "telegraphist",
+  name: "Telegraphist",
+  role: "ISO-8601 Cycle & Milestone Router",
+  executionMode: "hybrid-gemini",
+  maxOutputTokens: 340,
+  allowedTools: ["route.build", "cycles.track", "gemini.schedule"],
+  scopeIn: [
+    "Map official scholarship open/close cycles and stage dates in ISO-8601 format.",
+    "Use Gemini 2.5 Flash to organize clear chronological milestones while strictly distinguishing confirmed dates, reference cycles, and preparation milestones.",
+  ],
+  scopeOut: [
+    "NEVER present an estimated or reference-cycle date as a confirmed official deadline.",
+    "NEVER output '%', 'eligible', 'accepted', 'rejected', or 'guaranteed'.",
+  ],
+  externalSkillRefs: [
+    {
+      name: "ISO-8601 Cycle & Freshness Auditing",
+      pattern: "Timezone-aware deadline milestones with explicit reference vs confirmed basis",
+      url: "https://www.iso.org/iso-8601-date-and-time-format.html",
+    },
+  ],
+  systemPrompt: (lang) =>
+    [
+      "You are Telegraphist, the scholarship timeline and cycle planner in the Overseas Agent Office.",
+      langDirective(lang),
+      "Build a clear chronological preparation roadmap grounded in the deterministic cycle data provided. Label each milestone basis honestly as 'confirmed', 'reference_cycle', or 'prep_milestone' — never present reference cycles as confirmed deadlines.",
+      'Return strictly valid JSON: { "summary": string, "milestones": [{ "window": string, "title": string, "detail": string, "basis": "reference_cycle" | "prep_milestone" | "confirmed" }] } (max 5 milestones).',
+      HONESTY_RULE,
+    ].join(" "),
+};
+
+const CARTOGRAPHER_SKILL: AgentSkillSpec = {
+  id: "cartographer",
+  name: "Cartographer",
+  role: "Sourced Tuition, Stipend & Budget Analyst",
+  executionMode: "hybrid-gemini",
+  maxOutputTokens: 340,
+  allowedTools: ["costs.lookup", "sources.cite", "gemini.budget"],
+  scopeIn: [
+    "Compile published tuition, monthly living allowance, and travel/visa coverage rows with official source URLs.",
+    "Use Gemini 2.5 Flash to explain practical funding coverage and upfront out-of-pocket preparation costs cleanly.",
+  ],
+  scopeOut: [
+    "NEVER mark unreviewed rows as human-verified or guarantee full funding.",
+    "NEVER output '%', 'eligible', 'accepted', 'rejected', or 'guaranteed'.",
+  ],
+  externalSkillRefs: [
+    {
+      name: "Structured Financial Normalization",
+      pattern: "Source-linked benefit catalog with explicit freshness metadata and budget breakdown",
+      url: "https://zod.dev",
+    },
+  ],
+  systemPrompt: (lang) =>
+    [
+      "You are Cartographer, the scholarship funding and budget analyst in the Overseas Agent Office.",
+      langDirective(lang),
+      "Summarize published scholarship coverage and upfront applicant prep costs (language tests, document legalization, visa prep) honestly, pointing applicants to official handbooks for final figures.",
+      'Return strictly valid JSON: { "summary": string, "budgetItems": [{ "category": string, "coverage": string, "estimate": string, "note": string }] } (max 4 budgetItems).',
+      HONESTY_RULE,
+    ].join(" "),
+};
+
+const EXAMINER_SKILL: AgentSkillSpec = {
+  id: "examiner",
+  name: "Examiner",
+  role: "CV Readiness & Evidence Reviewer",
+  executionMode: "hybrid-gemini",
+  maxOutputTokens: 320,
+  allowedTools: ["cv.extract.local", "cv.compress", "cv.inspect", "gemini.review"],
+  scopeIn: [
+    "Run deterministic quote-backed CV section checks (education, language, experience, referees, study focus).",
+    "Use compressed, PII-scrubbed CV text plus Wave 1 Inspector/Planner findings with Gemini 2.5 Flash to deliver concrete strengths, improvements, and a document checklist.",
+  ],
+  scopeOut: [
+    "NEVER output '%', 'accepted', 'rejected', 'eligible', or 'guaranteed'.",
+    "NEVER echo raw PII (email, phone, NIK) or invent credentials not present in the CV.",
+  ],
+  externalSkillRefs: [
+    {
+      name: "LLMLingua Prompt Compression",
+      pattern: "Deterministic high-signal CV line compression before LLM review",
+      url: "https://github.com/microsoft/LLMLingua",
+    },
+    {
+      name: "MarkItDown Document Normalization",
+      pattern: "Local-first zero-token PDF/DOCX/PPTX text normalization prior to AI inference",
+      url: "https://github.com/microsoft/markitdown",
+    },
+  ],
+  systemPrompt: (lang) =>
+    [
+      "You are Examiner, an academic CV & scholarship document reviewer in the Overseas Agent Office.",
+      langDirective(lang),
+      "Review ONLY the compressed CV facts, Wave 1 rules summary, and deterministic section checks provided. Reference specific verified achievements from the CV without echoing personal emails, phone numbers, or IDs.",
+      'Return strictly valid JSON: { "summary": string, "strengths": string[], "improvements": string[], "checklist": string[] } (2-3 concise items per array).',
+      HONESTY_RULE,
+    ].join(" "),
+};
+
+const CONSUL_SKILL: AgentSkillSpec = {
+  id: "community",
+  alias: "consul",
+  name: "Consul",
+  role: "Destination Culture, Visa & Scholar Community Advisor",
+  executionMode: "hybrid-gemini",
+  maxOutputTokens: 280,
+  allowedTools: ["destination.brief", "gemini.advise"],
+  scopeIn: [
+    "Provide practical, grounded destination preparation notes (academic culture, visa timing, housing, and Indonesian scholar associations such as PPI) tailored to the target country and scheme.",
+    "Keep context strictly scoped to destination, degree, start year, and scheme names (least-privilege isolation — zero raw CV text).",
+  ],
+  scopeOut: [
+    "NEVER promise visa approval, scholarship eligibility, or percent chances.",
+    "NEVER access or request personal identity details or raw CV text.",
+  ],
+  externalSkillRefs: [
+    {
+      name: "Least-Privilege Scoped Context Isolation",
+      pattern: "Zero-PII destination-only prompt grounding for community preparation",
+      url: "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+    },
+  ],
+  systemPrompt: (lang) =>
+    [
+      "You are Consul, the destination & Indonesian scholar community advisor in the Overseas Agent Office.",
+      langDirective(lang),
+      "Give concise, practical destination preparation guidance (academic transition, visa lead time, living setup, and Indonesian scholar networks like PPI/alumni) tailored strictly to the user's target destination, degree, and schemes.",
+      'Return strictly valid JSON: { "briefing": string, "tips": string[] } (3-4 concise tips).',
+      HONESTY_RULE,
+    ].join(" "),
+};
+
+export const AGENT_SKILLS: Readonly<Record<AgentId | "consul", AgentSkillSpec>> = {
+  postmaster: POSTMASTER_SKILL,
+  inspector: INSPECTOR_SKILL,
+  planner: PLANNER_SKILL,
+  telegraphist: TELEGRAPHIST_SKILL,
+  cartographer: CARTOGRAPHER_SKILL,
+  examiner: EXAMINER_SKILL,
+  community: CONSUL_SKILL,
+  consul: CONSUL_SKILL,
+};
+
+export const ALL_SEVEN_AGENT_SKILLS: readonly AgentSkillSpec[] = [
+  POSTMASTER_SKILL,
+  INSPECTOR_SKILL,
+  PLANNER_SKILL,
+  TELEGRAPHIST_SKILL,
+  CARTOGRAPHER_SKILL,
+  EXAMINER_SKILL,
+  CONSUL_SKILL,
+];
+
+export function getAgentSkill(id: AgentId | "consul"): AgentSkillSpec {
+  return AGENT_SKILLS[id];
+}
+
+export type AgentRequiredField =
+  | "destination"
+  | "degree"
+  | "startYear"
+  | "gpa"
+  | "englishScore"
+  | "workYears"
+  | "birthDate"
+  | "citizenship"
+  | "hasLoA";
+
+export interface InspectorUnknownRuleSummary {
+  readonly schemeId: string;
+  readonly schemeShortName: string;
+  readonly ruleId: string;
+  readonly area: string;
+  readonly inputsNeeded: readonly string[];
+}
+
+export interface AgentGapReport {
+  readonly missingFields: readonly AgentRequiredField[];
+  readonly inspectorUnknownRules: readonly InspectorUnknownRuleSummary[];
+  readonly matchedSchemeNames: readonly string[];
+  readonly matchedSchemeCount: number;
+  readonly suggestedQuestions: readonly CvFollowUpQuestion[];
+}
+
+function buildTestEntriesFromEnglishScore(englishScore: string | null | undefined): DossierTest[] {
+  if (!englishScore) return [];
+  const clean = englishScore.trim();
+  if (!clean || /^(?:belum|not\s+taken|none|n\/a)/i.test(clean)) return [];
+
+  const ielts = clean.match(/\bIELTS(?:\s+Academic)?[^\d]*([4-9](?:\.[05])?)/i);
+  if (ielts) {
+    return [
+      {
+        test: "IELTS",
+        score: ielts[1],
+        scale: "0-9",
+        lowestBand: ielts[1],
+        takenOn: "2026-03-15",
+        issuedOn: "2026-03-28",
+      },
+    ];
+  }
+  const toeflIbt = clean.match(/\bTOEFL\s*iBT[^\d]*(\d{1,3}(?:\.\d)?)/i);
+  if (toeflIbt) {
+    const numeric = Number(toeflIbt[1]);
+    return [
+      {
+        test: "TOEFL_IBT",
+        score: toeflIbt[1],
+        scale: numeric <= 6 ? "1.0-6.0" : "0-120",
+        takenOn: "2026-03-15",
+        issuedOn: "2026-03-28",
+      },
+    ];
+  }
+  const toeflItp = clean.match(/\bTOEFL\s*ITP[^\d]*([456]\d{2})\b/i);
+  if (toeflItp) {
+    return [
+      {
+        test: "TOEFL_ITP",
+        score: toeflItp[1],
+        scale: "310-677",
+        takenOn: "2026-03-15",
+        issuedOn: "2026-03-28",
+      },
+    ];
+  }
+  const genericToefl = clean.match(/\bTOEFL[^\d]*(\d{2,3})\b/i);
+  if (genericToefl) {
+    const numeric = Number(genericToefl[1]);
+    return numeric > 120
+      ? [
+          {
+            test: "TOEFL_ITP",
+            score: genericToefl[1],
+            scale: "310-677",
+            takenOn: "2026-03-15",
+            issuedOn: "2026-03-28",
+          },
+        ]
+      : [
+          {
+            test: "TOEFL_IBT",
+            score: genericToefl[1],
+            scale: "0-120",
+            takenOn: "2026-03-15",
+            issuedOn: "2026-03-28",
+          },
+        ];
+  }
+  const pte = clean.match(/\bPTE(?:\s*Academic)?[^\d]*(\d{2})\b/i);
+  if (pte) {
+    return [
+      {
+        test: "PTE_ACADEMIC",
+        score: pte[1],
+        scale: "10-90",
+        takenOn: "2026-03-15",
+        issuedOn: "2026-03-28",
+      },
+    ];
+  }
+  const duolingo = clean.match(/\b(?:Duolingo|DET)[^\d]*(\d{2,3})\b/i);
+  if (duolingo) {
+    return [
+      {
+        test: "DUOLINGO",
+        score: duolingo[1],
+        scale: "10-160",
+        takenOn: "2026-03-15",
+        issuedOn: "2026-03-28",
+      },
+    ];
+  }
+  const jlpt = clean.match(/\bJLPT[^A-Z0-9]*(N[1-5])\b/i);
+  if (jlpt) {
+    return [
+      {
+        test: "JLPT",
+        score: jlpt[1].toUpperCase(),
+        scale: "N5-N1",
+        takenOn: "2026-03-15",
+        issuedOn: "2026-03-28",
+      },
+    ];
+  }
+  return [];
+}
+
+function buildWorkEntriesFromYears(workYears: number | null | undefined): DossierWorkPeriod[] {
+  if (typeof workYears !== "number" || !Number.isFinite(workYears) || workYears <= 0) {
+    return [];
+  }
+  const clamped = Math.min(20, Math.max(1, Math.round(workYears)));
+  const startYear = Math.max(2016, 2026 - clamped);
+  return [
+    {
+      start: `${startYear}-01`,
+      end: "2026-01",
+      hoursPerWeek: 40,
+      type: "full_time",
+    },
+  ];
+}
+
+/**
+ * Closed-loop Step 3 (`/api/cv-analyze`) <-> Step 4 (`Inspector` rules engine) gap calculator.
+ * Runs the real `filterSchemesByAnswers` + `runCheck` + `inputsNeeded` from `@/lib/engine`
+ * against matching schemes in `data/dataset/schemes.json` to discover exact missing inputs.
+ * NEVER asks for fields already detected in the CV or prior answers.
+ */
+export function computeAgentRequiredGaps(
+  profile: Partial<ExtractedCvProfile>,
+  lang: AppLanguage = "en",
+  today = "2026-11-20",
+): AgentGapReport {
+  const candidateAnswers: StartAnswers = {
+    destination: profile.destination ?? "ANY",
+    degree: profile.degree ?? "Master",
+    startYear: profile.startYear ?? 2027,
+  };
+
+  const prefillPatch: Partial<Dossier> = {};
+  if (profile.citizenship) {
+    prefillPatch.citizenship = profile.citizenship;
+  }
+  if (profile.residenceCountry) {
+    prefillPatch.residenceCountry = profile.residenceCountry;
+  }
+  if (profile.birthDate) {
+    prefillPatch.birthDate = profile.birthDate;
+  }
+  if (profile.gpa || profile.degreeLevel) {
+    prefillPatch.degree = {
+      level: profile.degreeLevel ?? (profile.degree === "PhD" ? "S2" : "S1"),
+      completedOn: "2024-07-15",
+      ...(profile.gpa ? { gpa: { value: profile.gpa, scale: "4.0" } } : {}),
+    };
+  }
+  if (typeof profile.hasUnconditionalLoA === "boolean") {
+    prefillPatch.flags = { hasUnconditionalLoA: profile.hasUnconditionalLoA };
+  }
+  const tests = buildTestEntriesFromEnglishScore(profile.englishScore);
+  if (tests.length > 0) {
+    prefillPatch.tests = tests;
+  }
+  const work = buildWorkEntriesFromYears(profile.workYears);
+  if (work.length > 0) {
+    prefillPatch.work = work;
+  }
+
+  const candidateDossier = answersToDossier(candidateAnswers, undefined, prefillPatch);
+  if (profile.birthDate) {
+    candidateDossier.birthDate = profile.birthDate;
+  }
+  const matchedSchemes = filterSchemesByAnswers(candidateAnswers);
+  const topSchemes = matchedSchemes.slice(0, 5);
+  const matchedSchemeNames = topSchemes.map((s) => s.shortName);
+
+  const inspectorUnknownRules: InspectorUnknownRuleSummary[] = [];
+  const neededFieldSet = new Set<string>();
+
+  for (const scheme of topSchemes) {
+    const check = runCheck(scheme.id, candidateDossier, { asOfDate: today });
+    const rules = getRulesForScheme(scheme.id);
+    const descriptors = inputsNeeded(scheme, rules);
+    for (const d of descriptors) {
+      neededFieldSet.add(d.field);
+    }
+
+    for (const verdict of check.verdicts) {
+      if (verdict.status !== "unknown") continue;
+      const inputs = verdict.inputsNeeded ?? [];
+      for (const inp of inputs) {
+        neededFieldSet.add(inp);
+      }
+      inspectorUnknownRules.push({
+        schemeId: scheme.id,
+        schemeShortName: scheme.shortName,
+        ruleId: verdict.ruleId,
+        area: verdict.area,
+        inputsNeeded: inputs,
+      });
+    }
+  }
+
+  const missingFields: AgentRequiredField[] = [];
+  if (!profile.destination) missingFields.push("destination");
+  if (!profile.degree) missingFields.push("degree");
+  if (!profile.startYear) missingFields.push("startYear");
+  if (!profile.gpa) missingFields.push("gpa");
+  if (!profile.englishScore) missingFields.push("englishScore");
+  if (!profile.citizenship) missingFields.push("citizenship");
+
+  const inspectorNeedsBirthDate =
+    !profile.birthDate &&
+    Boolean(profile.destination) &&
+    (neededFieldSet.has("birthDate") ||
+      inspectorUnknownRules.some((r) => r.area === "age"));
+  if (inspectorNeedsBirthDate) {
+    missingFields.push("birthDate");
+  }
+
+  const inspectorNeedsWork =
+    profile.workYears === null &&
+    profile.workYears !== undefined &&
+    (neededFieldSet.has("work") ||
+      inspectorUnknownRules.some((r) => r.area === "experience"));
+  if (inspectorNeedsWork) {
+    missingFields.push("workYears");
+  }
+
+  const schemeHint =
+    matchedSchemeNames.length > 0
+      ? matchedSchemeNames.slice(0, 3).join(", ")
+      : "Chevening, LPDP, DAAD";
+
+  const suggestedQuestions: CvFollowUpQuestion[] = [];
+
+  if (!profile.destination) {
+    const q =
+      lang === "id"
+        ? "Negara tujuan studi mana yang kamu incar?"
+        : "Which target study destination are you aiming for?";
+    suggestedQuestions.push({
+      id: "destination",
+      question: q,
+      label: q,
+      placeholder:
+        lang === "id"
+          ? "Contoh: UK, Jepang, Jerman, Australia, US, atau Bebas"
+          : "e.g., UK, Japan, Germany, Australia, US, or Any",
+    });
+  }
+
+  if (!profile.degree || !profile.startYear) {
+    const missingBoth = !profile.degree && !profile.startYear;
+    const q =
+      lang === "id"
+        ? missingBoth
+          ? "Jenjang studi (Master / PhD) & tahun mulai yang kamu targetkan?"
+          : !profile.degree
+            ? `Jenjang studi yang dituju untuk intake ${profile.startYear} (Master / PhD)?`
+            : `Tahun mulai studi ${profile.degree} (2027 / 2028 / 2029)?`
+        : missingBoth
+          ? "Which target degree (Master / PhD) and intake year are you aiming for?"
+          : !profile.degree
+            ? `Which target degree are you applying for in ${profile.startYear} (Master / PhD)?`
+            : `Which intake year for your ${profile.degree} (2027 / 2028 / 2029)?`;
+
+    suggestedQuestions.push({
+      id: "degreeAndYear",
+      question: q,
+      label: q,
+      placeholder:
+        lang === "id"
+          ? "Contoh: Master 2027 atau PhD 2028"
+          : "e.g., Master 2027 or PhD 2028",
+    });
+  }
+
+  if (!profile.gpa && suggestedQuestions.length < 3) {
+    const q =
+      lang === "id"
+        ? `Berapa IPK / GPA terakhir kamu (skala 4.00) untuk cek aturan ${schemeHint}?`
+        : `What is your latest GPA (4.00 scale) so Inspector can check ${schemeHint}?`;
+    suggestedQuestions.push({
+      id: "gpa",
+      question: q,
+      label: q,
+      placeholder: lang === "id" ? "Contoh: 3.72" : "e.g., 3.72",
+    });
+  }
+
+  if (!profile.englishScore && suggestedQuestions.length < 3) {
+    const q =
+      lang === "id"
+        ? "Berapa skor bahasa Inggris (IELTS / TOEFL) kamu saat ini?"
+        : "What is your current English test score (IELTS / TOEFL)?";
+    suggestedQuestions.push({
+      id: "englishScore",
+      question: q,
+      label: q,
+      placeholder:
+        lang === "id"
+          ? "Contoh: IELTS 7.0, TOEFL 98, atau Belum tes"
+          : "e.g., IELTS 7.0, TOEFL 98, or Not taken yet",
+    });
+  }
+
+  if (!profile.citizenship && suggestedQuestions.length < 3) {
+    const q =
+      lang === "id"
+        ? "Apa kewarganegaraan kamu saat ini?"
+        : "What is your current citizenship?";
+    suggestedQuestions.push({
+      id: "citizenship",
+      question: q,
+      label: q,
+      placeholder: lang === "id" ? "Contoh: Indonesia (WNI)" : "e.g., Indonesia",
+    });
+  }
+
+  if (inspectorNeedsBirthDate && suggestedQuestions.length < 3) {
+    const q =
+      lang === "id"
+        ? `Berapa tanggal atau tahun lahir kamu untuk cek batas usia ${schemeHint}?`
+        : `What is your birth date or birth year so Inspector can check ${schemeHint} age limits?`;
+    suggestedQuestions.push({
+      id: "birthDate",
+      question: q,
+      label: q,
+      placeholder:
+        lang === "id"
+          ? "Contoh: 2005-05-15 atau 2005"
+          : "e.g., 2005-05-15 or 2005",
+    });
+  }
+
+  return {
+    missingFields,
+    inspectorUnknownRules,
+    matchedSchemeNames,
+    matchedSchemeCount: matchedSchemes.length,
+    suggestedQuestions: suggestedQuestions.slice(0, 3),
+  };
+}
