@@ -1,0 +1,73 @@
+{
+  "simulated": true,
+  "note": "Measures local simulated fixture-comparison pipeline latency only (spec §0.22.3); not real-world external polling delay.",
+  "dataVersion": "2026.11.20-seed",
+  "checkedAt": "2026-11-20T12:35:27.006Z",
+  "totalDurationMs": 36.2,
+  "maxSourceLatencyMs": 6.262,
+  "underOneHourTargetMet": true,
+  "summary": {
+    "total": 27,
+    "changed": 5,
+    "unchanged": 2,
+    "unchecked": 20
+  },
+  "perSource": [
+    {
+      "sourceId": "src-lpdp-share",
+      "schemeIds": [
+        "lpdp-share"
+      ],
+      "status": "changed",
+      "latencyMs": 6.262
+    },
+    {
+      "sourceId": "src-lpdp-stem",
+      "schemeIds": [
+        "lpdp-stem"
+      ],
+      "status": "unchanged",
+      "latencyMs": 4.413
+    },
+    {
+      "sourceId": "src-chevening-eligibility",
+      "schemeIds": [
+        "chevening"
+      ],
+      "status": "changed",
+      "latencyMs": 3.424
+    },
+    {
+      "sourceId": "src-aminef-fulbright-masters",
+      "schemeIds": [
+        "fulbright-masters"
+      ],
+      "status": "changed",
+      "latencyMs": 3.34
+    },
+    {
+      "sourceId": "src-aai-general-requirements",
+      "schemeIds": [
+        "australia-awards"
+      ],
+      "status": "changed",
+      "latencyMs": 5.809
+    },
+    {
+      "sourceId": "src-mext-guidelines-fy2027",
+      "schemeIds": [
+        "mext-research"
+      ],
+      "status": "changed",
+      "latencyMs": 3.245
+    },
+    {
+      "sourceId": "src-daad-epos-brochure-mirror",
+      "schemeIds": [
+        "daad-epos"
+      ],
+      "status": "unchanged",
+      "latencyMs": 2.769
+    }
+  ]
+}

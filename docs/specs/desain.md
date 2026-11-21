@@ -1,12 +1,136 @@
 # Overseas — Design Document (desain.md)
 
-Team digendongtitut, STACK 2026 (GDGoC ITB), Case 1. Written 2026-11-20, revision 2 the same day (review fixes applied, see `.claude/handoff/overseas-docs/ui-designer.out.md`, section Fix log), revision 3 the same day (Sorting Crew edit animation, section 7.1, and the audit findings A1 to A7 applied, see `.claude/handoff/swarm-edit-best/ui-designer.out.md`). Status of every capability this document describes: **Planned** (nothing is built yet). The document itself is Done (spec §0.17). See section 18 for the status table and section 19 for what is deliberately not built. Numbers marked *estimate* are judgement, not measurements.
+Team digendongtitut, STACK 2026 (GDGoC ITB), Case 1. Written 2026-11-20, revision 2 the same day (review fixes applied, see `.claude/handoff/overseas-docs/ui-designer.out.md`, section Fix log), revision 3 the same day (Sorting Crew edit animation, section 7.1, and the audit findings A1 to A7 applied, see `.claude/handoff/swarm-edit-best/ui-designer.out.md`), revision 4 the same day (**Overseas v2 redesign per `my critic.md`**), revision 5 the same day (**Unified Dark Obsidian Pixel-Art / ASCII-Grid Aesthetic** across all routes `/`, `/start`, `/office`, `/office/[agent]`, `/plans`, `/plans/[id]`, `/about`, and `/dev/components`, see `.claude/handoff/overseas-v2/ui-designer.pixel-art-unify.out.md`). Single status source: `overseas_enterprise_spec.md` §0.17 and `data/status.json`.
 
-## 0. The brief, as the user wrote it (kept verbatim)
+## 0. Overseas v2 — Unified Dark Obsidian Pixel-Art / ASCII-Grid Aesthetic + Agent Office + Koi Pond (Source of Truth: my critic.md)
 
-> 1. desain theme: global old postage stamp, like this: ![alt text](docs/reference/images/image.png) ![alt text](docs/reference/images/image-1.png)
+Section 0 supersedes the v1 Harbour Sorting Hall, postage-stamp chrome, declaration-slip jargon, and 12-size typography system below. The entire v2 application is unified under the `/start` **Dark Obsidian Pixel-Art / ASCII-Grid Aesthetic** (Video B `20261120-1222-45` dark ASCII koi pond + `image-7.png` 2.5D studio office + `image-8.png` 2-column collection layout). Source of truth: `my critic.md`, `.claude/handoff/overseas-v2/contract.md`, and `.claude/handoff/overseas-v2/ui-designer.pixel-art-unify.out.md`.
+
+### 0.1 Unified Dark Obsidian Pixel-Art / ASCII-Grid Style & Palette
+
+- **Ground & Pixel Grid:** Global dark obsidian ground `#090A0D` overlaid with a crisp `12px` `#14161D` pixel grid across `body` and all screen shells (matching the `12px` cell pitch of `<AsciiKoiPondCanvas />`).
+- **Frosted Dark-Glass Surfaces:** Elevated dark-glass cards and panels `#0F1117` (`rgba(15, 17, 23, 0.88)`), `1px solid rgba(244, 236, 224, 0.14)` hairline borders, `16px` card radius, and `12px` control radius.
+- **Core High-Contrast Dark Pixel-Art Palette (`POSTCARD_TOKENS` + `REFERENCE_VISUAL_PALETTE` in `scripts/palette.ts`):**
+  | Token / Role | Hex | Contrast on `#090A0D` / `#0F1117` | Role & Constraint |
+  |---|---|---|---|
+  | Obsidian Ground | `#090A0D` | 1.00:1 | Global dark obsidian canvas and page background |
+  | Pixel Grid Hairline | `#14161D` | 1.15:1 (decorative grid) | Crisp `12px` background pixel-grid lines and subtle cell dividers |
+  | Frosted Dark-Glass Surface | `#0F1117` | 1.09:1 | Elevated dark-glass cards, prompt container, tabs, and floating pill nav bar |
+  | Primary Cream Ink | `#F4ECE0` | **>15.0:1 (AAA)** | Primary text, monumental display headings, `.btn--primary` warm-cream fill, pixel borders |
+  | Secondary Muted Text | `#B4BCC8` | **>9.0:1 (AAA)** | Secondary copy, captions, quiet button resting label, metadata |
+  | Harbour Cyan Links | `#64B5D6` | **>8.0:1 (AAA)** | Interactive text links, source links, and cyan night-window/palette accents |
+  | Koi Vermilion | `#E0531F` | **4.62:1 on `#090A0D` (AA)** | `3px` `:focus-visible` focus ring, needs-you / `"Check again"` state, active dot, Kohaku koi & Sorting Crew frame. **Never used as a button background fill.** |
+  | Pixel Gold | `#E8B84B` | **10.4:1 on `#090A0D`** | Ogon koi pattern, food pellets, warning/attention pixel lamps, and palette swatch |
+  | Pixel Teal | `#379C95` | **5.85:1 on `#090A0D`** | `"Done"` status lamp fill (always paired with literal status word `"Done"`), Asagi koi accent |
+  | Pixel Copper | `#C87A42` | **5.92:1 on `#090A0D`** | Bekko/warm copper koi pattern and studio wood highlight |
+- **Night-Studio & Pond Basin Extension Tokens (`REFERENCE_VISUAL_PALETTE`):**
+  - Pond basin `#0B0D13`; isometric night-studio floor `#10131C` / `#151A26`; studio walls `#1A1F2E` / `#232A3E`; walnut desks & Postmaster glass office `#2B2118` / `#36291E` / `#4A3828` / `#6B4E35`; foliage & terminal accents `#2E5238` / `#437850` / `#1D3C45` / `#28545E` / `#FFE169`.
+  - Historical paper postcard tokens (`#EAE2D6`, `#2B2622`, `#175066`, `#C99A45`) remain registered in `scripts/palette.ts` so `pnpm palette-check` and `pnpm contrast` verify both token sets cleanly.
+- **Visual Rules:**
+  - Crisp pixel-art SVG geometry (`shapeRendering="crispEdges"` on pixel koi, 24x24 geometric block tab emblems, agent characters, flying pixel postcards, and Sorting Crew manicule cursors) combined with the `12px` ASCII/mosaic grid.
+  - Centered floating dark-glass pill top bar (`TopBarV2`: `● Overseas` | contextual links | `48x48` Motion toggle).
+  - **Cards:** Only for interactive/grouped containers. **Max 3 cards per screen. Never put a card inside a card.** Card border radius is `16px`.
+  - **Removed v1 Jargon & Chrome:** Stamp perforations, postmark thumps, v1 Harbour Sorting Hall, pneumatic tubes, luggage tags, sorting racks, declaration slips, packing lists, postal routes, and stamp albums are replaced by plain English labels and the v2 Dark Pixel-Art + Agent Office + Koi Pond flow.
+
+### 0.2 The ONE 48px Button System
+
+Every button across desktop and mobile shares a single size and geometry contract (enforced by `.btn` in `styles/postcard.css` and automated button-height tests):
+
+| Property | Specification |
+|---|---|
+| **Height** | `48px` (`height: 48px; min-height: 48px; max-height: 48px`) on desktop and mobile (`48x48px` for icon-only buttons with `aria-label`). No `.btn--*` modifier overrides height. |
+| **Padding & Gap** | `0 20px` horizontal padding; `8px` icon-to-label gap |
+| **Border Radius** | `12px` (`--radius-control: 12px`) for all buttons and inputs (`16px` `--radius-card` for cards) |
+| **Typography** | Nunito `16px`, weight `600`, sentence case, no all-caps |
+| **Layout** | Auto width (`width: 100%` for primary button on mobile viewports); max 2 buttons in a row |
+| **Variant 1 — `Primary` (`.btn--primary`)** | Warm-cream fill `#F4ECE0`, dark obsidian text `#090A0D`. **Max ONE Primary button per screen.** |
+| **Variant 2 — `Secondary` (`.btn--secondary`)** | Frosted dark-glass surface (`#0F1117` / `rgba(15, 17, 23, 0.88)`), `1px solid rgba(244, 236, 224, 0.28)` hairline border, cream text `#F4ECE0`. |
+| **Variant 3 — `Quiet` (`.btn--quiet`)** | No fill, no border, muted `#B4BCC8` text transitioning to `#F4ECE0` cream with underline on hover. Used for `Skip`, `Cancel`, `Delete`, `Dismiss`, `About`, `List view`. |
+| **States** | Active: `translateY(1px)`. `:focus-visible`: `3px solid #E0531F` (Koi Vermilion) outline with `2px` offset (vermilion is **never** used as a button fill). Disabled: `45%` opacity + `aria-disabled="true"`. Loading: label stays, spinner replaces icon, fixed width. |
+| **Non-button Controls** | Tabs (underlined text with `48px` hit target + `24x24` pixel-art emblem), filter/question chips, and pond koi (`<button>` elements styled as crisp pixel-art SVG koi sprites with `48px+` hit area). |
+
+### 0.3 Typography, Icons & Word Budgets
+
+- **Fonts (SIL Open Font License 1.1, self-hosted):**
+  - **Fraunces** (`--font-display`): Monumental display headings and Overseas wordmark.
+  - **Nunito** (`--font-sans`): All UI text, controls, buttons, tabs, chips, and body copy.
+- **Icons & Pixel Emblems (ISC License + In-House Pixel SVG):**
+  - **Lucide** (`24x24px` viewBox, `2px` stroke width) for standard UI icons, paired with in-house `24x24` `shapeRendering="crispEdges"` pixel-art tab emblems (`PostcardTabEmblem`).
+- **5-Step Type Scale:**
+  - `14px` (captions, chips, metadata — minimum allowed text size)
+  - `16px` (body copy, buttons, inputs, tabs — minimum body size)
+  - `20px` (section headings, card titles)
+  - `28px` (page titles)
+  - `48px` (hero display scale)
+- **Strict Per-Screen Visible Chrome Word Budgets** (counting visible UI chrome words; excluding user data, dynamic scholarship/country names, agent name tags, and mandatory honesty chips):
+  | Screen | Route | Max Visible Chrome Words |
+  |---|---|---|
+  | Screen 1 — Landing + Screen 2 CTA | `/` | **<= 25 words** |
+  | Screen 3 — CV Upload & 3 Questions | `/start` | **<= 45 words** |
+  | Screen 4 — Live Agent Office | `/office` | **<= 20 words** (speech bubbles <= 5 words each) |
+  | Screen 5 — 6-Tab Agent Detail | `/office/[agent]` | **<= 15 chrome words** (+ tab content, max 5 rows before `"Show more"`) |
+  | Screen 6 — Flying Koi Chatbot | `/office/[agent]` (overlay) | **<= 10 chrome words** |
+  | Screen 8 — Koi Fish Pond Collection | `/plans` | **<= 12 words** |
+  | Screen 9 — Saved Plan View & Plan Reviewer | `/plans/[id]` | **<= 15 chrome words** |
+
+### 0.4 Screen-by-Screen v2 Flow (Screens 1–9)
+
+1. **Screen 1 (`/`) — Full-Bleed Dark Obsidian ASCII Koi Pond Hero & Screen 2 (`"Start"` CTA):**
+   - Full-bleed dark obsidian (`#090A0D`) interactive ASCII/pixel-grid koi pond canvas (`<AsciiKoiPondCanvas koiCount={18} />` with `12px` cell pitch, 5 koi colour patterns, and click-to-drop golden `#E8B84B` pixel food pellets; static initial frame under `prefers-reduced-motion: reduce`).
+   - Centered floating dark-glass top pill bar (`TopBarV2`: `● Overseas` | `Plans` | `About` | `48x48` Motion toggle).
+   - Airy pointer-pass-through hero overlay featuring a glowing pixel orb + mini pixel koi (`PostcardMiniKoi`), monumental cream `#F4ECE0` `OVERSEAS / ABROAD` display title (with accessible `.pc-sr-only` heading `"Find your way abroad."`), 1-line subtitle `"Check scholarships against your CV. Plans stay in your browser."`, strictly ONE `48px` `.btn--primary` button `"Start"` (`href="/start"`), bottom honesty pills (`"Unverified"`, `"AI-made"`, `"No percent scores"`), and `"Click the pond to feed the koi"` hint (`<= 25` visible UI words). Zero backend requests on load.
+2. **Screen 3 (`/start`) — Dark ASCII Koi Pond, UU PDP Consent, In-Browser PDF CV Extraction & 3 Chip Questions:**
+   - Full-bleed dark obsidian ASCII/pixel-grid koi pond background (`<AsciiKoiPondCanvas koiCount={16} />`) with a centred frosted dark-glass prompt card (`#0F1117`) and step indicator `"1 2 3"`.
+   - **UU PDP Law 27/2022 Consent Gate first:** Checkbox `"I agree to process my CV here only. Delete anytime."` The `"Choose file"` button, `<input type="file">`, and drag-and-drop zone (`"Drop your CV here"` / `"PDF, stays in your browser"`) remain disabled (`disabled={!consent}`, `aria-disabled={!consent}`) until consent is ticked.
+   - **Dependency-free in-browser PDF text extraction:** Built-in browser PDF stream text extractor (`extractPdfTextInBrowser` in `components/v2/v2-runtime.ts` and `lib/v2/cv-extract.ts`, requiring zero external npm PDF runtime dependencies) extracts text strictly in the browser (`"Read N words."` + quiet `"Delete CV"` button; paste fallback `"No text found. Paste it here."` for scanned/compressed PDFs). Raw PDF bytes never leave the browser; `cvText` lives in React memory only (`memoryCvState`) and is never written to `localStorage` or URLs. Includes quiet `"Skip CV"`, `"Try a demo"` (7 synthetic demo dossiers), and `"Delete my data"`.
+   - **3 Chip Questions & Single-Row Bottom Toolbar:** Q1 `"Where to study?"` (destination country chips + `"Any"`), Q2 `"Degree?"` (`"Master"`, `"PhD"`), Q3 `"Start year?"` (`2027`, `2028`, `2029`). Remaining rule inputs appear contextually in the `Check` tab as `"Needs your answer"` rows. Single-row `.pc-dark-toolbar` aligns the primary `"Continue"` CTA cleanly on the right on desktop (`>= 641px`) and navigates to `/office`.
+3. **Screen 4 (`/office`) — 2.5D Isometric Night-Studio Pixel-Art Agent Office:**
+   - Crisp `shapeRendering="crispEdges"` 2.5D Isometric Night-Studio Pixel-Art SVG scene (`IsometricOfficeScene.tsx`, `viewBox="0 0 1200 720"`, no WebGL/three.js): `#10131C`/`#151A26` checkered pixel floor, `#1A1F2E`/`#232A3E` night walls, warm-amber & cyan Venetian-blind night windows, glowing dark-mode live whiteboard, pixel coffee lounge, glass-partitioned Postmaster walnut leader office (`#2B2118`/`#36291E`), and 6 walnut pixel desks with glowing dual monitors for `Inspector`, `Planner`, `Telegraphist`, `Cartographer`, `Examiner`, and `Consul`.
+   - Each agent renders as a chunky pixel-art character (`AgentCharacter`) with a dark-glass name tag, capability label (`"Rules engine"` or `"AI assistant"`), status lamp, and literal status word (`"Waiting"`, `"Working"`, `"Done"`, `"Error"`).
+   - Driven by `POST /api/run` SSE stream (`task`, `spawn`, `tool`, `think`, `message`, `done`, `error`) and pure reducer `reduceOfficeEvent`.
+   - **Meeting animation:** On `task`, the Postmaster steps forward (`"Team, new plan."`) and agents walk to the central briefing table (`<= 3 s`). On `spawn`, agent speech bubble pops (`"On it."`).
+   - **Flying pixel postcard report animation:** On each agent's `done` or `message` to leader (`"Done. Sending."`), a glowing pixel postcard (`FlyingPostcard`) arcs from that agent's desk to the Postmaster (`<= 1.5 s`, queued).
+   - **No fake waiting:** Quiet `"Skip animation"` jumps to end state in `< 200 ms`; Primary `"Open results"` appears on the first `done` event; clicking any `done` agent desk opens `/office/[agent]`. Shows `"Simulated"` chip when running without `ANTHROPIC_API_KEY` or on offline replay.
+4. **Screen 5 (`/office/[agent]`) — Dark-Glass 6-Tab Agent Detail & Screen 7 (`"Save plan"`):**
+   - Frosted dark-glass Pixel Postcard sheet (`AgentDetailView.tsx`) with header: quiet `"Back"`, auto-generated plan name (e.g. `"Netherlands MSc"` or `"Global Master 2027"`), Secondary button `"Save plan"` (becomes `"Saved"` after click, writes snapshot to `localStorage` key `overseas.v2.plans` up to 20 plans with zero CV text, plays skippable pixel-koi swim-to-Plans animation + toast `"Plan saved."` with `"View plans"` and `"Undo"`), and deterministic Postmaster summary line (`"N schemes have no unmet rule. M have unknown rules."` + `"Not an eligibility decision."`).
+   - **6 Tabs (`role="tablist"`, arrow-key roving focus, each with a `24x24` `PostcardTabEmblem` pixel-art block icon):**
+     1. `Check` (`inspector` — `Rules engine`, `0 Verified`): scheme verdicts (`Met`, `Partly met`, `Missing`, `Unknown`, `N/A`), `"Needs your answer"` inline questions, quiet `"Focus"` scheme selector, and quiet `"Explain"` drawer with rule ID, official source URL, and `"Not yet verified by a person"`.
+     2. `To do` (`planner` — `Rules engine`): gap actions, find-out items, sourced lead times or `"Lead time not verified"`.
+     3. `Timeline` (`telegraphist` — `Rules engine`): ordered dated steps derived from cycle dates and chosen actions (`"dates as of"`).
+     4. `Costs` (`cartographer` — `Rules engine`): cost rows with type, scope, official source URL, and as-of date.
+     5. `Documents` (`examiner` — `AI assistant`): deterministic page/word/referee counts + verbatim quote check (`"Checked"` vs `"Cannot verify"`, never `"Accepted"` or `"Rejected"`).
+     6. `Community` (`community` / `Consul`): focusable tab displaying `"Not open yet"` until verified community data exists.
+   - At most 5 visible rows per tab before `"Show more"`; every row carries the `"Unverified"` chip.
+5. **Screen 6 (on `/office/[agent]` & `/plans/[id]`) — Flying Pixel-Koi Chatbot + Sorting Crew:**
+   - Floating pixel-koi button bottom-right (`FlyingChatbot.tsx`, 1 px gentle float, arrow-key draggable when focused). Opens dark-glass chat panel (`"Ask or change this tab"`, input `"Type here"`, `"Send"`, chip `"AI-made"`, privacy hint `"No names, IDs or contacts."`).
+   - Proposes structured edits only (`set_dossier_field`, `mount_stamp`, `remove_stamp`, `add_route_stop`, `move_route_stop`, `remove_route_stop`) rendered as a Diff card with before/after values, `"Apply"`, `"Dismiss"`, and `"Undo"` (in-memory stack depth 10, checks `baseHash`).
+   - Pressing `"Apply"` or `"Undo"` commits state at `t = 0` and triggers the **Sorting Crew** (§7.1, `SortingCrewOverlay`) pixel manicule Runner replay (`<= 1.6s` Apply, `<= 900ms` Undo, glowing vermilion dashed survey frame + pixel `"Changed"` / `"Restored"` badges, static under reduced motion) with disclosure `"Pointers are decoration. The app makes the change after you press Apply."`
+6. **Screen 8 (`/plans`) — Dark 2-Column Pixel-Art Koi Pond Plan Collection:**
+   - Unified dark 2-column split layout:
+     - **Left column — Interactive Pixel Koi Pond Basin (`#0B0D13`):** Pixel-grid water basin with glowing pixel-ring water ripples. Each saved plan from `overseas.v2.plans` (max 20) swims as an inline `shapeRendering="crispEdges"` pixel-art SVG `<button>` koi sprite (`DriftingKoi`, `aria-label="Open plan: <name>"`) in 4 country-cycled palette patterns (`vermilion`, `harbour`, `teal`, `gold`), fixed size (no ranking signal), name tag, and status lamp (vermilion + `"Check again"` if a cited source changed since save). Koi pause on hover/focus and stand on a static grid under `prefers-reduced-motion: reduce`.
+     - **Right column — Frosted Dark-Glass Numbered Plan Cards (`#0F1117`):** Bordered numbered plan cards with glowing coloured left accent bars, search/country filter, `"New plan"`, quiet `"List view"` toggle, empty state (`"No plans yet."` + `"Start"`), and `"Delete my data"`.
+7. **Screen 9 (`/plans/[id]`) — Per-Plan View & 3-Part Plan Reviewer:**
+   - Displays static 7-character pixel crew row with snapshot lamps, the 6 dark-glass output tabs (`Check`, `To do`, `Timeline`, `Costs`, `Documents`, `Community`), quiet `"Back to pond"`, quiet `"Delete plan"` (with confirm dialog `"Delete this plan?"` / `"Delete"` / `"Keep"`), and the Flying Pixel-Koi Chatbot with ready chip `"Review this plan"`.
+   - **Plan Reviewer (`POST /api/review`):** Streams SSE `OfficeEvent` frames (parsed by `FlyingChatbot.tsx` with deterministic local fallback) comparing the saved plan snapshot against the current dataset, `data/changes.json`, and `today: "2026-11-20"` in 3 deterministic parts first:
+     1. **Changed:** Official sources or cycle dates that changed since the plan was saved (`"Nothing changed."` if none).
+     2. **Missing:** Unmet or unknown requirements and undone to-do items ordered by timeline date.
+     3. **Next:** The nearest dated step on the timeline.
+   - Model (or deterministic template in no-key mode) only rephrases the 3 deterministic parts, never states eligibility or percentage scores, and offers Diff-card proposals with Apply/Undo.
+8. **About (`/about`) & Component Workbench (`/dev/components`):**
+   - `/about` renders all 33 rows of `data/status.json` verbatim inside a dark pixel-art frame header, with dataset version/hash, `0 of 68 rules verified by a person`, AI & Sorting Crew disclosures, UU PDP privacy summary, and `"Delete my data"`.
+   - `/dev/components` showcases `TopBarV2`, the dark pixel-art palette token grid, the ONE `48px` button system, 6 `24x24` pixel-art tab emblems, pixel koi sprites, pixel agent characters, and pixel Sorting Crew primitives.
+
+---
+
+## Historical v1 Baseline (Superseded by Section 0 / my critic.md)
+
+> **Historical Note (2026-11-20):** Sections 1 through 21 below document the original v1 Harbour Sorting Hall, postage-stamp cards, postmark thump choreography, and 8-section declaration slip. They are preserved as historical design research and baseline record. Where any section below conflicts with **Section 0** or `my critic.md`, **Section 0 wins**. **Exception:** Section **7.1 (`Sorting Crew: the edit animation`)** remains active in Overseas v2 on Screens 5/6 and 9, using the v2 Dark Pixel-Art palette tokens.
+
+## 0v1. The v1 brief, as the user originally wrote it (kept verbatim)
+
+> 1. desain theme: global old postage stamp, like this: ![alt text](../reference/images/image.png) ![alt text](../reference/images/image-1.png)
 >
-> 2. the concept of this app, i would like like agent office but with different concept and different assets [like probably the concept not office but globe, etc -> find the best one] [must macth with the theme] ![alt text](docs/reference/images/image-2.png)
+> 2. the concept of this app, i would like like agent office but with different concept and different assets [like probably the concept not office but globe, etc -> find the best one] [must macth with the theme] ![alt text](../reference/images/image-2.png)
 >
 > 3. i dont want like common web like https://boundless-rouge.vercel.app/, i want my app is like agent office so alot interesting [if you have an desain idea to add concept that match just add it]
 >
@@ -549,9 +673,14 @@ The verdict content is in the DOM and readable at once; the canister and postmar
 
 No autoplay motion except ambient life (section 3.6), which is pausable. The Sorting Crew is not autoplay: it starts only after the user confirms Apply or Undo.
 
-### 7.1 Sorting Crew: the edit animation
+### 7.1 Sorting Crew: the edit animation (Active in Overseas v2)
 
-**Name.** Display name **Sorting Crew**. The moving sprites are **Runners**. The outline drawn round a changed item is the **Survey frame**. The persistent mark left on a changed item is the **Changed slip**. Component names for the spec: `SwarmLayer`, `Runner`, `SurveyFrame`, `GhostSwap`, `planSwarm`, `useSwarmPlayer`. Status of this whole section: **Planned**; nothing here has been rendered, measured or tested.
+> **v2 Active Contract & Dark Pixel-Art Runner Palette Mapping:** Section 7.1 remains **active** in Overseas v2 (`my critic.md` Screen 6 and Screen 9). On v2 screens (`/office/[agent]` and `/plans/[id]`), targets are matched via `data-swarm-id` on tab rows and Diff cards, and the Sorting Crew (`SortingCrewOverlay` in `components/v2/PostcardArt.tsx`) uses the **v2 Unified Dark Obsidian Pixel-Art palette** (Section 0.1):
+> - **Pixel Manicule Runner fills (4-colour rotation, `shapeRendering="crispEdges"`):** Harbour Cyan `#64B5D6`, Pixel Teal `#379C95`, Pixel Gold `#E8B84B`, and Koi Vermilion `#E0531F` (with `#F4ECE0` cream / `#090A0D` obsidian pixel outlines).
+> - **Survey frame & pixel badges:** Glowing Koi Vermilion `#E0531F` dashed survey frame with `#F4ECE0` cream corner ticks, and pixel `"Changed"` / `"Restored"` badges in Nunito `14px` `#F4ECE0` Cream on `#0F1117` dark glass.
+> - **Disclosure string (v2 shortened):** `"Pointers are decoration. The app makes the change after you press Apply."`
+
+**Name.** Display name **Sorting Crew**. The moving sprites are **Runners**. The outline drawn round a changed item is the **Survey frame**. The persistent mark left on a changed item is the **Changed slip**. Component names for the spec: `SwarmLayer`, `Runner`, `SurveyFrame`, `GhostSwap`, `planSwarm`, `useSwarmPlayer`. Status of this section: **Done (implemented in `components/v2/PostcardArt.tsx` and `components/v2/v2-runtime.ts`), Simulated (decorative Runners)**.
 
 **What it is.** When the user confirms a chat edit, the page shows the change as a short crew-at-work scene: several small Runners fly from the **Apply** button to the items that changed, a Survey frame is drawn round each item, the old text fades out as a faint ghost while the new text is revealed along a paper tape with a caret, and the frames and Runners leave. Total play time is at most 1.6 s. It is a visual replay of a change that has **already been made**. It is not computation and not AI work.
 

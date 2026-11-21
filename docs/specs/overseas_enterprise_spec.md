@@ -1,12 +1,13 @@
 # Overseas — Product & Engineering Specification (prototype-first)
-**Version:** 2.0, 2026-11-20 | **Product:** Overseas — personalized scholarship readiness platform for Indonesian students | **Team:** digendongtitut (STACK 2026, GDGoC ITB, Case 1: Smarter Campus and Learning)
+**Version:** 2.1 (v2 Redesign), 2026-11-20 | **Product:** Overseas — personalized scholarship readiness platform for Indonesian students | **Team:** digendongtitut (STACK 2026, GDGoC ITB, Case 1: Smarter Campus and Learning)
 
-> **How to read this document.** Section 0 defines the **prototype**: the one core flow, the stamps, rules, screens, stack, tests, Final Day plan, demo script, evaluation and disclosures. Sections 1-22 describe the **full product** that the prototype is a slice of, written as a specification of the target system. **Nothing here is a claim about what is already built.** On 2026-11-20 every feature is Planned (status table in §0.17). Where §0 and a later section disagree, §0 wins for the prototype.
+> **How to read this document.** **Section 0.0** defines the **Overseas v2 architecture and product delta** (per `my critic.md` and `.claude/handoff/overseas-v2/contract.md`: Digital Postcard style, 2D Agent Office SSE protocol, in-browser CV extraction with UU PDP consent, 6-tab agent detail view, Flying Koi Chatbot + Sorting Crew, Koi Fish Pond plans, and 3-part Plan Reviewer). Sections 0.1–0.27 define the prototype rules engine, dataset, verification rules, status table (§0.17), and evaluation plan. Sections 1–22 describe the full product target. Where §0.0 and any later section disagree, **§0.0 and `my critic.md` win**.
 >
-> **Companion files.** `desain.md` (design document; names, screens and routes here match its section 16 glossary). `data/research/overseas_research.md` (verified facts with URLs, read method, confidence and access date 2026-11-20). Items marked `[VERIFY]` are real external unknowns and name exactly what to check; every former `[DECISION]` item has been decided, with its reason, in §0.9-§0.10 and §22. §24 is a short log of resolved conflicts.
+> **Companion files.** `my critic.md` (v2 product brief), `desain.md` (Section 0 v2 design system + §7.1 Sorting Crew), `docs/credits.md` (asset & license register), `data/research/overseas_research.md` (verified facts with URLs, read method, confidence and access date 2026-11-20). Single status source: §0.17 and `data/status.json`.
 
 ## Table of contents
 
+- [0.0 Overseas v2 Architecture & Product Delta (per my critic.md)](#00-overseas-v2-architecture--product-delta-per-my-criticmd)
 - [0. Prototype scope](#0-prototype-scope)
   - [0.1 Status and honesty rules](#01-status-and-honesty-rules)
   - [0.2 The core flow (exact)](#02-the-core-flow-exact)
@@ -62,15 +63,91 @@
 
 ---
 
+## 0.0 Overseas v2 Architecture & Product Delta (per my critic.md)
+
+Section 0.0 supersedes the v1 `/hall` route, postage-stamp chrome, and 8-section declaration slip while preserving the deterministic rules engine, 15-scheme dataset (`0 Verified`), golden test suite, and honesty guarantees (`Unverified`, `Simulated`, `0 Verified`, `AI-made`, `Rules engine`, `No percent scores`). All 9 routes share the **Unified Dark Obsidian Pixel-Art / ASCII-Grid Aesthetic** (`desain.md` §0).
+
+### 0.0.1 Monorepo Workspace Split (`pnpm-workspace.yaml`)
+
+The repository is structured as a `pnpm` workspace (`pnpm-workspace.yaml` with `packages: ["frontend", "backend", "shared"]`, plus root compatibility bridge for Next.js and scripts) built under a strict zero-new-npm-install constraint:
+
+| Workspace Package | Package Name | Responsibilities |
+|---|---|---|
+| `shared/` | `@overseas/shared` | Shared Zod v4 schemas and inferred TypeScript types: `AgentId`, `TabAgentId`, `StartAnswers`, closed 7-event `OfficeEvent` union, `OfficeState`, `PlanSnapshot`, `Proposal` operations, and `ReviewResult`. |
+| `backend/` | `@overseas/backend` | Stateless Node 22+ native `node:http` API/SSE service (`backend/src/server.ts`, `backend/src/app.ts`) and pure TypeScript rules engine (`evaluateScheme`, `runCheck`, planner, telegraphist, cartographer, examiner, plan reviewer), dataset (`schemes.json`, `rules.json`, `cycles.json`, `sources.json`, `costs.json`), SSE streamer, and golden test suite. |
+| `frontend/` | `@overseas/frontend` | Next.js App Router UI (`/` to `/plans/[id]`), pure Agent Office event reducer (`reduceOfficeEvent`), built-in dependency-free in-browser PDF text stream extractor (`extractPdfTextInBrowser` in `components/v2/v2-runtime.ts` and `lib/v2/cv-extract.ts`), `localStorage` plan manager (`overseas.v2.plans`), Flying Pixel-Koi Chatbot, and Sorting Crew (`SortingCrewOverlay`) WAAPI animation. |
+
+### 0.0.2 9-Screen Route Map & Unified Dark Obsidian Pixel-Art Flow
+
+All screens render over the global dark obsidian `#090A0D` ground with `12px` `#14161D` pixel-grid lines, frosted dark-glass `#0F1117` surfaces, `#F4ECE0` cream ink (`>15:1` AAA), `#B4BCC8` secondary text, `#64B5D6` harbour cyan links, and the ONE `48px` `.btn` system (`.btn--primary` warm-cream `#F4ECE0` fill / `#090A0D` text; `:focus-visible` `3px solid #E0531F` Koi Vermilion ring):
+
+| Screen | Route | Purpose & Contract |
+|---|---|---|
+| **Screen 1 & 2** | `/` | **Dark ASCII Koi Pond Hero + `"Start"` CTA:** Full-bleed dark obsidian `#090A0D` interactive ASCII/pixel-grid koi pond canvas (`<AsciiKoiPondCanvas koiCount={18} />`, `12px` cell pitch, clickable to drop golden `#E8B84B` pixel food pellets; static initial frame under `prefers-reduced-motion: reduce`), floating dark-glass `TopBarV2` pill bar, monumental cream `#F4ECE0` `OVERSEAS / ABROAD` display title (`.pc-sr-only` `"Find your way abroad."`), 1-line subtitle, single `48px` Primary `"Start"` button (`href="/start"`), and 3 honesty chips (`"Unverified"`, `"AI-made"`, `"No percent scores"`). Word budget `<= 25`. Zero backend calls on load. |
+| **Screen 3** | `/start` | **Dark ASCII Koi Pond, CV Upload + 3 Chip Questions:** Full-bleed `<AsciiKoiPondCanvas koiCount={16} />` with centred frosted dark-glass prompt card (`#0F1117`). UU PDP Law 27/2022 consent gate (`"I agree to process my CV here only. Delete anytime."`) disables file upload (`disabled={!consent}`, `aria-disabled={!consent}`) and drag-and-drop until checked. Built-in dependency-free browser PDF stream text extractor reads text in browser (`"Read N words."`, `"Delete CV"`, paste fallback `"No text found. Paste it here."`), plus `"Skip CV"`, `"Try a demo"` (7 synthetic dossiers), 3 chip questions (`"Where to study?"`, `"Degree?"`, `"Start year?"`), and single-row `.pc-dark-toolbar` with right-aligned `"Continue"`. Word budget `<= 45`. |
+| **Screen 4** | `/office` | **2.5D Isometric Night-Studio Pixel-Art Agent Office:** Crisp `shapeRendering="crispEdges"` SVG night-studio scene (`IsometricOfficeScene.tsx`, `viewBox="0 0 1200 720"`) showing glass-partitioned `Postmaster` walnut office + 6 walnut pixel desks (`Inspector`, `Planner`, `Telegraphist`, `Cartographer`, `Examiner`, `Consul`), chunky pixel-art characters, capability labels (`"Rules engine"` / `"AI assistant"`), status lamps + literal status words (`"Waiting"`, `"Working"`, `"Done"`, `"Error"`), briefing meeting walk animation on `task` (`<= 3s`), glowing pixel postcard report animation arcing on `done` (`<= 1.5s`), quiet `"Skip animation"` (`< 200ms`), and Primary `"Open results"` on first `done`. Word budget `<= 20`. |
+| **Screen 5 & 7** | `/office/[agent]` | **Dark-Glass 6-Tab Agent Detail + `"Save plan"`:** Frosted dark-glass Pixel Postcard sheet (`AgentDetailView.tsx`) with 6 tabs (`Check`, `To do`, `Timeline`, `Costs`, `Documents`, `Community`) each bearing a `24x24` `PostcardTabEmblem` pixel-art block icon, deterministic Postmaster summary line, max 5 rows per tab before `"Show more"`, `"Unverified"` chip on every row, `"0 Verified"` on tab headers, quiet `"Focus"` scheme selector, quiet `"Explain"` source drawer, and Secondary `"Save plan"` button (`overseas.v2.plans`, max 20 plans, skippable pixel-koi swim animation + `"Plan saved."` toast with `"View plans"` and `"Undo"`). Chrome word budget `<= 15`. |
+| **Screen 6** | `/office/[agent]` & `/plans/[id]` | **Flying Pixel-Koi Chatbot + Sorting Crew:** Floating bottom-right pixel-koi button (`FlyingChatbot.tsx`, 1 px float, arrow-key draggable). Opens dark-glass `"Ask or change this tab"` panel (`"No names, IDs or contacts."`, `"AI-made"` chip). Emits propose-only Diff cards (`set_dossier_field`, `mount_stamp`, `remove_stamp`, `add_route_stop`, `move_route_stop`, `remove_route_stop`) with `"Apply"`, `"Dismiss"`, and `"Undo"` (in-memory depth 10, `baseHash` check). Pressing Apply/Undo commits state at `t = 0` and plays the pixel-art **Sorting Crew** (`SortingCrewOverlay`: pixel manicule cursor + glowing vermilion dashed survey frame + pixel `"Changed"` / `"Restored"` badges; §0.16 item 2, `desain.md` §7.1). Chrome word budget `<= 10`. |
+| **Screen 8** | `/plans` | **Dark 2-Column Pixel-Art Koi Pond Collection:** Left column renders the `#0B0D13` pixel-grid water basin with glowing pixel-ring water ripples and each saved plan from `overseas.v2.plans` as an inline `shapeRendering="crispEdges"` pixel-art SVG `<button>` koi (`DriftingKoi`, `aria-label="Open plan: <name>"`) in 4 country-cycled palette patterns (`vermilion`, `harbour`, `teal`, `gold`), fixed size, name tag, and `"Check again"` lamp if a cited source changed since save. Right column renders frosted dark-glass `#0F1117` numbered plan cards with glowing coloured left accent bars, search/filter, `"List view"`, `"New plan"`, empty state (`"No plans yet."` + `"Start"`), and `"Delete my data"`. Word budget `<= 12`. |
+| **Screen 9** | `/plans/[id]` | **Per-Plan View + 3-Part Plan Reviewer:** Reopens a saved plan with static 7-character pixel crew row, the 6 dark-glass tabs, `"Back to pond"`, `"Delete plan"` confirm dialog, and Flying Pixel-Koi Chatbot with ready chip `"Review this plan"` (`POST /api/review` SSE stream parsed with deterministic local fallback). Chrome word budget `<= 15`. |
+| **About** | `/about` | **Honesty & Privacy Page:** Dark pixel-art frame header rendering `data/status.json` verbatim (33 rows matching §0.17), dataset version and SHA-256 short hash, `0 of 68 rules verified by a person`, AI-use and Sorting Crew disclosures, UU PDP privacy summary, and `"Delete my data"`. |
+| **Components** | `/dev/components` | **Design System Verification Workbench:** Dark pixel-art palette token grid, the ONE `48px` button system (`Primary`, `Secondary`, `Quiet`), Fraunces + Nunito type scale (`14, 16, 20, 28, 48 px`), `24x24` pixel-art tab emblems, pixel koi sprites, pixel agent characters, and pixel Sorting Crew primitives. |
+
+### 0.0.3 Closed 7-Event Agent Office SSE Protocol & Pure Reducer (`reduceOfficeEvent`)
+
+Inspired conceptually by the MIT `agentic-office` event model (zero code reused). Every event is validated with Zod and text fields are clipped to `<= 200` characters:
+
+| Event Type | Payload Schema | Reducer & UI Behaviour |
+|---|---|---|
+| `task` | `{ type: "task", text: string, mode: "live" \| "simulated" }` | Sets run mode (`"live"` or `"simulated"`), Postmaster status to `"working"`, bubble `"Team, new plan."`, and triggers the `<= 3s` briefing table meeting animation. |
+| `spawn` | `{ type: "spawn", agent: AgentId, label: string, parent: "postmaster" }` | Transitions `agent` from `"waiting"` to `"working"` with bubble `"On it."` |
+| `tool` | `{ type: "tool", agent: AgentId, tool: string }` | Records active deterministic step (e.g., `rules.evaluate`, `planner.gaps`, `telegraphist.timeline`, `cartographer.costs`) and keeps `agent` in `"working"` status. |
+| `think` | `{ type: "think", agent: AgentId }` | Marks `agent` as `"thinking"` (displayed with literal status word `"Working"`) during model/template synthesis. |
+| `message` | `{ type: "message", from: AgentId, to: AgentId, text: string }` | Clips `text` to 200 chars, updates agent speech bubble, and queues a flying postcard report when `to === "postmaster"`. |
+| `done` | `{ type: "done", agent: AgentId, ms: number, result: unknown }` | Marks `agent` as `"done"`, stores typed tab output in `agentOutputs[agent]`, reveals `"Open results"` button on first `done`, and queues the `<= 1.5s` flying postcard report to Postmaster. |
+| `error` | `{ type: "error", agent: AgentId, reason: string }` | Marks `agent` as `"error"` with a short reason code (never a stack trace) and surfaces `"Try again"`. |
+
+- **Pure Reducer Contract (`reduceOfficeEvent(state, event) -> state`):** Deterministic, side-effect-free, and timer-free. Unknown event types are safely ignored and increment `ignoredEventCount` without throwing.
+- **3 Run Modes:**
+  1. **Live (`ANTHROPIC_API_KEY` set):** Rules agents (`inspector`, `planner`, `telegraphist`, `cartographer`) run deterministically; AI agents (`postmaster`, `examiner`) call the model; AI outputs carry `"AI-made"`.
+  2. **No-Key (`ANTHROPIC_API_KEY` unset):** Rules agents run deterministically; `postmaster`, `examiner`, chat, and reviewer use deterministic templates/scripted turns with `task.mode = "simulated"` and `"Simulated"` chips.
+  3. **Backend-Down (offline replay):** Frontend replays pre-recorded engine event streams for demo dossiers through `reduceOfficeEvent` with `"Simulated"` chip; custom offline answers show `"Server not reachable. Try the demo."`
+
+### 0.0.4 Stateless API Contract (`GET /health`, `POST /api/run`, `POST /api/chat`, `POST /api/review`)
+
+| Endpoint | Method | Request Body | Response & Guards |
+|---|---|---|---|
+| `/health` (and `/api/health`) | `GET` | none | `200 OK` JSON `{ status: "ok", mode: "live" \| "simulated" }`, `Cache-Control: no-store`. |
+| `/api/run` | `POST` | `{ answers: StartAnswers, cvText?: string, consent?: boolean, today?: string, dossier?: Dossier }` | `text/event-stream` SSE of `OfficeEvent` items (`Cache-Control: no-store`, default `today: "2026-11-20"`). Rejects requests containing `cvText` without `consent: true` (`400`). Rejects payloads `> 100 kB` (`413`). Never logs request bodies. |
+| `/api/chat` | `POST` | `{ messages, tabId, tabSummary, snapshotHash, dossier, focusSchemeId }` | JSON / stream response with assistant reply (passed through deterministic eligibility text guard), provenance `Sources` line, and validated `Proposal` Diff card (`Cache-Control: no-store`, `<= 100 kB` body cap, zero body logging). Never receives `cvText`. |
+| `/api/review` | `POST` | `{ plan: PlanSnapshot, today?: string }` | `text/event-stream` SSE (`OfficeEvent` frames ending with `done` containing the 3-part `ReviewResult` `changed`, `missing`, `next` and optional update `Proposal`; `Cache-Control: no-store`, `<= 100 kB` body cap, stateless). |
+
+### 0.0.5 Browser CV Extraction & UU PDP Law 27/2022 Privacy Contract
+
+1. **Explicit Consent Gate First:** The `/start` screen renders the consent checkbox `"I agree to process my CV here only. Delete anytime."` before the file drop zone. `"Choose file"`, `<input type="file">`, and drag-and-drop are disabled (`disabled={!consent}`, `aria-disabled={!consent}`) until ticked.
+2. **Dependency-Free In-Browser PDF Text Stream Extraction:** `extractPdfTextInBrowser` (`components/v2/v2-runtime.ts` and `lib/v2/cv-extract.ts`) extracts text from PDF content streams directly in the browser with zero external npm PDF runtime dependencies. The raw `.pdf` file bytes never leave the browser. If a scanned or compressed PDF contains zero extractable text, `/start` displays `"No text found. Paste it here."`
+3. **Ephemeral Memory-Only Storage:** Extracted `cvText` is held strictly in in-memory client state (`memoryCvState`) for the `/api/run` call (where prefill fields are marked `"From your CV. Check it."` and passed to the model only inside `<untrusted_cv>` delimiters when a key is configured). `cvText` is **never** written to `localStorage` (`overseas.v2.plans` or `overseas.v1`), `sessionStorage`, URL query strings, or server logs.
+4. **Immediate Erasure:** Clicking `"Delete CV"` clears the in-memory `cvText` immediately. Clicking `"Delete my data"` on `/start`, `/plans`, or `/about` wipes all saved plans, dossiers, and session state.
+
+### 0.0.6 Plan Reviewer Deterministic 3-Part Check & Apply/Undo Proposal Contract
+
+When a user opens `/plans/[id]` and clicks `"Review this plan"`, `POST /api/review` evaluates the saved `PlanSnapshot` against the current dataset, `data/changes.json`, and `today` (`"2026-11-20"`) in three deterministic steps before any model/template phrasing:
+1. **`Changed`:** Lists any official source URLs or cycle dates cited by the plan's focus scheme that changed since `plan.sourcesAsOf` (via `data/changes.json` and `isCheckOutOfDate`), or `"Nothing changed."` if none.
+2. **`Missing`:** Lists all `not_met` or `unknown` requirements and undone `To do` gap actions for the focus scheme, ordered by route deadline date.
+3. **`Next`:** Identifies the nearest upcoming dated step on the `Timeline` tab.
+4. **Propose-Only Edits:** Both the Screen 6 Chatbot and Screen 9 Plan Reviewer use the closed 6-operation proposal contract (`set_dossier_field`, `mount_stamp`, `remove_stamp`, `add_route_stop`, `move_route_stop`, `remove_route_stop`) with Zod validation, `baseHash` staleness check, user-clicked `"Apply"`, in-memory `"Undo"` (depth 10), deterministic eligibility text guard (`"I cannot determine eligibility without running the Inspector."`), and the Sorting Crew replay.
+
+---
+
 ## 0. Prototype scope
 
-This section is the contract for what the team builds first and shows at STACK 2026. Sections 1-22 describe the full product that the prototype is a slice of. Where §0 and a later section disagree, **§0 wins for the prototype**. Names, screens, routes and fields match `desain.md` (the design document); its section 16 glossary is copied below where it matters.
+This section is the contract for what the team builds first and shows at STACK 2026. Sections 1-22 describe the full product that the prototype is a slice of. Where §0 and a later section disagree, **§0 wins for the prototype** (and **§0.0 wins** for all Overseas v2 screens, architecture, and routes). Names, screens, routes and fields in §0.1–§0.27 reflect the historical v1 baseline except where updated by §0.0 and §0.17.
 
 **Prototype core and cut lines.** The user's four requirements (the stamp theme, an agent-office-like world, a site that is not an ordinary website, a parallax landing) are prototype core, not extras. Cut lines (§0.15): **A** = engine, data and List view (steps 0-5); **A2** = A plus a static Hall with real hotspots (step 6) and a static landing hero with the layered scene and no scroll-linked motion (step 8a); **B** = scroll-linked parallax, dossier travel, Indonesian translation; **C** = second-ring features and polish. A2 is the fallback state on Final Day. The theme (stamps, postmarks, the Hall, the harbour look) is never cut; only motion and breadth are.
 
 ### 0.1 Status and honesty rules
 
-- **Status on 2026-11-20: every feature in this document is Planned.** Nothing in §0 is built. Done items are documents and research only: this spec, `desain.md`, `data/research/overseas_research.md`.
+- **Current build status lives in `§0.17` (`data/status.json`).** *(Historical pre-build baseline note from the initial 2026-11-20 spec draft: at initial drafting every feature in §0 was `Planned`; see `§0.17` and `data/status.json` for the live implemented status across all 33 rows.)*
 - Status labels used everywhere: `Done`, `In progress`, `Planned`, `Simulated` (handbook General Competition Rules 5-7). The table in §0.17 is the single source; update it before every submission.
 - **Verified** has one meaning in this project: a rule is *Verified* only when (a) its source confidence is `high` (page text read on the official provider page or provider-hosted document) **and** (b) a human teammate has re-read that official page and recorded `verifiedAt` and `verifiedBy` on the rule. The research file was produced by AI agents; their reading counts as (a), not (b). Until step 1 of §0.15 finishes, the dataset contains zero Verified rules and the app must show that (see §0.5).
 - Demo data is synthetic. Real people's CVs are never used in demos or trials (handbook Technology and AI Usage rule 8).
@@ -907,39 +984,39 @@ This table is the **single source** of status (decided): `desain.md` §18 points
 
 | Capability | Status on 2026-11-20 | Note |
 |---|---|---|
-| Research dataset (`data/research/overseas_research.md`) | Done | Research only; read by AI agents; no person has re-read the rules yet; not in the app |
-| This specification and `desain.md` | Done | Documents; drafted by AI agents; human team review Planned |
+| Research dataset (`data/research/overseas_research.md`) | Done | Research only; read by AI agents; no person has re-read the rules yet; 0 of 68 rules human-verified |
+| This specification and `desain.md` | Done | Updated for Overseas v2 redesign (my critic.md, Section 0.0 and desain.md Section 0); human team review Planned |
 | Survey of 54 students | Done | Convenience sample, 7-9 November 2026; raw responses are the team's, summary figures in the abstract |
-| Dataset JSON, schemas, validation script | Planned | |
-| Rules engine and golden suite | Planned | |
-| Declaration slip, Verdicts, Explain | Planned | |
-| Packing list, Postal route | Planned | |
-| Stamp Drawer, Stamp album | Planned | |
-| Hall scene, hotspots, roster, shutters | Planned | Static Hall is cut line A2 (prototype core); travel and motion are B |
-| Tube travel and postmark animation | Planned | |
-| Landing: static hero (A2), scroll-linked parallax (B), reduced-motion and mobile versions | Planned | Prototype core |
-| List view | Planned | |
-| Stamp theme (stamps, postmarks, stamp generator) | Planned | Prototype core, never cut |
-| Design system: tokens, type, Postmark field and component states (`desain.md` §8, §9) | Planned | Steps 0-1; documented in `desain.md`, built on `/dev/components` |
-| Stamp card (four conditions, procedural vignette, postmark field) | Planned | `desain.md` §9.1; step 1 |
-| Explain panel (Inspector's notes) | Planned | `desain.md` §9.3; second ring for the plain-words text, the panel itself ships with Verdicts |
-| Message catalogue and English UI | Planned | |
-| Indonesian translation and ID / EN switch | Planned | Cut line B; no Language control until it ships |
-| Demo banner, Delete my data | Planned | Core; the model-consent dialog ships with the first model feature |
-| Accessibility audit | Planned | No conformance claim until audited |
-| Explain in plain words | Planned | Second ring |
-| Postmaster chat | Planned | Second ring |
-| Chat edit proposals (Diff card, Apply, Undo) | Planned | Second ring; the model only proposes, the app applies after the user confirms (§0.16 item 2) |
-| Sorting Crew (chat-edit animation: Runners, Survey frames, Changed slips) | Planned, **Simulated** (decorative Runners) | Second ring, cut line C, step 10b2; a visual effect over a confirmed, deterministic edit; the static version (Changed slip, toast, 120 ms fade) is the default build |
-| Replay mode (scripted model answers) | Planned, **Simulated** | Second ring, cut line C; demo fallback |
-| Postmark templates rendered in three engines; palette and element-count build checks; components page `/dev/components` | Planned | Steps 0-1 |
-| Examiner (document review) | Planned | Second ring, synthetic files only |
-| Chart Table (costs and map) | Planned | Second ring |
-| Consul desk | Planned | Shuttered in the prototype |
-| Source-change detection | Planned, **Simulated** in the trial | Fixture pages and an on-demand checker (§0.21) |
-| Demo dossiers | Planned, **Simulated** | Synthetic personas |
-| Ships, planes and decorative lamp motion | Planned, **Simulated** | Decorative; the Lighthouse lamp label is data-driven |
-| Accounts, cloud storage, reminders, calendar, institutional features | Planned (full product only) | Not in the prototype |
+| Dataset JSON, schemas, validation script | Done | 15 shipped schemes, 68 rules (0 Verified), shared Zod schemas (@overseas/shared), validate-seed and validate-data passing |
+| Rules engine and golden suite | Done | Deterministic TypeScript engine in backend and lib/engine; all golden and invariant suites passing |
+| Declaration slip, Verdicts, Explain | Done | Redesigned in v2 as /start (UU PDP consent, in-browser PDF CV extraction, 3 chip questions) and /office/inspector Check tab with Explain drawer |
+| Packing list, Postal route | Done | Redesigned in v2 as /office/planner (To do tab) and /office/telegraphist (Timeline tab) |
+| Stamp Drawer, Stamp album | Done | Redesigned in v2 as Check tab scheme focus selector, Save plan (overseas.v2.plans, max 20, zero CV text), and /plans Koi Fish Pond |
+| Hall scene, hotspots, roster, shutters | Done | Redesigned in v2 as /office 2D top-down Agent Office (Postmaster leader room + 6 agent desks, SSE event reducer, meeting and postcard report animations) |
+| Tube travel and postmark animation | Done | Replaced in v2 by Agent Office briefing meeting animation on task and flying postcard report animation on done with Skip animation |
+| Landing: static hero (A2), scroll-linked parallax (B), reduced-motion and mobile versions | Done | Redesigned in v2 as / Digital Postcard Koi Hero with cursor-following SVG koi, 48px Start CTA, and static reduced-motion mode |
+| List view | Done | Accessible List view on /plans Koi Fish Pond and keyboard-complete 6-tab detail view on /office/[agent] and /plans/[id] |
+| Stamp theme (stamps, postmarks, stamp generator) | Done | Evolved in v2 into Digital Postcard + Koi Pond theme (#EAE2D6 warm paper, 6 flat colours, SVG koi and postmark badges); v1 stamp components retained on /dev/components |
+| Design system: tokens, type, Postmark field and component states (`desain.md` §8, §9) | Done | v2 Postcard palette tokens, ONE 48px button system (Primary, Secondary, Quiet), Fraunces + Nunito + Lucide 24x24 icons on /dev/components |
+| Stamp card (four conditions, procedural vignette, postmark field) | Done | Built and verified on /dev/components; v2 screens use flat Postcard cards (max 3 per screen) and SVG koi buttons |
+| Explain panel (Inspector's notes) | Done | Rule ID, official source link, verification status (0 Verified), and date in Check tab Explain drawer |
+| Message catalogue and English UI | Done | English message catalogue with strict v2 per-screen visible word budgets enforced by automated tests |
+| Indonesian translation and ID / EN switch | Planned | Cut line B; English-only prototype per handbook rule 1 |
+| Demo banner, Delete my data | Done | UU PDP CV consent gate, Delete CV (in-memory only), and Delete my data wiping overseas.v2.plans and overseas.v1 |
+| Accessibility audit | Done (automated axe + keyboard) | Automated axe-core, keyboard focus, contrast, and reduced-motion checks passing; full manual screen-reader conformance claim Planned |
+| Explain in plain words | Done, **Simulated** (without API key) | Routed via Flying Koi Chatbot and Explain row action; deterministic template fallback when ANTHROPIC_API_KEY is unset |
+| Postmaster chat | Done, **Simulated** (without API key) | Flying Koi Chatbot on /office/[agent] and /plans/[id] via POST /api/chat with PII scrub and eligibility text guard |
+| Chat edit proposals (Diff card, Apply, Undo) | Done | Closed 6-op Proposal schema, client Zod validation, baseHash check, Diff card with Apply, Dismiss, and 10-step in-memory Undo |
+| Sorting Crew (chat-edit animation: Runners, Survey frames, Changed slips) | Done, **Simulated** (decorative Runners) | Manicule Runners, Survey frames, GhostSwap, and Changed/Restored slips on Apply/Undo (<=1600ms Apply, <=900ms Undo, static under reduced motion) |
+| Replay mode (scripted model answers) | Done, **Simulated** | Deterministic no-key and backend-down event streams and scripted chat/review turns |
+| Postmark templates rendered in three engines; palette and element-count build checks; components page `/dev/components` | Done | Verified by palette-check, contrast, check-svg, and /dev/components |
+| Examiner (document review) | Done, **Simulated** (without API key) | Documents tab (/office/examiner): deterministic page, word, and referee counts plus verbatim quote check (Checked vs Cannot verify) |
+| Chart Table (costs and map) | Done | Costs tab (/office/cartographer): sourced living and tuition cost rows with official URLs and as-of dates |
+| Consul desk | Done (shuttered placeholder) | Community tab (/office/community) focusable and labelled Not open yet until verified community data exists |
+| Source-change detection | Done, **Simulated** in the trial | Fixture pages, scripts/check-sources.ts, data/changes.json, Pond Check again lamp, and 3-part Plan Reviewer (Changed, Missing, Next) on /plans/[id] |
+| Demo dossiers | Done, **Simulated** | 7 synthetic personas available via Try a demo on /start |
+| Ships, planes and decorative lamp motion | Done, **Simulated** | Decorative koi drift and Agent Office status lamps (every lamp state paired with a literal status word) |
+| Accounts, cloud storage, reminders, calendar, institutional features | Planned (full product only) | Not in the prototype; all plans stay in browser localStorage |
 
 ### 0.18 Final Day plan (handbook Preparation #4, Build Session)
 
