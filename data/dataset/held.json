@@ -1,0 +1,218 @@
+{
+  "schemes": [
+    {
+      "id": "gks-graduate",
+      "providerId": "niied-kr",
+      "name": "GKS-G (Korea, Graduate)",
+      "shortName": "GKS-G",
+      "level": "master_doctoral",
+      "destinations": [
+        "KR"
+      ],
+      "tier": "C",
+      "ships": false,
+      "currentCycleId": "gks-graduate-unconfirmed",
+      "referenceCycleId": "gks-graduate-unconfirmed",
+      "stamp": {
+        "countryText": "South Korea",
+        "frameStyle": 3,
+        "palette": "navy",
+        "motif": "river",
+        "seed": 4059088234
+      },
+      "listingNotes": [
+        "[VERIFY] Held from prototype catalogue (not shown in app): official Indonesia 2027 GKS-G notice not found as of 2026-11-20; officialUrl omitted until official GKS-G page is located."
+      ]
+    },
+    {
+      "id": "taiwan-icdf",
+      "providerId": "icdf-tw",
+      "name": "TaiwanICDF Higher Education",
+      "shortName": "TaiwanICDF",
+      "level": "master_doctoral",
+      "destinations": [
+        "TW"
+      ],
+      "tier": "C",
+      "ships": false,
+      "currentCycleId": "taiwan-icdf-unconfirmed",
+      "referenceCycleId": "taiwan-icdf-unconfirmed",
+      "stamp": {
+        "countryText": "Taiwan",
+        "frameStyle": 3,
+        "palette": "navy",
+        "motif": "sea",
+        "seed": 3364790770
+      },
+      "listingNotes": [
+        "[VERIFY] Held from prototype catalogue (not shown in app): only secondary sources read (reported window 2026-12-01 to 2027-03-15); official icdf.org.tw not read, so officialUrl omitted."
+      ]
+    },
+    {
+      "id": "singapore-asean",
+      "providerId": "moe-sg",
+      "name": "Singapore MOE ASEAN Scholarship",
+      "shortName": "Singapore ASEAN",
+      "level": "bachelor",
+      "destinations": [
+        "SG"
+      ],
+      "tier": "C",
+      "ships": false,
+      "currentCycleId": "singapore-asean-2026",
+      "referenceCycleId": "singapore-asean-2026",
+      "stamp": {
+        "countryText": "Singapore",
+        "frameStyle": 1,
+        "palette": "navy",
+        "motif": "coast",
+        "seed": 3938085416
+      },
+      "listingNotes": [
+        "[VERIFY] Held from prototype catalogue (not shown in app): snippet-only read (2026 closed; mailing list for 2027); [VERIFY level] pre-university vs undergraduate."
+      ],
+      "officialUrl": "https://www.moe.gov.sg/financial-matters/awards-scholarships/asean-scholarships/indonesia"
+    }
+  ],
+  "cycles": [
+    {
+      "id": "gks-graduate-unconfirmed",
+      "schemeId": "gks-graduate",
+      "label": "Unverified (Held)",
+      "displayTimezone": "Asia/Jakarta",
+      "referenceDates": {},
+      "stages": [],
+      "note": "Held stamp: Indonesia 2027 GKS-G notice not found as of 2026-11-20.",
+      "sourceIds": [],
+      "confidence": "unverified"
+    },
+    {
+      "id": "taiwan-icdf-unconfirmed",
+      "schemeId": "taiwan-icdf",
+      "label": "Unverified (Held)",
+      "displayTimezone": "Asia/Jakarta",
+      "referenceDates": {},
+      "stages": [],
+      "note": "Held stamp: only secondary snippets read (reported window 2026-12-01 to 2027-03-15); official icdf.org.tw not read.",
+      "sourceIds": [
+        "src-taiwan-icdf-indbeasiswa",
+        "src-taiwan-icdf-leapscholar"
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "singapore-asean-2026",
+      "schemeId": "singapore-asean",
+      "label": "2026 Cycle (Held)",
+      "statusOverride": "unconfirmed",
+      "displayTimezone": "Asia/Jakarta",
+      "referenceDates": {},
+      "stages": [],
+      "note": "Held stamp: snippet-only read of MOE Singapore page shows 2026 closed and a mailing list for 2027.",
+      "sourceIds": [
+        "src-singapore-asean-moe"
+      ],
+      "confidence": "low"
+    }
+  ],
+  "providers": [
+    {
+      "id": "icdf-tw",
+      "name": "International Cooperation and Development Fund (TaiwanICDF)",
+      "country": "TW",
+      "officialDomains": [
+        "icdf.org.tw"
+      ]
+    },
+    {
+      "id": "moe-sg",
+      "name": "Ministry of Education, Singapore",
+      "country": "SG",
+      "officialDomains": [
+        "www.moe.gov.sg"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-lpdp-policy",
+      "url": "https://lpdp.kemenkeu.go.id/beasiswa/kebijakan-umum/",
+      "publisher": "LPDP (Ministry of Finance of Indonesia)",
+      "type": "official",
+      "readMethod": "raw",
+      "readAt": "2026-11-20",
+      "readBy": "ai-agent",
+      "checkMethod": "fetch"
+    },
+    {
+      "id": "src-chevening-work-faq",
+      "url": "https://www.chevening.org/faqs/work-experience-relevance/",
+      "publisher": "Chevening (UK FCDO)",
+      "type": "official",
+      "readMethod": "summary",
+      "readAt": "2026-11-20",
+      "readBy": "ai-agent",
+      "checkMethod": "fetch"
+    },
+    {
+      "id": "src-aai-targeting",
+      "url": "https://www.australiaawardsindonesia.org/content/32/12/targeting-of-awards?sub=true",
+      "publisher": "Australia Awards in Indonesia (DFAT)",
+      "type": "official",
+      "readMethod": "summary",
+      "readAt": "2026-11-20",
+      "readBy": "ai-agent",
+      "checkMethod": "fetch"
+    },
+    {
+      "id": "src-aai-faqs",
+      "url": "https://www.australiaawardsindonesia.org/content/38/12/application-faqs?sub=true",
+      "publisher": "Australia Awards in Indonesia (DFAT)",
+      "type": "official",
+      "readMethod": "summary",
+      "readAt": "2026-11-20",
+      "readBy": "ai-agent",
+      "checkMethod": "fetch"
+    },
+    {
+      "id": "src-mext-studyinjapan",
+      "url": "https://www.studyinjapan.go.jp/en/smap-stopj-applications-research.html",
+      "publisher": "Study in Japan (MEXT)",
+      "type": "official",
+      "readMethod": "summary",
+      "readAt": "2026-11-20",
+      "readBy": "ai-agent",
+      "checkMethod": "fetch"
+    },
+    {
+      "id": "src-taiwan-icdf-indbeasiswa",
+      "url": "https://indbeasiswa.com/beasiswa-taiwan-icdf/",
+      "publisher": "INDBeasiswa (secondary listing)",
+      "type": "media",
+      "readMethod": "snippet",
+      "readAt": "2026-11-20",
+      "readBy": "ai-agent",
+      "checkMethod": "manual"
+    },
+    {
+      "id": "src-taiwan-icdf-leapscholar",
+      "url": "https://leapscholar.com/blog/?p=81584",
+      "publisher": "LeapScholar (secondary listing)",
+      "type": "media",
+      "readMethod": "snippet",
+      "readAt": "2026-11-20",
+      "readBy": "ai-agent",
+      "checkMethod": "manual"
+    },
+    {
+      "id": "src-singapore-asean-moe",
+      "url": "https://www.moe.gov.sg/financial-matters/awards-scholarships/asean-scholarships/indonesia",
+      "publisher": "Ministry of Education, Singapore",
+      "type": "official",
+      "readMethod": "snippet",
+      "readAt": "2026-11-20",
+      "readBy": "ai-agent",
+      "checkMethod": "manual"
+    }
+  ]
+}

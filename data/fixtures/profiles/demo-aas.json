@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-aas",
+  "label": "Demo dossier — Australia Awards Indonesia 2028 (synthetic)",
+  "synthetic": true,
+  "birthDate": "1995-03-11",
+  "citizenship": "ID",
+  "residenceCountry": "ID",
+  "plan": {
+    "level": "S2",
+    "studyLocation": "overseas",
+    "track": "non_targeted",
+    "plannedSubmission": "2027-03-01"
+  },
+  "degree": {
+    "level": "S1",
+    "completedOn": "2019-07-15",
+    "firstCompletedOn": "2019-07-15",
+    "gpa": { "value": "3.15", "scale": "4.0" }
+  },
+  "tests": [
+    { "test": "IELTS", "score": "6.0", "scale": "0-9", "takenOn": "2026-02-15", "issuedOn": "2026-02-28" }
+  ],
+  "work": [],
+  "flags": {
+    "hasAasExclusion": false
+  },
+  "documentsReady": {
+    "referee_report_1": true,
+    "referee_report_2": true
+  },
+  "commitments": {}
+}

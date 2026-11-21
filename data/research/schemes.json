@@ -517,6 +517,29 @@
         "[VERIFY] Listing-only (not encoded): class-type restrictions, partial-funding APBN/APBD source rule, destination list limits, and test tables for non-Umum criteria (CPNS/PNS/TNI/POLRI overseas S3 minimums show an internal page inconsistency).",
         "[VERIFY] Conditional documents not in lpdp-documents-core universal checklist: Kemendiktisaintek/Kemenag equivalence (foreign degrees), research proposal 1,500-2,500 words (S3), Unconditional LoA (if any), and optional recommendation letters."
       ],
+      "notEncoded": [
+        {
+          "area": "tests",
+          "criteria": [
+            "umum_dosen",
+            "cpns_pns",
+            "pns_fungsional",
+            "tni_polri",
+            "afirmasi_papua",
+            "afirmasi_daerah",
+            "afirmasi_prasejahtera",
+            "afirmasi_disabilitas"
+          ],
+          "note": "English language test score tables and exemptions for non-Umum criteria are not encoded in Overseas (summary-level read; CPNS/PNS/TNI/POLRI overseas S3 minimums also show an internal page inconsistency). See the official LPDP SHARE page."
+        },
+        {
+          "area": "academic_standing",
+          "criteria": [
+            "afirmasi_papua"
+          ],
+          "note": "Afirmasi Papua GPA rules are not encoded in Overseas (summary-level read reported no IPK floor; not raw-confirmed). See the official LPDP SHARE page."
+        }
+      ],
       "officialUrl": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-share/beasiswa-share/"
     },
     {
@@ -553,6 +576,29 @@
         "[VERIFY] STEM Entrepreneurship track (age 35/40; IPK 2.50 S1 / 3.25 S2) is listing-only and not encoded.",
         "[VERIFY] Buku Panduan Beasiswa LPDP Tahun 2026 PDF, return-and-serve duration, schedule timezone (WIB assumed), and Tahap 1 2027 dates.",
         "[VERIFY] Conditional documents not in lpdp-stem-documents-core universal checklist: Kemendiktisaintek/Kemenag equivalence (foreign degrees), research proposal 1,500-2,500 words (S3), Unconditional LoA (if any), and optional recommendation letters."
+      ],
+      "notEncoded": [
+        {
+          "area": "tests",
+          "criteria": [
+            "umum_dosen",
+            "cpns_pns",
+            "pns_fungsional",
+            "tni_polri",
+            "afirmasi_papua",
+            "afirmasi_daerah",
+            "afirmasi_prasejahtera",
+            "afirmasi_disabilitas"
+          ],
+          "note": "English language test score tables and exemptions for non-Umum criteria are not encoded in Overseas (summary-level read; CPNS/PNS/TNI/POLRI overseas S3 minimums also show an internal page inconsistency). See the official LPDP STEM Industri Strategis page."
+        },
+        {
+          "area": "academic_standing",
+          "criteria": [
+            "afirmasi_papua"
+          ],
+          "note": "Afirmasi Papua GPA rules are not encoded in Overseas (summary-level read reported no IPK floor; not raw-confirmed). See the official LPDP STEM Industri Strategis page."
+        }
       ],
       "officialUrl": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-stem-industri-strategis/industri-strategis/"
     },
@@ -714,8 +760,7 @@
       },
       "listingNotes": [
         "[VERIFY] Application dates on Australia Awards Indonesia Important Dates page are not verified.",
-        "[VERIFY] Distinct scheme from Australia Awards Scholarships Indonesia (source: content/1000279/12/general-requirements); check application year for the 31 December age anchor.",
-        "[VERIFY] IELTS individual band floor (no band below 6.0) is self-checked because Dossier.tests stores overall score only."
+        "[VERIFY] Distinct scheme from Australia Awards Scholarships Indonesia (source: content/1000279/12/general-requirements); check application year for the 31 December age anchor."
       ],
       "officialUrl": "https://www.australiaawardsindonesia.org/content/1000279/12/general-requirements?sub=true"
     },
@@ -956,6 +1001,7 @@
       "label": "Tahap 2 2026",
       "openAt": "2026-06-30T00:00:00+07:00",
       "closeAt": "2026-07-31T23:59:00+07:00",
+      "closeEndOfMinute": true,
       "displayTimezone": "Asia/Jakarta",
       "referenceDates": {
         "ageOn": "2026-12-31",
@@ -968,7 +1014,7 @@
         { "id": "lpdp-share-t2-sbs", "label": "Seleksi Bakat Skolastik (SBS)", "start": "2026-09-27", "end": "2026-10-04", "resultsOn": "2026-10-09" },
         { "id": "lpdp-share-t2-substansi", "label": "Substantive selection", "start": "2026-10-14", "end": "2026-11-20", "resultsOn": "2026-11-30" }
       ],
-      "note": "Date-only registration window (2026-06-30 to 2026-07-31); 00:00 / 23:59 WIB assumed [VERIFY]. Final results 2026-11-30; Tahap 1 2027 not announced. Stale 'Dibuka' label on registration page ignored.",
+      "note": "Date-only registration window (2026-06-30 to 2026-07-31); date only; end of day assumed (00:00 / 23:59 WIB) [VERIFY]. Final results 2026-11-30; Tahap 1 2027 not announced. Stale 'Dibuka' label on registration page ignored.",
       "sourceIds": ["src-lpdp-share", "src-lpdp-schedule"],
       "confidence": "medium"
     },
@@ -978,6 +1024,7 @@
       "label": "Tahap 2 2026",
       "openAt": "2026-06-30T00:00:00+07:00",
       "closeAt": "2026-07-31T23:59:00+07:00",
+      "closeEndOfMinute": true,
       "displayTimezone": "Asia/Jakarta",
       "referenceDates": {
         "ageOn": "2026-12-31",
@@ -990,7 +1037,7 @@
         { "id": "lpdp-stem-t2-sbs", "label": "Seleksi Bakat Skolastik (SBS)", "start": "2026-09-27", "end": "2026-10-04", "resultsOn": "2026-10-09" },
         { "id": "lpdp-stem-t2-substansi", "label": "Substantive selection", "start": "2026-10-14", "end": "2026-11-20", "resultsOn": "2026-11-30" }
       ],
-      "note": "Date-only registration window (2026-06-30 to 2026-07-31); 00:00 / 23:59 WIB assumed [VERIFY]. Page title says 'Tahap 1' but lists Tahap 2 dates (stale title). Final results 2026-11-30.",
+      "note": "Date-only registration window (2026-06-30 to 2026-07-31); date only; end of day assumed (00:00 / 23:59 WIB) [VERIFY]. Page title says 'Tahap 1' but lists Tahap 2 dates (stale title). Final results 2026-11-30.",
       "sourceIds": ["src-lpdp-stem", "src-lpdp-schedule"],
       "confidence": "medium"
     },
@@ -1102,12 +1149,13 @@
       "schemeId": "manaaki-nz",
       "label": "Intake 2027",
       "closeAt": "2026-03-31T23:59:00+07:00",
+      "closeEndOfMinute": true,
       "displayTimezone": "Asia/Jakarta",
       "referenceDates": {},
       "stages": [
         { "id": "manaaki-27-reg", "label": "Intake 2027 registration close", "end": "2026-03-31" }
       ],
-      "note": "Date-only close date 2026-03-31 from Kemdiktisaintek announcement dated 2026-03-10 (23:59 WIB assumed [VERIFY]); next intake not announced.",
+      "note": "Date-only close date 2026-03-31 from Kemdiktisaintek announcement dated 2026-03-10 (date only; end of day assumed, 23:59 WIB [VERIFY]); next intake not announced.",
       "sourceIds": ["src-manaaki-kemdiktisaintek"],
       "confidence": "medium"
     },
@@ -1130,12 +1178,13 @@
       "label": "2026 Applications",
       "openAt": "2026-01-10T00:00:00+00:00",
       "closeAt": "2026-02-20T23:59:00+00:00",
+      "closeEndOfMinute": true,
       "displayTimezone": "UTC",
       "referenceDates": {},
       "stages": [
         { "id": "tb-26-window", "label": "2026 application window", "start": "2026-01-10", "end": "2026-02-20" }
       ],
-      "note": "Date-only 2026 window (2026-01-10 to 2026-02-20; 00:00 / 23:59 UTC assumed [VERIFY]); next cycle not announced.",
+      "note": "Date-only 2026 window (2026-01-10 to 2026-02-20; date only; end of day assumed, 00:00 / 23:59 UTC [VERIFY]); next cycle not announced.",
       "sourceIds": ["src-turkiye-burslari-2026"],
       "confidence": "medium"
     },
@@ -2758,7 +2807,7 @@
           { "test": "IELTS", "scale": "0-9", "minByContext": { "default": "5.5" } },
           { "test": "TOEIC_LR", "scale": "10-990", "minByContext": { "default": "785" } },
           { "test": "TOEIC_SW", "scale": "0-400", "minByContext": { "default": "310" } },
-          { "test": "JLPT", "scale": "N5-N1", "minByContext": { "default": "N2" } }
+          { "test": "JLPT", "scale": "N5-N1", "ordinal": ["N5", "N4", "N3", "N2", "N1"], "minByContext": { "default": "N2" } }
         ]
       },
       "gapAction": {
@@ -2970,13 +3019,14 @@
       "schemeId": "lpdp-australia-awards",
       "area": "tests",
       "severity": "blocker",
-      "statement": "Minimum IELTS score of 6.5 overall with no individual band below 6.0 (automated check verifies overall score; individual 6.0 band floor is self-checked).",
+      "statement": "Minimum IELTS score of 6.5 overall with no individual band below 6.0.",
       "params": {
         "type": "test_requirement",
         "contextBy": [],
         "accepted": [
           { "test": "IELTS", "scale": "0-9", "minByContext": { "default": "6.5" } }
-        ]
+        ],
+        "minComponent": "6.0"
       },
       "gapAction": {
         "id": "lpdp-aa-take-ielts",

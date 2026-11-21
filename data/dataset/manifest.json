@@ -1,0 +1,27 @@
+{
+  "dataVersion": "2026.11.20-seed",
+  "asOf": "2026-11-20",
+  "dataHash": "9084f564dff339b6fe34bc9c054ed91fa506da3dae00830d5bf1d6510c1f4d42",
+  "shortHash": "9084f564",
+  "shippedSchemeCount": 15,
+  "heldSchemeCount": 3,
+  "ruleCount": 68,
+  "verifiedRuleCount": 0,
+  "countsByScheme": {
+    "lpdp-share": 12,
+    "lpdp-stem": 12,
+    "chevening": 10,
+    "fulbright-masters": 10,
+    "australia-awards": 7,
+    "mext-research": 10,
+    "daad-epos": 4,
+    "lpdp-australia-awards": 3,
+    "fulbright-phd": 0,
+    "manaaki-nz": 0,
+    "stipendium-hungaricum": 0,
+    "turkiye-burslari": 0,
+    "erasmus-mundus": 0,
+    "gks-undergraduate": 0,
+    "humphrey-fellowship": 0
+  }
+}

@@ -71,7 +71,8 @@ const VALID_APPLIES_WHEN_FIELDS = new Set([
 const TOP_KEYS = new Set(['dataVersion', 'asOf', 'researchedBy', 'notes', 'providers', 'sources', 'schemes', 'cycles', 'rules']);
 const PROVIDER_KEYS = new Set(['id', 'name', 'country', 'officialDomains', 'contact', 'scamWarningNote']);
 const SOURCE_KEYS = new Set(['id', 'url', 'publisher', 'type', 'readMethod', 'readAt', 'readBy', 'checkMethod', 'contentHash', 'lastCheckedAt', 'tosNote']);
-const SCHEME_KEYS = new Set(['id', 'providerId', 'name', 'shortName', 'level', 'destinations', 'tier', 'ships', 'criteria', 'currentCycleId', 'referenceCycleId', 'stamp', 'listingNotes', 'officialUrl', 'scamNote']);
+const SCHEME_KEYS = new Set(['id', 'providerId', 'name', 'shortName', 'level', 'destinations', 'tier', 'ships', 'criteria', 'currentCycleId', 'referenceCycleId', 'stamp', 'listingNotes', 'notEncoded', 'officialUrl', 'scamNote']);
+const NOT_ENCODED_KEYS = new Set(['area', 'criteria', 'note']);
 const STAMP_KEYS = new Set(['countryText', 'frameStyle', 'palette', 'motif', 'seed']);
 const CYCLE_KEYS = new Set(['id', 'schemeId', 'label', 'statusOverride', 'openAt', 'closeAt', 'closeEndOfMinute', 'displayTimezone', 'referenceDates', 'stages', 'note', 'sourceIds', 'confidence', 'verifiedAt']);
 const STAGE_KEYS = new Set(['id', 'label', 'start', 'end', 'resultsOn']);
@@ -86,7 +87,7 @@ const RULE_PARAMS_KEYS = {
   age_max_on_date: new Set(['type', 'refDateFrom', 'lookupBy', 'table']),
   born_on_or_after: new Set(['type', 'date']),
   date_valid_on: new Set(['type', 'of', 'anchorFrom', 'floor', 'windowYears', 'inclusive']),
-  test_requirement: new Set(['type', 'accepted', 'contextBy']),
+  test_requirement: new Set(['type', 'accepted', 'contextBy', 'minComponent']),
   waiver_if: new Set(['type', 'when', 'waives']),
   document_required: new Set(['type', 'items', 'minCount']),
   commitment: new Set(['type', 'key', 'minYears', 'noBond']),
@@ -330,6 +331,9 @@ for (const c of data.cycles) {
       fail(`Cycle ${c.id}: closeEndOfMinute=true only valid for 23:59 closeAt (§0.12), got "${c.closeAt}"`);
     }
   }
+  if (c.closeAt && /T23:59:00/.test(c.closeAt) && c.closeEndOfMinute !== true) {
+    fail(`Cycle ${c.id}: closeAt at 23:59 (${c.closeAt}) must set closeEndOfMinute=true (§0.13 item 10)`);
+  }
   if (!TIMEZONES.has(c.displayTimezone)) {
     fail(`Cycle ${c.id}: invalid displayTimezone "${c.displayTimezone}"`);
   }
@@ -462,6 +466,42 @@ for (const sc of data.schemes) {
     }
   }
   if (!Array.isArray(sc.listingNotes)) fail(`Scheme ${sc.id}: listingNotes must be an array`);
+  if (sc.notEncoded !== undefined) {
+    if (!Array.isArray(sc.notEncoded) || sc.notEncoded.length === 0) {
+      fail(`Scheme ${sc.id}: notEncoded must be a non-empty array when present`);
+    } else {
+      const validCriteria = new Set(sc.criteria ?? []);
+      const seenPairs = new Set();
+      for (let idx = 0; idx < sc.notEncoded.length; idx++) {
+        const entry = sc.notEncoded[idx];
+        checkAllowedKeys(entry, NOT_ENCODED_KEYS, `Scheme(${sc.id}).notEncoded[${idx}]`);
+        if (!AREAS.has(entry?.area)) {
+          fail(`Scheme ${sc.id}: notEncoded[${idx}].area invalid "${entry?.area}"`);
+        }
+        if (!Array.isArray(entry?.criteria) || entry.criteria.length === 0) {
+          fail(`Scheme ${sc.id}: notEncoded[${idx}].criteria must be a non-empty array`);
+        } else {
+          for (const crit of entry.criteria) {
+            if (typeof crit !== 'string' || !crit.trim()) {
+              fail(`Scheme ${sc.id}: notEncoded[${idx}].criteria contains invalid value`);
+            } else if (!validCriteria.has(crit)) {
+              fail(`Scheme ${sc.id}: notEncoded[${idx}] references unknown criterion "${crit}"`);
+            }
+            const pair = `${entry.area}::${crit}`;
+            if (seenPairs.has(pair)) {
+              fail(`Scheme ${sc.id}: duplicate notEncoded entry for (${entry.area}, ${crit})`);
+            }
+            seenPairs.add(pair);
+          }
+        }
+        if (typeof entry?.note !== 'string' || !entry.note.trim()) {
+          fail(`Scheme ${sc.id}: notEncoded[${idx}].note must be a non-empty string`);
+        } else if (FORBIDDEN_WORD_RE.test(entry.note)) {
+          fail(`D-7 Scheme ${sc.id}: notEncoded[${idx}].note contains forbidden word/char: "${entry.note}"`);
+        }
+      }
+    }
+  }
 
   // M-6: officialUrl required on all shipped schemes; whenever present, must match provider.officialDomains
   if (sc.ships && sc.officialUrl === undefined) {
@@ -681,19 +721,34 @@ function validateRuleParams(rule) {
       if (!Array.isArray(p.contextBy) || !p.contextBy.every((x) => ['studyLocation', 'level', 'track'].includes(x))) {
         fail(`Rule ${rule.id}: invalid test_requirement.contextBy`);
       }
+      if (p.minComponent !== undefined && (typeof p.minComponent !== 'string' || !/^\d+(?:\.\d+)?$/.test(p.minComponent))) {
+        fail(`Rule ${rule.id}: test_requirement.minComponent must be decimal string (§0.12/§0.13), got ${JSON.stringify(p.minComponent)}`);
+      }
       if (!Array.isArray(p.accepted) || p.accepted.length === 0) {
         fail(`Rule ${rule.id}: test_requirement.accepted must be non-empty array`);
       } else {
         for (const acc of p.accepted) {
-          checkAllowedKeys(acc, new Set(['test', 'scale', 'minByContext']), `Rule(${rule.id}).params.accepted`);
+          checkAllowedKeys(acc, new Set(['test', 'scale', 'ordinal', 'minByContext']), `Rule(${rule.id}).params.accepted`);
           if (typeof acc.test !== 'string' || !acc.test) fail(`Rule ${rule.id}: accepted[].test required`);
           if (typeof acc.scale !== 'string' || !acc.scale) fail(`Rule ${rule.id}: accepted[].scale required`);
+          if (acc.ordinal !== undefined) {
+            if (
+              !Array.isArray(acc.ordinal) ||
+              acc.ordinal.length === 0 ||
+              !acc.ordinal.every((x) => typeof x === 'string' && x.trim()) ||
+              new Set(acc.ordinal).size !== acc.ordinal.length
+            ) {
+              fail(`Rule ${rule.id}: accepted[${acc.test}].ordinal must be a non-empty array of unique non-empty strings`);
+            }
+          }
           if (!acc.minByContext || typeof acc.minByContext !== 'object' || Object.keys(acc.minByContext).length === 0) {
             fail(`Rule ${rule.id}: accepted[${acc.test}].minByContext must be non-empty`);
           } else {
             for (const [ck, cv] of Object.entries(acc.minByContext)) {
               if (typeof cv !== 'string' || !cv.trim()) {
                 fail(`Rule ${rule.id}: accepted[${acc.test}].minByContext["${ck}"] must be non-empty string`);
+              } else if (Array.isArray(acc.ordinal) && !acc.ordinal.includes(cv)) {
+                fail(`Rule ${rule.id}: accepted[${acc.test}].minByContext["${ck}"]="${cv}" not found in ordinal ${JSON.stringify(acc.ordinal)}`);
               }
             }
           }
@@ -959,10 +1014,14 @@ for (const r of rulesByScheme.get('australia-awards') ?? []) {
   }
 }
 
-// --- 7. Golden cycle boundary checks (G-CYC-1 to G-CYC-7, §0.14) ---
+// --- 7. Golden cycle boundary checks (G-CYC-1 to G-CYC-7 + date-only closeEndOfMinute, §0.13/§0.14) ---
 const fulCyc = cyclesById.get('fulbright-masters-2027');
 const aasCyc = cyclesById.get('australia-awards-2028');
 const daadCyc = cyclesById.get('daad-epos-2026-27');
+const lpdpShareCyc = cyclesById.get('lpdp-share-2026-t2');
+const lpdpStemCyc = cyclesById.get('lpdp-stem-2026-t2');
+const manaakiCyc = cyclesById.get('manaaki-nz-2027');
+const turkiyeCyc = cyclesById.get('turkiye-burslari-2026');
 
 const goldenCycleChecks = [
   ['G-CYC-1', fulCyc, '2027-02-15T16:59:30Z', 'open'],
@@ -973,6 +1032,14 @@ const goldenCycleChecks = [
   ['G-CYC-5a', aasCyc, '2027-04-28T03:59:59Z', 'open'],
   ['G-CYC-5b', aasCyc, '2027-04-28T04:00:00Z', 'closed'],
   ['G-CYC-6', daadCyc, '2026-11-20T00:00:00Z', 'unconfirmed'],
+  ['G-CYC-DATEONLY-1a', lpdpShareCyc, '2026-07-31T16:59:30Z', 'open'],
+  ['G-CYC-DATEONLY-1b', lpdpShareCyc, '2026-07-31T17:00:00Z', 'closed'],
+  ['G-CYC-DATEONLY-2a', lpdpStemCyc, '2026-07-31T16:59:30Z', 'open'],
+  ['G-CYC-DATEONLY-2b', lpdpStemCyc, '2026-07-31T17:00:00Z', 'closed'],
+  ['G-CYC-DATEONLY-3a', manaakiCyc, '2026-03-31T16:59:30Z', 'unconfirmed'],
+  ['G-CYC-DATEONLY-3b', manaakiCyc, '2026-03-31T17:00:00Z', 'closed'],
+  ['G-CYC-DATEONLY-4a', turkiyeCyc, '2026-02-20T23:59:30Z', 'open'],
+  ['G-CYC-DATEONLY-4b', turkiyeCyc, '2026-02-21T00:00:00Z', 'closed'],
 ];
 for (const [name, cyc, nowIso, expected] of goldenCycleChecks) {
   if (!cyc) {
@@ -992,18 +1059,28 @@ if (fulCyc) {
   }
 }
 
-// --- 8. End-to-end mini-simulation regression checks (C-1, C-2, C-3, M-2, M-3) ---
+// --- 8. End-to-end mini-simulation regression checks (C-1, C-2, C-3, M-2, M-3, §0.13 items 16-17) ---
 function getField(dossier, path) {
   return path.split('.').reduce((acc, k) => (acc == null ? undefined : acc[k]), dossier);
 }
-function checkAppliesWhen(aw, dossier) {
-  if (!aw) return true;
+function evalAppliesWhen(aw, dossier) {
+  if (!aw) return { state: 'applies' };
   const v = getField(dossier, aw.field);
-  if (v === undefined || v === null) return false;
-  if (aw.equals !== undefined) return v === aw.equals;
-  if (aw.in !== undefined) return aw.in.includes(v);
-  if (aw.notIn !== undefined) return !aw.notIn.includes(v);
-  return true;
+  if (v === undefined) return { state: 'missing', reasonCode: 'INPUT_MISSING' };
+  if (v === null) return { state: 'missing', reasonCode: 'DONT_KNOW' };
+  let matches = true;
+  if (aw.equals !== undefined) matches = v === aw.equals;
+  else if (aw.in !== undefined) matches = aw.in.includes(v);
+  else if (aw.notIn !== undefined) matches = !aw.notIn.includes(v);
+  return { state: matches ? 'applies' : 'not_applicable' };
+}
+function isNotEncodedForCriterion(scheme, rule, dossier) {
+  if (!scheme.notEncoded || !rule.appliesWhen || rule.appliesWhen.field !== 'plan.criterion') {
+    return false;
+  }
+  const crit = dossier.plan?.criterion;
+  if (typeof crit !== 'string') return false;
+  return scheme.notEncoded.some((entry) => entry.area === rule.area && entry.criteria.includes(crit));
 }
 function parseHundredths(str) {
   const [a, b = ''] = String(str).split('.');
@@ -1024,21 +1101,31 @@ function simulateScheme(schemeId, dossier) {
   const sc = schemesById.get(schemeId);
   const cyc = cyclesById.get(sc.referenceCycleId);
   const rules = rulesByScheme.get(schemeId) ?? [];
-  const waived = new Set();
+  const waivedBy = new Map();
   for (const r of rules) {
     if (r.params.type === 'waiver_if' && dossier.flags?.[r.params.when.flag] === r.params.when.equals) {
-      for (const wid of r.params.waives) waived.add(wid);
+      for (const wid of r.params.waives) waivedBy.set(wid, r.params.when.flag);
     }
   }
   const results = new Map();
   let qualifyingTests = [];
   for (const r of rules) {
-    if (!checkAppliesWhen(r.appliesWhen, dossier)) {
-      results.set(r.id, 'not_applicable');
+    // Convention 7 & 16: waivers resolve first; real waivers stay not_applicable
+    if (waivedBy.has(r.id)) {
+      results.set(r.id, { status: 'not_applicable', reasonCode: `WAIVED_BY_${waivedBy.get(r.id)}` });
       continue;
     }
-    if (waived.has(r.id)) {
-      results.set(r.id, 'not_applicable');
+    const awEval = evalAppliesWhen(r.appliesWhen, dossier);
+    if (awEval.state === 'missing') {
+      results.set(r.id, { status: 'unknown', reasonCode: awEval.reasonCode });
+      continue;
+    }
+    if (awEval.state === 'not_applicable') {
+      if (isNotEncodedForCriterion(sc, r, dossier)) {
+        results.set(r.id, { status: 'unknown', reasonCode: 'NOT_ENCODED_FOR_CRITERION' });
+      } else {
+        results.set(r.id, { status: 'not_applicable', reasonCode: 'NOT_APPLICABLE' });
+      }
       continue;
     }
     const p = r.params;
@@ -1046,13 +1133,19 @@ function simulateScheme(schemeId, dossier) {
       case 'enum_in': {
         const val = getField(dossier, p.field);
         if (val == null) {
-          results.set(r.id, 'unknown');
+          results.set(r.id, { status: 'unknown', reasonCode: val === null ? 'DONT_KNOW' : 'INPUT_MISSING' });
         } else if (p.allowedByContext) {
           const ctxKey = p.lookupBy.map((k) => dossier.plan?.[k]).join(':');
           const allowed = p.allowedByContext[ctxKey];
-          results.set(r.id, !allowed ? 'unknown' : allowed.includes(val) ? 'met' : 'not_met');
+          results.set(r.id, {
+            status: !allowed ? 'unknown' : allowed.includes(val) ? 'met' : 'not_met',
+            reasonCode: !allowed ? 'INPUT_MISSING' : allowed.includes(val) ? 'ENUM_ALLOWED' : 'ENUM_NOT_ALLOWED',
+          });
         } else {
-          results.set(r.id, p.allowed.includes(val) ? 'met' : 'not_met');
+          results.set(r.id, {
+            status: p.allowed.includes(val) ? 'met' : 'not_met',
+            reasonCode: p.allowed.includes(val) ? 'ENUM_ALLOWED' : 'ENUM_NOT_ALLOWED',
+          });
         }
         break;
       }
@@ -1061,9 +1154,10 @@ function simulateScheme(schemeId, dossier) {
         const key = p.lookupBy.length ? p.lookupBy.map((k) => dossier.plan?.[k]).join(':') : 'default';
         const maxAge = p.table[key];
         if (!dossier.birthDate || !refDate || maxAge === undefined) {
-          results.set(r.id, 'unknown');
+          results.set(r.id, { status: 'unknown', reasonCode: 'INPUT_MISSING' });
         } else {
-          results.set(r.id, yearsCompleted(dossier.birthDate, refDate) <= maxAge ? 'met' : 'not_met');
+          const ok = yearsCompleted(dossier.birthDate, refDate) <= maxAge;
+          results.set(r.id, { status: ok ? 'met' : 'not_met', reasonCode: ok ? 'AGE_WITHIN_MAX' : 'AGE_ABOVE_MAX' });
         }
         break;
       }
@@ -1071,30 +1165,51 @@ function simulateScheme(schemeId, dossier) {
         const gpa = dossier.degree?.gpa;
         const key = p.lookupBy?.length ? p.lookupBy.map((k) => dossier.plan?.[k]).join(':') : 'default';
         const minStr = p.table[key];
-        if (!gpa || minStr === undefined || gpa.scale !== p.scale) {
-          results.set(r.id, 'unknown');
+        if (!gpa || minStr === undefined) {
+          results.set(r.id, { status: 'unknown', reasonCode: 'INPUT_MISSING' });
+        } else if (gpa.scale !== p.scale) {
+          results.set(r.id, { status: 'unknown', reasonCode: 'SCALE_UNSUPPORTED' });
         } else {
-          results.set(r.id, parseHundredths(gpa.value) >= parseHundredths(minStr) ? 'met' : 'not_met');
+          const ok = parseHundredths(gpa.value) >= parseHundredths(minStr);
+          results.set(r.id, { status: ok ? 'met' : 'not_met', reasonCode: ok ? 'GPA_AT_OR_ABOVE_MIN' : 'GPA_BELOW_MIN' });
         }
         break;
       }
       case 'test_requirement': {
         const ctxKey = p.contextBy.length ? p.contextBy.map((k) => dossier.plan?.[k]).join(':') : 'default';
-        qualifyingTests = (dossier.tests ?? []).filter((t) =>
-          p.accepted.some(
-            (a) =>
-              a.test === t.test &&
-              (!t.scale || a.scale === t.scale) &&
-              a.minByContext[ctxKey] !== undefined &&
-              parseHundredths(t.score) >= parseHundredths(a.minByContext[ctxKey])
-          )
-        );
-        results.set(r.id, qualifyingTests.length > 0 ? 'met' : 'not_met');
+        let missingComponent = false;
+        qualifyingTests = (dossier.tests ?? []).filter((t) => {
+          const matchingAccepted = p.accepted.filter((a) => a.test === t.test && (!t.scale || a.scale === t.scale));
+          if (matchingAccepted.length === 0) return false;
+          return matchingAccepted.some((a) => {
+            const minVal = a.minByContext[ctxKey];
+            if (minVal === undefined) return false;
+            const overallOk = Array.isArray(a.ordinal)
+              ? a.ordinal.indexOf(t.score) >= a.ordinal.indexOf(minVal) && a.ordinal.indexOf(t.score) !== -1
+              : parseHundredths(t.score) >= parseHundredths(minVal);
+            if (!overallOk) return false;
+            if (p.minComponent !== undefined) {
+              if (t.lowestBand == null) {
+                missingComponent = true;
+                return false;
+              }
+              return parseHundredths(t.lowestBand) >= parseHundredths(p.minComponent);
+            }
+            return true;
+          });
+        });
+        if (qualifyingTests.length > 0) {
+          results.set(r.id, { status: 'met', reasonCode: 'TEST_SCORE_MET' });
+        } else if (missingComponent) {
+          results.set(r.id, { status: 'unknown', reasonCode: 'INPUT_MISSING' });
+        } else {
+          results.set(r.id, { status: 'not_met', reasonCode: 'SCORE_BELOW_MIN' });
+        }
         break;
       }
       case 'date_valid_on': {
         if (qualifyingTests.length === 0) {
-          results.set(r.id, 'unknown');
+          results.set(r.id, { status: 'unknown', reasonCode: 'DEPENDS_ON_SCORE' });
           break;
         }
         const anchor =
@@ -1103,29 +1218,43 @@ function simulateScheme(schemeId, dossier) {
             : dossier.plan?.plannedSubmission;
         const earliest = p.floor ?? (anchor ? shiftYears(anchor, -p.windowYears) : null);
         if (!earliest) {
-          results.set(r.id, 'unknown');
+          results.set(r.id, { status: 'unknown', reasonCode: 'INPUT_MISSING' });
           break;
         }
-        const ok = qualifyingTests.some((t) => (p.inclusive ? t.takenOn >= earliest : t.takenOn > earliest));
-        results.set(r.id, ok ? 'met' : 'not_met');
+        const ok = qualifyingTests.some((t) => {
+          const dt = p.floor ? t.issuedOn ?? t.takenOn : t.takenOn;
+          return dt ? (p.inclusive ? dt >= earliest : dt > earliest) : false;
+        });
+        results.set(r.id, { status: ok ? 'met' : 'not_met', reasonCode: ok ? 'TEST_VALID' : 'TEST_EXPIRED' });
         break;
       }
       case 'waiver_if':
-        results.set(r.id, dossier.flags?.[p.when.flag] === p.when.equals ? 'met' : 'not_applicable');
+        results.set(r.id, {
+          status: dossier.flags?.[p.when.flag] === p.when.equals ? 'met' : 'not_applicable',
+          reasonCode: dossier.flags?.[p.when.flag] === p.when.equals ? 'WAIVER_APPLIED' : 'NOT_APPLICABLE',
+        });
         break;
       case 'document_required': {
         const vals = p.items.map((it) => dossier.documentsReady?.[it.key]);
-        if (vals.some((v) => v === undefined || v === null)) results.set(r.id, 'unknown');
-        else if (vals.every((v) => v === true)) results.set(r.id, 'met');
-        else if (vals.every((v) => v === false)) results.set(r.id, 'not_met');
-        else results.set(r.id, 'partly');
+        if (vals.some((v) => v === undefined || v === null)) {
+          results.set(r.id, { status: 'unknown', reasonCode: 'INPUT_MISSING' });
+        } else if (vals.every((v) => v === true)) {
+          results.set(r.id, { status: 'met', reasonCode: 'DOCS_READY' });
+        } else if (vals.every((v) => v === false)) {
+          results.set(r.id, { status: 'not_met', reasonCode: 'DOCS_MISSING' });
+        } else {
+          results.set(r.id, { status: 'partly', reasonCode: 'DOCS_PARTIAL' });
+        }
         break;
       }
       case 'commitment':
-        results.set(r.id, p.noBond ? 'not_applicable' : dossier.commitments?.[p.key] ? 'met' : 'not_met');
+        results.set(r.id, {
+          status: p.noBond ? 'not_applicable' : dossier.commitments?.[p.key] ? 'met' : 'not_met',
+          reasonCode: p.noBond ? 'NO_SERVICE_BOND' : dossier.commitments?.[p.key] ? 'COMMITMENT_ACCEPTED' : 'COMMITMENT_NOT_ACCEPTED',
+        });
         break;
       case 'manual_check':
-        results.set(r.id, 'unknown');
+        results.set(r.id, { status: 'unknown', reasonCode: 'MANUAL_REVIEW' });
         break;
       case 'years_since': {
         const dt = p.field === 'degreeCompletedOn' ? dossier.degree?.completedOn : dossier.degree?.firstCompletedOn;
@@ -1136,19 +1265,21 @@ function simulateScheme(schemeId, dossier) {
               ? cyc.referenceDates.degreeCutoffDate
               : cyc.closeAt?.slice(0, 10);
         if (!dt || !anchor) {
-          results.set(r.id, 'unknown');
+          results.set(r.id, { status: 'unknown', reasonCode: 'INPUT_MISSING' });
         } else if (p.anchorFrom === 'cycle.degreeCutoffDate') {
-          results.set(r.id, dt <= anchor ? 'met' : 'not_met');
+          const ok = dt <= anchor;
+          results.set(r.id, { status: ok ? 'met' : 'not_met', reasonCode: ok ? 'DEGREE_AGE_MET' : 'DEGREE_TOO_RECENT' });
         } else {
           const yrs = yearsCompleted(dt, anchor);
           const minOk = p.minYears === undefined || yrs >= p.minYears;
           const maxOk = p.maxYears === undefined || yrs <= p.maxYears;
-          results.set(r.id, minOk && maxOk ? 'met' : 'not_met');
+          const ok = minOk && maxOk;
+          results.set(r.id, { status: ok ? 'met' : 'not_met', reasonCode: ok ? 'YEARS_MET' : 'YEARS_OUT_OF_RANGE' });
         }
         break;
       }
       default:
-        results.set(r.id, 'unknown');
+        results.set(r.id, { status: 'unknown', reasonCode: 'UNHANDLED' });
     }
   }
   return results;
@@ -1165,23 +1296,23 @@ const simLpdpUmum = simulateScheme('lpdp-share', {
   documentsReady: { ktp: true, diploma_or_skl: true, transcript: true, commitment_essay: true },
   commitments: { lpdp_return_and_serve: true },
 });
-if (simLpdpUmum.get('lpdp-prior-degree') !== 'not_met') {
-  fail(`SIM-1 (C-1): LPDP S2 applicant holding S2 expected not_met, got ${simLpdpUmum.get('lpdp-prior-degree')}`);
+if (simLpdpUmum.get('lpdp-prior-degree')?.status !== 'not_met') {
+  fail(`SIM-1 (C-1): LPDP S2 applicant holding S2 expected not_met, got ${simLpdpUmum.get('lpdp-prior-degree')?.status}`);
 }
 for (const naId of ['lpdp-age-other-criteria', 'lpdp-gpa-other-criteria', 'lpdp-loa-unconditional']) {
-  if (simLpdpUmum.get(naId) !== 'not_applicable') {
-    fail(`SIM-1 (C-2/M-3): ${naId} expected not_applicable for Umum without LoA, got ${simLpdpUmum.get(naId)}`);
+  if (simLpdpUmum.get(naId)?.status !== 'not_applicable') {
+    fail(`SIM-1 (C-2/M-3): ${naId} expected not_applicable for Umum without LoA, got ${simLpdpUmum.get(naId)?.status}`);
   }
 }
-if (simLpdpUmum.get('lpdp-documents-core') !== 'met') {
-  fail(`SIM-1 (M-2): lpdp-documents-core with 4 universal docs expected met, got ${simLpdpUmum.get('lpdp-documents-core')}`);
+if (simLpdpUmum.get('lpdp-documents-core')?.status !== 'met') {
+  fail(`SIM-1 (M-2): lpdp-documents-core with 4 universal docs expected met, got ${simLpdpUmum.get('lpdp-documents-core')?.status}`);
 }
-const sim1MissingOrUnknown = [...simLpdpUmum.values()].filter((s) => s === 'not_met' || s === 'unknown').length;
+const sim1MissingOrUnknown = [...simLpdpUmum.values()].filter((r) => r.status === 'not_met' || r.status === 'unknown').length;
 if (sim1MissingOrUnknown !== 1) {
   fail(`SIM-1 (G-SUM-6): expected exactly 1 Missing/Unknown (lpdp-prior-degree), got ${sim1MissingOrUnknown}`);
 }
 
-// SIM-2: LPDP SHARE non-Umum (cpns_pns S2) -> lpdp-test-valid not_applicable; other-criteria met
+// SIM-2: G-NOTENC-1 LPDP SHARE non-Umum (cpns_pns S2, no LoA) -> test rules unknown NOT_ENCODED_FOR_CRITERION; other-criteria met; umum age/gpa stay not_applicable
 const simLpdpCpns = simulateScheme('lpdp-share', {
   citizenship: 'ID',
   birthDate: '1989-12-31',
@@ -1192,14 +1323,40 @@ const simLpdpCpns = simulateScheme('lpdp-share', {
   documentsReady: { ktp: true, diploma_or_skl: true, transcript: true, commitment_essay: true },
   commitments: { lpdp_return_and_serve: true },
 });
-if (simLpdpCpns.get('lpdp-test-valid') !== 'not_applicable') {
-  fail(`SIM-2 (M-3): lpdp-test-valid expected not_applicable for cpns_pns, got ${simLpdpCpns.get('lpdp-test-valid')}`);
+for (const testRuleId of ['lpdp-test-accepted-min-umum', 'lpdp-test-valid']) {
+  const res = simLpdpCpns.get(testRuleId);
+  if (res?.status !== 'unknown' || res?.reasonCode !== 'NOT_ENCODED_FOR_CRITERION') {
+    fail(`SIM-2 (G-NOTENC-1): ${testRuleId} expected unknown/NOT_ENCODED_FOR_CRITERION for cpns_pns, got ${res?.status}/${res?.reasonCode}`);
+  }
 }
-if (simLpdpCpns.get('lpdp-age-other-criteria') !== 'met' || simLpdpCpns.get('lpdp-gpa-other-criteria') !== 'met') {
+for (const realNaId of ['lpdp-age-umum', 'lpdp-gpa-umum', 'lpdp-loa-unconditional']) {
+  if (simLpdpCpns.get(realNaId)?.status !== 'not_applicable') {
+    fail(`SIM-2 (Conv 16): ${realNaId} expected not_applicable for cpns_pns without LoA, got ${simLpdpCpns.get(realNaId)?.status}`);
+  }
+}
+if (simLpdpCpns.get('lpdp-age-other-criteria')?.status !== 'met' || simLpdpCpns.get('lpdp-gpa-other-criteria')?.status !== 'met') {
   fail(`SIM-2 (C-2): cpns_pns age/gpa other-criteria expected met`);
 }
 
-// SIM-3: LPDP SHARE afirmasi_papua -> lpdp-gpa-other-criteria not_applicable
+// SIM-2b: Convention 7 & 16 — Unconditional LoA waiver still yields not_applicable over notEncoded for cpns_pns
+const simLpdpCpnsLoa = simulateScheme('lpdp-share', {
+  citizenship: 'ID',
+  birthDate: '1989-12-31',
+  plan: { level: 'S2', studyLocation: 'domestic', criterion: 'cpns_pns' },
+  degree: { level: 'S1', gpa: { value: '3.10', scale: '4.0' } },
+  tests: [],
+  flags: { hasUnconditionalLoA: true },
+  documentsReady: { ktp: true, diploma_or_skl: true, transcript: true, commitment_essay: true },
+  commitments: { lpdp_return_and_serve: true },
+});
+for (const testRuleId of ['lpdp-test-accepted-min-umum', 'lpdp-test-valid']) {
+  const res = simLpdpCpnsLoa.get(testRuleId);
+  if (res?.status !== 'not_applicable' || res?.reasonCode !== 'WAIVED_BY_hasUnconditionalLoA') {
+    fail(`SIM-2b (Conv 7/16): ${testRuleId} with Unconditional LoA expected not_applicable/WAIVED_BY_hasUnconditionalLoA, got ${res?.status}/${res?.reasonCode}`);
+  }
+}
+
+// SIM-3: G-NOTENC-2 LPDP SHARE afirmasi_papua -> GPA and test rules unknown NOT_ENCODED_FOR_CRITERION; age-umum stays not_applicable
 const simLpdpPapua = simulateScheme('lpdp-share', {
   citizenship: 'ID',
   birthDate: '1985-01-01',
@@ -1210,8 +1367,42 @@ const simLpdpPapua = simulateScheme('lpdp-share', {
   documentsReady: { ktp: true, diploma_or_skl: true, transcript: true, commitment_essay: true },
   commitments: { lpdp_return_and_serve: true },
 });
-if (simLpdpPapua.get('lpdp-gpa-other-criteria') !== 'not_applicable') {
-  fail(`SIM-3 (C-2): lpdp-gpa-other-criteria expected not_applicable for afirmasi_papua, got ${simLpdpPapua.get('lpdp-gpa-other-criteria')}`);
+for (const notEncId of ['lpdp-gpa-other-criteria', 'lpdp-gpa-umum', 'lpdp-test-accepted-min-umum', 'lpdp-test-valid']) {
+  const res = simLpdpPapua.get(notEncId);
+  if (res?.status !== 'unknown' || res?.reasonCode !== 'NOT_ENCODED_FOR_CRITERION') {
+    fail(`SIM-3 (G-NOTENC-2): ${notEncId} expected unknown/NOT_ENCODED_FOR_CRITERION for afirmasi_papua, got ${res?.status}/${res?.reasonCode}`);
+  }
+}
+if (simLpdpPapua.get('lpdp-age-umum')?.status !== 'not_applicable' || simLpdpPapua.get('lpdp-age-other-criteria')?.status !== 'met') {
+  fail(`SIM-3 (Conv 16): afirmasi_papua age rules expected not_applicable/met, got ${simLpdpPapua.get('lpdp-age-umum')?.status}/${simLpdpPapua.get('lpdp-age-other-criteria')?.status}`);
+}
+
+// SIM-3b: LPDP STEM mirrors LPDP SHARE notEncoded behaviour for cpns_pns and afirmasi_papua
+const simStemCpns = simulateScheme('lpdp-stem', {
+  citizenship: 'ID',
+  birthDate: '1989-12-31',
+  plan: { level: 'S2', studyLocation: 'domestic', criterion: 'cpns_pns' },
+  degree: { level: 'S1', gpa: { value: '3.10', scale: '4.0' } },
+  tests: [],
+  flags: { hasUnconditionalLoA: false },
+  documentsReady: { ktp: true, diploma_or_skl: true, transcript: true, commitment_essay: true },
+  commitments: { lpdp_stem_return_and_serve: true },
+});
+if (simStemCpns.get('lpdp-stem-test-accepted-min-umum')?.reasonCode !== 'NOT_ENCODED_FOR_CRITERION') {
+  fail(`SIM-3b: lpdp-stem-test-accepted-min-umum expected NOT_ENCODED_FOR_CRITERION for cpns_pns, got ${simStemCpns.get('lpdp-stem-test-accepted-min-umum')?.reasonCode}`);
+}
+const simStemPapua = simulateScheme('lpdp-stem', {
+  citizenship: 'ID',
+  birthDate: '1985-01-01',
+  plan: { level: 'S2', studyLocation: 'domestic', criterion: 'afirmasi_papua' },
+  degree: { level: 'S1', gpa: { value: '2.20', scale: '4.0' } },
+  tests: [],
+  flags: { hasUnconditionalLoA: false },
+  documentsReady: { ktp: true, diploma_or_skl: true, transcript: true, commitment_essay: true },
+  commitments: { lpdp_stem_return_and_serve: true },
+});
+if (simStemPapua.get('lpdp-stem-gpa-other-criteria')?.reasonCode !== 'NOT_ENCODED_FOR_CRITERION') {
+  fail(`SIM-3b: lpdp-stem-gpa-other-criteria expected NOT_ENCODED_FOR_CRITERION for afirmasi_papua, got ${simStemPapua.get('lpdp-stem-gpa-other-criteria')?.reasonCode}`);
 }
 
 // SIM-4: AAS PhD applicant with only S1 -> not_met
@@ -1223,8 +1414,8 @@ const simAasPhd = simulateScheme('australia-awards', {
   flags: { hasAasExclusion: false },
   documentsReady: { referee_report_1: true, referee_report_2: true },
 });
-if (simAasPhd.get('aas-degree-prerequisite') !== 'not_met') {
-  fail(`SIM-4 (C-1): AAS PhD with S1 expected not_met, got ${simAasPhd.get('aas-degree-prerequisite')}`);
+if (simAasPhd.get('aas-degree-prerequisite')?.status !== 'not_met') {
+  fail(`SIM-4 (C-1): AAS PhD with S1 expected not_met, got ${simAasPhd.get('aas-degree-prerequisite')?.status}`);
 }
 
 // SIM-5: DAAD EPOS with plannedSubmission
@@ -1236,11 +1427,43 @@ const simDaadFail = simulateScheme('daad-epos', {
   plan: { plannedSubmission: '2026-11-20' },
   degree: { completedOn: '2018-07-01', firstCompletedOn: '2025-07-01' },
 });
-if (simDaadPass.get('daad-degree-age') !== 'met' || simDaadPass.get('daad-work') !== 'met') {
-  fail(`SIM-5a (C-3): DAAD EPOS valid dates expected met/met, got ${simDaadPass.get('daad-degree-age')}/${simDaadPass.get('daad-work')}`);
+if (simDaadPass.get('daad-degree-age')?.status !== 'met' || simDaadPass.get('daad-work')?.status !== 'met') {
+  fail(`SIM-5a (C-3): DAAD EPOS valid dates expected met/met, got ${simDaadPass.get('daad-degree-age')?.status}/${simDaadPass.get('daad-work')?.status}`);
 }
-if (simDaadFail.get('daad-degree-age') !== 'not_met' || simDaadFail.get('daad-work') !== 'not_met') {
-  fail(`SIM-5b (C-3): DAAD EPOS out-of-range dates expected not_met/not_met, got ${simDaadFail.get('daad-degree-age')}/${simDaadFail.get('daad-work')}`);
+if (simDaadFail.get('daad-degree-age')?.status !== 'not_met' || simDaadFail.get('daad-work')?.status !== 'not_met') {
+  fail(`SIM-5b (C-3): DAAD EPOS out-of-range dates expected not_met/not_met, got ${simDaadFail.get('daad-degree-age')?.status}/${simDaadFail.get('daad-work')?.status}`);
+}
+
+// SIM-6: §0.13 item 17 — MEXT JLPT ordinal scale (G-MEXT-T5/T6) and LPDP-AA minComponent (G-LAA-1/2)
+const simMextN1 = simulateScheme('mext-research', {
+  tests: [{ test: 'JLPT', score: 'N1', scale: 'N5-N1', issuedOn: '2025-03-01' }],
+});
+const simMextN3 = simulateScheme('mext-research', {
+  tests: [{ test: 'JLPT', score: 'N3', scale: 'N5-N1', issuedOn: '2025-03-01' }],
+});
+if (simMextN1.get('mext-test-min')?.status !== 'met' || simMextN1.get('mext-test-valid')?.status !== 'met') {
+  fail(`SIM-6a (G-MEXT-T5): MEXT JLPT N1 expected met/met, got ${simMextN1.get('mext-test-min')?.status}/${simMextN1.get('mext-test-valid')?.status}`);
+}
+if (simMextN3.get('mext-test-min')?.status !== 'not_met' || simMextN3.get('mext-test-valid')?.status !== 'unknown') {
+  fail(`SIM-6b (G-MEXT-T6): MEXT JLPT N3 expected not_met/unknown, got ${simMextN3.get('mext-test-min')?.status}/${simMextN3.get('mext-test-valid')?.status}`);
+}
+const simLaaLowBand = simulateScheme('lpdp-australia-awards', {
+  tests: [{ test: 'IELTS', score: '6.5', scale: '0-9', lowestBand: '5.5', takenOn: '2025-05-01' }],
+});
+const simLaaNoBand = simulateScheme('lpdp-australia-awards', {
+  tests: [{ test: 'IELTS', score: '6.5', scale: '0-9', takenOn: '2025-05-01' }],
+});
+const simLaaPass = simulateScheme('lpdp-australia-awards', {
+  tests: [{ test: 'IELTS', score: '6.5', scale: '0-9', lowestBand: '6.0', takenOn: '2025-05-01' }],
+});
+if (simLaaLowBand.get('lpdp-aa-test')?.status !== 'not_met') {
+  fail(`SIM-6c (G-LAA-1): LPDP-AA IELTS 6.5 with lowestBand 5.5 expected not_met, got ${simLaaLowBand.get('lpdp-aa-test')?.status}`);
+}
+if (simLaaNoBand.get('lpdp-aa-test')?.status !== 'unknown' || simLaaNoBand.get('lpdp-aa-test')?.reasonCode !== 'INPUT_MISSING') {
+  fail(`SIM-6d (G-LAA-2): LPDP-AA IELTS 6.5 with absent lowestBand expected unknown/INPUT_MISSING, got ${simLaaNoBand.get('lpdp-aa-test')?.status}/${simLaaNoBand.get('lpdp-aa-test')?.reasonCode}`);
+}
+if (simLaaPass.get('lpdp-aa-test')?.status !== 'met') {
+  fail(`SIM-6e: LPDP-AA IELTS 6.5 with lowestBand 6.0 expected met, got ${simLaaPass.get('lpdp-aa-test')?.status}`);
 }
 
 // --- Report ---
@@ -1259,7 +1482,7 @@ console.log(`  providers:         ${data.providers.length}`);
 console.log(`  sources:           ${data.sources.length}`);
 console.log(`  schemes:           ${data.schemes.length} total (${shippedSchemes.length} shipped, ${heldSchemes.length} held: ${heldSchemes.map((s) => s.id).join(', ')})`);
 console.log(`  shipped status:    open=${shippedConditionCounts.open}, closed=${shippedConditionCounts.closed}, expected=${shippedConditionCounts.expected}, unconfirmed=${shippedConditionCounts.unconfirmed}`);
-console.log(`  cycles:            ${data.cycles.length} (G-CYC-1..G-CYC-7 verified)`);
+console.log(`  cycles:            ${data.cycles.length} (G-CYC-1..G-CYC-7 + 4 date-only closeEndOfMinute verified)`);
 console.log(`  rules:             ${data.rules.length} across ${Object.keys(EXPECTED_RULE_COUNTS).length} Tier A/B schemes (0 for Tier C/held)`);
 console.log(`  rules per scheme:  ${Object.entries(EXPECTED_RULE_COUNTS).map(([id, n]) => `${id}=${n}`).join(', ')}`);
 console.log(`  rule confidence:   high=${ruleConfCounts.high}, medium=${ruleConfCounts.medium} (all high backed by raw/rendered sources)`);
@@ -1268,4 +1491,4 @@ console.log(`  verified-by-human: ${verifiedByPersonCount}/${data.rules.length} 
 console.log(`  declared severity: blocker=${declaredSeverityCounts.blocker}, required=${declaredSeverityCounts.required}, advisory=${declaredSeverityCounts.advisory}`);
 console.log(`  effective severity (§0.5 cap): blocker=${effectiveSeverityCounts.blocker}, required=${effectiveSeverityCounts.required}, advisory=${effectiveSeverityCounts.advisory}`);
 console.log('  strict §0.12 keys: 0 unknown keys | D-7 forbidden words: 0 | D-9 gapActions: all valid (0 not_met)');
-console.log('  simulations:       SIM-1..SIM-5 passed (G-SUM-6, LPDP non-Umum/Papua, AAS PhD, DAAD plannedSubmission)');
+console.log('  simulations:       SIM-1..SIM-6 passed (G-SUM-6, G-NOTENC-1/2 + waiver precedence, LPDP STEM notEncoded, AAS PhD, DAAD plannedSubmission, MEXT ordinal, LPDP-AA minComponent)');

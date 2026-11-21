@@ -1,0 +1,62 @@
+{
+  "simulated": true,
+  "description": "Local simulated source-page fixtures for Overseas Step 5b source-change detection (spec §0.15 step 5b & §0.21). Five edited fixtures represent typical official-page text updates; two control fixtures are byte-for-byte identical between baseline/ and current/.",
+  "fixtures": [
+    {
+      "sourceId": "src-lpdp-share",
+      "schemeIds": ["lpdp-share"],
+      "file": "src-lpdp-share.html",
+      "role": "edited",
+      "simulatedChangeType": "number_change",
+      "note": "Simulated numeric requirement update on LPDP SHARE general-category age limit."
+    },
+    {
+      "sourceId": "src-mext-guidelines-fy2027",
+      "schemeIds": ["mext-research"],
+      "file": "src-mext-guidelines-fy2027.html",
+      "role": "edited",
+      "simulatedChangeType": "date_change",
+      "note": "Simulated fiscal-year guideline date update on MEXT Research Guidelines."
+    },
+    {
+      "sourceId": "src-chevening-eligibility",
+      "schemeIds": ["chevening"],
+      "file": "src-chevening-eligibility.html",
+      "role": "edited",
+      "simulatedChangeType": "sentence_added",
+      "note": "Simulated requirement clarification sentence added to Chevening criteria snapshot."
+    },
+    {
+      "sourceId": "src-aminef-fulbright-masters",
+      "schemeIds": ["fulbright-masters"],
+      "file": "src-aminef-fulbright-masters.html",
+      "role": "edited",
+      "simulatedChangeType": "date_change",
+      "note": "Simulated submission deadline wording change on AMINEF Fulbright Master's snapshot."
+    },
+    {
+      "sourceId": "src-aai-general-requirements",
+      "schemeIds": ["australia-awards"],
+      "file": "src-aai-general-requirements.html",
+      "role": "edited",
+      "simulatedChangeType": "notice_update",
+      "note": "Simulated intake-table heading and notice update on Australia Awards Indonesia snapshot."
+    },
+    {
+      "sourceId": "src-lpdp-stem",
+      "schemeIds": ["lpdp-stem"],
+      "file": "src-lpdp-stem.html",
+      "role": "control",
+      "simulatedChangeType": "none",
+      "note": "Unchanged control fixture (byte-for-byte identical between baseline and current)."
+    },
+    {
+      "sourceId": "src-daad-epos-brochure-mirror",
+      "schemeIds": ["daad-epos"],
+      "file": "src-daad-epos-brochure-mirror.html",
+      "role": "control",
+      "simulatedChangeType": "none",
+      "note": "Unchanged control fixture (byte-for-byte identical between baseline and current)."
+    }
+  ]
+}

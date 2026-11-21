@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-daad",
+  "label": "Demo dossier — DAAD EPOS (synthetic)",
+  "synthetic": true,
+  "birthDate": "1997-10-05",
+  "citizenship": "ID",
+  "residenceCountry": "ID",
+  "plan": {
+    "level": "S2",
+    "studyLocation": "overseas",
+    "plannedSubmission": "2026-11-20"
+  },
+  "degree": {
+    "level": "S1",
+    "completedOn": "2022-07-01",
+    "firstCompletedOn": "2022-07-01",
+    "gpa": { "value": "3.65", "scale": "4.0" }
+  },
+  "tests": [],
+  "work": [],
+  "flags": {},
+  "documentsReady": {},
+  "commitments": {}
+}

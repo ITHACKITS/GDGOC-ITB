@@ -1,0 +1,171 @@
+{
+  "source": "docs/specs/overseas_enterprise_spec.md section 0.17",
+  "asOf": "2026-11-20",
+  "rows": [
+    {
+      "capability": "Research dataset (data/research/overseas_research.md)",
+      "status": "Done",
+      "note": "Research only; read by AI agents; no person has re-read the rules yet; 0 of 68 rules human-verified"
+    },
+    {
+      "capability": "This specification and desain.md",
+      "status": "Done",
+      "note": "Updated for Overseas v2 redesign (my critic.md, Section 0.0 and desain.md Section 0); human team review Planned"
+    },
+    {
+      "capability": "Survey of 54 students",
+      "status": "Done",
+      "note": "Convenience sample, 7-9 November 2026; raw responses are the team's, summary figures in the abstract"
+    },
+    {
+      "capability": "Dataset JSON, schemas, validation script",
+      "status": "Done",
+      "note": "15 shipped schemes, 68 rules (0 Verified), shared Zod schemas (@overseas/shared), validate-seed and validate-data passing"
+    },
+    {
+      "capability": "Rules engine and golden suite",
+      "status": "Done",
+      "note": "Deterministic TypeScript engine in backend and lib/engine; all golden and invariant suites passing"
+    },
+    {
+      "capability": "Declaration slip, Verdicts, Explain",
+      "status": "Done",
+      "note": "Redesigned in v2 as /start (UU PDP consent, in-browser PDF CV extraction, 3 chip questions) and /office/inspector Check tab with Explain drawer"
+    },
+    {
+      "capability": "Packing list, Postal route",
+      "status": "Done",
+      "note": "Redesigned in v2 as /office/planner (To do tab) and /office/telegraphist (Timeline tab)"
+    },
+    {
+      "capability": "Stamp Drawer, Stamp album",
+      "status": "Done",
+      "note": "Redesigned in v2 as Check tab scheme focus selector, Save plan (overseas.v2.plans, max 20, zero CV text), and /plans Koi Fish Pond"
+    },
+    {
+      "capability": "Hall scene, hotspots, roster, shutters",
+      "status": "Done",
+      "note": "Redesigned in v2 as /office 2D top-down Agent Office (Postmaster leader room + 6 agent desks, SSE event reducer, meeting and postcard report animations)"
+    },
+    {
+      "capability": "Tube travel and postmark animation",
+      "status": "Done",
+      "note": "Replaced in v2 by Agent Office briefing meeting animation on task and flying postcard report animation on done with Skip animation"
+    },
+    {
+      "capability": "Landing: static hero (A2), scroll-linked parallax (B), reduced-motion and mobile versions",
+      "status": "Done",
+      "note": "Redesigned in v2 as / Digital Postcard Koi Hero with cursor-following SVG koi, 48px Start CTA, and static reduced-motion mode"
+    },
+    {
+      "capability": "List view",
+      "status": "Done",
+      "note": "Accessible List view on /plans Koi Fish Pond and keyboard-complete 6-tab detail view on /office/[agent] and /plans/[id]"
+    },
+    {
+      "capability": "Stamp theme (stamps, postmarks, stamp generator)",
+      "status": "Done",
+      "note": "Evolved in v2 into Digital Postcard + Koi Pond theme (#EAE2D6 warm paper, 6 flat colours, SVG koi and postmark badges); v1 stamp components retained on /dev/components"
+    },
+    {
+      "capability": "Design system: tokens, type, Postmark field and component states (desain.md §8, §9)",
+      "status": "Done",
+      "note": "v2 Postcard palette tokens, ONE 48px button system (Primary, Secondary, Quiet), Fraunces + Nunito + Lucide 24x24 icons on /dev/components"
+    },
+    {
+      "capability": "Stamp card (four conditions, procedural vignette, postmark field)",
+      "status": "Done",
+      "note": "Built and verified on /dev/components; v2 screens use flat Postcard cards (max 3 per screen) and SVG koi buttons"
+    },
+    {
+      "capability": "Explain panel (Inspector's notes)",
+      "status": "Done",
+      "note": "Rule ID, official source link, verification status (0 Verified), and date in Check tab Explain drawer"
+    },
+    {
+      "capability": "Message catalogue and English UI",
+      "status": "Done",
+      "note": "English message catalogue with strict v2 per-screen visible word budgets enforced by automated tests"
+    },
+    {
+      "capability": "Indonesian translation and ID / EN switch",
+      "status": "Planned",
+      "note": "Cut line B; English-only prototype per handbook rule 1"
+    },
+    {
+      "capability": "Demo banner, Delete my data",
+      "status": "Done",
+      "note": "UU PDP CV consent gate, Delete CV (in-memory only), and Delete my data wiping overseas.v2.plans and overseas.v1"
+    },
+    {
+      "capability": "Accessibility audit",
+      "status": "Done (automated axe + keyboard)",
+      "note": "Automated axe-core, keyboard focus, contrast, and reduced-motion checks passing; full manual screen-reader conformance claim Planned"
+    },
+    {
+      "capability": "Explain in plain words",
+      "status": "Done, Simulated (without API key)",
+      "note": "Routed via Flying Koi Chatbot and Explain row action; deterministic template fallback when ANTHROPIC_API_KEY is unset"
+    },
+    {
+      "capability": "Postmaster chat",
+      "status": "Done, Simulated (without API key)",
+      "note": "Flying Koi Chatbot on /office/[agent] and /plans/[id] via POST /api/chat with PII scrub and eligibility text guard"
+    },
+    {
+      "capability": "Chat edit proposals (Diff card, Apply, Undo)",
+      "status": "Done",
+      "note": "Closed 6-op Proposal schema, client Zod validation, baseHash check, Diff card with Apply, Dismiss, and 10-step in-memory Undo"
+    },
+    {
+      "capability": "Sorting Crew (chat-edit animation: Runners, Survey frames, Changed slips)",
+      "status": "Done, Simulated (decorative Runners)",
+      "note": "Manicule Runners, Survey frames, GhostSwap, and Changed/Restored slips on Apply/Undo (<=1600ms Apply, <=900ms Undo, static under reduced motion)"
+    },
+    {
+      "capability": "Replay mode (scripted model answers)",
+      "status": "Done, Simulated",
+      "note": "Deterministic no-key and backend-down event streams and scripted chat/review turns"
+    },
+    {
+      "capability": "Postmark templates rendered in three engines; palette and element-count build checks; components page /dev/components",
+      "status": "Done",
+      "note": "Verified by palette-check, contrast, check-svg, and /dev/components"
+    },
+    {
+      "capability": "Examiner (document review)",
+      "status": "Done, Simulated (without API key)",
+      "note": "Documents tab (/office/examiner): deterministic page, word, and referee counts plus verbatim quote check (Checked vs Cannot verify)"
+    },
+    {
+      "capability": "Chart Table (costs and map)",
+      "status": "Done",
+      "note": "Costs tab (/office/cartographer): sourced living and tuition cost rows with official URLs and as-of dates"
+    },
+    {
+      "capability": "Consul desk",
+      "status": "Done (shuttered placeholder)",
+      "note": "Community tab (/office/community) focusable and labelled Not open yet until verified community data exists"
+    },
+    {
+      "capability": "Source-change detection",
+      "status": "Done, Simulated in the trial",
+      "note": "Fixture pages, scripts/check-sources.ts, data/changes.json, Pond Check again lamp, and 3-part Plan Reviewer (Changed, Missing, Next) on /plans/[id]"
+    },
+    {
+      "capability": "Demo dossiers",
+      "status": "Done, Simulated",
+      "note": "7 synthetic personas available via Try a demo on /start"
+    },
+    {
+      "capability": "Ships, planes and decorative lamp motion",
+      "status": "Done, Simulated",
+      "note": "Decorative koi drift and Agent Office status lamps (every lamp state paired with a literal status word)"
+    },
+    {
+      "capability": "Accounts, cloud storage, reminders, calendar, institutional features",
+      "status": "Planned (full product only)",
+      "note": "Not in the prototype; all plans stay in browser localStorage"
+    }
+  ]
+}

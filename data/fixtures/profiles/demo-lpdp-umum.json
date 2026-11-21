@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-d2",
+  "label": "Demo dossier D2 (synthetic — LPDP SHARE Umum S2, age 36 over 35 limit)",
+  "synthetic": true,
+  "birthDate": "1990-12-31",
+  "citizenship": "ID",
+  "residenceCountry": "ID",
+  "plan": {
+    "level": "S2",
+    "studyLocation": "domestic",
+    "criterion": "umum",
+    "plannedSubmission": "2026-11-20"
+  },
+  "degree": {
+    "level": "S1",
+    "completedOn": "2014-07-20",
+    "firstCompletedOn": "2014-07-20",
+    "gpa": {
+      "value": "3.50",
+      "scale": "4.0"
+    }
+  },
+  "tests": [
+    {
+      "test": "IELTS",
+      "score": "6.5",
+      "scale": "0-9",
+      "takenOn": "2025-05-01",
+      "issuedOn": "2025-05-14"
+    }
+  ],
+  "actionEstimates": {},
+  "work": [],
+  "flags": {
+    "hasUnconditionalLoA": false
+  },
+  "documentsReady": {
+    "ktp": true,
+    "diploma_or_skl": true,
+    "transcript": true,
+    "commitment_essay": true
+  },
+  "commitments": {
+    "lpdp_return_and_serve": true
+  }
+}

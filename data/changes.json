@@ -1,0 +1,578 @@
+{
+  "simulated": true,
+  "checkedAt": "2026-11-20T12:35:27.006Z",
+  "dataVersion": "2026.11.20-seed",
+  "summary": {
+    "total": 27,
+    "changed": 5,
+    "unchanged": 2,
+    "unchecked": 20
+  },
+  "entries": [
+    {
+      "sourceId": "src-lpdp-share",
+      "url": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-share/beasiswa-share/",
+      "publisher": "LPDP (Ministry of Finance of Indonesia)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "lpdp-share"
+      ],
+      "affectedRuleIds": [
+        "lpdp-citizenship",
+        "lpdp-age-umum",
+        "lpdp-age-other-criteria",
+        "lpdp-prior-degree",
+        "lpdp-gpa-umum",
+        "lpdp-gpa-other-criteria",
+        "lpdp-test-accepted-min-umum",
+        "lpdp-test-valid",
+        "lpdp-test-loa-waiver",
+        "lpdp-documents-core",
+        "lpdp-return-commitment"
+      ],
+      "status": "changed",
+      "baselineHash": "4fc706e81650db85ba691b925cfe95c39a44c2387e7aa73fcec29447f06d9d10",
+      "currentHash": "790f17427545d2e24bc5f01fb3e712ee5244dd95714011e380babf3b9b253290",
+      "diffSummary": "- SIMULATED FIXTURE — LPDP SHARE Requirements Snapshot (Baseline) | - SIMULATED FIXTURE SNAPSHOT — OVERSEAS STEP 5b (NOT A LIVE FETCH) | - Age limit (Umum): Maximum 35 years for Master's (S2) and maximum 40 years for Doctoral (S3) on 31 December 2026. | + SIMULATED FIXTURE — LPDP SHARE Requirements Snapshot (Current — Simulated Edit) | + SIMULATED FIXTURE SNAPSHOT — OVERSEAS STEP 5b (SIMULATED EDIT, NOT A LIVE FETCH) | + Age limit (Umum): Maximum 36 years for Master's (S2) and maximum 41 years for Doctoral (S3) on 31 December 2026 [SIMULATED CHANGE].",
+      "simulated": true,
+      "changeType": "number_change",
+      "latencyMs": 6.262
+    },
+    {
+      "sourceId": "src-lpdp-stem",
+      "url": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-stem-industri-strategis/industri-strategis/",
+      "publisher": "LPDP (Ministry of Finance of Indonesia)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "lpdp-stem"
+      ],
+      "affectedRuleIds": [
+        "lpdp-stem-citizenship",
+        "lpdp-stem-age-umum",
+        "lpdp-stem-age-other-criteria",
+        "lpdp-stem-prior-degree",
+        "lpdp-stem-gpa-umum",
+        "lpdp-stem-gpa-other-criteria",
+        "lpdp-stem-test-accepted-min-umum",
+        "lpdp-stem-test-valid",
+        "lpdp-stem-test-loa-waiver",
+        "lpdp-stem-documents-core",
+        "lpdp-stem-return-commitment"
+      ],
+      "status": "unchanged",
+      "baselineHash": "f6810001fc3b34b08a9f07f053a4b91f16fc230b2ecff908b9350d0ce091a1c4",
+      "currentHash": "f6810001fc3b34b08a9f07f053a4b91f16fc230b2ecff908b9350d0ce091a1c4",
+      "diffSummary": null,
+      "simulated": true,
+      "changeType": "none",
+      "latencyMs": 4.413
+    },
+    {
+      "sourceId": "src-lpdp-schedule",
+      "url": "https://lpdp.kemenkeu.go.id/beasiswa/pendaftaran-beasiswa/",
+      "publisher": "LPDP (Ministry of Finance of Indonesia)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "lpdp-share",
+        "lpdp-stem"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-lpdp-loa-booklet",
+      "url": "https://lpdp-belakang.kemenkeu.go.id/storage/programs/files/gFsullYNXUdvWMhYEFxPW6fP1AAXbO2xQo2raD8K.pdf",
+      "publisher": "LPDP (Universitas Unggulan booklet, published 2026-06-30)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "lpdp-share",
+        "lpdp-stem"
+      ],
+      "affectedRuleIds": [
+        "lpdp-loa-unconditional",
+        "lpdp-stem-loa-unconditional"
+      ],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-chevening-eligibility",
+      "url": "https://www.chevening.org/scholarships/who-can-apply/eligibility/",
+      "publisher": "Chevening (UK FCDO)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "chevening"
+      ],
+      "affectedRuleIds": [
+        "chev-citizenship",
+        "chev-not-uk-citizen",
+        "chev-not-uk-resident",
+        "chev-no-uk-gov-link",
+        "chev-no-prior-uk-scholarship",
+        "chev-degree-age",
+        "chev-return"
+      ],
+      "status": "changed",
+      "baselineHash": "843c2194b3f906fd92adeac7c3657050d292e49c164a78252ebea0cfe299b14c",
+      "currentHash": "a73b7d38aa0a3da7ae535684a55d9a8ff78950a9c0f8c4d6720b064b4af44ac3",
+      "diffSummary": "- SIMULATED FIXTURE — Chevening Criteria Snapshot (Baseline) | - SIMULATED FIXTURE SNAPSHOT — OVERSEAS STEP 5b (NOT A LIVE FETCH) | + SIMULATED FIXTURE — Chevening Criteria Snapshot (Current — Simulated Edit) | + SIMULATED FIXTURE SNAPSHOT — OVERSEAS STEP 5b (SIMULATED EDIT, NOT A LIVE FETCH) | + Additional note: Official degree completion letters must state the conferral date in full [SIMULATED CHANGE].",
+      "simulated": true,
+      "changeType": "sentence_added",
+      "latencyMs": 3.424
+    },
+    {
+      "sourceId": "src-chevening-work",
+      "url": "https://www.chevening.org/scholarships/who-can-apply/work-experience/",
+      "publisher": "Chevening (UK FCDO)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "chevening"
+      ],
+      "affectedRuleIds": [
+        "chev-work-hours"
+      ],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-chevening-indonesia",
+      "url": "https://www.chevening.org/scholarship/indonesia/",
+      "publisher": "Chevening (UK FCDO)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "chevening"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-chevening-timeline",
+      "url": "https://www.chevening.org/scholarships/application-timeline/",
+      "publisher": "Chevening (UK FCDO)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "chevening"
+      ],
+      "affectedRuleIds": [
+        "chev-courses"
+      ],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-chevening-references",
+      "url": "https://www.chevening.org/resource-hub/guidance/references/",
+      "publisher": "Chevening (UK FCDO)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "chevening"
+      ],
+      "affectedRuleIds": [
+        "chev-references"
+      ],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-chevening-ready",
+      "url": "https://www.chevening.org/are-you-ready",
+      "publisher": "Chevening (UK FCDO)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "chevening"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-aminef-fulbright-masters",
+      "url": "https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/scholarship/fulbright-masters-degree-scholarship/",
+      "publisher": "AMINEF (Fulbright Indonesia)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "fulbright-masters"
+      ],
+      "affectedRuleIds": [
+        "ful-citizenship",
+        "ful-residence",
+        "ful-no-other-award",
+        "ful-disqualifiers",
+        "ful-gpa",
+        "ful-test",
+        "ful-test-valid",
+        "ful-letters",
+        "ful-return",
+        "ful-leadership"
+      ],
+      "status": "changed",
+      "baselineHash": "05c0232dbd838d0a2abd795a7c133fbfef411e0a82333cdc394cf94410cd8284",
+      "currentHash": "98689617087bab894c20d9076374accdc377ea38ba2098300371c681d458fc2d",
+      "diffSummary": "- SIMULATED FIXTURE — AMINEF Fulbright Master's Snapshot (Baseline) | - SIMULATED FIXTURE SNAPSHOT — OVERSEAS STEP 5b (NOT A LIVE FETCH) | - Application deadline: February 15, 2027 at 23:59 WIB. | + SIMULATED FIXTURE — AMINEF Fulbright Master's Snapshot (Current — Simulated Edit) | + SIMULATED FIXTURE SNAPSHOT — OVERSEAS STEP 5b (SIMULATED EDIT, NOT A LIVE FETCH) | + Application deadline: February 20, 2027 at 23:59 WIB [SIMULATED CHANGE].",
+      "simulated": true,
+      "changeType": "date_change",
+      "latencyMs": 3.34
+    },
+    {
+      "sourceId": "src-aminef-deadlines",
+      "url": "https://www.aminef.or.id/grants-for-indonesians/deadlines-timeline/",
+      "publisher": "AMINEF (Fulbright Indonesia)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "fulbright-masters",
+        "fulbright-phd",
+        "humphrey-fellowship"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-aminef-humphrey",
+      "url": "https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/fellowships/hubert-h-humphrey-fellowship-program-mid-career-professionals/",
+      "publisher": "AMINEF (Fulbright Indonesia)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "humphrey-fellowship"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-aai-general-requirements",
+      "url": "https://www.australiaawardsindonesia.org/content/158/12/general-requirements?sub=true",
+      "publisher": "Australia Awards in Indonesia (DFAT)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "australia-awards"
+      ],
+      "affectedRuleIds": [
+        "aas-citizenship-residence",
+        "aas-not-excluded",
+        "aas-degree-prerequisite",
+        "aas-gpa",
+        "aas-test-min"
+      ],
+      "status": "changed",
+      "baselineHash": "d9e9958905ff19c3e754c86bd54946e436eb67f328634f9eb40d6efd0fdc98d4",
+      "currentHash": "5e33f98caecca0f7a4d22a27365f3fccf9ab3df2d0871b64c6d5c38c6ab3977c",
+      "diffSummary": "- SIMULATED FIXTURE — Australia Awards Indonesia Snapshot (Baseline) | - SIMULATED FIXTURE SNAPSHOT — OVERSEAS STEP 5b (NOT A LIVE FETCH) | - Australia Awards Scholarships Indonesia — General Requirements | + SIMULATED FIXTURE — Australia Awards Indonesia Snapshot (Current — Simulated Edit) | + SIMULATED FIXTURE SNAPSHOT — OVERSEAS STEP 5b (SIMULATED EDIT, NOT A LIVE FETCH) | + Australia Awards Scholarships Indonesia — General Requirements (2028 Intake)",
+      "simulated": true,
+      "changeType": "notice_update",
+      "latencyMs": 5.809
+    },
+    {
+      "sourceId": "src-aai-supporting-documents",
+      "url": "https://www.australiaawardsindonesia.org/content/34/12/supporting-documents?sub=true",
+      "publisher": "Australia Awards in Indonesia (DFAT)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "australia-awards"
+      ],
+      "affectedRuleIds": [
+        "aas-test-valid",
+        "aas-referees"
+      ],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-aai-important-dates",
+      "url": "https://www.australiaawardsindonesia.org/content/31/12/important-dates?sub=true",
+      "publisher": "Australia Awards in Indonesia (DFAT)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "australia-awards"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-aai-how-to-apply",
+      "url": "https://www.australiaawardsindonesia.org/content/35/12/how-to-apply?sub=true",
+      "publisher": "Australia Awards in Indonesia (DFAT)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "australia-awards"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-lpdp-aa-requirements",
+      "url": "https://www.australiaawardsindonesia.org/content/1000279/12/general-requirements?sub=true",
+      "publisher": "LPDP & Australia Awards in Indonesia",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "lpdp-australia-awards"
+      ],
+      "affectedRuleIds": [
+        "lpdp-aa-gpa",
+        "lpdp-aa-test",
+        "lpdp-aa-age"
+      ],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-mext-embassy-id",
+      "url": "https://www.id.emb-japan.go.jp/itpr_id/sch_rs.html",
+      "publisher": "Embassy of Japan in Indonesia (MEXT)",
+      "checkMethod": "browser",
+      "schemeIds": [
+        "mext-research"
+      ],
+      "affectedRuleIds": [
+        "mext-birth",
+        "mext-degree",
+        "mext-gpa",
+        "mext-test-min",
+        "mext-test-valid",
+        "mext-documents",
+        "mext-health",
+        "mext-commitment"
+      ],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-mext-guidelines-fy2027",
+      "url": "https://www.studyinjapan.go.jp/en/_mt/2026/04/01-2027_Research_Guidelines_E.pdf",
+      "publisher": "MEXT / Study in Japan (FY2027 Research Guidelines)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "mext-research"
+      ],
+      "affectedRuleIds": [
+        "mext-nationality",
+        "mext-not-excluded"
+      ],
+      "status": "changed",
+      "baselineHash": "778c37b896ba196ca6722ddc34167cc2082f6b37efbac2a94c23bf5616e3ec44",
+      "currentHash": "b988ed30330249f5bfb0b8261b370819c0fa246d1fe779e83cac7c2b68017c94",
+      "diffSummary": "- SIMULATED FIXTURE — MEXT Research Guidelines Snapshot (Baseline) | - SIMULATED FIXTURE SNAPSHOT — OVERSEAS STEP 5b (NOT A LIVE FETCH) | - MEXT Research Students — Application Guidelines (FY2027) | + SIMULATED FIXTURE — MEXT Research Guidelines Snapshot (Current — Simulated Edit) | + SIMULATED FIXTURE SNAPSHOT — OVERSEAS STEP 5b (SIMULATED EDIT, NOT A LIVE FETCH) | + MEXT Research Students — Application Guidelines (FY2028 Draft)",
+      "simulated": true,
+      "changeType": "date_change",
+      "latencyMs": 3.245
+    },
+    {
+      "sourceId": "src-daad-epos-official",
+      "url": "https://www.daad.de/epos-info",
+      "publisher": "DAAD (German Academic Exchange Service)",
+      "checkMethod": "manual",
+      "schemeIds": [
+        "daad-epos"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-daad-epos-brochure-mirror",
+      "url": "https://utp.ac.pa/sites/default/files/daad_programmbroschuere_epos_2026-27.pdf",
+      "publisher": "DAAD (mirrored by Universidad Tecnológica de Panamá)",
+      "checkMethod": "manual",
+      "schemeIds": [
+        "daad-epos"
+      ],
+      "affectedRuleIds": [
+        "daad-degree-age",
+        "daad-work",
+        "daad-grades",
+        "daad-language"
+      ],
+      "status": "unchanged",
+      "baselineHash": "75cee8c807c03cecad3206c74c13ab59028546e84f5394444db84cb6c6b43857",
+      "currentHash": "75cee8c807c03cecad3206c74c13ab59028546e84f5394444db84cb6c6b43857",
+      "diffSummary": null,
+      "simulated": true,
+      "changeType": "none",
+      "latencyMs": 2.769
+    },
+    {
+      "sourceId": "src-manaaki-kemdiktisaintek",
+      "url": "https://kemdiktisaintek.go.id/announcement/article/pembukaan-manaaki-new-zealand-scholarship-programme-intake-2027",
+      "publisher": "Kemdiktisaintek (Indonesia Ministry of Higher Education, Science and Technology)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "manaaki-nz"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-sh-dikti-2026",
+      "url": "https://dikti.go.id/api/file/humas-production/announcements/2026/6/files/cc2bbf9d-07e6-4d5e-92ea-ba6bffb6e210/20260629174021Surat_Pengumuman_SH_2026.pdf",
+      "publisher": "Ditjen Dikti (Kemdiktisaintek)",
+      "checkMethod": "manual",
+      "schemeIds": [
+        "stipendium-hungaricum"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-turkiye-burslari-2026",
+      "url": "https://turkiyeburslari.gov.tr/announcements/turkiye-scholarships-2026-applications-121",
+      "publisher": "Türkiye Scholarships (YTB)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "turkiye-burslari"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-erasmus-mundus",
+      "url": "https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters",
+      "publisher": "European Commission (Erasmus+)",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "erasmus-mundus"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    },
+    {
+      "sourceId": "src-gks-u-mofa-id",
+      "url": "https://id.mofa.go.kr/id-id/brd/m_2707/view.do?seq=761620",
+      "publisher": "Embassy of the Republic of Korea in Indonesia",
+      "checkMethod": "fetch",
+      "schemeIds": [
+        "gks-undergraduate"
+      ],
+      "affectedRuleIds": [],
+      "status": "unchecked",
+      "baselineHash": null,
+      "currentHash": null,
+      "diffSummary": null,
+      "simulated": false,
+      "changeType": null,
+      "latencyMs": null,
+      "reason": "Not included in local simulation fixtures; status stays unchecked (never assumed unchanged)."
+    }
+  ]
+}

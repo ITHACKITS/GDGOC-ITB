@@ -1,0 +1,2107 @@
+[
+  {
+    "id": "lpdp-citizenship",
+    "schemeId": "lpdp-share",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must be an Indonesian citizen (WNI).",
+    "params": {
+      "type": "enum_in",
+      "field": "citizenship",
+      "allowed": [
+        "ID"
+      ]
+    },
+    "gapAction": {
+      "id": "lpdp-share-check-citizenship",
+      "label": "Verify Indonesian citizenship (KTP/WNI status) or review non-WNI schemes",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "Indonesian citizen (WNI).",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "lpdp-age-umum",
+    "schemeId": "lpdp-share",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Under criterion Umum, applicant age on 31 December of the registration year (2026-12-31) must be at most 35 for S2 or 40 for S3.",
+    "params": {
+      "type": "age_max_on_date",
+      "refDateFrom": "cycle.ageOn",
+      "lookupBy": [
+        "criterion",
+        "level"
+      ],
+      "table": {
+        "umum:S2": 35,
+        "umum:S3": 40
+      }
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "equals": "umum"
+    },
+    "gapAction": {
+      "id": "lpdp-share-review-age-criterion",
+      "label": "Check whether another LPDP criterion with a higher age limit applies to your profile",
+      "leadTimeDays": null,
+      "changesVerdictTo": "not_applicable"
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "Umum maximum age 35 (S2) or 40 (S3) on 31 December of registration year.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "lpdp-age-other-criteria",
+    "schemeId": "lpdp-share",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "For non-Umum criteria, maximum age on 2026-12-31 follows the LPDP criterion table (dosen tetap 42/47, CPNS/PNS 37/42, PNS fungsional 42/47, TNI/POLRI 40/45, Afirmasi Papua 47/50, Daerah Afirmasi 47/50, Prasejahtera 42, Disabilitas 42/47).",
+    "params": {
+      "type": "age_max_on_date",
+      "refDateFrom": "cycle.ageOn",
+      "lookupBy": [
+        "criterion",
+        "level"
+      ],
+      "table": {
+        "umum_dosen:S2": 42,
+        "umum_dosen:S3": 47,
+        "cpns_pns:S2": 37,
+        "cpns_pns:S3": 42,
+        "pns_fungsional:S2": 42,
+        "pns_fungsional:S3": 47,
+        "tni_polri:S2": 40,
+        "tni_polri:S3": 45,
+        "afirmasi_papua:S2": 47,
+        "afirmasi_papua:S3": 50,
+        "afirmasi_daerah:S2": 47,
+        "afirmasi_daerah:S3": 50,
+        "afirmasi_prasejahtera:S2": 42,
+        "afirmasi_prasejahtera:S3": 42,
+        "afirmasi_disabilitas:S2": 42,
+        "afirmasi_disabilitas:S3": 47
+      }
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "notIn": [
+        "umum"
+      ]
+    },
+    "gapAction": {
+      "id": "lpdp-share-verify-other-age",
+      "label": "Confirm your LPDP criterion age limit on the official SHARE page",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "Criterion-specific age ceilings on 31 December (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-prior-degree",
+    "schemeId": "lpdp-share",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "S2 applicants must hold a D4 or S1 degree and not already hold an S2 degree; S3 applicants must hold an S2 degree and not already hold an S3 degree.",
+    "params": {
+      "type": "enum_in",
+      "field": "degree.level",
+      "lookupBy": [
+        "level"
+      ],
+      "allowedByContext": {
+        "S2": [
+          "D4",
+          "S1"
+        ],
+        "S3": [
+          "S2"
+        ]
+      }
+    },
+    "gapAction": {
+      "id": "lpdp-share-confirm-degree",
+      "label": "Confirm prior degree level matches the target S2 or S3 track",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "S2 requires D4/S1; S3 requires S2; holders of the same level cannot reapply for that level.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-gpa-umum",
+    "schemeId": "lpdp-share",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "Under criterion Umum, prior IPK must be at least 3.00 for S2 or 3.25 for S3 on the 4.00 scale (or equivalent).",
+    "params": {
+      "type": "number_min",
+      "field": "gpa",
+      "scale": "4.0",
+      "lookupBy": [
+        "criterion",
+        "level"
+      ],
+      "table": {
+        "umum:S2": "3.00",
+        "umum:S3": "3.25"
+      }
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "equals": "umum"
+    },
+    "gapAction": {
+      "id": "lpdp-share-check-gpa-umum",
+      "label": "Obtain official Kemendiktisaintek/Kemenag IPK conversion if foreign degree, or review schemes matching your GPA",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "Umum minimum IPK 3.00 (S2) and 3.25 (S3) on 4.00 scale or equivalent.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "lpdp-gpa-other-criteria",
+    "schemeId": "lpdp-share",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "For non-Umum criteria (excluding Afirmasi Papua, which has no IPK floor), minimum IPK on the 4.00 scale follows the LPDP criterion table (TNI/POLRI S3 3.00; Daerah Afirmasi and Disabilitas 2.50 S2 / 3.00 S3; Prasejahtera 3.00).",
+    "params": {
+      "type": "number_min",
+      "field": "gpa",
+      "scale": "4.0",
+      "lookupBy": [
+        "criterion",
+        "level"
+      ],
+      "table": {
+        "umum_dosen:S2": "3.00",
+        "umum_dosen:S3": "3.25",
+        "cpns_pns:S2": "3.00",
+        "cpns_pns:S3": "3.25",
+        "pns_fungsional:S2": "3.00",
+        "pns_fungsional:S3": "3.25",
+        "tni_polri:S2": "3.00",
+        "tni_polri:S3": "3.00",
+        "afirmasi_daerah:S2": "2.50",
+        "afirmasi_daerah:S3": "3.00",
+        "afirmasi_prasejahtera:S2": "3.00",
+        "afirmasi_prasejahtera:S3": "3.00",
+        "afirmasi_disabilitas:S2": "2.50",
+        "afirmasi_disabilitas:S3": "3.00"
+      }
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "notIn": [
+        "umum",
+        "afirmasi_papua"
+      ]
+    },
+    "gapAction": {
+      "id": "lpdp-share-check-gpa-other",
+      "label": "Confirm criterion-specific IPK threshold on the official SHARE page",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "Criterion-specific minimum IPK table (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-test-accepted-min-umum",
+    "schemeId": "lpdp-share",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "Under criterion Umum, submit an accepted English test meeting the minimum score for domestic or overseas S2/S3 (unless waived by an Unconditional LoA).",
+    "params": {
+      "type": "test_requirement",
+      "accepted": [
+        {
+          "test": "TOEFL_ITP",
+          "scale": "310-677",
+          "minByContext": {
+            "domestic:S2": "500",
+            "domestic:S3": "530"
+          }
+        },
+        {
+          "test": "TOEFL_IBT",
+          "scale": "0-120",
+          "minByContext": {
+            "domestic:S2": "61",
+            "overseas:S2": "80",
+            "domestic:S3": "70",
+            "overseas:S3": "94"
+          }
+        },
+        {
+          "test": "PTE_ACADEMIC",
+          "scale": "10-90",
+          "minByContext": {
+            "domestic:S2": "50",
+            "overseas:S2": "58",
+            "domestic:S3": "50",
+            "overseas:S3": "65"
+          }
+        },
+        {
+          "test": "IELTS",
+          "scale": "0-9",
+          "minByContext": {
+            "domestic:S2": "6.0",
+            "overseas:S2": "6.5",
+            "domestic:S3": "6.0",
+            "overseas:S3": "7.0"
+          }
+        },
+        {
+          "test": "DUOLINGO",
+          "scale": "10-160",
+          "minByContext": {
+            "domestic:S2": "105",
+            "overseas:S2": "120",
+            "domestic:S3": "110",
+            "overseas:S3": "130"
+          }
+        },
+        {
+          "test": "TOEP",
+          "scale": "0-677",
+          "minByContext": {
+            "domestic:S2": "500",
+            "domestic:S3": "530"
+          }
+        }
+      ],
+      "contextBy": [
+        "studyLocation",
+        "level"
+      ]
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "equals": "umum"
+    },
+    "gapAction": {
+      "id": "lpdp-share-take-english-test",
+      "label": "Take an accepted English proficiency test meeting the LPDP Umum minimum (or secure an Unconditional LoA)",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "Umum minimums: domestic S2 ITP 500/iBT 61/PTE 50/IELTS 6.0/DET 105/TOEP 500; overseas S2 iBT 80/PTE 58/IELTS 6.5/DET 120; domestic S3 ITP 530/iBT 70/PTE 50/IELTS 6.0/DET 110/TOEP 530; overseas S3 iBT 94/PTE 65/IELTS 7.0/DET 130.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "lpdp-test-valid",
+    "schemeId": "lpdp-share",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "Under criterion Umum, the language certificate must be no older than 2 years counted up to the cycle objection-results date (2026-09-22 for Tahap 2 2026, earliest date 2024-09-22).",
+    "params": {
+      "type": "date_valid_on",
+      "of": "test",
+      "anchorFrom": "cycle.testValidAnchor",
+      "windowYears": 2,
+      "inclusive": true
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "equals": "umum"
+    },
+    "gapAction": {
+      "id": "lpdp-share-retake-test",
+      "label": "Retake an accepted English test within 2 years of the cycle objection-results date",
+      "leadTimeDays": null,
+      "dependsOn": [
+        "lpdp-share-take-english-test"
+      ],
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "Certificate valid at most 2 years up to the objection-results date (2026-09-22).",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "lpdp-test-loa-waiver",
+    "schemeId": "lpdp-share",
+    "area": "tests",
+    "severity": "advisory",
+    "statement": "An Unconditional Letter of Acceptance meeting LPDP rules waives the English test score and validity rules for any applicant.",
+    "params": {
+      "type": "waiver_if",
+      "when": {
+        "flag": "hasUnconditionalLoA",
+        "equals": true
+      },
+      "waives": [
+        "lpdp-test-accepted-min-umum",
+        "lpdp-test-valid"
+      ]
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "Unconditional LoA removes the language certificate requirement for any applicant.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "lpdp-documents-core",
+    "schemeId": "lpdp-share",
+    "area": "documents",
+    "severity": "required",
+    "statement": "Prepare the 4 universally required LPDP SHARE documents: KTP, ijazah or SKL, official transcript, and commitment essay (1,500-2,000 words). Conditional items (foreign-degree equivalence, S3 research proposal, optional LoA) apply per applicant profile.",
+    "params": {
+      "type": "document_required",
+      "items": [
+        {
+          "key": "ktp",
+          "label": "Indonesian identity card (KTP)"
+        },
+        {
+          "key": "diploma_or_skl",
+          "label": "Original or legalised diploma (ijazah) or graduation letter (SKL)"
+        },
+        {
+          "key": "transcript",
+          "label": "Official academic transcript"
+        },
+        {
+          "key": "commitment_essay",
+          "label": "Commitment and post-study contribution essay (1,500-2,000 words)"
+        }
+      ]
+    },
+    "gapAction": {
+      "id": "lpdp-share-prepare-docs",
+      "label": "Complete and gather all missing LPDP SHARE universal application documents",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "Core document list on LPDP SHARE page (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-loa-unconditional",
+    "schemeId": "lpdp-share",
+    "area": "documents",
+    "severity": "required",
+    "statement": "When applying with an Unconditional LoA, the letter must display full name, degree level, programme, and start date; conditions on sponsor funding, deposits due after final announcement, or physical documents are not accepted.",
+    "params": {
+      "type": "manual_check",
+      "prompt": "Check that your Unconditional LoA states full name, degree level, programme, and start date with no sponsor-funding, deposit, or physical-document conditions."
+    },
+    "appliesWhen": {
+      "field": "flags.hasUnconditionalLoA",
+      "equals": true
+    },
+    "sourceId": "src-lpdp-loa-booklet",
+    "sourceQuote": "LPDP Universitas Unggulan booklet (published 2026-06-30) Unconditional LoA criteria.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "lpdp-return-commitment",
+    "schemeId": "lpdp-share",
+    "area": "commitments",
+    "severity": "required",
+    "statement": "Recipients must commit to return to Indonesia and serve after graduation per LPDP rules (no specific duration is stated on official pages).",
+    "params": {
+      "type": "commitment",
+      "key": "lpdp_return_and_serve"
+    },
+    "gapAction": {
+      "id": "lpdp-share-affirm-return",
+      "label": "Confirm willingness to return to Indonesia and serve per LPDP rules",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-share",
+    "sourceQuote": "Return to Indonesia and contribute per LPDP rules; no duration specified.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-citizenship",
+    "schemeId": "lpdp-stem",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must be an Indonesian citizen (WNI).",
+    "params": {
+      "type": "enum_in",
+      "field": "citizenship",
+      "allowed": [
+        "ID"
+      ]
+    },
+    "gapAction": {
+      "id": "lpdp-stem-check-citizenship",
+      "label": "Verify Indonesian citizenship (KTP/WNI status) or review non-WNI schemes",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "Indonesian citizen (WNI) (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-age-umum",
+    "schemeId": "lpdp-stem",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Under criterion Umum, applicant age on 31 December of the registration year (2026-12-31) must be at most 35 for S2 or 40 for S3.",
+    "params": {
+      "type": "age_max_on_date",
+      "refDateFrom": "cycle.ageOn",
+      "lookupBy": [
+        "criterion",
+        "level"
+      ],
+      "table": {
+        "umum:S2": 35,
+        "umum:S3": 40
+      }
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "equals": "umum"
+    },
+    "gapAction": {
+      "id": "lpdp-stem-review-age-criterion",
+      "label": "Check whether another LPDP STEM criterion with a higher age limit applies to your profile",
+      "leadTimeDays": null,
+      "changesVerdictTo": "not_applicable"
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "Umum maximum age 35 (S2) or 40 (S3) on 31 December (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-age-other-criteria",
+    "schemeId": "lpdp-stem",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "For non-Umum criteria, maximum age on 2026-12-31 follows the LPDP STEM criterion table (dosen tetap 42/47, CPNS/PNS 37/42, PNS fungsional 42/47, TNI/POLRI 40/45, Afirmasi Papua 47/50, Daerah Afirmasi 47/50, Prasejahtera 42, Disabilitas 42/47).",
+    "params": {
+      "type": "age_max_on_date",
+      "refDateFrom": "cycle.ageOn",
+      "lookupBy": [
+        "criterion",
+        "level"
+      ],
+      "table": {
+        "umum_dosen:S2": 42,
+        "umum_dosen:S3": 47,
+        "cpns_pns:S2": 37,
+        "cpns_pns:S3": 42,
+        "pns_fungsional:S2": 42,
+        "pns_fungsional:S3": 47,
+        "tni_polri:S2": 40,
+        "tni_polri:S3": 45,
+        "afirmasi_papua:S2": 47,
+        "afirmasi_papua:S3": 50,
+        "afirmasi_daerah:S2": 47,
+        "afirmasi_daerah:S3": 50,
+        "afirmasi_prasejahtera:S2": 42,
+        "afirmasi_prasejahtera:S3": 42,
+        "afirmasi_disabilitas:S2": 42,
+        "afirmasi_disabilitas:S3": 47
+      }
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "notIn": [
+        "umum"
+      ]
+    },
+    "gapAction": {
+      "id": "lpdp-stem-verify-other-age",
+      "label": "Confirm your LPDP STEM criterion age limit on the official page",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "Criterion-specific age ceilings on 31 December (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-prior-degree",
+    "schemeId": "lpdp-stem",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "S2 applicants must hold a D4 or S1 degree and not already hold an S2 degree; S3 applicants must hold an S2 degree and not already hold an S3 degree.",
+    "params": {
+      "type": "enum_in",
+      "field": "degree.level",
+      "lookupBy": [
+        "level"
+      ],
+      "allowedByContext": {
+        "S2": [
+          "D4",
+          "S1"
+        ],
+        "S3": [
+          "S2"
+        ]
+      }
+    },
+    "gapAction": {
+      "id": "lpdp-stem-confirm-degree",
+      "label": "Confirm prior degree level matches the target S2 or S3 track",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "S2 requires D4/S1; S3 requires S2; same-level degree holders cannot reapply (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-gpa-umum",
+    "schemeId": "lpdp-stem",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "Under criterion Umum, prior IPK must be at least 3.00 for S2 or 3.25 for S3 on the 4.00 scale (or equivalent).",
+    "params": {
+      "type": "number_min",
+      "field": "gpa",
+      "scale": "4.0",
+      "lookupBy": [
+        "criterion",
+        "level"
+      ],
+      "table": {
+        "umum:S2": "3.00",
+        "umum:S3": "3.25"
+      }
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "equals": "umum"
+    },
+    "gapAction": {
+      "id": "lpdp-stem-check-gpa-umum",
+      "label": "Obtain official Kemendiktisaintek/Kemenag IPK conversion if foreign degree, or review schemes matching your GPA",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "Umum minimum IPK 3.00 (S2) and 3.25 (S3) on 4.00 scale (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-gpa-other-criteria",
+    "schemeId": "lpdp-stem",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "For non-Umum criteria (excluding Afirmasi Papua, which has no IPK floor), minimum IPK on the 4.00 scale follows the LPDP STEM criterion table (TNI/POLRI S3 3.00; Daerah Afirmasi and Disabilitas 2.50 S2 / 3.00 S3; Prasejahtera 3.00).",
+    "params": {
+      "type": "number_min",
+      "field": "gpa",
+      "scale": "4.0",
+      "lookupBy": [
+        "criterion",
+        "level"
+      ],
+      "table": {
+        "umum_dosen:S2": "3.00",
+        "umum_dosen:S3": "3.25",
+        "cpns_pns:S2": "3.00",
+        "cpns_pns:S3": "3.25",
+        "pns_fungsional:S2": "3.00",
+        "pns_fungsional:S3": "3.25",
+        "tni_polri:S2": "3.00",
+        "tni_polri:S3": "3.00",
+        "afirmasi_daerah:S2": "2.50",
+        "afirmasi_daerah:S3": "3.00",
+        "afirmasi_prasejahtera:S2": "3.00",
+        "afirmasi_prasejahtera:S3": "3.00",
+        "afirmasi_disabilitas:S2": "2.50",
+        "afirmasi_disabilitas:S3": "3.00"
+      }
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "notIn": [
+        "umum",
+        "afirmasi_papua"
+      ]
+    },
+    "gapAction": {
+      "id": "lpdp-stem-check-gpa-other",
+      "label": "Confirm criterion-specific IPK threshold on the official STEM page",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "Criterion-specific minimum IPK table (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-test-accepted-min-umum",
+    "schemeId": "lpdp-stem",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "Under criterion Umum, submit an accepted English test meeting the minimum score for domestic or overseas S2/S3 (unless waived by an Unconditional LoA).",
+    "params": {
+      "type": "test_requirement",
+      "accepted": [
+        {
+          "test": "TOEFL_ITP",
+          "scale": "310-677",
+          "minByContext": {
+            "domestic:S2": "500",
+            "domestic:S3": "530"
+          }
+        },
+        {
+          "test": "TOEFL_IBT",
+          "scale": "0-120",
+          "minByContext": {
+            "domestic:S2": "61",
+            "overseas:S2": "80",
+            "domestic:S3": "70",
+            "overseas:S3": "94"
+          }
+        },
+        {
+          "test": "PTE_ACADEMIC",
+          "scale": "10-90",
+          "minByContext": {
+            "domestic:S2": "50",
+            "overseas:S2": "58",
+            "domestic:S3": "50",
+            "overseas:S3": "65"
+          }
+        },
+        {
+          "test": "IELTS",
+          "scale": "0-9",
+          "minByContext": {
+            "domestic:S2": "6.0",
+            "overseas:S2": "6.5",
+            "domestic:S3": "6.0",
+            "overseas:S3": "7.0"
+          }
+        },
+        {
+          "test": "DUOLINGO",
+          "scale": "10-160",
+          "minByContext": {
+            "domestic:S2": "105",
+            "overseas:S2": "120",
+            "domestic:S3": "110",
+            "overseas:S3": "130"
+          }
+        },
+        {
+          "test": "TOEP",
+          "scale": "0-677",
+          "minByContext": {
+            "domestic:S2": "500",
+            "domestic:S3": "530"
+          }
+        }
+      ],
+      "contextBy": [
+        "studyLocation",
+        "level"
+      ]
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "equals": "umum"
+    },
+    "gapAction": {
+      "id": "lpdp-stem-take-english-test",
+      "label": "Take an accepted English proficiency test meeting the LPDP Umum minimum (or secure an Unconditional LoA)",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "Umum English test score minimums matching SHARE (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-test-valid",
+    "schemeId": "lpdp-stem",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "Under criterion Umum, the language certificate must be no older than 2 years counted up to the cycle objection-results date (2026-09-22 for Tahap 2 2026, earliest date 2024-09-22).",
+    "params": {
+      "type": "date_valid_on",
+      "of": "test",
+      "anchorFrom": "cycle.testValidAnchor",
+      "windowYears": 2,
+      "inclusive": true
+    },
+    "appliesWhen": {
+      "field": "plan.criterion",
+      "equals": "umum"
+    },
+    "gapAction": {
+      "id": "lpdp-stem-retake-test",
+      "label": "Retake an accepted English test within 2 years of the cycle objection-results date",
+      "leadTimeDays": null,
+      "dependsOn": [
+        "lpdp-stem-take-english-test"
+      ],
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "Certificate valid at most 2 years up to objection-results date (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-test-loa-waiver",
+    "schemeId": "lpdp-stem",
+    "area": "tests",
+    "severity": "advisory",
+    "statement": "An Unconditional Letter of Acceptance meeting LPDP rules waives the English test score and validity rules for any applicant.",
+    "params": {
+      "type": "waiver_if",
+      "when": {
+        "flag": "hasUnconditionalLoA",
+        "equals": true
+      },
+      "waives": [
+        "lpdp-stem-test-accepted-min-umum",
+        "lpdp-stem-test-valid"
+      ]
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "Unconditional LoA waives language certificate duty (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-documents-core",
+    "schemeId": "lpdp-stem",
+    "area": "documents",
+    "severity": "required",
+    "statement": "Prepare the 4 universally required LPDP STEM documents: KTP, ijazah or SKL, official transcript, and commitment essay. Conditional items (foreign-degree equivalence, S3 research proposal, optional LoA) apply per applicant profile.",
+    "params": {
+      "type": "document_required",
+      "items": [
+        {
+          "key": "ktp",
+          "label": "Indonesian identity card (KTP)"
+        },
+        {
+          "key": "diploma_or_skl",
+          "label": "Original or legalised diploma (ijazah) or graduation letter (SKL)"
+        },
+        {
+          "key": "transcript",
+          "label": "Official academic transcript"
+        },
+        {
+          "key": "commitment_essay",
+          "label": "Commitment and post-study contribution essay"
+        }
+      ]
+    },
+    "gapAction": {
+      "id": "lpdp-stem-prepare-docs",
+      "label": "Complete and gather all missing LPDP STEM universal application documents",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "Core document list on LPDP STEM Industri Strategis page (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-loa-unconditional",
+    "schemeId": "lpdp-stem",
+    "area": "documents",
+    "severity": "required",
+    "statement": "When applying with an Unconditional LoA, the letter must display full name, degree level, programme, and start date; conditions on sponsor funding, deposits due after final announcement, or physical documents are not accepted.",
+    "params": {
+      "type": "manual_check",
+      "prompt": "Check that your Unconditional LoA states full name, degree level, programme, and start date with no sponsor-funding, deposit, or physical-document conditions."
+    },
+    "appliesWhen": {
+      "field": "flags.hasUnconditionalLoA",
+      "equals": true
+    },
+    "sourceId": "src-lpdp-loa-booklet",
+    "sourceQuote": "LPDP Universitas Unggulan booklet LoA criteria applied to STEM (medium until STEM raw re-read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-stem-return-commitment",
+    "schemeId": "lpdp-stem",
+    "area": "commitments",
+    "severity": "required",
+    "statement": "Recipients must commit to return to Indonesia and serve after graduation per LPDP rules (no specific duration is stated on official pages).",
+    "params": {
+      "type": "commitment",
+      "key": "lpdp_stem_return_and_serve"
+    },
+    "gapAction": {
+      "id": "lpdp-stem-affirm-return",
+      "label": "Confirm willingness to return to Indonesia and serve per LPDP rules",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-stem",
+    "sourceQuote": "Return to Indonesia and serve per LPDP rules; no duration specified (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "chev-citizenship",
+    "schemeId": "chevening",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must be a citizen of a Chevening participating country (Indonesia is included) and reside in an ODA recipient country (automated check verifies citizenship; ODA residence country is self-checked).",
+    "params": {
+      "type": "enum_in",
+      "field": "citizenship",
+      "allowed": [
+        "ID"
+      ]
+    },
+    "gapAction": {
+      "id": "chev-check-citizenship",
+      "label": "Confirm citizenship and ODA-country residence on the official Chevening country page",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-chevening-eligibility",
+    "sourceQuote": "Citizen of a participating country (Indonesia) residing in an ODA recipient country.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "chev-not-uk-citizen",
+    "schemeId": "chevening",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must not be a British or dual British citizen (exceptions apply for British Overseas Territories citizens and Hong Kong BN(O) holders).",
+    "params": {
+      "type": "must_not",
+      "flag": "isUkOrDualUkCitizen",
+      "question": "Are you a British or dual British citizen (excluding British Overseas Territories citizens and Hong Kong BN(O) holders)?"
+    },
+    "gapAction": {
+      "id": "chev-review-uk-citizen",
+      "label": "Confirm citizenship status or verify whether the British Overseas Territories or Hong Kong BN(O) exception applies",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-chevening-eligibility",
+    "sourceQuote": "Not a British or dual British citizen (BOT and HK BN(O) excepted).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "chev-not-uk-resident",
+    "schemeId": "chevening",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must not be resident in the United Kingdom.",
+    "params": {
+      "type": "must_not",
+      "flag": "isUkResident",
+      "question": "Are you currently resident in the United Kingdom?"
+    },
+    "gapAction": {
+      "id": "chev-review-uk-residency",
+      "label": "Confirm residence status outside the UK before applying",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-chevening-eligibility",
+    "sourceQuote": "Must not be resident in the UK.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "chev-no-uk-gov-link",
+    "schemeId": "chevening",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must not be an employee, relative, or former employee (within 2 years of applications opening) of a UK government department, the British Council, or a partner UK university.",
+    "params": {
+      "type": "must_not",
+      "flag": "hasUkGovEmploymentLink",
+      "question": "Are you an employee, relative, or former employee (within 2 years of applications opening) of a UK government department, the British Council, or a partner UK university?"
+    },
+    "gapAction": {
+      "id": "chev-check-uk-gov-cooling-off",
+      "label": "Confirm employment cooling-off period (2 years) with Chevening before applying",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-chevening-eligibility",
+    "sourceQuote": "Excludes employees, relatives, and ex-employees (within 2 years) of UK gov, British Council, or partner universities.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "chev-no-prior-uk-scholarship",
+    "schemeId": "chevening",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must not have previously studied in the UK under a UK government-funded scholarship (former Chevening fellows must wait 5 years after the fellowship).",
+    "params": {
+      "type": "must_not",
+      "flag": "hadPriorUkGovScholarship",
+      "question": "Have you previously studied in the UK under a UK government-funded scholarship (within 5 years for former Chevening fellows)?"
+    },
+    "gapAction": {
+      "id": "chev-check-prior-uk-award",
+      "label": "Confirm prior UK funding history or 5-year post-fellowship waiting period",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-chevening-eligibility",
+    "sourceQuote": "Prior UK-government-funded scholarship excluded (5-year wait after Chevening fellowship).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "chev-degree-age",
+    "schemeId": "chevening",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "Undergraduate degree must be completed at least 2 years before the application deadline (default cycle cutoff 2024-10-06; alternative reading 2024-10-31 from Chevening quiz, [VERIFY]).",
+    "params": {
+      "type": "years_since",
+      "field": "degreeCompletedOn",
+      "minYears": 2,
+      "anchorFrom": "cycle.degreeCutoffDate"
+    },
+    "gapAction": {
+      "id": "chev-wait-degree-age",
+      "label": "Target a future Chevening cycle once 2 years have passed since undergraduate degree completion",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-chevening-eligibility",
+    "sourceQuote": "Undergraduate degree finished at least 2 years before application deadline.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "chev-work-hours",
+    "schemeId": "chevening",
+    "area": "experience",
+    "severity": "blocker",
+    "statement": "Applicant must have at least 2,800 hours of work experience over at least 24 months (up to 15 periods), acquired after completing the undergraduate degree (inclusion window parameterised [VERIFY]).",
+    "params": {
+      "type": "hours_calculator",
+      "minHours": 2800,
+      "minSpanMonths": 24,
+      "maxPeriods": 15,
+      "includeWindow": "afterDegree",
+      "includeTypes": [
+        "full_time",
+        "part_time",
+        "voluntary",
+        "internship"
+      ]
+    },
+    "gapAction": {
+      "id": "chev-accumulate-work-hours",
+      "label": "Accumulate remaining post-graduation work hours to reach 2,800 hours across at least 24 months",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-chevening-work",
+    "sourceQuote": "Minimum 2,800 hours over at least 2 years (up to 15 periods) after completing undergraduate degree.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "chev-courses",
+    "schemeId": "chevening",
+    "area": "documents",
+    "severity": "required",
+    "statement": "Apply to three different accepted UK master's courses and obtain at least one unconditional offer by 2027-07-08 17:00 BST.",
+    "params": {
+      "type": "document_required",
+      "items": [
+        {
+          "key": "course_choice_1",
+          "label": "First accepted UK master's course application"
+        },
+        {
+          "key": "course_choice_2",
+          "label": "Second accepted UK master's course application"
+        },
+        {
+          "key": "course_choice_3",
+          "label": "Third accepted UK master's course application"
+        },
+        {
+          "key": "unconditional_uk_offer",
+          "label": "At least one unconditional UK university offer by 2027-07-08 17:00 BST"
+        }
+      ]
+    },
+    "gapAction": {
+      "id": "chev-apply-uk-courses",
+      "label": "Submit applications to three different UK master's courses and track unconditional offer before 2027-07-08",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-chevening-timeline",
+    "sourceQuote": "Three different UK courses; unconditional offer by 2027-07-08 17:00 BST.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "chev-references",
+    "schemeId": "chevening",
+    "area": "documents",
+    "severity": "required",
+    "statement": "Provide two reference letters (professional or academic; not friends or relatives) in English or with notarised translation.",
+    "params": {
+      "type": "document_required",
+      "items": [
+        {
+          "key": "referee_1",
+          "label": "First referee letter (professional or academic, not friend or relative)"
+        },
+        {
+          "key": "referee_2",
+          "label": "Second referee letter (professional or academic, not friend or relative)"
+        }
+      ],
+      "minCount": 2
+    },
+    "gapAction": {
+      "id": "chev-secure-referees",
+      "label": "Request and collect two professional or academic reference letters",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-chevening-references",
+    "sourceQuote": "Two referees (professional or academic, not friends or relatives).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "chev-return",
+    "schemeId": "chevening",
+    "area": "commitments",
+    "severity": "required",
+    "statement": "Commit to return to your country of citizenship for at least 2 years after the award ends.",
+    "params": {
+      "type": "commitment",
+      "key": "chevening_return_home_2y",
+      "minYears": 2
+    },
+    "gapAction": {
+      "id": "chev-affirm-return",
+      "label": "Confirm willingness to return to Indonesia for at least 2 years after completing the Chevening award",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-chevening-eligibility",
+    "sourceQuote": "Return to home country for a minimum of two years after award.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "ful-citizenship",
+    "schemeId": "fulbright-masters",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must be an Indonesian citizen (US citizenship and US permanent residency exclusions are checked in ful-disqualifiers; [VERIFY with AMINEF] garbled permanent-resident wording on page).",
+    "params": {
+      "type": "enum_in",
+      "field": "citizenship",
+      "allowed": [
+        "ID"
+      ]
+    },
+    "gapAction": {
+      "id": "ful-check-citizenship",
+      "label": "Confirm Indonesian citizenship and non-US-citizen/non-PR status directly with AMINEF",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aminef-fulbright-masters",
+    "sourceQuote": "Indonesian citizen, not a US citizen or US permanent residency applicant (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "ful-residence",
+    "schemeId": "fulbright-masters",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must not be studying, residing, or working outside Indonesia at the time of application.",
+    "params": {
+      "type": "must_not",
+      "flag": "isOutsideIndonesia",
+      "question": "Are you currently studying, residing, or working outside Indonesia?"
+    },
+    "gapAction": {
+      "id": "ful-confirm-residence",
+      "label": "Confirm physical residence in Indonesia before submitting a Fulbright Master's application",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aminef-fulbright-masters",
+    "sourceQuote": "Must not be studying, residing, or working outside Indonesia.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "ful-no-other-award",
+    "schemeId": "fulbright-masters",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must not be pursuing another degree or holding another scholarship at the time of application.",
+    "params": {
+      "type": "must_not",
+      "flag": "hasOtherAward",
+      "question": "Are you currently pursuing another degree or holding another scholarship?"
+    },
+    "gapAction": {
+      "id": "ful-resolve-other-award",
+      "label": "Complete current degree or scholarship obligation before applying to Fulbright",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aminef-fulbright-masters",
+    "sourceQuote": "Not pursuing another degree or holding another scholarship at application.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "ful-disqualifiers",
+    "schemeId": "fulbright-masters",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must not fall under AMINEF disqualifiers: US citizen or applicant for US permanent residency ([VERIFY with AMINEF] garbled wording on page); currently in a US programme; US government exchange within 3 years; criminal record (minor traffic excepted); local employee of US missions (or within 1 year); or employee, close family, or dependent of AMINEF, US Embassy, or State Department.",
+    "params": {
+      "type": "must_not",
+      "flag": "hasFulbrightDisqualifier",
+      "question": "Do any AMINEF disqualifiers apply: US citizen or applicant for US permanent residency; currently in a US academic/training/research programme; US government exchange within the last 3 years; criminal record (minor traffic excepted); local employee of US missions (or within 1 year); or employee, close family, or dependent of AMINEF, US Embassy, or State Department?"
+    },
+    "gapAction": {
+      "id": "ful-check-disqualifiers",
+      "label": "Verify disqualifier waiting periods and US permanent-residency rules directly with AMINEF or review other scholarships",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aminef-fulbright-masters",
+    "sourceQuote": "AMINEF US citizen/PR and disqualifier categories (summary-level read).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "ful-gpa",
+    "schemeId": "fulbright-masters",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "Applicant must hold an S1 degree with a minimum GPA of 3.0 on the 4.0 scale.",
+    "params": {
+      "type": "number_min",
+      "field": "gpa",
+      "scale": "4.0",
+      "table": {
+        "default": "3.0"
+      }
+    },
+    "gapAction": {
+      "id": "ful-check-gpa",
+      "label": "Confirm S1 transcript GPA on the 4.0 scale or explore schemes with lower GPA floors",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aminef-fulbright-masters",
+    "sourceQuote": "S1 degree with minimum GPA 3.0 on 4.0 scale.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "ful-test",
+    "schemeId": "fulbright-masters",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "Submit an accepted English test meeting the baseline score (TOEFL ITP 550, TOEFL iBT 80 or 4.0 on 1.0-6.0 scale, IELTS 6.5, or Duolingo 125; field-specific minimums vary [VERIFY]).",
+    "params": {
+      "type": "test_requirement",
+      "accepted": [
+        {
+          "test": "TOEFL_ITP",
+          "scale": "310-677",
+          "minByContext": {
+            "default": "550"
+          }
+        },
+        {
+          "test": "TOEFL_IBT",
+          "scale": "0-120",
+          "minByContext": {
+            "default": "80"
+          }
+        },
+        {
+          "test": "TOEFL_IBT",
+          "scale": "1.0-6.0",
+          "minByContext": {
+            "default": "4.0"
+          }
+        },
+        {
+          "test": "IELTS",
+          "scale": "0-9",
+          "minByContext": {
+            "default": "6.5"
+          }
+        },
+        {
+          "test": "DUOLINGO",
+          "scale": "10-160",
+          "minByContext": {
+            "default": "125"
+          }
+        }
+      ],
+      "contextBy": []
+    },
+    "gapAction": {
+      "id": "take-english-test",
+      "label": "Take an accepted English test meeting the AMINEF Fulbright minimum score",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aminef-fulbright-masters",
+    "sourceQuote": "TOEFL ITP 550, TOEFL iBT 80 (or 4.0 on 1.0-6.0 scale), IELTS 6.5, Duolingo 125; minimums vary by field.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "ful-test-valid",
+    "schemeId": "fulbright-masters",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "English test certificate must be dated strictly less than 2 years before the planned submission date.",
+    "params": {
+      "type": "date_valid_on",
+      "of": "test",
+      "anchorFrom": "plannedSubmission",
+      "windowYears": 2,
+      "inclusive": false
+    },
+    "gapAction": {
+      "id": "ful-retake-test",
+      "label": "Retake an accepted English test so the test date is less than 2 years before submission",
+      "leadTimeDays": null,
+      "dependsOn": [
+        "take-english-test"
+      ],
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aminef-fulbright-masters",
+    "sourceQuote": "Score dated less than 2 years before submission.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "ful-letters",
+    "schemeId": "fulbright-masters",
+    "area": "documents",
+    "severity": "required",
+    "statement": "Submit 3 reference letters from employers or lecturers (referees may upload up to 2 weeks after the application deadline).",
+    "params": {
+      "type": "document_required",
+      "items": [
+        {
+          "key": "ref_letter_1",
+          "label": "Reference letter 1 (employer or lecturer)"
+        },
+        {
+          "key": "ref_letter_2",
+          "label": "Reference letter 2 (employer or lecturer)"
+        },
+        {
+          "key": "ref_letter_3",
+          "label": "Reference letter 3 (employer or lecturer)"
+        }
+      ],
+      "minCount": 3
+    },
+    "gapAction": {
+      "id": "ful-collect-letters",
+      "label": "Request and track 3 reference letters from employers or lecturers",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aminef-fulbright-masters",
+    "sourceQuote": "Three reference letters from employer or lecturer.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "ful-return",
+    "schemeId": "fulbright-masters",
+    "area": "commitments",
+    "severity": "required",
+    "statement": "Applicant must express a firm commitment to return to Indonesia upon completion of the programme (no duration stated on the page).",
+    "params": {
+      "type": "commitment",
+      "key": "fulbright_return_indonesia"
+    },
+    "gapAction": {
+      "id": "ful-affirm-return",
+      "label": "Confirm firm commitment to return to Indonesia after the Fulbright programme",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aminef-fulbright-masters",
+    "sourceQuote": "Firm commitment to return to Indonesia; no duration stated.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "ful-leadership",
+    "schemeId": "fulbright-masters",
+    "area": "experience",
+    "severity": "advisory",
+    "statement": "Demonstrated leadership qualities and community service are expected (no minimum years of work experience stated).",
+    "params": {
+      "type": "manual_check",
+      "prompt": "Review whether your CV and essays present clear leadership qualities and community service."
+    },
+    "sourceId": "src-aminef-fulbright-masters",
+    "sourceQuote": "Leadership and community service expected; no minimum years.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "aas-citizenship-residence",
+    "schemeId": "australia-awards",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must be an Indonesian citizen residing in and applying from Indonesia (automated check verifies citizenship; physical residence in Indonesia is self-checked).",
+    "params": {
+      "type": "enum_in",
+      "field": "citizenship",
+      "allowed": [
+        "ID"
+      ]
+    },
+    "gapAction": {
+      "id": "aas-confirm-citizenship",
+      "label": "Confirm Indonesian citizenship and residence in Indonesia before applying",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aai-general-requirements",
+    "sourceQuote": "Indonesian citizen, residing in and applying from Indonesia.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "aas-not-excluded",
+    "schemeId": "australia-awards",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must not be married or engaged to a person entitled to Australian or New Zealand citizenship or PR, applying for a visa to live in Australia, a recipient of a long-term Australia Awards scholarship in the previous 4 years, or currently serving military.",
+    "params": {
+      "type": "must_not",
+      "flag": "hasAasExclusion",
+      "question": "Do any Australia Awards exclusions apply: married or engaged to a person entitled to Australian/NZ citizenship or PR; applying for a visa to live in Australia; held a long-term Australia Awards scholarship in the previous 4 years; or currently serving military?"
+    },
+    "gapAction": {
+      "id": "aas-check-exclusions",
+      "label": "Review Australia Awards exclusion clauses or explore other Australian scholarships",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aai-general-requirements",
+    "sourceQuote": "Four exclusion conditions on Australia Awards general-requirements page.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "aas-degree-prerequisite",
+    "schemeId": "australia-awards",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "Masters applicants must hold an undergraduate degree (D4 or S1); PhD applicants must hold a Masters degree (S2) and not an equal or higher degree at the same level.",
+    "params": {
+      "type": "enum_in",
+      "field": "degree.level",
+      "lookupBy": [
+        "level"
+      ],
+      "allowedByContext": {
+        "S2": [
+          "D4",
+          "S1"
+        ],
+        "S3": [
+          "S2"
+        ]
+      }
+    },
+    "gapAction": {
+      "id": "aas-confirm-degree",
+      "label": "Confirm prior degree matches Masters or PhD prerequisite",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aai-general-requirements",
+    "sourceQuote": "Masters requires undergraduate degree; PhD requires Masters degree.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "aas-gpa",
+    "schemeId": "australia-awards",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "Minimum GPA on the 4.0 scale depends on level and track: Masters GoI/Non-Targeted 2.9, ETG 2.75; PhD GoI/Non-Targeted 3.0, ETG 2.75 (table from 2027-intake page; confirm for 2028 [VERIFY]).",
+    "params": {
+      "type": "number_min",
+      "field": "gpa",
+      "scale": "4.0",
+      "lookupBy": [
+        "level",
+        "track"
+      ],
+      "table": {
+        "S2:goi": "2.9",
+        "S2:etg": "2.75",
+        "S2:non_targeted": "2.9",
+        "S3:goi": "3.0",
+        "S3:etg": "2.75",
+        "S3:non_targeted": "3.0"
+      }
+    },
+    "gapAction": {
+      "id": "aas-check-gpa",
+      "label": "Confirm track-specific GPA requirement for 2028 intake (overseas degrees need transcript and award only per FAQ)",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aai-general-requirements",
+    "sourceQuote": "GPA minimums by track and level on AAI general-requirements page (2027-intake table).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "aas-test-min",
+    "schemeId": "australia-awards",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "Submit an accepted English test (IELTS, TOEFL ITP, TOEFL iBT, or PTE Academic) meeting the minimum score for your level and track.",
+    "params": {
+      "type": "test_requirement",
+      "accepted": [
+        {
+          "test": "IELTS",
+          "scale": "0-9",
+          "minByContext": {
+            "S2:goi": "6.0",
+            "S2:non_targeted": "6.0",
+            "S2:etg": "4.5",
+            "S3:goi": "6.0",
+            "S3:etg": "6.0",
+            "S3:non_targeted": "6.5"
+          }
+        },
+        {
+          "test": "TOEFL_ITP",
+          "scale": "310-677",
+          "minByContext": {
+            "S2:goi": "552",
+            "S2:non_targeted": "552",
+            "S2:etg": "425",
+            "S3:goi": "552",
+            "S3:etg": "552",
+            "S3:non_targeted": "570"
+          }
+        },
+        {
+          "test": "TOEFL_IBT",
+          "scale": "0-120",
+          "minByContext": {
+            "S2:goi": "80",
+            "S2:non_targeted": "80",
+            "S2:etg": "33",
+            "S3:goi": "80",
+            "S3:etg": "80",
+            "S3:non_targeted": "88"
+          }
+        },
+        {
+          "test": "PTE_ACADEMIC",
+          "scale": "10-90",
+          "minByContext": {
+            "S2:goi": "56",
+            "S2:non_targeted": "56",
+            "S2:etg": "32",
+            "S3:goi": "56",
+            "S3:etg": "56",
+            "S3:non_targeted": "61"
+          }
+        }
+      ],
+      "contextBy": [
+        "level",
+        "track"
+      ]
+    },
+    "gapAction": {
+      "id": "aas-take-english-test",
+      "label": "Take IELTS, TOEFL ITP/iBT, or PTE Academic meeting your track minimum",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aai-general-requirements",
+    "sourceQuote": "English test minimum table by track and level on AAI general-requirements page.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "aas-test-valid",
+    "schemeId": "australia-awards",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "For the 2028 intake, English test result must be valid on 2028-01-01 with a 2-year window (earliest test date 2026-01-01; provider wording inferred as floor, [VERIFY] with AAI).",
+    "params": {
+      "type": "date_valid_on",
+      "of": "test",
+      "anchorFrom": "cycle.testValidAnchor",
+      "windowYears": 2,
+      "inclusive": true
+    },
+    "gapAction": {
+      "id": "aas-retake-test",
+      "label": "Sit an accepted English test on or after 2026-01-01 for the 2028 intake",
+      "leadTimeDays": null,
+      "dependsOn": [
+        "aas-take-english-test"
+      ],
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aai-supporting-documents",
+    "sourceQuote": "2028 intake: result valid on 1 January 2028 (2-year window; literal 'no later than 1 Jan 2026' wording requires verification).",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "aas-referees",
+    "schemeId": "australia-awards",
+    "area": "documents",
+    "severity": "required",
+    "statement": "Provide referee reports: 2 academic reports for Masters by Research or PhD; 1 academic and at least 1 other report for Masters by Coursework.",
+    "params": {
+      "type": "document_required",
+      "items": [
+        {
+          "key": "referee_report_1",
+          "label": "Referee report 1 (academic)"
+        },
+        {
+          "key": "referee_report_2",
+          "label": "Referee report 2 (academic for Research/PhD, or academic/professional for Coursework)"
+        }
+      ],
+      "minCount": 2
+    },
+    "gapAction": {
+      "id": "aas-collect-referees",
+      "label": "Request and collect the required academic and professional referee reports",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-aai-supporting-documents",
+    "sourceQuote": "Masters by Research/PhD: 2 academic referee reports; Coursework: 1 academic and at least 1 other.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "mext-nationality",
+    "schemeId": "mext-research",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must hold nationality of a country with diplomatic relations with Japan (Indonesia is included) and not hold Japanese nationality.",
+    "params": {
+      "type": "enum_in",
+      "field": "citizenship",
+      "allowed": [
+        "ID"
+      ]
+    },
+    "gapAction": {
+      "id": "mext-confirm-nationality",
+      "label": "Confirm non-Japanese nationality of a country with diplomatic relations with Japan",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-mext-guidelines-fy2027",
+    "sourceQuote": "Nationality of a country that has diplomatic relations with Japan; not Japanese.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "mext-not-excluded",
+    "schemeId": "mext-research",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant must not be military personnel or a military civilian employee on arrival or during payment, hold a non-approved overlapping scholarship, hold unrenounced dual Japanese nationality, or plan to hold a status other than Student.",
+    "params": {
+      "type": "must_not",
+      "flag": "hasMextExclusion",
+      "question": "Do any MEXT exclusions apply: military personnel or military civilian employee; non-approved overlapping scholarship; unrenounced dual Japanese nationality; or planning to hold a Japan residence status other than Student?"
+    },
+    "gapAction": {
+      "id": "mext-check-exclusions",
+      "label": "Confirm none of the MEXT FY2027 exclusion conditions apply to your status",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-mext-guidelines-fy2027",
+    "sourceQuote": "MEXT FY2027 Research Guidelines exclusion clauses.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "mext-birth",
+    "schemeId": "mext-research",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "For the FY2027 cycle, applicant must be born on or after 1992-04-02 (under 35 on 2027-04-01).",
+    "params": {
+      "type": "born_on_or_after",
+      "date": "1992-04-02"
+    },
+    "gapAction": {
+      "id": "mext-check-birth-cutoff",
+      "label": "Confirm your birth date entry in the dossier against your passport or KTP (FY2027 cutoff is 1992-04-02)",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-mext-embassy-id",
+    "sourceQuote": "Born on or after 1992-04-02 (max 34 on 2027-04-01).",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "mext-degree",
+    "schemeId": "mext-research",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "Applicant must be a D4, S1, or S2 graduate, with proposed study field in the same group as the previous degree (field match is checked manually).",
+    "params": {
+      "type": "enum_in",
+      "field": "degree.level",
+      "allowed": [
+        "D4",
+        "S1",
+        "S2"
+      ]
+    },
+    "gapAction": {
+      "id": "mext-confirm-degree",
+      "label": "Confirm D4/S1/S2 graduation status and field alignment with previous degree",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-mext-embassy-id",
+    "sourceQuote": "D4/S1/S2 graduate; field in the same group as previous degree.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "mext-gpa",
+    "schemeId": "mext-research",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "Final GPA of the previous degree must be at least 3.2 on the 4.0 scale (Embassy of Japan in Indonesia rule; global guidelines set no GPA floor).",
+    "params": {
+      "type": "number_min",
+      "field": "gpa",
+      "scale": "4.0",
+      "table": {
+        "default": "3.2"
+      }
+    },
+    "gapAction": {
+      "id": "mext-check-gpa",
+      "label": "Confirm final transcript GPA meets the 3.2 Indonesia embassy threshold",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-mext-embassy-id",
+    "sourceQuote": "Final GPA of previous degree at least 3.2 (Embassy of Japan in Indonesia).",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "mext-test-min",
+    "schemeId": "mext-research",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "Submit one accepted language score: TOEFL iBT 72, IELTS 5.5, TOEIC L&R 785, TOEIC S&W 310, or JLPT N2 (ETS-issued TOEFL/TOEIC; IELTS from Cambridge, British Council, IALF, or IDP; Duolingo not accepted).",
+    "params": {
+      "type": "test_requirement",
+      "accepted": [
+        {
+          "test": "TOEFL_IBT",
+          "scale": "0-120",
+          "minByContext": {
+            "default": "72"
+          }
+        },
+        {
+          "test": "IELTS",
+          "scale": "0-9",
+          "minByContext": {
+            "default": "5.5"
+          }
+        },
+        {
+          "test": "TOEIC_LR",
+          "scale": "10-990",
+          "minByContext": {
+            "default": "785"
+          }
+        },
+        {
+          "test": "TOEIC_SW",
+          "scale": "0-400",
+          "minByContext": {
+            "default": "310"
+          }
+        },
+        {
+          "test": "JLPT",
+          "scale": "N5-N1",
+          "ordinal": [
+            "N5",
+            "N4",
+            "N3",
+            "N2",
+            "N1"
+          ],
+          "minByContext": {
+            "default": "N2"
+          }
+        }
+      ],
+      "contextBy": []
+    },
+    "gapAction": {
+      "id": "mext-take-language-test",
+      "label": "Take an official TOEFL iBT, IELTS, TOEIC, or JLPT test from an accepted issuer",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-mext-embassy-id",
+    "sourceQuote": "TOEFL iBT 72, IELTS 5.5, TOEIC L&R 785, TOEIC S&W 310, or JLPT N2; no Duolingo.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "mext-test-valid",
+    "schemeId": "mext-research",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "Language certificate must be issued on or after 2024-07-01 (Embassy of Japan in Indonesia fixed issue-date floor for FY2027).",
+    "params": {
+      "type": "date_valid_on",
+      "of": "test",
+      "floor": "2024-07-01",
+      "inclusive": true
+    },
+    "gapAction": {
+      "id": "mext-retake-language-test",
+      "label": "Obtain a language certificate issued on or after the cycle cutoff date",
+      "leadTimeDays": null,
+      "dependsOn": [
+        "mext-take-language-test"
+      ],
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-mext-embassy-id",
+    "sourceQuote": "Certificates issued on or after July 2024.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "mext-documents",
+    "schemeId": "mext-research",
+    "area": "documents",
+    "severity": "required",
+    "statement": "Prepare MEXT Research application packet: application form, research plan (at most 2 pages), transcripts, diploma, university/employer recommendations, and language certificate.",
+    "params": {
+      "type": "document_required",
+      "items": [
+        {
+          "key": "application_form",
+          "label": "MEXT application form"
+        },
+        {
+          "key": "research_plan",
+          "label": "Field of Study and Research Plan (at most 2 pages)"
+        },
+        {
+          "key": "transcripts",
+          "label": "Official academic transcripts"
+        },
+        {
+          "key": "diploma",
+          "label": "Diploma or graduation certificate"
+        },
+        {
+          "key": "recommendations",
+          "label": "Recommendation from rector/dean/head/lecturer (and employer if employed)"
+        },
+        {
+          "key": "language_certificate",
+          "label": "Accepted English or Japanese language certificate"
+        }
+      ]
+    },
+    "gapAction": {
+      "id": "mext-prepare-packet",
+      "label": "Assemble all required MEXT Research application documents for embassy submission",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-mext-embassy-id",
+    "sourceQuote": "Embassy of Japan in Indonesia required document checklist.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "mext-health",
+    "schemeId": "mext-research",
+    "area": "documents",
+    "severity": "required",
+    "statement": "Submit a doctor-signed MEXT health certificate.",
+    "params": {
+      "type": "document_required",
+      "items": [
+        {
+          "key": "health_certificate",
+          "label": "Doctor-signed MEXT health certificate"
+        }
+      ],
+      "minCount": 1
+    },
+    "gapAction": {
+      "id": "mext-complete-health-check",
+      "label": "Complete medical examination and obtain the doctor-signed MEXT health certificate",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-mext-embassy-id",
+    "sourceQuote": "Doctor-signed health certificate required.",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "mext-commitment",
+    "schemeId": "mext-research",
+    "area": "commitments",
+    "severity": "advisory",
+    "statement": "MEXT Research Scholarships carry no service bond ('tanpa ikatan dinas' per Embassy of Japan in Indonesia).",
+    "params": {
+      "type": "commitment",
+      "key": "mext_service_bond",
+      "noBond": true
+    },
+    "sourceId": "src-mext-embassy-id",
+    "sourceQuote": "Tanpa ikatan dinas (no service bond).",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "daad-degree-age",
+    "schemeId": "daad-epos",
+    "area": "academic_standing",
+    "severity": "required",
+    "statement": "Prior academic degrees should generally be no more than 6 years old at the planned application submission date.",
+    "params": {
+      "type": "years_since",
+      "field": "degreeCompletedOn",
+      "maxYears": 6,
+      "anchorFrom": "plannedSubmission"
+    },
+    "gapAction": {
+      "id": "daad-check-degree-age",
+      "label": "Confirm degree completion date against the target EPOS course deadline",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-daad-epos-brochure-mirror",
+    "sourceQuote": "Academic degrees should normally not be more than six years old.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "daad-work",
+    "schemeId": "daad-epos",
+    "area": "experience",
+    "severity": "required",
+    "statement": "Applicant must have at least 2 years of related professional experience acquired after the first academic degree by the planned submission date.",
+    "params": {
+      "type": "years_since",
+      "field": "firstDegreeCompletedOn",
+      "minYears": 2,
+      "anchorFrom": "plannedSubmission"
+    },
+    "gapAction": {
+      "id": "daad-gather-work-proof",
+      "label": "Accumulate at least 2 years of post-degree related professional experience and gather employment certificates",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-daad-epos-brochure-mirror",
+    "sourceQuote": "At least two years of related professional experience after first degree.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "daad-grades",
+    "schemeId": "daad-epos",
+    "area": "academic_standing",
+    "severity": "advisory",
+    "statement": "Prior academic performance must be far above average (upper third of graduating class).",
+    "params": {
+      "type": "manual_check",
+      "prompt": "Confirm whether your transcript places your academic standing in the upper third of your graduating class."
+    },
+    "sourceId": "src-daad-epos-brochure-mirror",
+    "sourceQuote": "Far above average (upper third) academic record.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "daad-language",
+    "schemeId": "daad-epos",
+    "area": "tests",
+    "severity": "advisory",
+    "statement": "Language certificate requirements are set per course (English or German; German-taught courses require B1 no older than 2 years plus a 6-month preparatory course).",
+    "params": {
+      "type": "manual_check",
+      "prompt": "Check the target EPOS course website for exact English or German language certificate thresholds."
+    },
+    "sourceId": "src-daad-epos-brochure-mirror",
+    "sourceQuote": "Language requirements are set per course; German-taught requires B1 within 2 years.",
+    "confidence": "medium",
+    "version": 1
+  },
+  {
+    "id": "lpdp-aa-gpa",
+    "schemeId": "lpdp-australia-awards",
+    "area": "academic_standing",
+    "severity": "blocker",
+    "statement": "Minimum GPA of 3.0 on the 4.0 scale for LPDP-Australia Awards.",
+    "params": {
+      "type": "number_min",
+      "field": "gpa",
+      "scale": "4.0",
+      "table": {
+        "default": "3.0"
+      }
+    },
+    "gapAction": {
+      "id": "lpdp-aa-check-gpa",
+      "label": "Confirm transcript GPA meets the 3.0 minimum for LPDP-Australia Awards",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-aa-requirements",
+    "sourceQuote": "Minimum GPA 3.0 (LPDP-Australia Awards general requirements, read raw).",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "lpdp-aa-test",
+    "schemeId": "lpdp-australia-awards",
+    "area": "tests",
+    "severity": "blocker",
+    "statement": "Minimum IELTS score of 6.5 overall with no individual band below 6.0.",
+    "params": {
+      "type": "test_requirement",
+      "accepted": [
+        {
+          "test": "IELTS",
+          "scale": "0-9",
+          "minByContext": {
+            "default": "6.5"
+          }
+        }
+      ],
+      "contextBy": [],
+      "minComponent": "6.0"
+    },
+    "gapAction": {
+      "id": "lpdp-aa-take-ielts",
+      "label": "Take IELTS and achieve at least 6.5 overall with no band below 6.0",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-aa-requirements",
+    "sourceQuote": "IELTS 6.5 with no band below 6.0 (LPDP-Australia Awards general requirements, read raw).",
+    "confidence": "high",
+    "version": 1
+  },
+  {
+    "id": "lpdp-aa-age",
+    "schemeId": "lpdp-australia-awards",
+    "area": "eligibility",
+    "severity": "blocker",
+    "statement": "Applicant age must be at most 42 on 31 December of the application year.",
+    "params": {
+      "type": "age_max_on_date",
+      "refDateFrom": "cycle.ageOn",
+      "lookupBy": [],
+      "table": {
+        "default": 42
+      }
+    },
+    "gapAction": {
+      "id": "lpdp-aa-check-age",
+      "label": "Confirm your birth date entry in the dossier against your KTP (age limit is 42 on 31 December of the application year)",
+      "leadTimeDays": null,
+      "changesVerdictTo": "met"
+    },
+    "sourceId": "src-lpdp-aa-requirements",
+    "sourceQuote": "Age at most 42 on 31 December of the application year (read raw).",
+    "confidence": "high",
+    "version": 1
+  }
+]

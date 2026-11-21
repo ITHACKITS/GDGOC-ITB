@@ -1,0 +1,276 @@
+[
+  {
+    "id": "src-lpdp-share",
+    "url": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-share/beasiswa-share/",
+    "publisher": "LPDP (Ministry of Finance of Indonesia)",
+    "type": "official",
+    "readMethod": "raw",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-lpdp-stem",
+    "url": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-stem-industri-strategis/industri-strategis/",
+    "publisher": "LPDP (Ministry of Finance of Indonesia)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-lpdp-schedule",
+    "url": "https://lpdp.kemenkeu.go.id/beasiswa/pendaftaran-beasiswa/",
+    "publisher": "LPDP (Ministry of Finance of Indonesia)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-lpdp-loa-booklet",
+    "url": "https://lpdp-belakang.kemenkeu.go.id/storage/programs/files/gFsullYNXUdvWMhYEFxPW6fP1AAXbO2xQo2raD8K.pdf",
+    "publisher": "LPDP (Universitas Unggulan booklet, published 2026-06-30)",
+    "type": "official",
+    "readMethod": "raw",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-chevening-eligibility",
+    "url": "https://www.chevening.org/scholarships/who-can-apply/eligibility/",
+    "publisher": "Chevening (UK FCDO)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-chevening-work",
+    "url": "https://www.chevening.org/scholarships/who-can-apply/work-experience/",
+    "publisher": "Chevening (UK FCDO)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-chevening-indonesia",
+    "url": "https://www.chevening.org/scholarship/indonesia/",
+    "publisher": "Chevening (UK FCDO)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-chevening-timeline",
+    "url": "https://www.chevening.org/scholarships/application-timeline/",
+    "publisher": "Chevening (UK FCDO)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-chevening-references",
+    "url": "https://www.chevening.org/resource-hub/guidance/references/",
+    "publisher": "Chevening (UK FCDO)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-chevening-ready",
+    "url": "https://www.chevening.org/are-you-ready",
+    "publisher": "Chevening (UK FCDO)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-aminef-fulbright-masters",
+    "url": "https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/scholarship/fulbright-masters-degree-scholarship/",
+    "publisher": "AMINEF (Fulbright Indonesia)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-aminef-deadlines",
+    "url": "https://www.aminef.or.id/grants-for-indonesians/deadlines-timeline/",
+    "publisher": "AMINEF (Fulbright Indonesia)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-aminef-humphrey",
+    "url": "https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/fellowships/hubert-h-humphrey-fellowship-program-mid-career-professionals/",
+    "publisher": "AMINEF (Fulbright Indonesia)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-aai-general-requirements",
+    "url": "https://www.australiaawardsindonesia.org/content/158/12/general-requirements?sub=true",
+    "publisher": "Australia Awards in Indonesia (DFAT)",
+    "type": "official",
+    "readMethod": "raw",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-aai-supporting-documents",
+    "url": "https://www.australiaawardsindonesia.org/content/34/12/supporting-documents?sub=true",
+    "publisher": "Australia Awards in Indonesia (DFAT)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-aai-important-dates",
+    "url": "https://www.australiaawardsindonesia.org/content/31/12/important-dates?sub=true",
+    "publisher": "Australia Awards in Indonesia (DFAT)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-aai-how-to-apply",
+    "url": "https://www.australiaawardsindonesia.org/content/35/12/how-to-apply?sub=true",
+    "publisher": "Australia Awards in Indonesia (DFAT)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-lpdp-aa-requirements",
+    "url": "https://www.australiaawardsindonesia.org/content/1000279/12/general-requirements?sub=true",
+    "publisher": "LPDP & Australia Awards in Indonesia",
+    "type": "official",
+    "readMethod": "raw",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-mext-embassy-id",
+    "url": "https://www.id.emb-japan.go.jp/itpr_id/sch_rs.html",
+    "publisher": "Embassy of Japan in Indonesia (MEXT)",
+    "type": "official",
+    "readMethod": "rendered",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "browser",
+    "tosNote": "Plain HTTP fetch returns 403; must be verified via browser."
+  },
+  {
+    "id": "src-mext-guidelines-fy2027",
+    "url": "https://www.studyinjapan.go.jp/en/_mt/2026/04/01-2027_Research_Guidelines_E.pdf",
+    "publisher": "MEXT / Study in Japan (FY2027 Research Guidelines)",
+    "type": "official",
+    "readMethod": "raw",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-daad-epos-official",
+    "url": "https://www.daad.de/epos-info",
+    "publisher": "DAAD (German Academic Exchange Service)",
+    "type": "official",
+    "readMethod": "snippet",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "manual",
+    "tosNote": "Official DAAD EPOS portal URL from research §1.6 (D2); page not directly fetched yet — verify directly during step 1 human re-read."
+  },
+  {
+    "id": "src-daad-epos-brochure-mirror",
+    "url": "https://utp.ac.pa/sites/default/files/daad_programmbroschuere_epos_2026-27.pdf",
+    "publisher": "DAAD (mirrored by Universidad Tecnológica de Panamá)",
+    "type": "partner",
+    "readMethod": "mirror",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "manual",
+    "tosNote": "University-hosted mirror of official DAAD EPOS 2026/27 brochure; verify against official daad.de/epos-info."
+  },
+  {
+    "id": "src-manaaki-kemdiktisaintek",
+    "url": "https://kemdiktisaintek.go.id/announcement/article/pembukaan-manaaki-new-zealand-scholarship-programme-intake-2027",
+    "publisher": "Kemdiktisaintek (Indonesia Ministry of Higher Education, Science and Technology)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-sh-dikti-2026",
+    "url": "https://dikti.go.id/api/file/humas-production/announcements/2026/6/files/cc2bbf9d-07e6-4d5e-92ea-ba6bffb6e210/20260629174021Surat_Pengumuman_SH_2026.pdf",
+    "publisher": "Ditjen Dikti (Kemdiktisaintek)",
+    "type": "official",
+    "readMethod": "raw",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "manual",
+    "tosNote": "Official results letter containing applicant names; cited strictly as official route evidence only."
+  },
+  {
+    "id": "src-turkiye-burslari-2026",
+    "url": "https://turkiyeburslari.gov.tr/announcements/turkiye-scholarships-2026-applications-121",
+    "publisher": "Türkiye Scholarships (YTB)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-erasmus-mundus",
+    "url": "https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters",
+    "publisher": "European Commission (Erasmus+)",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  },
+  {
+    "id": "src-gks-u-mofa-id",
+    "url": "https://id.mofa.go.kr/id-id/brd/m_2707/view.do?seq=761620",
+    "publisher": "Embassy of the Republic of Korea in Indonesia",
+    "type": "official",
+    "readMethod": "summary",
+    "readAt": "2026-11-20",
+    "readBy": "ai-agent",
+    "checkMethod": "fetch"
+  }
+]

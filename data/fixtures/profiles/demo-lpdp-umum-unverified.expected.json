@@ -1,0 +1,40 @@
+{
+  "fixture": "demo-lpdp-umum.json",
+  "schemeId": "lpdp-share",
+  "asOfDate": "2026-11-20",
+  "unverified": {
+    "summary": {
+      "tag": "needs_info",
+      "reason": "NO_VERIFIED_RULES",
+      "unverifiedMissingOrUnknown": 1
+    },
+    "verdicts": {
+      "lpdp-citizenship": { "status": "met", "reasonCode": "VALUE_ALLOWED", "effectiveSeverity": "required" },
+      "lpdp-age-umum": { "status": "not_met", "reasonCode": "AGE_ABOVE_MAX", "effectiveSeverity": "required" },
+      "lpdp-age-other-criteria": { "status": "not_applicable", "reasonCode": "RULE_NOT_APPLICABLE" },
+      "lpdp-prior-degree": { "status": "met", "reasonCode": "VALUE_ALLOWED" },
+      "lpdp-gpa-umum": { "status": "met", "reasonCode": "GPA_AT_OR_ABOVE_MIN" },
+      "lpdp-gpa-other-criteria": { "status": "not_applicable", "reasonCode": "RULE_NOT_APPLICABLE" },
+      "lpdp-test-accepted-min-umum": { "status": "met", "reasonCode": "TEST_SCORE_MET" },
+      "lpdp-test-valid": { "status": "met", "reasonCode": "TEST_DATE_VALID" },
+      "lpdp-test-loa-waiver": { "status": "not_applicable", "reasonCode": "WAIVER_NOT_ACTIVE" },
+      "lpdp-documents-core": { "status": "met", "reasonCode": "DOCUMENTS_READY" },
+      "lpdp-loa-unconditional": { "status": "not_applicable", "reasonCode": "RULE_NOT_APPLICABLE" },
+      "lpdp-return-commitment": { "status": "met", "reasonCode": "COMMITMENT_AFFIRMED" }
+    },
+    "packingActionIds": ["lpdp-share-review-age-criterion"],
+    "routeHasReferenceStop": true
+  },
+  "verified": {
+    "summary": {
+      "tag": "blocked",
+      "unverifiedMissingOrUnknown": 0
+    },
+    "ageVerdict": {
+      "status": "not_met",
+      "reasonCode": "AGE_ABOVE_MAX",
+      "effectiveSeverity": "blocker",
+      "reasonLine": "You entered 1990-12-31, age 36 on 2026-12-31. Limit: 35."
+    }
+  }
+}

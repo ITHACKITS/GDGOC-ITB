@@ -1,0 +1,480 @@
+[
+  {
+    "id": "lpdp-share",
+    "providerId": "lpdp",
+    "name": "LPDP SHARE",
+    "shortName": "LPDP SHARE",
+    "level": "master_doctoral",
+    "destinations": [
+      "ID",
+      "GLOBAL"
+    ],
+    "tier": "A",
+    "ships": true,
+    "criteria": [
+      "umum",
+      "umum_dosen",
+      "cpns_pns",
+      "pns_fungsional",
+      "tni_polri",
+      "afirmasi_papua",
+      "afirmasi_daerah",
+      "afirmasi_prasejahtera",
+      "afirmasi_disabilitas"
+    ],
+    "currentCycleId": "lpdp-share-2026-t2",
+    "referenceCycleId": "lpdp-share-2026-t2",
+    "stamp": {
+      "countryText": "Indonesia",
+      "frameStyle": 4,
+      "palette": "teal",
+      "motif": "sea",
+      "seed": 2236470139
+    },
+    "listingNotes": [
+      "[VERIFY] Buku Panduan Beasiswa LPDP Tahun 2026 PDF link not exposed on kebijakan-umum page; re-read full booklet when available.",
+      "[VERIFY] Return-and-serve duration is not stated on official LPDP pages (2N / 2N+1 figures are secondary news only; no duration is encoded).",
+      "[VERIFY] Timezone for Tahap 2 2026 schedule is not stated on official pages (WIB assumed).",
+      "[VERIFY] Tahap 1 2027 dates are not announced as of 2026-11-20; re-check after 2026-11-30 final results.",
+      "[VERIFY] Listing-only (not encoded): class-type restrictions, partial-funding APBN/APBD source rule, destination list limits, and test tables for non-Umum criteria (CPNS/PNS/TNI/POLRI overseas S3 minimums show an internal page inconsistency).",
+      "[VERIFY] Conditional documents not in lpdp-documents-core universal checklist: Kemendiktisaintek/Kemenag equivalence (foreign degrees), research proposal 1,500-2,500 words (S3), Unconditional LoA (if any), and optional recommendation letters."
+    ],
+    "notEncoded": [
+      {
+        "area": "tests",
+        "criteria": [
+          "umum_dosen",
+          "cpns_pns",
+          "pns_fungsional",
+          "tni_polri",
+          "afirmasi_papua",
+          "afirmasi_daerah",
+          "afirmasi_prasejahtera",
+          "afirmasi_disabilitas"
+        ],
+        "note": "English language test score tables and exemptions for non-Umum criteria are not encoded in Overseas (summary-level read; CPNS/PNS/TNI/POLRI overseas S3 minimums also show an internal page inconsistency). See the official LPDP SHARE page."
+      },
+      {
+        "area": "academic_standing",
+        "criteria": [
+          "afirmasi_papua"
+        ],
+        "note": "Afirmasi Papua GPA rules are not encoded in Overseas (summary-level read reported no IPK floor; not raw-confirmed). See the official LPDP SHARE page."
+      }
+    ],
+    "officialUrl": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-share/beasiswa-share/"
+  },
+  {
+    "id": "lpdp-stem",
+    "providerId": "lpdp",
+    "name": "LPDP STEM Industri Strategis",
+    "shortName": "LPDP STEM",
+    "level": "master_doctoral",
+    "destinations": [
+      "ID",
+      "GLOBAL"
+    ],
+    "tier": "A",
+    "ships": true,
+    "criteria": [
+      "umum",
+      "umum_dosen",
+      "cpns_pns",
+      "pns_fungsional",
+      "tni_polri",
+      "afirmasi_papua",
+      "afirmasi_daerah",
+      "afirmasi_prasejahtera",
+      "afirmasi_disabilitas"
+    ],
+    "currentCycleId": "lpdp-stem-2026-t2",
+    "referenceCycleId": "lpdp-stem-2026-t2",
+    "stamp": {
+      "countryText": "Indonesia",
+      "frameStyle": 2,
+      "palette": "navy",
+      "motif": "desert",
+      "seed": 452693601
+    },
+    "listingNotes": [
+      "[VERIFY] Page title says 'Tahap 1' while listing Tahap 2 2026 dates (stale title); summary-level read only, so all rules remain medium confidence until raw re-read.",
+      "[VERIFY] STEM Entrepreneurship track (age 35/40; IPK 2.50 S1 / 3.25 S2) is listing-only and not encoded.",
+      "[VERIFY] Buku Panduan Beasiswa LPDP Tahun 2026 PDF, return-and-serve duration, schedule timezone (WIB assumed), and Tahap 1 2027 dates.",
+      "[VERIFY] Conditional documents not in lpdp-stem-documents-core universal checklist: Kemendiktisaintek/Kemenag equivalence (foreign degrees), research proposal 1,500-2,500 words (S3), Unconditional LoA (if any), and optional recommendation letters."
+    ],
+    "notEncoded": [
+      {
+        "area": "tests",
+        "criteria": [
+          "umum_dosen",
+          "cpns_pns",
+          "pns_fungsional",
+          "tni_polri",
+          "afirmasi_papua",
+          "afirmasi_daerah",
+          "afirmasi_prasejahtera",
+          "afirmasi_disabilitas"
+        ],
+        "note": "English language test score tables and exemptions for non-Umum criteria are not encoded in Overseas (summary-level read; CPNS/PNS/TNI/POLRI overseas S3 minimums also show an internal page inconsistency). See the official LPDP STEM Industri Strategis page."
+      },
+      {
+        "area": "academic_standing",
+        "criteria": [
+          "afirmasi_papua"
+        ],
+        "note": "Afirmasi Papua GPA rules are not encoded in Overseas (summary-level read reported no IPK floor; not raw-confirmed). See the official LPDP STEM Industri Strategis page."
+      }
+    ],
+    "officialUrl": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-stem-industri-strategis/industri-strategis/"
+  },
+  {
+    "id": "chevening",
+    "providerId": "uk-fcdo",
+    "name": "Chevening Scholarships",
+    "shortName": "Chevening",
+    "level": "master",
+    "destinations": [
+      "GB"
+    ],
+    "tier": "A",
+    "ships": true,
+    "currentCycleId": "chevening-2027-28",
+    "referenceCycleId": "chevening-2027-28",
+    "stamp": {
+      "countryText": "United Kingdom",
+      "frameStyle": 3,
+      "palette": "mustard",
+      "motif": "skyline",
+      "seed": 3526616438
+    },
+    "listingNotes": [
+      "[VERIFY] Cycle naming conflict: Indonesia page calls it 2027-2028 while timeline page calls it 2026-27 (applications 2026, study Sep/Oct 2027).",
+      "[VERIFY] Close date 2026-10-06 comes from a search excerpt of the Indonesia page and British Council listing; fetched official pages give October 2026 and 11:00 UTC only.",
+      "[VERIFY] Degree-age cutoff: eligibility page states at least 2 years before deadline (2024-10-06) while 'Are you ready?' quiz states completed before end of October 2024 (2024-10-31).",
+      "[VERIFY] Work-experience inclusion window: official pages state after completing the undergraduate degree while an unreachable (404) news article snippet disagreed; also verify whether the 24-month minimum is measured over calendar span.",
+      "[VERIFY] English test: Chevening itself sets no English test (university-specific; not encoded).",
+      "[VERIFY] All 10 Chevening rules carry medium confidence because official pages were read via fetch summaries (re-read raw/rendered pages in step 1). ODA residenceCountry requirement is self-checked."
+    ],
+    "officialUrl": "https://www.chevening.org/scholarship/indonesia/"
+  },
+  {
+    "id": "fulbright-masters",
+    "providerId": "aminef",
+    "name": "Fulbright Master's Degree Scholarship (AMINEF)",
+    "shortName": "Fulbright Master's",
+    "level": "master",
+    "destinations": [
+      "US"
+    ],
+    "tier": "A",
+    "ships": true,
+    "currentCycleId": "fulbright-masters-2027",
+    "referenceCycleId": "fulbright-masters-2027",
+    "stamp": {
+      "countryText": "United States",
+      "frameStyle": 3,
+      "palette": "plum",
+      "motif": "river",
+      "seed": 1492441534
+    },
+    "listingNotes": [
+      "[VERIFY] Page read through fetch summary; all encoded rules carry medium confidence until raw re-read.",
+      "[VERIFY] Garbled sentence on AMINEF page regarding US permanent residency; confirm exact wording with AMINEF.",
+      "[VERIFY] English test minimums vary by field; field-specific score table was not read. Second TOEFL iBT score '4.0 (1.0-6.0)' stored as a separate scale.",
+      "[VERIFY] Confirm with AMINEF whether 2027-02-15 23:59 WIB accepts submissions through 23:59:59 (end-of-minute convention) and confirm study start year (fall of following year).",
+      "[VERIFY] Referees may submit up to 2 weeks after the deadline; post-selection TOEFL iBT and GRE/GMAT requirements are listing-only."
+    ],
+    "officialUrl": "https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/scholarship/fulbright-masters-degree-scholarship/"
+  },
+  {
+    "id": "australia-awards",
+    "providerId": "aai",
+    "name": "Australia Awards Scholarships Indonesia",
+    "shortName": "Australia Awards",
+    "level": "master_doctoral",
+    "destinations": [
+      "AU"
+    ],
+    "tier": "A",
+    "ships": true,
+    "criteria": [
+      "goi",
+      "etg",
+      "non_targeted"
+    ],
+    "currentCycleId": "australia-awards-2028",
+    "referenceCycleId": "australia-awards-2028",
+    "stamp": {
+      "countryText": "Australia",
+      "frameStyle": 3,
+      "palette": "sage",
+      "motif": "mountain",
+      "seed": 2418778898
+    },
+    "listingNotes": [
+      "[VERIFY] General-requirements page still shows 2027-intake dates (valid on 2027-01-01); confirm GPA and English test tables for 2028 intake.",
+      "[VERIFY] 2028 supporting-documents page reads 'valid on 1 January 2028' and 'test date must be no later than 1 January 2026'; treated as a provider wording error and modelled as a 2-year validity floor (earliest 2026-01-01).",
+      "[VERIFY] Opening time on 2027-02-01 is not stated on the page (00:00 WIB assumed).",
+      "[VERIFY] Age limit, work experience, return commitment, and ELTA English waiver were not found on pages read; check Scholarships Policy Handbook. Do not apply the LPDP-Australia Awards 42-year age rule.",
+      "[VERIFY] Overseas undergraduate degree holders need no GPA conversion per FAQ; transcript and award suffice.",
+      "[VERIFY] Physical residence in Indonesia (residenceCountry) is self-checked in this seed; automated aas-citizenship-residence rule checks citizenship."
+    ],
+    "officialUrl": "https://www.australiaawardsindonesia.org/content/158/12/general-requirements?sub=true"
+  },
+  {
+    "id": "mext-research",
+    "providerId": "mext",
+    "name": "MEXT Research Students (Embassy Recommendation)",
+    "shortName": "MEXT Research",
+    "level": "master_doctoral",
+    "destinations": [
+      "JP"
+    ],
+    "tier": "A",
+    "ships": true,
+    "currentCycleId": "mext-research-fy2027",
+    "referenceCycleId": "mext-research-fy2027",
+    "stamp": {
+      "countryText": "Japan",
+      "frameStyle": 4,
+      "palette": "rose",
+      "motif": "island",
+      "seed": 12090463
+    },
+    "listingNotes": [
+      "[VERIFY] FY2028 Indonesia call is not announced as of 2026-11-20 (April registration pattern is an inference only).",
+      "[VERIFY] Field of study must be in the same group as the previous degree (manual check).",
+      "[VERIFY] Monthly stipend (approx. JPY 143,000 research / 144,000 master's / 145,000 doctoral) may change with fiscal budget."
+    ],
+    "officialUrl": "https://www.id.emb-japan.go.jp/itpr_id/sch_rs.html"
+  },
+  {
+    "id": "daad-epos",
+    "providerId": "daad",
+    "name": "DAAD Development-Related Postgraduate Courses (EPOS)",
+    "shortName": "DAAD EPOS",
+    "level": "master_doctoral",
+    "destinations": [
+      "DE"
+    ],
+    "tier": "A",
+    "ships": true,
+    "currentCycleId": "daad-epos-2026-27",
+    "referenceCycleId": "daad-epos-2026-27",
+    "stamp": {
+      "countryText": "Germany",
+      "frameStyle": 2,
+      "palette": "sage",
+      "motif": "coast",
+      "seed": 605467489
+    },
+    "listingNotes": [
+      "[VERIFY] Indonesia inclusion on the OECD-DAC country list was not seen in anything read; nationality rule is NOT encoded.",
+      "[VERIFY] Brochure read from university-hosted mirror (utp.ac.pa); verify against official daad.de/epos-info.",
+      "[VERIFY] Application deadlines are set per course and university; no programme-wide deadline exists."
+    ],
+    "officialUrl": "https://www.daad.de/epos-info"
+  },
+  {
+    "id": "lpdp-australia-awards",
+    "providerId": "lpdp-aai",
+    "name": "LPDP-Australia Awards Scholarship",
+    "shortName": "LPDP-Australia Awards",
+    "level": "master_doctoral",
+    "destinations": [
+      "AU"
+    ],
+    "tier": "B",
+    "ships": true,
+    "currentCycleId": "lpdp-australia-awards-current",
+    "referenceCycleId": "lpdp-australia-awards-current",
+    "stamp": {
+      "countryText": "Australia",
+      "frameStyle": 4,
+      "palette": "navy",
+      "motif": "mountain",
+      "seed": 3560450243
+    },
+    "listingNotes": [
+      "[VERIFY] Application dates on Australia Awards Indonesia Important Dates page are not verified.",
+      "[VERIFY] Distinct scheme from Australia Awards Scholarships Indonesia (source: content/1000279/12/general-requirements); check application year for the 31 December age anchor."
+    ],
+    "officialUrl": "https://www.australiaawardsindonesia.org/content/1000279/12/general-requirements?sub=true"
+  },
+  {
+    "id": "fulbright-phd",
+    "providerId": "aminef",
+    "name": "Fulbright Doctoral Degree (PhD) Scholarship",
+    "shortName": "Fulbright PhD",
+    "level": "doctoral",
+    "destinations": [
+      "US"
+    ],
+    "tier": "C",
+    "ships": true,
+    "currentCycleId": "fulbright-phd-current",
+    "referenceCycleId": "fulbright-phd-current",
+    "stamp": {
+      "countryText": "United States",
+      "frameStyle": 2,
+      "palette": "rose",
+      "motif": "island",
+      "seed": 3419374301
+    },
+    "listingNotes": [
+      "[VERIFY] Listing only, no rules encoded. AMINEF deadlines page lists 'February 15' with no year; confirm active cycle dates and requirements."
+    ],
+    "officialUrl": "https://www.aminef.or.id/grants-for-indonesians/deadlines-timeline/"
+  },
+  {
+    "id": "manaaki-nz",
+    "providerId": "mfat-nz",
+    "name": "Manaaki New Zealand Scholarships",
+    "shortName": "Manaaki NZ",
+    "level": "master_doctoral",
+    "destinations": [
+      "NZ"
+    ],
+    "tier": "C",
+    "ships": true,
+    "currentCycleId": "manaaki-nz-2027",
+    "referenceCycleId": "manaaki-nz-2027",
+    "stamp": {
+      "countryText": "New Zealand",
+      "frameStyle": 1,
+      "palette": "sage",
+      "motif": "campus",
+      "seed": 3366144264
+    },
+    "listingNotes": [
+      "[VERIFY] Listing only, no rules encoded. Intake 2027 registration closed 2026-03-31 per Kemdiktisaintek announcement (2026-03-10); next intake not announced."
+    ],
+    "officialUrl": "https://kemdiktisaintek.go.id/announcement/article/pembukaan-manaaki-new-zealand-scholarship-programme-intake-2027"
+  },
+  {
+    "id": "stipendium-hungaricum",
+    "providerId": "tempus-hu",
+    "name": "Stipendium Hungaricum",
+    "shortName": "Stipendium Hungaricum",
+    "level": "all",
+    "destinations": [
+      "HU"
+    ],
+    "tier": "C",
+    "ships": true,
+    "currentCycleId": "stipendium-hungaricum-2026",
+    "referenceCycleId": "stipendium-hungaricum-2026",
+    "stamp": {
+      "countryText": "Hungary",
+      "frameStyle": 2,
+      "palette": "plum",
+      "motif": "plain",
+      "seed": 1620058653
+    },
+    "listingNotes": [
+      "[VERIFY] Listing only, no rules encoded. 2026 Indonesia results letter dated 2026-06-29 confirms official route (cited strictly as route evidence); 2027/28 call not published."
+    ],
+    "officialUrl": "https://dikti.go.id/api/file/humas-production/announcements/2026/6/files/cc2bbf9d-07e6-4d5e-92ea-ba6bffb6e210/20260629174021Surat_Pengumuman_SH_2026.pdf"
+  },
+  {
+    "id": "turkiye-burslari",
+    "providerId": "ytb-tr",
+    "name": "Türkiye Scholarships",
+    "shortName": "Türkiye Bursları",
+    "level": "all",
+    "destinations": [
+      "TR"
+    ],
+    "tier": "C",
+    "ships": true,
+    "currentCycleId": "turkiye-burslari-2026",
+    "referenceCycleId": "turkiye-burslari-2026",
+    "stamp": {
+      "countryText": "Türkiye",
+      "frameStyle": 2,
+      "palette": "mustard",
+      "motif": "coast",
+      "seed": 1816488637
+    },
+    "listingNotes": [
+      "[VERIFY] Listing only, no rules encoded. 2026 application window (2026-01-10 to 2026-02-20, all countries) closed; next cycle dates not announced."
+    ],
+    "officialUrl": "https://turkiyeburslari.gov.tr/announcements/turkiye-scholarships-2026-applications-121"
+  },
+  {
+    "id": "erasmus-mundus",
+    "providerId": "eu-erasmus",
+    "name": "Erasmus Mundus Joint Masters",
+    "shortName": "Erasmus Mundus",
+    "level": "master",
+    "destinations": [
+      "EU"
+    ],
+    "tier": "C",
+    "ships": true,
+    "currentCycleId": "erasmus-mundus-2026-27",
+    "referenceCycleId": "erasmus-mundus-2026-27",
+    "stamp": {
+      "countryText": "European Union",
+      "frameStyle": 1,
+      "palette": "mustard",
+      "motif": "plain",
+      "seed": 2850609372
+    },
+    "listingNotes": [
+      "[VERIFY] Listing only, no rules encoded. Deadlines set per programme, usually October to January; check each consortium page directly."
+    ],
+    "officialUrl": "https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters"
+  },
+  {
+    "id": "gks-undergraduate",
+    "providerId": "niied-kr",
+    "name": "GKS-U (Korea, Undergraduate)",
+    "shortName": "GKS-U",
+    "level": "bachelor",
+    "destinations": [
+      "KR"
+    ],
+    "tier": "C",
+    "ships": true,
+    "currentCycleId": "gks-undergraduate-2026",
+    "referenceCycleId": "gks-undergraduate-2026",
+    "stamp": {
+      "countryText": "South Korea",
+      "frameStyle": 3,
+      "palette": "mustard",
+      "motif": "island",
+      "seed": 451182614
+    },
+    "listingNotes": [
+      "[VERIFY] Listing only, no rules encoded. Last verified Indonesia notice is for 2026 cycle (dated 2025-10-06, quota 4, deadline 2025-10-17); 2027 cycle not verified.",
+      "[VERIFY] GKS-U publishes its own minimum CGPA equivalence table (2.64/4.0, 2.80/4.3, 2.91/4.5, 3.23/5.0, 80 on a 100-point scale, or top 20 percent of class); listing-only, not encoded."
+    ],
+    "officialUrl": "https://id.mofa.go.kr/id-id/brd/m_2707/view.do?seq=761620"
+  },
+  {
+    "id": "humphrey-fellowship",
+    "providerId": "aminef",
+    "name": "Fulbright / Humphrey Fellowship (mid-career)",
+    "shortName": "Humphrey Fellowship",
+    "level": "non_degree",
+    "destinations": [
+      "US"
+    ],
+    "tier": "C",
+    "ships": true,
+    "currentCycleId": "humphrey-fellowship-current",
+    "referenceCycleId": "humphrey-fellowship-current",
+    "stamp": {
+      "countryText": "United States",
+      "frameStyle": 4,
+      "palette": "rose",
+      "motif": "skyline",
+      "seed": 3021972583
+    },
+    "listingNotes": [
+      "[VERIFY] Listing only, no rules encoded. AMINEF deadlines page lists 'July 15' without a year; confirm active cycle dates."
+    ],
+    "officialUrl": "https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/fellowships/hubert-h-humphrey-fellowship-program-mid-career-professionals/"
+  }
+]

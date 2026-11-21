@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-chevening",
+  "label": "Demo dossier — Chevening (synthetic)",
+  "synthetic": true,
+  "birthDate": "1998-06-15",
+  "citizenship": "ID",
+  "residenceCountry": "ID",
+  "plan": {
+    "level": "S2",
+    "studyLocation": "overseas",
+    "plannedSubmission": "2026-09-15"
+  },
+  "degree": {
+    "level": "S1",
+    "completedOn": "2022-07-15",
+    "firstCompletedOn": "2022-07-15",
+    "gpa": { "value": "3.55", "scale": "4.0" }
+  },
+  "tests": [],
+  "work": [
+    { "start": "2022-10-03", "end": "2023-10-01", "hoursPerWeek": 40, "type": "full_time" },
+    { "start": "2024-10-07", "end": "2025-06-08", "hoursPerWeek": 20, "type": "part_time" },
+    { "start": "2025-06-16", "end": "2025-06-22", "hoursPerWeek": 20, "type": "part_time" }
+  ],
+  "flags": {
+    "isUkOrDualUkCitizen": false,
+    "isUkResident": false,
+    "hasUkGovEmploymentLink": false,
+    "hadPriorUkGovScholarship": false
+  },
+  "documentsReady": {
+    "course_choice_1": true,
+    "course_choice_2": true,
+    "course_choice_3": false,
+    "unconditional_uk_offer": false,
+    "referee_1": true,
+    "referee_2": true
+  },
+  "commitments": {
+    "chevening_return_home_2y": true
+  }
+}

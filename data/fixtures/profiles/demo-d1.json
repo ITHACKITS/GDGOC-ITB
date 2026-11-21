@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-d1",
+  "label": "Demo dossier D1 (synthetic — LPDP SHARE S2, expired test & unknown commitment)",
+  "synthetic": true,
+  "birthDate": "1996-04-10",
+  "citizenship": "ID",
+  "residenceCountry": "ID",
+  "plan": {
+    "level": "S2",
+    "studyLocation": "domestic",
+    "criterion": "umum",
+    "plannedSubmission": "2026-11-20"
+  },
+  "degree": {
+    "level": "S1",
+    "completedOn": "2020-07-15",
+    "firstCompletedOn": "2020-07-15",
+    "gpa": {
+      "value": "3.45",
+      "scale": "4.0"
+    }
+  },
+  "tests": [
+    {
+      "test": "IELTS",
+      "score": "6.0",
+      "scale": "0-9",
+      "takenOn": "2024-03-02",
+      "issuedOn": "2024-03-15"
+    }
+  ],
+  "actionEstimates": {},
+  "work": [],
+  "flags": {
+    "hasUnconditionalLoA": false
+  },
+  "documentsReady": {
+    "ktp": true,
+    "diploma_or_skl": true,
+    "transcript": false,
+    "commitment_essay": false
+  },
+  "commitments": {
+    "lpdp_return_and_serve": null
+  }
+}

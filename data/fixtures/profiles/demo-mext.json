@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-mext",
+  "label": "Demo dossier — MEXT Research Students (synthetic)",
+  "synthetic": true,
+  "birthDate": "1996-05-12",
+  "citizenship": "ID",
+  "residenceCountry": "ID",
+  "plan": {
+    "level": "S2",
+    "studyLocation": "overseas",
+    "plannedSubmission": "2026-04-15"
+  },
+  "degree": {
+    "level": "S1",
+    "completedOn": "2020-07-15",
+    "firstCompletedOn": "2020-07-15",
+    "gpa": { "value": "3.40", "scale": "4.0" }
+  },
+  "tests": [
+    { "test": "JLPT", "score": "N2", "scale": "N5-N1", "takenOn": "2024-12-01", "issuedOn": "2025-02-15" }
+  ],
+  "work": [],
+  "flags": {
+    "hasMextExclusion": false
+  },
+  "documentsReady": {
+    "application_form": true,
+    "research_plan": true,
+    "transcripts": true,
+    "diploma": true,
+    "recommendations": true,
+    "language_certificate": true,
+    "health_certificate": false
+  },
+  "commitments": {}
+}

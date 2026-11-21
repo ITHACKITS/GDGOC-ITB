@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-fulbright",
+  "label": "Demo dossier — Fulbright Master's (synthetic)",
+  "synthetic": true,
+  "birthDate": "1997-08-20",
+  "citizenship": "ID",
+  "residenceCountry": "ID",
+  "plan": {
+    "level": "S2",
+    "studyLocation": "overseas",
+    "plannedSubmission": "2027-02-15"
+  },
+  "degree": {
+    "level": "S1",
+    "completedOn": "2021-07-10",
+    "firstCompletedOn": "2021-07-10",
+    "gpa": { "value": "3.60", "scale": "4.0" }
+  },
+  "tests": [
+    { "test": "IELTS", "score": "6.5", "scale": "0-9", "takenOn": "2025-06-01", "issuedOn": "2025-06-14" }
+  ],
+  "work": [],
+  "flags": {
+    "isOutsideIndonesia": false,
+    "hasOtherAward": false,
+    "hasFulbrightDisqualifier": false
+  },
+  "documentsReady": {
+    "ref_letter_1": true,
+    "ref_letter_2": true,
+    "ref_letter_3": false
+  },
+  "commitments": {
+    "fulbright_return_indonesia": true
+  }
+}

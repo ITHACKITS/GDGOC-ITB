@@ -1,0 +1,377 @@
+[
+  {
+    "id": "lpdp-share-2026-t2",
+    "schemeId": "lpdp-share",
+    "label": "Tahap 2 2026",
+    "openAt": "2026-06-30T00:00:00+07:00",
+    "closeAt": "2026-07-31T23:59:00+07:00",
+    "closeEndOfMinute": true,
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {
+      "ageOn": "2026-12-31",
+      "testValidAnchor": "2026-09-22"
+    },
+    "stages": [
+      {
+        "id": "lpdp-share-t2-reg",
+        "label": "Online registration",
+        "start": "2026-06-30",
+        "end": "2026-07-31"
+      },
+      {
+        "id": "lpdp-share-t2-admin",
+        "label": "Administrative selection",
+        "start": "2026-08-03",
+        "end": "2026-08-27",
+        "resultsOn": "2026-08-28"
+      },
+      {
+        "id": "lpdp-share-t2-sanggah",
+        "label": "Objection (sanggah)",
+        "start": "2026-08-29",
+        "end": "2026-09-01",
+        "resultsOn": "2026-09-22"
+      },
+      {
+        "id": "lpdp-share-t2-sbs",
+        "label": "Seleksi Bakat Skolastik (SBS)",
+        "start": "2026-09-27",
+        "end": "2026-10-04",
+        "resultsOn": "2026-10-09"
+      },
+      {
+        "id": "lpdp-share-t2-substansi",
+        "label": "Substantive selection",
+        "start": "2026-10-14",
+        "end": "2026-11-20",
+        "resultsOn": "2026-11-30"
+      }
+    ],
+    "note": "Date-only registration window (2026-06-30 to 2026-07-31); date only; end of day assumed (00:00 / 23:59 WIB) [VERIFY]. Final results 2026-11-30; Tahap 1 2027 not announced. Stale 'Dibuka' label on registration page ignored.",
+    "sourceIds": [
+      "src-lpdp-share",
+      "src-lpdp-schedule"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "lpdp-stem-2026-t2",
+    "schemeId": "lpdp-stem",
+    "label": "Tahap 2 2026",
+    "openAt": "2026-06-30T00:00:00+07:00",
+    "closeAt": "2026-07-31T23:59:00+07:00",
+    "closeEndOfMinute": true,
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {
+      "ageOn": "2026-12-31",
+      "testValidAnchor": "2026-09-22"
+    },
+    "stages": [
+      {
+        "id": "lpdp-stem-t2-reg",
+        "label": "Online registration",
+        "start": "2026-06-30",
+        "end": "2026-07-31"
+      },
+      {
+        "id": "lpdp-stem-t2-admin",
+        "label": "Administrative selection",
+        "start": "2026-08-03",
+        "end": "2026-08-27",
+        "resultsOn": "2026-08-28"
+      },
+      {
+        "id": "lpdp-stem-t2-sanggah",
+        "label": "Objection (sanggah)",
+        "start": "2026-08-29",
+        "end": "2026-09-01",
+        "resultsOn": "2026-09-22"
+      },
+      {
+        "id": "lpdp-stem-t2-sbs",
+        "label": "Seleksi Bakat Skolastik (SBS)",
+        "start": "2026-09-27",
+        "end": "2026-10-04",
+        "resultsOn": "2026-10-09"
+      },
+      {
+        "id": "lpdp-stem-t2-substansi",
+        "label": "Substantive selection",
+        "start": "2026-10-14",
+        "end": "2026-11-20",
+        "resultsOn": "2026-11-30"
+      }
+    ],
+    "note": "Date-only registration window (2026-06-30 to 2026-07-31); date only; end of day assumed (00:00 / 23:59 WIB) [VERIFY]. Page title says 'Tahap 1' but lists Tahap 2 dates (stale title). Final results 2026-11-30.",
+    "sourceIds": [
+      "src-lpdp-stem",
+      "src-lpdp-schedule"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "chevening-2027-28",
+    "schemeId": "chevening",
+    "label": "2027/28 (applications 2026, study from Sep/Oct 2027)",
+    "closeAt": "2026-10-06T11:00:00+00:00",
+    "displayTimezone": "UTC",
+    "referenceDates": {
+      "degreeCutoffDate": "2024-10-06"
+    },
+    "stages": [
+      {
+        "id": "chev-27-sift",
+        "label": "Application close and initial sift",
+        "end": "2026-10-06"
+      },
+      {
+        "id": "chev-27-offer",
+        "label": "Unconditional UK university offer deadline (17:00 BST)",
+        "end": "2027-07-08"
+      }
+    ],
+    "note": "Applications closed 2026-10-06 11:00 UTC (day from Indonesia search excerpt and British Council listing; fetched official pages state October 2026 and 11:00 UTC only). Offer deadline 2027-07-08 17:00 BST. Alternative degreeCutoffDate 2024-10-31 from quiz [VERIFY]. Next cycle not announced.",
+    "sourceIds": [
+      "src-chevening-indonesia",
+      "src-chevening-timeline",
+      "src-chevening-ready"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "fulbright-masters-2027",
+    "schemeId": "fulbright-masters",
+    "label": "2027 Application Cycle",
+    "statusOverride": "open",
+    "closeAt": "2027-02-15T23:59:00+07:00",
+    "closeEndOfMinute": true,
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {},
+    "stages": [
+      {
+        "id": "ful-27-close",
+        "label": "Application deadline (23:59 WIB; referees may submit up to 2 weeks later)",
+        "end": "2027-02-15"
+      }
+    ],
+    "note": "Official AMINEF page confirms 2027 Master's applications are open as of 2026-11-20 and close 2027-02-15 23:59 WIB (= 16:59 UTC); no opening date published, so statusOverride='open' and closeEndOfMinute=true apply [VERIFY end-of-minute with AMINEF].",
+    "sourceIds": [
+      "src-aminef-fulbright-masters",
+      "src-aminef-deadlines"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "australia-awards-2028",
+    "schemeId": "australia-awards",
+    "label": "2028 Intake",
+    "openAt": "2027-02-01T00:00:00+07:00",
+    "closeAt": "2027-04-28T11:00:00+07:00",
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {
+      "testValidAnchor": "2028-01-01"
+    },
+    "stages": [
+      {
+        "id": "aas-28-window",
+        "label": "Application window (closes 11:00 WIB)",
+        "start": "2027-02-01",
+        "end": "2027-04-28"
+      }
+    ],
+    "note": "Opens 2027-02-01 (time not stated; 00:00 WIB assumed [VERIFY]); closes 2027-04-28 11:00 WIB (= 04:00 UTC, exact instant, closeEndOfMinute not applied). Test validity anchor for 2028 intake is 2028-01-01 per supporting-documents page.",
+    "sourceIds": [
+      "src-aai-important-dates",
+      "src-aai-how-to-apply",
+      "src-aai-supporting-documents"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "mext-research-fy2027",
+    "schemeId": "mext-research",
+    "label": "FY2027 (Embassy Recommendation, Indonesia)",
+    "openAt": "2026-04-01T00:00:00+07:00",
+    "closeAt": "2026-04-22T23:59:00+07:00",
+    "closeEndOfMinute": true,
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {},
+    "stages": [
+      {
+        "id": "mext-27-reg",
+        "label": "Online registration and document arrival (23:59 WIB)",
+        "start": "2026-04-01",
+        "end": "2026-04-22"
+      },
+      {
+        "id": "mext-27-doc",
+        "label": "Document screening results",
+        "resultsOn": "2026-06-08"
+      },
+      {
+        "id": "mext-27-exam",
+        "label": "Written exam results",
+        "resultsOn": "2026-07-03"
+      }
+    ],
+    "note": "FY2027 registration 2026-04-01 (00:00 WIB assumed) to 2026-04-22 23:59 WIB (documents arrive by 23:59 WIB). FY2028 call not announced as of 2026-11-20.",
+    "sourceIds": [
+      "src-mext-embassy-id",
+      "src-mext-guidelines-fy2027"
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "daad-epos-2026-27",
+    "schemeId": "daad-epos",
+    "label": "2026/27 Brochure (Per-Course Deadlines)",
+    "displayTimezone": "UTC",
+    "referenceDates": {},
+    "stages": [],
+    "note": "Deadlines are set individually per course and university; no programme-wide application window exists.",
+    "sourceIds": [
+      "src-daad-epos-official",
+      "src-daad-epos-brochure-mirror"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "lpdp-australia-awards-current",
+    "schemeId": "lpdp-australia-awards",
+    "label": "Unconfirmed Cycle (Rules Reference)",
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {
+      "ageOn": "2026-12-31"
+    },
+    "stages": [],
+    "note": "Cycle dates on Australia Awards Indonesia Important Dates page are not verified [VERIFY]. Reference ageOn set to 2026-12-31 for 2026 application year [VERIFY].",
+    "sourceIds": [
+      "src-lpdp-aa-requirements"
+    ],
+    "confidence": "unverified"
+  },
+  {
+    "id": "fulbright-phd-current",
+    "schemeId": "fulbright-phd",
+    "label": "Unconfirmed Cycle",
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {},
+    "stages": [],
+    "note": "AMINEF deadlines page states 'February 15' with no year [VERIFY]; no invented year stored.",
+    "sourceIds": [
+      "src-aminef-deadlines"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "manaaki-nz-2027",
+    "schemeId": "manaaki-nz",
+    "label": "Intake 2027",
+    "closeAt": "2026-03-31T23:59:00+07:00",
+    "closeEndOfMinute": true,
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {},
+    "stages": [
+      {
+        "id": "manaaki-27-reg",
+        "label": "Intake 2027 registration close",
+        "end": "2026-03-31"
+      }
+    ],
+    "note": "Date-only close date 2026-03-31 from Kemdiktisaintek announcement dated 2026-03-10 (date only; end of day assumed, 23:59 WIB [VERIFY]); next intake not announced.",
+    "sourceIds": [
+      "src-manaaki-kemdiktisaintek"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "stipendium-hungaricum-2026",
+    "schemeId": "stipendium-hungaricum",
+    "label": "2026 Cycle (2027/28 Unconfirmed)",
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {},
+    "stages": [
+      {
+        "id": "sh-26-results",
+        "label": "2026 results letter issued by Dikti",
+        "resultsOn": "2026-06-29"
+      }
+    ],
+    "note": "2026 results letter dated 2026-06-29; 2027/28 call not published as of 2026-11-20.",
+    "sourceIds": [
+      "src-sh-dikti-2026"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "turkiye-burslari-2026",
+    "schemeId": "turkiye-burslari",
+    "label": "2026 Applications",
+    "openAt": "2026-01-10T00:00:00+00:00",
+    "closeAt": "2026-02-20T23:59:00+00:00",
+    "closeEndOfMinute": true,
+    "displayTimezone": "UTC",
+    "referenceDates": {},
+    "stages": [
+      {
+        "id": "tb-26-window",
+        "label": "2026 application window",
+        "start": "2026-01-10",
+        "end": "2026-02-20"
+      }
+    ],
+    "note": "Date-only 2026 window (2026-01-10 to 2026-02-20; date only; end of day assumed, 00:00 / 23:59 UTC [VERIFY]); next cycle not announced.",
+    "sourceIds": [
+      "src-turkiye-burslari-2026"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "erasmus-mundus-2026-27",
+    "schemeId": "erasmus-mundus",
+    "label": "Per-Programme Cycles (2026/27)",
+    "statusOverride": "open",
+    "displayTimezone": "UTC",
+    "referenceDates": {},
+    "stages": [],
+    "note": "Official Erasmus+ page confirms applications are accepted per programme, usually October to January, with many programmes open on 2026-11-20; no single programme-wide close date shown.",
+    "sourceIds": [
+      "src-erasmus-mundus"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "gks-undergraduate-2026",
+    "schemeId": "gks-undergraduate",
+    "label": "Last Verified: 2026 Cycle (2027 Unconfirmed)",
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {},
+    "stages": [
+      {
+        "id": "gks-u-26-notice",
+        "label": "Last verified Indonesia embassy notice and deadline",
+        "start": "2025-10-06",
+        "end": "2025-10-17"
+      }
+    ],
+    "note": "Last verified cycle: embassy notice dated 2025-10-06, quota 4, deadline 2025-10-17. 2027 cycle status not verified as of 2026-11-20.",
+    "sourceIds": [
+      "src-gks-u-mofa-id"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "humphrey-fellowship-current",
+    "schemeId": "humphrey-fellowship",
+    "label": "Unconfirmed Cycle",
+    "displayTimezone": "Asia/Jakarta",
+    "referenceDates": {},
+    "stages": [],
+    "note": "AMINEF deadlines page lists 'July 15' without a year [VERIFY]; no invented year stored.",
+    "sourceIds": [
+      "src-aminef-humphrey",
+      "src-aminef-deadlines"
+    ],
+    "confidence": "medium"
+  }
+]

@@ -1,0 +1,104 @@
+[
+  {
+    "id": "lpdp",
+    "name": "Lembaga Pengelola Dana Pendidikan (LPDP), Ministry of Finance of Indonesia",
+    "country": "ID",
+    "officialDomains": [
+      "lpdp.kemenkeu.go.id",
+      "lpdp-belakang.kemenkeu.go.id"
+    ]
+  },
+  {
+    "id": "uk-fcdo",
+    "name": "Chevening Scholarships (UK Foreign, Commonwealth & Development Office)",
+    "country": "GB",
+    "officialDomains": [
+      "www.chevening.org",
+      "chevening.org"
+    ]
+  },
+  {
+    "id": "aminef",
+    "name": "American Indonesian Exchange Foundation (AMINEF / Fulbright Indonesia)",
+    "country": "US",
+    "officialDomains": [
+      "www.aminef.or.id",
+      "aminef.or.id"
+    ]
+  },
+  {
+    "id": "aai",
+    "name": "Australia Awards in Indonesia (DFAT)",
+    "country": "AU",
+    "officialDomains": [
+      "www.australiaawardsindonesia.org",
+      "australiaawardsindonesia.org"
+    ]
+  },
+  {
+    "id": "lpdp-aai",
+    "name": "LPDP & Australia Awards in Indonesia (Joint Scholarship)",
+    "country": "AU",
+    "officialDomains": [
+      "www.australiaawardsindonesia.org",
+      "lpdp.kemenkeu.go.id"
+    ]
+  },
+  {
+    "id": "mext",
+    "name": "Ministry of Education, Culture, Sports, Science and Technology (MEXT) via Embassy of Japan in Indonesia",
+    "country": "JP",
+    "officialDomains": [
+      "www.id.emb-japan.go.jp",
+      "www.studyinjapan.go.jp"
+    ]
+  },
+  {
+    "id": "daad",
+    "name": "German Academic Exchange Service (DAAD)",
+    "country": "DE",
+    "officialDomains": [
+      "www.daad.de"
+    ]
+  },
+  {
+    "id": "mfat-nz",
+    "name": "New Zealand Ministry of Foreign Affairs and Trade (Manaaki New Zealand Scholarships)",
+    "country": "NZ",
+    "officialDomains": [
+      "kemdiktisaintek.go.id"
+    ]
+  },
+  {
+    "id": "tempus-hu",
+    "name": "Tempus Public Foundation — Stipendium Hungaricum (Indonesia route via Kemdiktisaintek/Dikti)",
+    "country": "HU",
+    "officialDomains": [
+      "dikti.go.id"
+    ]
+  },
+  {
+    "id": "ytb-tr",
+    "name": "Presidency for Turks Abroad and Related Communities (Türkiye Scholarships)",
+    "country": "TR",
+    "officialDomains": [
+      "turkiyeburslari.gov.tr"
+    ]
+  },
+  {
+    "id": "eu-erasmus",
+    "name": "European Commission — Erasmus+ (Erasmus Mundus Joint Masters)",
+    "country": "EU",
+    "officialDomains": [
+      "erasmus-plus.ec.europa.eu"
+    ]
+  },
+  {
+    "id": "niied-kr",
+    "name": "National Institute for International Education (NIIED) via Embassy of the Republic of Korea in Indonesia",
+    "country": "KR",
+    "officialDomains": [
+      "id.mofa.go.kr"
+    ]
+  }
+]
