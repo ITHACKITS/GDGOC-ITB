@@ -1,0 +1,64 @@
+/* Design tokens, copied verbatim from desain.md section 8.1, 8.3, 8.4. ui-designer owns art and components from step 1. */
+:root {
+  --paper: #F5EAE3;
+  --gum: #FBF6EE;
+  --parch: #E3D0B7;
+  --parch-2: #D8C4A9;
+  --ink: #2B2218;
+  --ink-soft: #584A3B;
+  --ink-muted: #6F6256;
+  --harbour: #2E3B49;
+  --harbour-deep: #1F2A36;
+  --airmail-red: #A63D2B;
+  --airmail-blue: #2E4B7A;
+  --cancel-ink: #7A2E22;
+  --mustard: #D1B589;
+  --sage-fill: #6A6C4E;
+  --teal-fill: #345053;
+  --plum-fill: #4E4050;
+  --rose-fill: #C98A7A;
+
+  --met-ink: #3F4A2A;
+  --met-fill: #DDE3CC;
+  --partly-ink: #5A430F;
+  --partly-fill: #EFDDA8;
+  --missing-ink: #853D2E;
+  --missing-fill: #F0D3CA;
+  --unknown-ink: #4E4050;
+  --unknown-fill: #E4DCE6;
+  --na-ink: #5C5045;
+  --na-fill: #E6DCCB;
+
+  --agent-postmaster: #2E4B7A;
+  --agent-inspector: #345053;
+  --agent-planner: #8A4B22;
+  --agent-cartographer: #34627A;
+  --agent-consul: #6B4A5E;
+  --agent-telegraphist: #5B4F2A;
+  --agent-examiner: #4A4A66;
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+  --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 96px;
+  --radius-chip: 2px;
+
+  --dur-instant: 80ms;
+  --dur-fast: 160ms;
+  --dur-base: 280ms;
+  --dur-stamp: 220ms;
+  --dur-travel: 900ms;
+  --ease-out: cubic-bezier(.2,.7,.2,1);
+  --ease-stamp: cubic-bezier(.3,0,.1,1.4);
+  --swarm-dispatch: 240ms;
+  --swarm-rewrite: 420ms;
+  --swarm-stagger: 90ms;
+  --swarm-runner-stagger: 60ms;
+  --swarm-total-cap: 1600ms;
+  --swarm-undo-scale: 0.6;
+  --swarm-max-runners: 8;
+  --swarm-ghost-offset: 2px;
+
+  --font-chrome: var(--font-pixelify), "Courier New", ui-monospace, monospace;
+  --font-display: var(--font-fell), "Iowan Old Style", Georgia, serif;
+  --font-text: var(--font-source-serif), Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-text);
+}

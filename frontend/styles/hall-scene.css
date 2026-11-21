@@ -1,0 +1,330 @@
+/* Step 6 — Static Harbour Sorting Hall illustration & hotspot geometry (desain.md §4.1–§4.3).
+ * Strictly on-palette tokens from styles/tokens.css; zero inline style attributes (strict CSP).
+ * Ensures >= 44x44 CSS px non-overlapping hotspot hit areas at 1100, 1280, and 1440 px,
+ * collapsing cleanly into a responsive card grid under 900px (zero horizontal overflow). */
+
+.hall-scene-shell {
+  margin-bottom: var(--space-5);
+}
+
+.hall-scene-plaque {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
+  background: var(--harbour);
+  color: var(--gum);
+  border: 2px solid var(--harbour-deep);
+}
+
+.hall-scene-plaque__item {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+  color: var(--parch);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.hall-scene-plaque__item strong {
+  color: var(--gum);
+  font-family: var(--font-chrome);
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+
+.hall-scene-plaque__beacon {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mustard);
+  border: 2px solid var(--gum);
+  flex: 0 0 auto;
+}
+
+/* Single stage wrapper: aspect-ratio 1100/760 keeps SVG art and HTML hotspots locked together */
+.hall-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1100 / 760;
+  background: var(--harbour-deep);
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.hall-stage__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.hall-scene-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hall-hotspot-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hall-hotspot {
+  position: absolute;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 150px;
+  max-width: 215px;
+  min-height: 58px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-chip);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  box-sizing: border-box;
+  transition: transform var(--dur-instant) var(--ease-out), box-shadow var(--dur-instant) var(--ease-out);
+}
+
+.hall-hotspot--active {
+  background: var(--gum);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-left-width: 6px;
+  box-shadow: 3px 3px 0 var(--harbour-deep);
+}
+
+.hall-hotspot--shuttered {
+  background: var(--parch);
+  color: var(--ink);
+  border: 2px dashed var(--ink-soft);
+  border-left-style: solid;
+  border-left-width: 6px;
+  box-shadow: 2px 2px 0 var(--harbour-deep);
+}
+
+.hall-hotspot--selected {
+  box-shadow: 0 0 0 3px var(--mustard), 3px 3px 0 var(--ink);
+}
+
+/* Agent accent tabs (secondary cue only; name + emblem are primary) */
+.hall-hotspot--postmaster { left: 50%; top: 53%; border-left-color: var(--agent-postmaster); }
+.hall-hotspot--inspector { left: 80%; top: 34%; border-left-color: var(--agent-inspector); }
+.hall-hotspot--planner { left: 80%; top: 58%; border-left-color: var(--agent-planner); }
+.hall-hotspot--telegraphist { left: 23%; top: 33%; border-left-color: var(--agent-telegraphist); }
+.hall-hotspot--examiner { left: 20%; top: 56%; border-left-color: var(--agent-examiner); }
+.hall-hotspot--cartographer { left: 49%; top: 80%; border-left-color: var(--agent-cartographer); }
+.hall-hotspot--community { left: 19%; top: 80%; border-left-color: var(--agent-consul); }
+.hall-hotspot--drawer { left: 50%; top: 18%; border-left-color: var(--airmail-red); }
+.hall-hotspot--album { left: 79%; top: 81%; border-left-color: var(--harbour); }
+
+@media (hover: hover) {
+  .hall-hotspot:hover {
+    transform: translate(-50%, calc(-50% - 2px));
+    z-index: 4;
+  }
+}
+
+.hall-hotspot:focus-visible {
+  z-index: 5;
+}
+
+.hall-hotspot__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.hall-hotspot__name {
+  font-family: var(--font-chrome);
+  font-size: 0.9375rem;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.hall-hotspot__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--harbour);
+  color: var(--gum);
+  font-family: var(--font-chrome);
+  font-size: 0.75rem;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.hall-hotspot--shuttered .hall-hotspot__badge {
+  border-radius: 0;
+  background: var(--parch-2);
+  color: var(--ink);
+  border: 1px dashed var(--ink-soft);
+}
+
+.hall-hotspot__place {
+  font-family: var(--font-serif);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
+.hall-hotspot__state {
+  font-family: var(--font-serif);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.hall-scene-hint {
+  margin: var(--space-2) 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+/* List view plain-text roster status bar & Step 5b freshness bar */
+.list-roster-summary {
+  background: var(--gum);
+  border: 2px solid var(--ink-soft);
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.list-roster-summary__heading {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-chrome);
+  font-size: 0.9375rem;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.list-roster-summary__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.hall-docket__changes {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  color: var(--parch);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.verdict-row__tag--changed {
+  background: var(--partly-fill);
+  color: var(--partly-ink);
+  border-color: var(--partly-ink);
+  border-style: dashed;
+}
+
+/* Responsive collapse (< 900px and landscape phones): compact illustrated banner + accessible station grid */
+@media (max-width: 899px), (max-height: 500px) and (pointer: coarse) {
+  .hall-stage {
+    aspect-ratio: auto;
+    overflow: visible;
+    background: var(--parch);
+    border: 2px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .hall-stage__canvas {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1100 / 520;
+    overflow: hidden;
+    border-bottom: 2px solid var(--ink);
+    background: var(--harbour-deep);
+  }
+
+  .hall-scene-svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .hall-hotspot-layer {
+    position: static;
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background: var(--parch);
+  }
+
+  .hall-hotspot {
+    position: static;
+    transform: none;
+    width: 100%;
+    min-width: 44px;
+    max-width: none;
+    min-height: 64px;
+  }
+
+  .hall-hotspot:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hall-hotspot,
+  .hall-hotspot:hover {
+    transition: none;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 899px) {
+  .hall-hotspot,
+  .hall-hotspot:hover {
+    transform: none;
+  }
+}
+
+:root[data-motion="reduced"] .hall-hotspot,
+:root[data-motion="reduced"] .hall-hotspot:hover {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .hall-scene-plaque,
+  .hall-stage,
+  .hall-hotspot,
+  .list-roster-summary {
+    box-shadow: none;
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+
+  .hall-hotspot__name,
+  .hall-hotspot__place,
+  .hall-hotspot__state,
+  .hall-scene-plaque__item,
+  .hall-scene-plaque__item strong {
+    color: CanvasText;
+  }
+}

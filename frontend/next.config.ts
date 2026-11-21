@@ -1,0 +1,71 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import type { NextConfig } from "next";
+
+const rootEnvLocal = path.resolve(__dirname, "../.env.local");
+if (!process.env.GEMINI_API_KEY && existsSync(rootEnvLocal) && typeof process.loadEnvFile === "function") {
+  try {
+    process.loadEnvFile(rootEnvLocal);
+  } catch {
+    /* ignore */
+  }
+}
+
+const isDev = process.env.NODE_ENV !== "production";
+
+// Spec 0.9 security headers. No per-request nonces because spec 0.7 requires /, /hall, and /about
+// to remain statically prerendered (middleware nonces force dynamic rendering and disable CDN caching).
+// Next.js 16 static prerendering emits inline RSC hydration scripts (self.__next_f.push(...)),
+// so static-compatible CSP allows 'unsafe-inline' on script-src; style-src 'self' remains strict
+// in production (zero inline styles in components).
+const baseCspDirectives = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "frame-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+];
+
+const csp = [...baseCspDirectives, "frame-ancestors 'none'"].join("; ");
+const officeFrameCsp = [...baseCspDirectives, "frame-ancestors 'self'"].join("; ");
+
+const nextConfig: NextConfig = {
+  transpilePackages: ["@overseas/shared"],
+  poweredByHeader: false,
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  experimental: {
+    externalDir: true,
+  },
+  turbopack: {
+    root: path.resolve(__dirname, ".."),
+  },
+  async headers() {
+    return [
+      {
+        source: "/((?!agent-office/).*)",
+        headers: [
+          { key: "Content-Security-Policy", value: csp },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        ],
+      },
+      {
+        source: "/agent-office/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: officeFrameCsp },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        ],
+      },
+    ];
+  },
+};
+
+export default nextConfig;

@@ -1,0 +1,32 @@
+/*
+ * Forced colors (Windows High Contrast, WCAG 1.4.3 / 1.4.11 in forced-colors mode).
+ * Text that is authored light-on-dark keeps its authored colour in the computed style while the browser paints
+ * the system colours, so every such text node is set to a system colour here. Surfaces are in the per-area blocks.
+ * Loaded last so it wins over the per-area rules at equal specificity.
+ */
+@media (forced-colors: active) {
+  .landing-brand__sub,
+  .landing-footer__copy,
+  .hall-docket__line,
+  .hall-docket__freshness,
+  .hall-docket__changes,
+  #staff-roster-heading,
+  .roster-bar__hint,
+  .hints-card__num,
+  .about-header h1,
+  .about-header__honesty {
+    color: CanvasText;
+  }
+
+  .filter-btn,
+  .filter-btn[aria-pressed="true"] {
+    color: ButtonText;
+    background: ButtonFace;
+  }
+
+  /* Pressed state carries no colour in forced colors: a thicker frame and an underline mark it instead. */
+  .filter-btn[aria-pressed="true"] {
+    border-width: 4px;
+    text-decoration: underline;
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "typeRoots": ["../node_modules/@types"],
+    "types": ["node"],
+    "paths": {
+      "@/app/*": ["./app/*"],
+      "@/components/*": ["./components/*"],
+      "@/styles/*": ["./styles/*"],
+      "@/lib/i18n": ["./lib/i18n"],
+      "@/lib/i18n/*": ["./lib/i18n/*"],
+      "@/lib/storage": ["./lib/storage"],
+      "@/lib/storage/*": ["./lib/storage/*"],
+      "@/lib/v2/time-theme": ["./lib/v2/time-theme"],
+      "@/lib/v2/plans-storage": ["./lib/v2/plans-storage"],
+      "@/lib/v2/api-client": ["./lib/v2/api-client"],
+      "@/lib/v2/landmark-ascii-data": ["./lib/v2/landmark-ascii-data"],
+      "@/lib/v2/mascot-ascii-data": ["./lib/v2/mascot-ascii-data"],
+      "@/lib/v2/scene-extras-ascii-data": ["./lib/v2/scene-extras-ascii-data"],
+      "@/lib/v2/underwater-ascii-data": ["./lib/v2/underwater-ascii-data"],
+      "@/lib/data": ["../backend/src/data"],
+      "@/lib/data/*": ["../backend/src/data/*"],
+      "@/lib/engine": ["../backend/src/engine"],
+      "@/lib/engine/*": ["../backend/src/engine/*"],
+      "@/lib/plan": ["../backend/src/plan"],
+      "@/lib/plan/*": ["../backend/src/plan/*"],
+      "@/lib/hall-engine": ["../backend/src/hall-engine"],
+      "@/lib/v2": ["../backend/src/v2"],
+      "@/lib/v2/*": ["../backend/src/v2/*"],
+      "@/frontend/*": ["./*"],
+      "@/backend/*": ["../backend/*"],
+      "@/shared/*": ["../shared/*"],
+      "@/data/*": ["../data/*"],
+      "@/*": ["../*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "components/**/*.ts",
+    "components/**/*.tsx",
+    "lib/**/*.ts",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next",
+    ".next-*"
+  ]
+}
