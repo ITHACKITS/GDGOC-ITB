@@ -1215,15 +1215,57 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// 3D -> 2D tag projection
+// 3D -> 2D tag projection + screen-space collision avoidance
 const projVec = new THREE.Vector3();
-function placeOverlay(el, x, y, z, offsetY = 0) {
+function projectToScreen(x, y, z, offsetY = 0) {
   projVec.set(x, y, z).project(camera);
-  if (projVec.z > 1) return false;
-  const px = (projVec.x * 0.5 + 0.5) * vw();
-  const py = (-projVec.y * 0.5 + 0.5) * vh() + offsetY;
+  if (projVec.z > 1) return null;
+  return {
+    x: (projVec.x * 0.5 + 0.5) * vw(),
+    y: (-projVec.y * 0.5 + 0.5) * vh() + offsetY,
+  };
+}
+
+function setOverlayPos(el, px, py) {
   el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -100%)`;
-  return true;
+}
+
+function separateScreenBoxes(items, padX = 8, padY = 6, minY = 92) {
+  if (items.length <= 1) return;
+  const maxX = Math.max(200, vw() - 24);
+  const maxY = Math.max(200, vh() - 48);
+  for (let iter = 0; iter < 5; iter++) {
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i];
+        const b = items[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const minDx = (a.w + b.w) * 0.5 + padX;
+        const minDy = (a.h + b.h) * 0.5 + padY;
+        const overlapX = minDx - Math.abs(dx);
+        const overlapY = minDy - Math.abs(dy);
+        if (overlapX > 0 && overlapY > 0) {
+          if (overlapY <= overlapX * 0.65) {
+            const dirY = dy === 0 ? (i % 2 === 0 ? -1 : 1) : Math.sign(dy);
+            const push = overlapY * 0.52;
+            a.y -= dirY * push;
+            b.y += dirY * push;
+          } else {
+            const dirX = dx === 0 ? (i % 2 === 0 ? -1 : 1) : Math.sign(dx);
+            const push = overlapX * 0.52;
+            a.x -= dirX * push;
+            b.x += dirX * push;
+          }
+        }
+      }
+    }
+    for (const item of items) {
+      const halfW = item.w * 0.5 + 8;
+      item.x = Math.max(halfW, Math.min(maxX - halfW, item.x));
+      item.y = Math.max(minY + item.h, Math.min(maxY, item.y));
+    }
+  }
 }
 
 const lerpAngle = (a, b, k) =>
@@ -1379,6 +1421,8 @@ function renderFrame() {
   const postmasterAtStage =
     postmasterAgent && postmasterAgent.at === postmasterAgent.meetingSpot && !postmasterAgent.route;
   const rapatVisualActive = meetingActive || (postmasterAtStage && seatedInConfCount >= 2);
+  const visibleTags = [];
+  const visibleBubbles = [];
 
   for (const a of agents) {
     // Expire temporary hand props
@@ -1453,15 +1497,15 @@ function renderFrame() {
       delete a.tag.dataset.comm;
     }
 
-    const tagVisible = placeOverlay(
-      a.tag,
+    const pt = projectToScreen(
       a.root.position.x,
       a.top + 5.2 * AGENT_SCALE + a.root.position.y,
       a.root.position.z,
     );
+    const tagVisible = pt !== null;
     a.tag.style.display = tagVisible ? 'inline-flex' : 'none';
 
-    // Determine active speech bubble text and show only when relevant (prevent overlapping white bubble clutter)
+    // Determine active speech bubble text and show only when relevant (prevent overlapping clutter)
     const shouldShowBubble =
       a.rawStatus === 'Working' ||
       t < a.commUntil ||
@@ -1478,23 +1522,6 @@ function renderFrame() {
           : a.bubbleText)
       : '';
 
-    if (activeBubbleText && tagVisible) {
-      if (a.bubbleEl.textContent !== activeBubbleText) {
-        a.bubbleEl.textContent = activeBubbleText;
-      }
-      const bubbleVisible = placeOverlay(
-        a.bubbleEl,
-        a.root.position.x,
-        a.top + 5.2 * AGENT_SCALE + a.root.position.y,
-        a.root.position.z,
-        -34,
-      );
-      a.bubbleEl.style.display = bubbleVisible ? 'block' : 'none';
-    } else {
-      a.bubbleEl.style.display = 'none';
-    }
-
-    // Floating communication / rapat badge above the agent
     let commBadge = '';
     let commKind = '';
     if (t < a.commUntil && a.commBadgeText) {
@@ -1506,22 +1533,73 @@ function renderFrame() {
       commKind = 'rapat';
     }
 
-    if (commBadge && tagVisible) {
-      if (a.commEl.textContent !== commBadge) {
-        a.commEl.textContent = commBadge;
-      }
-      a.commEl.dataset.kind = commKind;
-      const commOffsetY = activeBubbleText ? -64 : -34;
-      const commVisible = placeOverlay(
-        a.commEl,
-        a.root.position.x,
-        a.top + 5.2 * AGENT_SCALE + a.root.position.y,
-        a.root.position.z,
-        commOffsetY,
-      );
-      a.commEl.style.display = commVisible ? 'inline-flex' : 'none';
+    if (tagVisible) {
+      const tagW = a.tag.offsetWidth || 118;
+      const tagH = a.tag.offsetHeight || 24;
+      visibleTags.push({
+        a,
+        x: pt.x,
+        y: pt.y,
+        w: tagW,
+        h: tagH,
+        activeBubbleText,
+        commBadge,
+        commKind,
+      });
     } else {
+      a.bubbleEl.style.display = 'none';
       a.commEl.style.display = 'none';
+    }
+  }
+
+  // De-overlap all visible 3D agent name tags in 2D screen space
+  separateScreenBoxes(visibleTags, 8, 6, 94);
+
+  for (const item of visibleTags) {
+    const { a, x, y, h, activeBubbleText, commBadge, commKind } = item;
+    setOverlayPos(a.tag, x, y);
+
+    if (activeBubbleText) {
+      if (a.bubbleEl.textContent !== activeBubbleText) {
+        a.bubbleEl.textContent = activeBubbleText;
+      }
+      a.bubbleEl.style.display = 'block';
+      const bw = a.bubbleEl.offsetWidth || 160;
+      const bh = a.bubbleEl.offsetHeight || 30;
+      visibleBubbles.push({
+        a,
+        x,
+        y: y - h - 8,
+        w: bw,
+        h: bh,
+        commBadge,
+        commKind,
+      });
+    } else {
+      a.bubbleEl.style.display = 'none';
+      if (commBadge) {
+        if (a.commEl.textContent !== commBadge) a.commEl.textContent = commBadge;
+        a.commEl.dataset.kind = commKind;
+        a.commEl.style.display = 'inline-flex';
+        setOverlayPos(a.commEl, x, y - h - 8);
+      } else {
+        a.commEl.style.display = 'none';
+      }
+    }
+  }
+
+  // De-overlap active speech bubbles so concurrent speakers never cover each other
+  separateScreenBoxes(visibleBubbles, 10, 10, 94);
+
+  for (const b of visibleBubbles) {
+    setOverlayPos(b.a.bubbleEl, b.x, b.y);
+    if (b.commBadge) {
+      if (b.a.commEl.textContent !== b.commBadge) b.a.commEl.textContent = b.commBadge;
+      b.a.commEl.dataset.kind = b.commKind;
+      b.a.commEl.style.display = 'inline-flex';
+      setOverlayPos(b.a.commEl, b.x, b.y - b.h - 6);
+    } else {
+      b.a.commEl.style.display = 'none';
     }
   }
 

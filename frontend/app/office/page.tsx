@@ -642,8 +642,8 @@ export default function OfficePage() {
   const startScreeningRun = useCallback(
     async (runLang: AppLanguage) => {
       const existingSession = loadActiveRunSession();
-      // Guard A: Must complete Stage 1 (/start) before entering Agent Office
-      if (!existingSession) {
+      // Guard A: Must complete Stage 1 (/start) with CV or manual intake before entering Agent Office
+      if (!existingSession || (!existingSession.cvMeta?.hasCv && !existingSession.answers?.destination)) {
         router.replace("/start");
         return;
       }
@@ -874,12 +874,22 @@ export default function OfficePage() {
     const scheme = getSchemeById(selectedCandidate.schemeId);
     const provider = scheme ? getProviderById(scheme.providerId) : undefined;
     const session = loadActiveRunSession();
-    const bannerCandidates =
+    const fallbackImages = getFallbackMediaForPlan(
+      selectedCandidate.schemeId,
+      selectedCandidate.destination,
+    );
+    const hasSchemeMatchedSessionMedia =
       session?.focusSchemeId === selectedCandidate.schemeId &&
-      session.mediaImages &&
-      session.mediaImages.length > 0
-        ? session.mediaImages
-        : getFallbackMediaForPlan(selectedCandidate.schemeId, selectedCandidate.destination);
+      Array.isArray(session.mediaImages) &&
+      session.mediaImages.length > 0 &&
+      !(
+        selectedCandidate.destination !== "JP" &&
+        !selectedCandidate.schemeId.includes("mext") &&
+        session.mediaImages[0].includes("Mount_Fuji")
+      );
+    const bannerCandidates = hasSchemeMatchedSessionMedia
+      ? (session?.mediaImages ?? fallbackImages)
+      : fallbackImages;
     const bannerUrl = bannerCandidates[0] ?? "";
 
     const metRules: string[] = [];
@@ -1156,6 +1166,8 @@ export default function OfficePage() {
           </aside>
 
           {officePhase === "selecting" && candidates.length > 0 && selectedCandidate && previewDetail && (
+            <>
+            <div className="ws-picker-backdrop" aria-hidden="true" />
             <section
               className="ws-picker"
               data-testid="scholarship-picker"
@@ -1388,6 +1400,7 @@ export default function OfficePage() {
                 </div>
               </div>
             </section>
+            </>
           )}
         </main>
       </div>

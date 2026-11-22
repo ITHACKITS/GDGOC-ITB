@@ -51,14 +51,22 @@
    1. /office 42/58 Master-Detail Scholarship Picker
    ========================================================================== */
 
+.ws-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 94;
+  background-color: rgba(9, 10, 13, 0.74);
+  backdrop-filter: blur(6px);
+}
+
 .ws-picker {
   position: fixed;
   left: 50%;
-  bottom: 20px;
-  transform: translateX(-50%);
-  z-index: 32;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 95;
   width: min(1080px, calc(100vw - 32px));
-  max-height: min(78vh, 660px);
+  max-height: min(84vh, 690px);
   display: flex;
   flex-direction: column;
   border-radius: 24px;
@@ -137,7 +145,8 @@
   text-align: left;
   gap: 6px;
   width: 100%;
-  min-height: 44px;
+  flex-shrink: 0;
+  min-height: 82px;
   padding: 12px 14px;
   border-radius: 14px;
   border: 1px solid var(--ws-hairline-soft);
@@ -218,6 +227,7 @@
 .ws-picker__detail {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   background-color: var(--ws-surface-solid);
@@ -225,7 +235,9 @@
 
 .ws-picker__detail-scroll {
   flex: 1;
+  min-width: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 16px 20px 18px;
   display: flex;
   flex-direction: column;
@@ -298,6 +310,9 @@
   font-size: 0.86rem;
   color: #DCE6F2;
   line-height: 1.35;
+  min-width: 0;
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
 }
 
 .ws-picker__portal-link {
@@ -388,7 +403,7 @@
 
 .ws-picker__rules-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
