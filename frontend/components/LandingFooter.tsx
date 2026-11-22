@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { OverseasCompassLogo } from "./OverseasLogo";
 import { AntarcticFooterCanvas } from "./AntarcticFooterCanvas";
+import { ACCOUNT_STORAGE_KEY, clearActiveRunSession } from "./workspace-runtime";
 import type { TimeOfDayTheme } from "@/lib/time-theme";
 import "@/styles/antarctic-footer.css";
 
@@ -22,10 +23,10 @@ const WORKSPACE_LINKS = [
   { href: "/plans?demo=arya", label: { en: "Demo Archive", id: "Arsip Demo" } },
 ] as const;
 
-const PROJECT_LINKS = [
+const PUBLIC_PROJECT_LINKS = [
   { href: "/about", label: { en: "About", id: "Tentang" } },
-  { href: "/admin", label: { en: "Admin Sources", id: "Sumber Admin" } },
   { href: "/login", label: { en: "Sign in", id: "Masuk" } },
+  { href: "/register", label: { en: "Create account", id: "Buat akun" } },
 ] as const;
 
 type SocialKey = "github" | "instagram";
@@ -67,15 +68,45 @@ export function LandingFooter({
   activeTheme,
 }: LandingFooterProps) {
   const [socialNote, setSocialNote] = useState<SocialKey | null>(null);
+  const [signedInUser, setSignedInUser] = useState<{ displayName: string; email: string } | null>(null);
   const noteTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { authenticated?: boolean; user?: { displayName: string; email: string } | null } | null) => {
+        if (!active) return;
+        if (data?.authenticated && data.user) {
+          setSignedInUser(data.user);
+        } else {
+          setSignedInUser(null);
+        }
+      })
+      .catch(() => {});
+
     return () => {
+      active = false;
       if (noteTimerRef.current !== null) {
         window.clearTimeout(noteTimerRef.current);
       }
     };
   }, []);
+
+  const handleSignOut = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    } catch {
+      // ignore network error
+    }
+    try {
+      window.localStorage.removeItem(ACCOUNT_STORAGE_KEY);
+      clearActiveRunSession();
+    } catch {
+      // ignore storage error
+    }
+    setSignedInUser(null);
+  };
 
   const handleSocialClick = (key: SocialKey) => {
     if (noteTimerRef.current !== null) {
@@ -203,13 +234,33 @@ export function LandingFooter({
                     {lang === "id" ? "Proyek" : "Project"}
                   </h2>
                   <ul className="pc-polar-footer__col-list">
-                    {PROJECT_LINKS.map((item) => (
-                      <li key={item.href}>
-                        <Link href={item.href} className="pc-polar-footer__link">
-                          {item.label[lang]}
-                        </Link>
-                      </li>
-                    ))}
+                    {signedInUser ? (
+                      <>
+                        <li>
+                          <Link href="/about" className="pc-polar-footer__link">
+                            {lang === "id" ? "Tentang" : "About"}
+                          </Link>
+                        </li>
+                        <li>
+                          <button
+                            type="button"
+                            className="pc-polar-footer__link pc-polar-footer__link-btn"
+                            onClick={handleSignOut}
+                            data-testid="footer-signout-btn"
+                          >
+                            {lang === "id" ? "Keluar" : "Sign out"}
+                          </button>
+                        </li>
+                      </>
+                    ) : (
+                      PUBLIC_PROJECT_LINKS.map((item) => (
+                        <li key={item.href}>
+                          <Link href={item.href} className="pc-polar-footer__link">
+                            {item.label[lang]}
+                          </Link>
+                        </li>
+                      ))
+                    )}
                   </ul>
                 </div>
               </div>

@@ -307,6 +307,15 @@
   gap: 2px;
 }
 
+.pc-polar-footer__link-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
 .pc-polar-footer__link {
   display: inline-flex;
   align-items: center;
@@ -452,7 +461,16 @@
     gap: 14px 20px;
   }
 
-  .pc-polar-footer__link {
+  .pc-polar-footer__link-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pc-polar-footer__link {
     min-height: 44px;
     font-size: 0.92rem;
   }

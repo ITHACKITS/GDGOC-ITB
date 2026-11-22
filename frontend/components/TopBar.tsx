@@ -2,12 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTimeTheme } from "@/lib/time-theme";
 import { useLanguage } from "@/lib/i18n/use-language";
 import { OverseasCompassLogo } from "./OverseasLogo";
 import { LucideIcon } from "./PostcardArt";
 import {
+  ACCOUNT_STORAGE_KEY,
+  clearActiveRunSession,
   loadActiveRunSession,
   loadPrefs,
   saveMotionMode,
@@ -27,11 +29,43 @@ export interface TopBarProps {
 
 export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
   const pathname = usePathname() || "/";
+  const router = useRouter();
   const activeTheme = useTimeTheme();
   const { lang, toggleLang } = useLanguage();
   const [motionMode, setMotionMode] = useState<"full" | "reduced">("full");
   const [runStage, setRunStage] = useState<"none" | "office" | "summary">("none");
   const [summaryTab, setSummaryTab] = useState<TabAgentId>("inspector");
+  const [isSignedIn, setIsSignedIn] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { authenticated?: boolean } | null) => {
+        if (active) setIsSignedIn(Boolean(data?.authenticated));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    } catch {
+      // ignore
+    }
+    try {
+      window.localStorage.removeItem(ACCOUNT_STORAGE_KEY);
+      clearActiveRunSession();
+    } catch {
+      // ignore
+    }
+    setIsSignedIn(false);
+    router.push("/login");
+    router.refresh();
+  };
 
   useEffect(() => {
     const prefs = loadPrefs();
@@ -326,6 +360,33 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
         >
           {lang === "id" ? "ID" : "EN"}
         </button>
+
+        {isSignedIn && (
+          <button
+            type="button"
+            className="pc-nav-icon-btn"
+            onClick={handleLogout}
+            data-testid="topbar-logout-btn"
+            aria-label={lang === "id" ? "Keluar" : "Sign out"}
+            title={lang === "id" ? "Keluar" : "Sign out"}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </button>
+        )}
       </nav>
     </header>
   );

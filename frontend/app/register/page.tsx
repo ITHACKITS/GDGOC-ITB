@@ -108,14 +108,16 @@ const REGISTER_COPY = {
     showConfirm: "Show confirm password",
     hideConfirm: "Hide confirm password",
     submit: "Register",
+    submitting: "Creating account...",
     haveAccount: "Already have an account?",
     loginHere: "Log in here",
-    privacy: "Local browser session only. Passwords never leave your device.",
+    privacy: "Passwords are scrypt-hashed server-side with signed HttpOnly session cookies.",
     errNameMin: "Enter your full name.",
     errEmailRequired: "Enter your email address.",
     errEmailInvalid: "Enter a valid email address.",
-    errPasswordMin: "Password must be at least 6 characters.",
+    errPasswordMin: "Password must be at least 8 characters with letters and numbers.",
     errConfirmMismatch: "Passwords do not match.",
+    errNetwork: "Could not reach the registration server. Try again.",
   },
   id: {
     artLabel: "Kanvas ASCII kupu-kupu interaktif",
@@ -136,14 +138,16 @@ const REGISTER_COPY = {
     showConfirm: "Tampilkan konfirmasi kata sandi",
     hideConfirm: "Sembunyikan konfirmasi kata sandi",
     submit: "Daftar",
+    submitting: "Membuat akun...",
     haveAccount: "Sudah punya akun?",
     loginHere: "Masuk di sini",
-    privacy: "Sesi lokal di browser saja. Kata sandi tidak pernah dikirim keluar perangkat.",
+    privacy: "Kata sandi di-hash dengan scrypt di server menggunakan cookie sesi HttpOnly.",
     errNameMin: "Masukkan nama lengkap Anda.",
     errEmailRequired: "Masukkan alamat email Anda.",
     errEmailInvalid: "Masukkan alamat email yang valid.",
-    errPasswordMin: "Kata sandi minimal 6 karakter.",
+    errPasswordMin: "Kata sandi minimal 8 karakter berisi huruf dan angka.",
     errConfirmMismatch: "Konfirmasi kata sandi tidak cocok.",
+    errNetwork: "Gagal menghubungi server pendaftaran. Coba lagi.",
   },
 } as const;
 
@@ -164,6 +168,7 @@ export default function RegisterPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [errorField, setErrorField] = useState<RegisterErrorField>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [activeTheme, setActiveTheme] = useState<TimeOfDayTheme>("night");
   const [isHomePressed, setIsHomePressed] = useState(false);
 
@@ -194,8 +199,9 @@ export default function RegisterPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
 
@@ -217,7 +223,7 @@ export default function RegisterPage() {
       emailRef.current?.focus();
       return;
     }
-    if (password.length < 6) {
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
       setErrorField("password");
       setErrorMessage(copy.errPasswordMin);
       passwordRef.current?.focus();
@@ -232,32 +238,62 @@ export default function RegisterPage() {
 
     setErrorField(null);
     setErrorMessage(null);
+    setSubmitting(true);
 
     try {
-      window.localStorage.setItem(
-        ACCOUNT_STORAGE_KEY,
-        JSON.stringify({
-          displayName: trimmedName,
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: trimmedName,
           email: trimmedEmail,
-          signedInAt: new Date().toISOString(),
+          password,
         }),
-      );
-    } catch {
-      // Continue navigation even if localStorage is unavailable
-    }
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        message?: string;
+        user?: { email: string; displayName: string };
+      };
 
-    if (trimmedEmail.toLowerCase() !== DEMO_ACCOUNT_EMAIL) {
-      if (loadActiveRunSession()?.dossier?.id?.startsWith("demo-arya-")) {
-        clearActiveRunSession();
-        try {
-          window.sessionStorage.removeItem(EXTRACTED_PROFILE_SESSION_KEY);
-        } catch {
-          // Ignore sessionStorage errors
+      if (!res.ok || !data.ok || !data.user) {
+        setErrorField("email");
+        setErrorMessage(data.message ?? copy.errEmailInvalid);
+        setSubmitting(false);
+        return;
+      }
+
+      try {
+        window.localStorage.setItem(
+          ACCOUNT_STORAGE_KEY,
+          JSON.stringify({
+            displayName: data.user.displayName,
+            email: data.user.email,
+            signedInAt: new Date().toISOString(),
+          }),
+        );
+      } catch {
+        // Continue navigation even if localStorage is unavailable
+      }
+
+      if (data.user.email.toLowerCase() !== DEMO_ACCOUNT_EMAIL) {
+        if (loadActiveRunSession()?.dossier?.id?.startsWith("demo-arya-")) {
+          clearActiveRunSession();
+          try {
+            window.sessionStorage.removeItem(EXTRACTED_PROFILE_SESSION_KEY);
+          } catch {
+            // Ignore sessionStorage errors
+          }
         }
       }
-    }
 
-    router.push("/start", { transitionTypes: ["nav-forward"] });
+      router.push("/start", { transitionTypes: ["nav-forward"] });
+      router.refresh();
+    } catch {
+      setErrorField("email");
+      setErrorMessage(copy.errNetwork);
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -447,9 +483,10 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   className="pc-auth-submit"
+                  disabled={submitting}
                   data-testid="register-submit-button"
                 >
-                  {copy.submit}
+                  {submitting ? copy.submitting : copy.submit}
                 </button>
               </form>
 

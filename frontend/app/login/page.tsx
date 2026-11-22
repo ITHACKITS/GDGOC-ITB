@@ -26,6 +26,21 @@ import {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
+function safeNextPath(raw: string | null): string {
+  if (!raw) return "/start";
+  const trimmed = raw.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    trimmed === "/admin" ||
+    trimmed.startsWith("/admin/")
+  ) {
+    return "/start";
+  }
+  return trimmed;
+}
+
 function HomeIcon() {
   return (
     <svg
@@ -126,12 +141,17 @@ const LOGIN_COPY = {
     showPassword: "Show password",
     hidePassword: "Hide password",
     submit: "Log In",
+    submitting: "Signing in...",
+    demoFill: "Use Demo Scholar (arya@overseas.id)",
+    redirectNotice: "Sign in to access this workspace.",
     noAccount: "Don't have an account?",
     registerHere: "Register here",
-    privacy: "Local browser session only. Passwords never leave your device.",
+    privacy: "Protected with signed HttpOnly session cookies. CV text stays in your browser.",
     errEmailRequired: "Enter your email address.",
     errEmailInvalid: "Enter a valid email address.",
     errPasswordMin: "Password must be at least 6 characters.",
+    errInvalidCreds: "Invalid email or password.",
+    errNetwork: "Could not reach the authentication server. Try again.",
     artLabel: "Interactive ASCII swimming sharks ocean",
   },
   id: {
@@ -146,12 +166,17 @@ const LOGIN_COPY = {
     showPassword: "Tampilkan kata sandi",
     hidePassword: "Sembunyikan kata sandi",
     submit: "Masuk",
+    submitting: "Memverifikasi...",
+    demoFill: "Gunakan Akun Demo (arya@overseas.id)",
+    redirectNotice: "Masuk terlebih dahulu untuk mengakses ruang kerja ini.",
     noAccount: "Belum punya akun?",
     registerHere: "Daftar di sini",
-    privacy: "Sesi lokal di browser saja. Kata sandi tidak pernah dikirim keluar perangkat.",
+    privacy: "Dilindungi cookie sesi HttpOnly bertanda tangan. Teks CV tetap di browser Anda.",
     errEmailRequired: "Masukkan alamat email Anda.",
     errEmailInvalid: "Masukkan alamat email yang valid.",
     errPasswordMin: "Kata sandi minimal 6 karakter.",
+    errInvalidCreds: "Email atau kata sandi tidak valid.",
+    errNetwork: "Gagal menghubungi server autentikasi. Coba lagi.",
     artLabel: "Kanvas ASCII interaktif hiu berenang di lautan",
   },
 } as const;
@@ -168,6 +193,9 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errorField, setErrorField] = useState<"email" | "password" | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [nextTarget, setNextTarget] = useState<string>("/start");
+  const [wasRedirected, setWasRedirected] = useState(false);
   const [activeTheme, setActiveTheme] = useState<TimeOfDayTheme>("night");
   const [isHomePressed, setIsHomePressed] = useState(false);
 
@@ -175,6 +203,13 @@ export default function LoginPage() {
     const prefs = loadPrefs();
     if (typeof document !== "undefined") {
       document.documentElement.setAttribute("data-motion", prefs.motionMode);
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const nextParam = params.get("next");
+    if (nextParam) {
+      setNextTarget(safeNextPath(nextParam));
+      setWasRedirected(true);
     }
 
     const syncTheme = () => {
@@ -191,8 +226,9 @@ export default function LoginPage() {
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
     const trimmedEmail = email.trim();
 
     if (!trimmedEmail) {
@@ -216,35 +252,61 @@ export default function LoginPage() {
 
     setErrorField(null);
     setErrorMessage(null);
+    setSubmitting(true);
 
-    const displayName = deriveDisplayName(trimmedEmail);
     try {
-      window.localStorage.setItem(
-        ACCOUNT_STORAGE_KEY,
-        JSON.stringify({
-          displayName,
-          email: trimmedEmail,
-          signedInAt: new Date().toISOString(),
-        }),
-      );
-    } catch {
-      // Continue navigation even if localStorage is unavailable
-    }
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmedEmail, password }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        message?: string;
+        user?: { email: string; displayName: string; role: string };
+      };
 
-    if (trimmedEmail.toLowerCase() !== DEMO_ACCOUNT_EMAIL) {
-      if (loadActiveRunSession()?.dossier?.id?.startsWith("demo-arya-")) {
-        clearActiveRunSession();
-        try {
-          window.sessionStorage.removeItem(EXTRACTED_PROFILE_SESSION_KEY);
-        } catch {
-          // Ignore sessionStorage errors
-        }
+      if (!res.ok || !data.ok || !data.user) {
+        setErrorField("password");
+        setErrorMessage(data.message ?? copy.errInvalidCreds);
+        setSubmitting(false);
+        return;
       }
-    } else {
-      seedDemoAccountForEmail(trimmedEmail);
-    }
 
-    router.push("/start", { transitionTypes: ["nav-forward"] });
+      const displayName = data.user.displayName || deriveDisplayName(trimmedEmail);
+      try {
+        window.localStorage.setItem(
+          ACCOUNT_STORAGE_KEY,
+          JSON.stringify({
+            displayName,
+            email: data.user.email,
+            signedInAt: new Date().toISOString(),
+          }),
+        );
+      } catch {
+        // Continue navigation even if localStorage is unavailable
+      }
+
+      if (data.user.email.toLowerCase() !== DEMO_ACCOUNT_EMAIL) {
+        if (loadActiveRunSession()?.dossier?.id?.startsWith("demo-arya-")) {
+          clearActiveRunSession();
+          try {
+            window.sessionStorage.removeItem(EXTRACTED_PROFILE_SESSION_KEY);
+          } catch {
+            // Ignore sessionStorage errors
+          }
+        }
+      } else {
+        seedDemoAccountForEmail(data.user.email);
+      }
+
+      router.push(nextTarget, { transitionTypes: ["nav-forward"] });
+      router.refresh();
+    } catch {
+      setErrorField("password");
+      setErrorMessage(copy.errNetwork);
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -356,14 +418,39 @@ export default function LoginPage() {
                   </div>
                 </div>
 
+                {wasRedirected && !errorMessage && (
+                  <p className="pc-auth-privacy" role="status" data-testid="login-redirect-notice">
+                    {copy.redirectNotice}
+                  </p>
+                )}
+
                 {errorMessage && (
                   <p id="login-error" role="alert" className="pc-auth-error" data-testid="login-error">
                     {errorMessage}
                   </p>
                 )}
 
-                <button type="submit" className="pc-auth-submit" data-testid="login-submit-button">
-                  {copy.submit}
+                <button
+                  type="submit"
+                  className="pc-auth-submit"
+                  disabled={submitting}
+                  data-testid="login-submit-button"
+                >
+                  {submitting ? copy.submitting : copy.submit}
+                </button>
+
+                <button
+                  type="button"
+                  className="pc-auth-link"
+                  onClick={() => {
+                    setEmail(DEMO_ACCOUNT_EMAIL);
+                    setPassword("Overseas2026!");
+                    setErrorField(null);
+                    setErrorMessage(null);
+                  }}
+                  data-testid="login-demo-fill"
+                >
+                  {copy.demoFill}
                 </button>
               </form>
 
