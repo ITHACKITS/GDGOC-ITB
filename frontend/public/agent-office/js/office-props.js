@@ -238,7 +238,6 @@ export function buildOffice(scene) {
   [-5.2, 0, 5.2].forEach(x => B(sf, 5.1, 1.1, 4.8, C.sofa, x, 2.4, .5));
   B(sf, 17, 4.2, 1.8, C.sofa, 0, 2.2, -2.2);
   [-7.9, 7.9].forEach(x => B(sf, 1.6, 3.8, 6.2, C.sofaD, x, .4, 0));
-  [-.4, .6].forEach((y, i) => {});
   for (let i = 0; i < 4; i++) B(sf, .5, .4, .5, C.woodD, (i % 2 ? 7.9 : -7.9), 0, (i < 2 ? 2.5 : -2.5));
   const p1 = B(sf, 2.6, 2.4, .9, '#E0B04A', -5.6, 3.4, -.9); p1.rotation.z = .12;
   const p2 = B(sf, 2.4, 2.2, .9, C.cream, 5.6, 3.4, -.9); p2.rotation.z = -.12;

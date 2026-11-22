@@ -72,6 +72,12 @@
     ".next",
     ".next-*",
     "frontend/.next",
-    "frontend/.next-*"
+    "frontend/.next-*",
+    ".claude",
+    ".agents",
+    ".remember",
+    "notes-share",
+    "test-results",
+    "playwright-report"
   ]
 }

@@ -238,6 +238,7 @@ export function LandingWalkthrough({ lang }: LandingWalkthroughProps) {
     if (!lightboxOpen) return;
 
     const prevOverflow = document.body.style.overflow;
+    const expandBtn = expandBtnRef.current;
     document.body.style.overflow = "hidden";
     closeBtnRef.current?.focus();
 
@@ -268,7 +269,7 @@ export function LandingWalkthrough({ lang }: LandingWalkthroughProps) {
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
-      expandBtnRef.current?.focus();
+      expandBtn?.focus();
     };
   }, [lightboxOpen]);
 

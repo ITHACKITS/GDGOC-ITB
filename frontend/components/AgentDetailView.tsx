@@ -1617,34 +1617,57 @@ export function AgentDetailView({
   // Normalized live outputs per agent
   const liveInspectorSummary = liveOutputs?.inspector?.aiSummary?.trim() || "";
   const livePlannerSummary = liveOutputs?.planner?.aiSummary?.trim() || "";
-  const livePlannerActions: LivePlannerAction[] = Array.isArray(liveOutputs?.planner?.aiActions)
-    ? liveOutputs.planner.aiActions.filter(
-        (a): a is LivePlannerAction =>
-          Boolean(a && typeof a === "object" && typeof a.title === "string" && a.title.trim().length > 0),
-      )
-    : [];
+  const livePlannerActions = useMemo<LivePlannerAction[]>(
+    () =>
+      Array.isArray(liveOutputs?.planner?.aiActions)
+        ? liveOutputs.planner.aiActions.filter(
+            (a): a is LivePlannerAction =>
+              Boolean(
+                a &&
+                  typeof a === "object" &&
+                  typeof a.title === "string" &&
+                  a.title.trim().length > 0,
+              ),
+          )
+        : [],
+    [liveOutputs?.planner?.aiActions],
+  );
   const hasLivePlanner = Boolean(livePlannerSummary || livePlannerActions.length > 0);
 
   const liveTelegraphistSummary = liveOutputs?.telegraphist?.aiSummary?.trim() || "";
-  const liveTelegraphistMilestones: LiveTelegraphistMilestone[] = Array.isArray(
-    liveOutputs?.telegraphist?.aiMilestones,
-  )
-    ? liveOutputs.telegraphist.aiMilestones.filter(
-        (m): m is LiveTelegraphistMilestone =>
-          Boolean(m && typeof m === "object" && typeof m.title === "string" && m.title.trim().length > 0),
-      )
-    : [];
+  const liveTelegraphistMilestones = useMemo<LiveTelegraphistMilestone[]>(
+    () =>
+      Array.isArray(liveOutputs?.telegraphist?.aiMilestones)
+        ? liveOutputs.telegraphist.aiMilestones.filter(
+            (m): m is LiveTelegraphistMilestone =>
+              Boolean(
+                m &&
+                  typeof m === "object" &&
+                  typeof m.title === "string" &&
+                  m.title.trim().length > 0,
+              ),
+          )
+        : [],
+    [liveOutputs?.telegraphist?.aiMilestones],
+  );
   const hasLiveTelegraphist = Boolean(liveTelegraphistSummary || liveTelegraphistMilestones.length > 0);
 
   const liveCartographerSummary = liveOutputs?.cartographer?.aiSummary?.trim() || "";
-  const liveCartographerItems: LiveCartographerBudgetItem[] = Array.isArray(
-    liveOutputs?.cartographer?.aiBudgetItems,
-  )
-    ? liveOutputs.cartographer.aiBudgetItems.filter(
-        (item): item is LiveCartographerBudgetItem =>
-          Boolean(item && typeof item === "object" && typeof item.category === "string" && item.category.trim().length > 0),
-      )
-    : [];
+  const liveCartographerItems = useMemo<LiveCartographerBudgetItem[]>(
+    () =>
+      Array.isArray(liveOutputs?.cartographer?.aiBudgetItems)
+        ? liveOutputs.cartographer.aiBudgetItems.filter(
+            (item): item is LiveCartographerBudgetItem =>
+              Boolean(
+                item &&
+                  typeof item === "object" &&
+                  typeof item.category === "string" &&
+                  item.category.trim().length > 0,
+              ),
+          )
+        : [],
+    [liveOutputs?.cartographer?.aiBudgetItems],
+  );
   const hasLiveCartographer = Boolean(liveCartographerSummary || liveCartographerItems.length > 0);
 
   const liveExaminerSummary = liveOutputs?.examiner?.aiSummary?.trim() || "";
