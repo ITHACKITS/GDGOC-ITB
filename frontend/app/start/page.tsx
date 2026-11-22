@@ -15,6 +15,7 @@ import { PageTransition } from "@/components/PageTransition";
 import { TopBar } from "@/components/TopBar";
 import {
   buildDossierFromStartAnswers,
+  clearActiveRunSession,
   clearInMemoryCv,
   countWords,
   filterSchemesForAnswers,
@@ -639,6 +640,7 @@ export default function StartPage() {
       document.documentElement.setAttribute("data-motion", prefs.motionMode);
     }
     setUserName(readUserDisplayName());
+    clearActiveRunSession();
     setInMemoryCv({ consent: true });
 
     const syncTheme = () => {
@@ -1121,6 +1123,7 @@ export default function StartPage() {
   };
 
   const handleDeleteCv = () => {
+    clearActiveRunSession();
     clearInMemoryCv();
     if (typeof window !== "undefined" && window.sessionStorage) {
       try {
@@ -1163,10 +1166,10 @@ export default function StartPage() {
   const handleFollowUpSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
-    const hasAnyAnswer = questions.some(
-      (q) => (answerDrafts[q.id] ?? "").trim().length > 0,
-    );
-    if (!hasAnyAnswer) {
+    const allAnswered =
+      questions.length > 0 &&
+      questions.every((q) => (answerDrafts[q.id] ?? "").trim().length > 0);
+    if (!allAnswered) {
       setValidationError(copy.answerRequired);
       return;
     }

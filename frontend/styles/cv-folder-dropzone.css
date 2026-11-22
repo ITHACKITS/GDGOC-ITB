@@ -100,7 +100,7 @@
   transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Layer 2: 3 Fanned CV Document Cards (PDF, DOCX, IMG) */
+/* Layer 2: 4 Fanned CV Document Cards (PDF, DOCX, IMG, TXT) */
 .pc-cv-folder__stack {
   position: absolute;
   top: 0;
@@ -115,62 +115,83 @@
   position: absolute;
   bottom: 8px;
   left: 50%;
-  width: 74px;
-  height: 92px;
-  margin-left: -37px;
-  padding: 8px 8px 7px;
+  width: 68px;
+  height: 88px;
+  margin-left: -34px;
+  padding: 7px 7px 6px;
   border-radius: 12px;
   border: 1px solid #E3D0B7;
   background-color: #FFFDF9;
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.38);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   transform-origin: 50% 88%;
   transition:
     transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 300ms ease;
 }
 
-.pc-cv-folder__doc--left {
+.pc-cv-folder__doc--far-left {
   z-index: 1;
   background-color: #FAF4EB;
-  transform: translate(-52%, 8px) rotate(-11deg);
+  transform: translate(-106%, 12px) rotate(-17deg);
 }
 
-.pc-cv-folder__doc--center {
-  z-index: 2;
-  width: 82px;
-  height: 100px;
-  margin-left: -41px;
+.pc-cv-folder__doc--mid-left {
+  z-index: 3;
+  width: 72px;
+  height: 94px;
+  margin-left: -36px;
   background-color: #FFFDF9;
-  transform: translate(0, 0) rotate(0deg);
+  transform: translate(-36%, 0) rotate(-6deg);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.44);
 }
 
-.pc-cv-folder__doc--right {
+.pc-cv-folder__doc--mid-right {
+  z-index: 2;
+  width: 72px;
+  height: 94px;
+  margin-left: -36px;
+  background-color: #FFFDF9;
+  transform: translate(36%, 0) rotate(6deg);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42);
+}
+
+.pc-cv-folder__doc--far-right {
   z-index: 1;
   background-color: #FAF4EB;
-  transform: translate(52%, 10px) rotate(11deg);
+  transform: translate(106%, 12px) rotate(17deg);
+}
+
+.pc-cv-folder__doc--mid-right .pc-cv-folder__doc-pill,
+.pc-cv-folder__doc--far-right .pc-cv-folder__doc-pill {
+  align-self: flex-end;
 }
 
 /* Smooth Lift & Wider Fan on Hover, Focus, or Drag-Over */
-.pc-cv-folder-dropzone:hover:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--left,
-.pc-cv-folder-dropzone:focus-visible:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--left,
-.pc-cv-folder-dropzone--active:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--left {
-  transform: translate(-66%, -10px) rotate(-16deg);
+.pc-cv-folder-dropzone:hover:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--far-left,
+.pc-cv-folder-dropzone:focus-visible:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--far-left,
+.pc-cv-folder-dropzone--active:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--far-left {
+  transform: translate(-118%, -6px) rotate(-21deg);
 }
 
-.pc-cv-folder-dropzone:hover:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--center,
-.pc-cv-folder-dropzone:focus-visible:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--center,
-.pc-cv-folder-dropzone--active:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--center {
-  transform: translate(0, -14px) rotate(0deg) scale(1.03);
+.pc-cv-folder-dropzone:hover:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--mid-left,
+.pc-cv-folder-dropzone:focus-visible:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--mid-left,
+.pc-cv-folder-dropzone--active:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--mid-left {
+  transform: translate(-44%, -14px) rotate(-8deg) scale(1.03);
 }
 
-.pc-cv-folder-dropzone:hover:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--right,
-.pc-cv-folder-dropzone:focus-visible:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--right,
-.pc-cv-folder-dropzone--active:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--right {
-  transform: translate(66%, -10px) rotate(16deg);
+.pc-cv-folder-dropzone:hover:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--mid-right,
+.pc-cv-folder-dropzone:focus-visible:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--mid-right,
+.pc-cv-folder-dropzone--active:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--mid-right {
+  transform: translate(44%, -14px) rotate(8deg) scale(1.03);
+}
+
+.pc-cv-folder-dropzone:hover:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--far-right,
+.pc-cv-folder-dropzone:focus-visible:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--far-right,
+.pc-cv-folder-dropzone--active:not(.pc-cv-folder-dropzone--disabled) .pc-cv-folder__doc--far-right {
+  transform: translate(118%, -6px) rotate(21deg);
 }
 
 .pc-cv-folder__doc-pill {
@@ -199,6 +220,10 @@
 
 .pc-cv-folder__doc-pill--img {
   background-color: #345053;
+}
+
+.pc-cv-folder__doc-pill--txt {
+  background-color: #584A3B;
 }
 
 .pc-cv-folder__doc-header {

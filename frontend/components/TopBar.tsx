@@ -195,6 +195,12 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
                   : "Agent Office"
           }
           aria-current={isOfficeActive ? "page" : undefined}
+          aria-disabled={runStage === "none" ? "true" : undefined}
+          onClick={(e) => {
+            if (runStage === "none" && pathname === "/start") {
+              e.preventDefault();
+            }
+          }}
           data-active={isOfficeActive ? "true" : "false"}
           data-locked={runStage === "none" ? "true" : "false"}
           data-stage={runStage}

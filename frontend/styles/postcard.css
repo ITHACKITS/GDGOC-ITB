@@ -407,6 +407,11 @@ code {
   color: var(--theme-accent-ink);
 }
 
+.pc-nav-icon-btn[data-locked="true"] {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
 .pc-nav-lang-btn {
   font-family: var(--font-mono);
   font-size: 11px;

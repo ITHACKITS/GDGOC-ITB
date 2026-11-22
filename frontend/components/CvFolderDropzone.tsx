@@ -115,8 +115,8 @@ export function CvFolderDropzone({
 
         {/* Layer 2: 3 Fanned Overseas CV Format Cards (PDF, DOCX, IMG) */}
         <div className="pc-cv-folder__stack">
-          {/* Left Card: PDF */}
-          <div className="pc-cv-folder__doc pc-cv-folder__doc--left">
+          {/* Card 1 (Far Left): PDF */}
+          <div className="pc-cv-folder__doc pc-cv-folder__doc--far-left">
             <span className="pc-cv-folder__doc-pill pc-cv-folder__doc-pill--pdf">
               PDF
             </span>
@@ -128,8 +128,8 @@ export function CvFolderDropzone({
             </div>
           </div>
 
-          {/* Center Card: DOCX (tallest, upright) */}
-          <div className="pc-cv-folder__doc pc-cv-folder__doc--center">
+          {/* Card 2 (Center-Left): DOCX */}
+          <div className="pc-cv-folder__doc pc-cv-folder__doc--mid-left">
             <span className="pc-cv-folder__doc-pill pc-cv-folder__doc-pill--docx">
               DOCX
             </span>
@@ -143,20 +143,19 @@ export function CvFolderDropzone({
             <div className="pc-cv-folder__doc-lines">
               <span className="pc-cv-folder__doc-line" />
               <span className="pc-cv-folder__doc-line pc-cv-folder__doc-line--mid" />
-              <span className="pc-cv-folder__doc-line" />
               <span className="pc-cv-folder__doc-line pc-cv-folder__doc-line--short" />
             </div>
           </div>
 
-          {/* Right Card: IMG */}
-          <div className="pc-cv-folder__doc pc-cv-folder__doc--right">
+          {/* Card 3 (Center-Right): IMG */}
+          <div className="pc-cv-folder__doc pc-cv-folder__doc--mid-right">
             <span className="pc-cv-folder__doc-pill pc-cv-folder__doc-pill--img">
               IMG
             </span>
             <div className="pc-cv-folder__doc-frame">
               <svg
-                width="24"
-                height="24"
+                width="22"
+                height="22"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -169,6 +168,19 @@ export function CvFolderDropzone({
                 <path d="m21 16-5-5-6 6" />
                 <path d="m14 14-2-2-5 5" />
               </svg>
+            </div>
+          </div>
+
+          {/* Card 4 (Far Right): TXT */}
+          <div className="pc-cv-folder__doc pc-cv-folder__doc--far-right">
+            <span className="pc-cv-folder__doc-pill pc-cv-folder__doc-pill--txt">
+              TXT
+            </span>
+            <div className="pc-cv-folder__doc-lines">
+              <span className="pc-cv-folder__doc-line pc-cv-folder__doc-line--dark" />
+              <span className="pc-cv-folder__doc-line pc-cv-folder__doc-line--mid" />
+              <span className="pc-cv-folder__doc-line" />
+              <span className="pc-cv-folder__doc-line pc-cv-folder__doc-line--short" />
             </div>
           </div>
         </div>
@@ -202,7 +214,7 @@ export function CvFolderDropzone({
           </div>
 
           <div className="pc-cv-folder__pocket-footer">
-            <span className="pc-cv-folder__pocket-kicker">PDF · DOCX · IMG</span>
+            <span className="pc-cv-folder__pocket-kicker">PDF · DOCX · IMG · TXT</span>
             <span className="pc-cv-folder__upload-dot">
               <svg
                 width="12"
