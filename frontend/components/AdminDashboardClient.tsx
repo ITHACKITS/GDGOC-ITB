@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import "@/styles/admin-broadsheet.css";
@@ -160,14 +160,21 @@ export function AdminDashboardClient({
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeFilter, setActiveFilter] = useState<RegistryFilter>("all");
   const [viewMode, setViewMode] = useState<ViewMode>("gallery");
-  const [selectedId, setSelectedId] = useState<string>(
-    initialSnapshot.customSources[0]?.id ??
-      initialSnapshot.builtInSchemes[0]?.id ??
-      "",
-  );
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UnifiedRegistryRow | null>(null);
+
+  useEffect(() => {
+    if (!inspectedId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setInspectedId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [inspectedId]);
 
   const allRows = useMemo<UnifiedRegistryRow[]>(() => {
     const custom = snapshot.customSources.map(toUnifiedCustom);
@@ -213,14 +220,10 @@ export function AdminDashboardClient({
     });
   }, [allRows, activeFilter, searchQuery]);
 
-  const selectedRow = useMemo(() => {
-    return (
-      visibleRows.find((r) => r.id === selectedId) ??
-      allRows.find((r) => r.id === selectedId) ??
-      visibleRows[0] ??
-      null
-    );
-  }, [visibleRows, allRows, selectedId]);
+  const inspectedRow = useMemo(() => {
+    if (!inspectedId) return null;
+    return allRows.find((r) => r.id === inspectedId) ?? null;
+  }, [allRows, inspectedId]);
 
   const handleAdminSignOut = async () => {
     setSigningOut(true);
@@ -346,7 +349,7 @@ export function AdminDashboardClient({
         return;
       }
       setSnapshot(data.snapshot);
-      if (data.source?.id) setSelectedId(data.source.id);
+      if (data.source?.id) setInspectedId(data.source.id);
       setPreviewDraft(null);
       setUrlInput("");
       setStatusNotice(
@@ -486,6 +489,9 @@ export function AdminDashboardClient({
       };
       if (res.ok && data.ok && data.snapshot) {
         setSnapshot(data.snapshot);
+        if (inspectedId === target.id) {
+          setInspectedId(null);
+        }
         setStatusNotice(
           isId
             ? `Sumber "${target.name}" dihapus dari katalog.`
@@ -852,8 +858,8 @@ export function AdminDashboardClient({
             </div>
           </div>
 
-          <div className="admin-studio__grid">
-            {/* Left Stage: Visual Contact Sheet OR Ledger */}
+          <div className="admin-studio__full">
+            {/* Full-Width 3-Column Visual Contact Sheet OR Audit Ledger */}
             <div className="admin-studio__catalog">
               {visibleRows.length === 0 ? (
                 <div className="admin-empty-state">
@@ -877,12 +883,12 @@ export function AdminDashboardClient({
               ) : viewMode === "gallery" ? (
                 <div className="admin-plates-grid" data-testid="admin-visual-plates">
                   {visibleRows.map((row) => {
-                    const isSelected = selectedRow?.id === row.id;
+                    const isOpen = inspectedRow?.id === row.id;
                     return (
                       <article
                         key={row.id}
-                        className={`admin-plate${isSelected ? " is-selected" : ""}${row.status === "archived" ? " is-archived" : ""}`}
-                        onClick={() => setSelectedId(row.id)}
+                        className={`admin-plate${isOpen ? " is-selected" : ""}${row.status === "archived" ? " is-archived" : ""}`}
+                        onClick={() => setInspectedId(row.id)}
                         data-testid={`admin-plate-${row.id}`}
                       >
                         <div className="admin-plate__frame">
@@ -941,17 +947,11 @@ export function AdminDashboardClient({
                               className="admin-inline-btn"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setSelectedId(row.id);
+                                setInspectedId(row.id);
                               }}
                               data-testid={`admin-inspect-row-${row.id}`}
                             >
-                              {isSelected
-                                ? isId
-                                  ? "Sedang dilihat"
-                                  : "Inspecting"
-                                : isId
-                                  ? "Buka detail"
-                                  : "Inspect"}
+                              {isId ? "Lihat detail" : "Inspect"}
                             </button>
                             <button
                               type="button"
@@ -991,12 +991,12 @@ export function AdminDashboardClient({
                     </thead>
                     <tbody>
                       {visibleRows.map((row) => {
-                        const isSelected = selectedRow?.id === row.id;
+                        const isOpen = inspectedRow?.id === row.id;
                         return (
                           <tr
                             key={row.id}
-                            className={isSelected ? "is-selected-row" : undefined}
-                            onClick={() => setSelectedId(row.id)}
+                            className={isOpen ? "is-selected-row" : undefined}
+                            onClick={() => setInspectedId(row.id)}
                           >
                             <td>
                               <div className="admin-ledger-thumb-cell">
@@ -1049,190 +1049,225 @@ export function AdminDashboardClient({
                 </div>
               )}
             </div>
-
-            {/* Right Sticky Inspector Desk */}
-            <aside className="admin-inspector" aria-label="Selected source dossier">
-              {selectedRow ? (
-                <div className="admin-inspector__card" data-testid="admin-inspector-panel">
-                  <div className="admin-inspector__browser">
-                    <div className="admin-inspector__bar">
-                      <span className="admin-tabular">{selectedRow.domain || selectedRow.provider}</span>
-                      {selectedRow.url && (
-                        <a
-                          href={selectedRow.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="admin-ext-link"
-                        >
-                          {isId ? "Buka portal" : "Open portal"}
-                        </a>
-                      )}
-                    </div>
-                    {selectedRow.screenshotUrl ? (
-                      <img
-                        src={selectedRow.screenshotUrl}
-                        alt={`${selectedRow.name} live web screenshot`}
-                        className="admin-inspector__shot"
-                      />
-                    ) : (
-                      <div className="admin-inspector__shot-empty">
-                        <span className="admin-tabular">{selectedRow.country}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="admin-inspector__head">
-                    <div>
-                      <h3 className="admin-inspector__title">{selectedRow.name}</h3>
-                      <p className="admin-inspector__sub">
-                        {selectedRow.provider} · {selectedRow.country} · {selectedRow.degree}
-                      </p>
-                    </div>
-                    <span
-                      className={`admin-state-tag ${
-                        selectedRow.humanVerified
-                          ? "admin-state-tag--verified"
-                          : "admin-state-tag--pending"
-                      }`}
-                    >
-                      {selectedRow.humanVerified
-                        ? isId
-                          ? "Terverifikasi"
-                          : "Verified"
-                        : isId
-                          ? "Belum diverifikasi"
-                          : "Unverified"}
-                    </span>
-                  </div>
-
-                  <dl className="admin-inspector__meta">
-                    <div>
-                      <dt>{isId ? "Terakhir diperiksa" : "Last checked"}</dt>
-                      <dd className="admin-tabular">{formatShortDate(selectedRow.lastCheckedAt)}</dd>
-                    </div>
-                    <div>
-                      <dt>{isId ? "Aturan" : "Rules"}</dt>
-                      <dd className="admin-tabular">
-                        {selectedRow.ruleCount !== null
-                          ? `${selectedRow.verifiedRuleCount ?? 0} / ${selectedRow.ruleCount}`
-                          : "Web overlay"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{isId ? "Tingkat" : "Tier"}</dt>
-                      <dd className="admin-tabular">{selectedRow.tier}</dd>
-                    </div>
-                  </dl>
-
-                  {selectedRow.summary && (
-                    <p className="admin-inspector__summary">{selectedRow.summary}</p>
-                  )}
-
-                  <div className="admin-inspector__note">
-                    <label className="admin-field">
-                      <span>{isId ? "Catatan peninjau manusia" : "Human reviewer note"}</span>
-                      <textarea
-                        rows={2}
-                        className="admin-textarea"
-                        value={noteDrafts[selectedRow.id] ?? selectedRow.note}
-                        onChange={(e) =>
-                          setNoteDrafts((prev) => ({
-                            ...prev,
-                            [selectedRow.id]: e.target.value,
-                          }))
-                        }
-                        placeholder={
-                          isId
-                            ? "Catat hasil pemeriksaan portal resmi..."
-                            : "Record findings from reading the official portal..."
-                        }
-                      />
-                    </label>
-
-                    <div className="admin-inspector__btns">
-                      <button
-                        type="button"
-                        className="admin-pill-btn admin-pill-btn--primary"
-                        disabled={busyRowId === selectedRow.id}
-                        onClick={() => void handleToggleVerified(selectedRow)}
-                      >
-                        {selectedRow.humanVerified
-                          ? isId
-                            ? "Cabut verifikasi"
-                            : "Mark unverified"
-                          : isId
-                            ? "Tandai terverifikasi"
-                            : "Mark verified"}
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-pill-btn admin-pill-btn--secondary"
-                        disabled={busyRowId === selectedRow.id}
-                        onClick={() => void handleSaveNote(selectedRow)}
-                      >
-                        {isId ? "Simpan catatan" : "Save note"}
-                      </button>
-                    </div>
-
-                    {selectedRow.origin === "custom" && (
-                      <div className="admin-inspector__custom-actions">
-                        <button
-                          type="button"
-                          className="admin-inline-btn"
-                          disabled={busyRowId === selectedRow.id}
-                          onClick={() => void handleToggleArchive(selectedRow)}
-                        >
-                          {selectedRow.status === "active"
-                            ? isId
-                              ? "Arsipkan"
-                              : "Archive"
-                            : isId
-                              ? "Pulihkan"
-                              : "Restore"}
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-inline-btn admin-inline-btn--danger"
-                          disabled={busyRowId === selectedRow.id}
-                          onClick={() => setDeleteTarget(selectedRow)}
-                          data-testid={`admin-delete-row-${selectedRow.id}`}
-                        >
-                          {isId ? "Hapus permanen" : "Delete source"}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : null}
-
-              {/* Recent Security & Curator Audit Trail */}
-              <div className="admin-audit-card" data-testid="admin-audit-log">
-                <h3 className="admin-audit-card__title">
-                  {isId ? "Jejak Audit Kurator" : "Curator Audit Log"}
-                </h3>
-                {snapshot.auditLog.length === 0 ? (
-                  <p className="admin-audit-card__empty">
-                    {isId
-                      ? "Belum ada perubahan kurasi tercatat pada sesi ini."
-                      : "No curator mutations recorded yet in this overlay."}
-                  </p>
-                ) : (
-                  <ul className="admin-audit-list">
-                    {snapshot.auditLog.slice(0, 6).map((entry) => (
-                      <li key={entry.id} className="admin-audit-item">
-                        <span className="admin-audit-item__detail">{entry.detail}</span>
-                        <span className="admin-tabular admin-audit-item__meta">
-                          {entry.actor} · {formatShortDate(entry.at)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </aside>
           </div>
         </section>
       </main>
+
+      {/* Centered Pop-Up Modal for Source Inspection, Verification & Curator Audit Log */}
+      {inspectedRow && (
+        <div
+          className="admin-modal-backdrop"
+          role="presentation"
+          onClick={() => setInspectedId(null)}
+          data-testid="admin-inspector-backdrop"
+        >
+          <div
+            className="admin-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-modal-title"
+            onClick={(e) => e.stopPropagation()}
+            data-testid="admin-inspector-panel"
+          >
+            <div className="admin-modal__topbar">
+              <div className="admin-modal__domain-group">
+                <span className="admin-tabular admin-modal__domain">
+                  {inspectedRow.domain || inspectedRow.provider}
+                </span>
+                {inspectedRow.url && (
+                  <a
+                    href={inspectedRow.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="admin-ext-link"
+                  >
+                    {isId ? "Buka portal" : "Open portal"}
+                  </a>
+                )}
+              </div>
+              <button
+                type="button"
+                className="admin-modal__close"
+                onClick={() => setInspectedId(null)}
+                aria-label={isId ? "Tutup jendela detail" : "Close source detail dialog"}
+                data-testid="admin-modal-close-btn"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="admin-modal__body">
+              <div className="admin-modal__left">
+                <div className="admin-modal__shot-frame">
+                  {inspectedRow.screenshotUrl ? (
+                    <img
+                      src={inspectedRow.screenshotUrl}
+                      alt={`${inspectedRow.name} live web screenshot`}
+                      className="admin-inspector__shot"
+                    />
+                  ) : (
+                    <div className="admin-inspector__shot-empty">
+                      <span className="admin-tabular">{inspectedRow.country}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="admin-audit-card admin-modal__audit" data-testid="admin-audit-log">
+                  <h3 className="admin-audit-card__title">
+                    {isId ? "Jejak Audit Kurator" : "Curator Audit Log"}
+                  </h3>
+                  {snapshot.auditLog.length === 0 ? (
+                    <p className="admin-audit-card__empty">
+                      {isId
+                        ? "Belum ada perubahan kurasi tercatat pada sesi ini."
+                        : "No curator mutations recorded yet in this overlay."}
+                    </p>
+                  ) : (
+                    <ul className="admin-audit-list">
+                      {snapshot.auditLog.slice(0, 6).map((entry) => (
+                        <li key={entry.id} className="admin-audit-item">
+                          <span className="admin-audit-item__detail">{entry.detail}</span>
+                          <span className="admin-tabular admin-audit-item__meta">
+                            {entry.actor} · {formatShortDate(entry.at)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <div className="admin-modal__right">
+                <div className="admin-modal__head">
+                  <div>
+                    <h3 id="admin-modal-title" className="admin-inspector__title">
+                      {inspectedRow.name}
+                    </h3>
+                    <p className="admin-inspector__sub">
+                      {inspectedRow.provider} · {inspectedRow.country} · {inspectedRow.degree}
+                    </p>
+                  </div>
+                  <span
+                    className={`admin-state-tag ${
+                      inspectedRow.humanVerified
+                        ? "admin-state-tag--verified"
+                        : "admin-state-tag--pending"
+                    }`}
+                  >
+                    {inspectedRow.humanVerified
+                      ? isId
+                        ? "Terverifikasi"
+                        : "Verified"
+                      : isId
+                        ? "Belum diverifikasi"
+                        : "Unverified"}
+                  </span>
+                </div>
+
+                <dl className="admin-inspector__meta admin-modal__meta">
+                  <div>
+                    <dt>{isId ? "Terakhir diperiksa" : "Last checked"}</dt>
+                    <dd className="admin-tabular">{formatShortDate(inspectedRow.lastCheckedAt)}</dd>
+                  </div>
+                  <div>
+                    <dt>{isId ? "Aturan" : "Rules"}</dt>
+                    <dd className="admin-tabular">
+                      {inspectedRow.ruleCount !== null
+                        ? `${inspectedRow.verifiedRuleCount ?? 0} / ${inspectedRow.ruleCount}`
+                        : "Web overlay"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{isId ? "Tingkat" : "Tier"}</dt>
+                    <dd className="admin-tabular">{inspectedRow.tier}</dd>
+                  </div>
+                </dl>
+
+                {inspectedRow.summary && (
+                  <p className="admin-modal__summary">{inspectedRow.summary}</p>
+                )}
+
+                <div className="admin-modal__note">
+                  <label className="admin-field">
+                    <span>{isId ? "Catatan peninjau manusia" : "Human reviewer note"}</span>
+                    <textarea
+                      rows={3}
+                      className="admin-textarea"
+                      value={noteDrafts[inspectedRow.id] ?? inspectedRow.note}
+                      onChange={(e) =>
+                        setNoteDrafts((prev) => ({
+                          ...prev,
+                          [inspectedRow.id]: e.target.value,
+                        }))
+                      }
+                      placeholder={
+                        isId
+                          ? "Catat hasil pemeriksaan portal resmi..."
+                          : "Record findings from reading the official portal..."
+                      }
+                    />
+                  </label>
+
+                  <div className="admin-inspector__btns">
+                    <button
+                      type="button"
+                      className="admin-pill-btn admin-pill-btn--primary"
+                      disabled={busyRowId === inspectedRow.id}
+                      onClick={() => void handleToggleVerified(inspectedRow)}
+                      data-testid="admin-modal-verify-btn"
+                    >
+                      {inspectedRow.humanVerified
+                        ? isId
+                          ? "Cabut verifikasi"
+                          : "Mark unverified"
+                        : isId
+                          ? "Tandai terverifikasi"
+                          : "Mark verified"}
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-pill-btn admin-pill-btn--secondary"
+                      disabled={busyRowId === inspectedRow.id}
+                      onClick={() => void handleSaveNote(inspectedRow)}
+                      data-testid="admin-modal-save-note-btn"
+                    >
+                      {isId ? "Simpan catatan" : "Save note"}
+                    </button>
+                  </div>
+
+                  {inspectedRow.origin === "custom" && (
+                    <div className="admin-inspector__custom-actions">
+                      <button
+                        type="button"
+                        className="admin-inline-btn"
+                        disabled={busyRowId === inspectedRow.id}
+                        onClick={() => void handleToggleArchive(inspectedRow)}
+                      >
+                        {inspectedRow.status === "active"
+                          ? isId
+                            ? "Arsipkan"
+                            : "Archive"
+                          : isId
+                            ? "Pulihkan"
+                            : "Restore"}
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-inline-btn admin-inline-btn--danger"
+                        disabled={busyRowId === inspectedRow.id}
+                        onClick={() => setDeleteTarget(inspectedRow)}
+                        data-testid={`admin-delete-row-${inspectedRow.id}`}
+                      >
+                        {isId ? "Hapus permanen" : "Delete source"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmDeleteModal
         open={Boolean(deleteTarget)}
