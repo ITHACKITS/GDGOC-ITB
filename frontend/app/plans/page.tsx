@@ -1,38 +1,46 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AsciiCreatureBackdropCanvas } from "@/components/v2/AsciiCreatureBackdropCanvas";
-import { PageTransition } from "@/components/v2/PageTransition";
+import { ConfirmDeleteModal } from "@/components/v2/ConfirmDeleteModal";
 import {
-  DriftingKoi,
-  PostcardMiniKoi,
-  PostcardPaletteDots,
-  StatusLamp,
-  useIsReducedMotion,
-} from "@/components/v2/PostcardArt";
+  FlagKoiPondCanvas,
+  getKoiVarietyMeta,
+  resolvePlanCountryCode,
+  type HoveredKoiInfo,
+} from "@/components/v2/FlagKoiPondCanvas";
+import { PageTransition } from "@/components/v2/PageTransition";
+import { PlanFolderCard } from "@/components/v2/PlanFolderCard";
+import { StatusLamp, useIsReducedMotion } from "@/components/v2/PostcardArt";
+import { ThemedSelect } from "@/components/v2/ThemedSelect";
 import { TopBarV2 } from "@/components/v2/TopBarV2";
 import { useLanguage } from "@/lib/i18n/use-language";
+import { localizeCountryName, localizeDegree } from "@/lib/v2/living-costs";
+import { getFallbackMediaForPlan } from "@/lib/v2/scheme-media";
 import { useTimeTheme } from "@/lib/v2/time-theme";
 import {
+  ACCOUNT_STORAGE_KEY,
   COUNTRY_OPTIONS,
+  DEMO_ACCOUNT_EMAIL,
   deleteAllV2Data,
   loadSavedPlans,
   removePlanSnapshot,
-  type KoiPattern,
+  seedDemoAccountForEmail,
   type PlanSnapshot,
 } from "@/components/v2/v2-runtime";
 
-const PATTERN_ACCENT: Record<KoiPattern, { gutter: string; border: string; text: string }> = {
-  vermilion: { gutter: "#171B26", border: "#E0531F", text: "#F4ECE0" },
-  harbour: { gutter: "#171B26", border: "#64B5D6", text: "#F4ECE0" },
-  teal: { gutter: "#171B26", border: "#379C95", text: "#F4ECE0" },
-  gold: { gutter: "#171B26", border: "#E8B84B", text: "#F4ECE0" },
-};
+function getCountryLabel(code: string, lang: "en" | "id" = "en"): string {
+  const base = COUNTRY_OPTIONS.find((c) => c.code === code)?.label ?? code;
+  return localizeCountryName(base, lang);
+}
 
-function getCountryLabel(code: string): string {
-  return COUNTRY_OPTIONS.find((c) => c.code === code)?.label ?? code;
+function getFlagCodeBadge(code?: string): string {
+  const normalized = (code ?? "ANY").trim().toUpperCase();
+  if (!normalized || normalized === "ANY") return "KOI";
+  if (normalized === "UK") return "GB";
+  return normalized;
 }
 
 export default function PlansPondPage() {
@@ -42,14 +50,52 @@ export default function PlansPondPage() {
   const activeTheme = useTimeTheme();
   const [plans, setPlans] = useState<PlanSnapshot[]>([]);
   const [listView, setListView] = useState(false);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredKoi, setHoveredKoi] = useState<HoveredKoiInfo | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [countryFilter, setCountryFilter] = useState("ALL");
+  const [confirmDelete, setConfirmDelete] = useState<
+    { kind: "one"; plan: PlanSnapshot } | { kind: "all" } | null
+  >(null);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const demoParam = new URLSearchParams(window.location.search)
+        .get("demo")
+        ?.trim()
+        .toLowerCase();
+      if (demoParam === "arya") {
+        try {
+          window.localStorage.setItem(
+            ACCOUNT_STORAGE_KEY,
+            JSON.stringify({
+              email: DEMO_ACCOUNT_EMAIL,
+              displayName: "Arya",
+              name: "Arya",
+              signedInAt: new Date().toISOString(),
+            }),
+          );
+        } catch {
+          // Ignore storage errors in restricted browsers
+        }
+        seedDemoAccountForEmail(DEMO_ACCOUNT_EMAIL);
+        try {
+          window.history.replaceState(null, "", "/plans");
+        } catch {
+          // Ignore history restrictions
+        }
+      }
+    }
     setPlans(loadSavedPlans());
   }, []);
+
+  const availableCountries = useMemo(() => {
+    const codes = new Set<string>();
+    for (const plan of plans) {
+      codes.add(plan.answers.destination);
+    }
+    return COUNTRY_OPTIONS.filter((c) => codes.has(c.code));
+  }, [plans]);
 
   const filteredPlans = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -58,30 +104,92 @@ export default function PlansPondPage() {
         return false;
       }
       if (!q) return true;
-      const haystack = `${plan.name} ${getCountryLabel(plan.answers.destination)} ${plan.answers.degree} ${plan.answers.startYear}`.toLowerCase();
+      const haystack =
+        `${plan.name} ${getCountryLabel(plan.answers.destination, "en")} ${getCountryLabel(plan.answers.destination, "id")} ${plan.answers.destination} ${plan.answers.degree} ${localizeDegree(plan.answers.degree, "id")} ${plan.answers.startYear}`.toLowerCase();
       return haystack.includes(q);
     });
   }, [plans, searchQuery, countryFilter]);
 
+  const handleOpenPlan = useCallback(
+    (planId: string) => {
+      router.push(`/plans/${planId}`, { transitionTypes: ["nav-forward"] });
+    },
+    [router],
+  );
+
   const handleDeleteOne = (planId: string) => {
     removePlanSnapshot(planId);
-    setPlans(loadSavedPlans());
-    if (hoveredId === planId) setHoveredId(null);
+    const next = loadSavedPlans();
+    setPlans(next);
+    if (hoveredKoi?.plan.id === planId) setHoveredKoi(null);
     if (focusedId === planId) setFocusedId(null);
+    if (
+      countryFilter !== "ALL" &&
+      !next.some((p) => p.answers.destination === countryFilter)
+    ) {
+      setCountryFilter("ALL");
+    }
   };
 
   const handleDeleteMyData = () => {
     deleteAllV2Data();
     setPlans([]);
+    setHoveredKoi(null);
+    setFocusedId(null);
+    setCountryFilter("ALL");
+    setSearchQuery("");
   };
 
-  const activeHighlightId = hoveredId ?? focusedId;
+  const activeHighlightId = hoveredKoi?.plan.id ?? focusedId;
+  const focusedPlan = useMemo(
+    () => (focusedId ? filteredPlans.find((p) => p.id === focusedId) ?? null : null),
+    [filteredPlans, focusedId],
+  );
+  const tooltipPlan = hoveredKoi?.plan ?? focusedPlan;
   const isId = lang === "id";
+  const tooltipVariety = useMemo(
+    () =>
+      tooltipPlan
+        ? getKoiVarietyMeta(
+            tooltipPlan.answers.destination,
+            tooltipPlan.focusSchemeId,
+            tooltipPlan.id,
+          )
+        : null,
+    [tooltipPlan],
+  );
+
+  const tooltipStyle = useMemo<React.CSSProperties | undefined>(() => {
+    if (!tooltipPlan) return undefined;
+    if (hoveredKoi && hoveredKoi.plan.id === tooltipPlan.id) {
+      return {
+        left: `clamp(16px, ${Math.round(hoveredKoi.x)}px, calc(100vw - 296px))`,
+        top: `clamp(88px, ${Math.round(hoveredKoi.y - 96)}px, calc(100vh - 220px))`,
+      };
+    }
+    return {
+      left: "50%",
+      bottom: "104px",
+      transform: "translateX(-50%)",
+    };
+  }, [hoveredKoi, tooltipPlan]);
 
   return (
     <PageTransition>
-      <div className="pc-shell" data-time-theme={activeTheme}>
-        <AsciiCreatureBackdropCanvas species="dragonflies" theme={activeTheme} />
+      <div className="pc-shell pc-flag-pond-shell" data-time-theme={activeTheme}>
+        {plans.length === 0 ? (
+          <AsciiCreatureBackdropCanvas species="cranes" theme={activeTheme} />
+        ) : (
+          <FlagKoiPondCanvas
+            plans={listView ? [] : filteredPlans}
+            theme={activeTheme}
+            reducedMotion={reducedMotion}
+            activePlanId={activeHighlightId}
+            onHoverPlan={setHoveredKoi}
+            onSelectPlan={handleOpenPlan}
+          />
+        )}
+
         <TopBarV2
           contextLink={{
             href: "/start",
@@ -89,353 +197,375 @@ export default function PlansPondPage() {
           }}
         />
 
-      <main id="main" tabIndex={-1} className="pc-plans-main">
-        {/* Top-left header matching image-8.png: terracotta kicker + display title with mini koi + 1-line subtitle */}
-        <header className="pc-plans-header">
-          <span className="pc-plans-kicker">{isId ? "RENCANA" : "PLANS"}</span>
-          <h1 className="pc-plans-title">
-            <span>{isId ? "Rencana kamu" : "Your plans"}</span>
-            <PostcardMiniKoi pattern="vermilion" size={34} />
-          </h1>
-          <p className="pc-plans-subtitle">
-            {isId
-              ? "Setiap rencana tersimpan adalah seekor koi di kolam. Klik koi untuk membuka kantornya."
-              : "Every saved plan is a koi in the pond. Click a koi to open its office."}
-          </p>
-        </header>
-
-        {plans.length === 0 ? (
-          <section
-            className="pc-plans-empty pc-frame"
-            data-testid="pond-empty-state"
-            aria-label={isId ? "Kolam rencana kosong" : "Empty plans pond"}
-          >
-            <span className="pc-crosshair pc-crosshair--tl" aria-hidden="true" />
-            <span className="pc-crosshair pc-crosshair--tr" aria-hidden="true" />
-            <span className="pc-crosshair pc-crosshair--br" aria-hidden="true" />
-
-            <div className="pc-plans-empty__basin" aria-hidden="true">
-              <svg width="240" height="140" viewBox="0 0 240 140" shapeRendering="crispEdges">
-                <rect x="44" y="18" width="152" height="104" fill="none" stroke="#64B5D6" strokeOpacity="0.3" strokeWidth="2" strokeDasharray="6 6" />
-                <rect x="74" y="38" width="92" height="64" fill="none" stroke="#379C95" strokeOpacity="0.45" strokeWidth="2" />
-                <rect x="104" y="56" width="32" height="28" fill="none" stroke="#E0531F" strokeOpacity="0.65" strokeWidth="2" />
-                <rect x="118" y="68" width="4" height="4" fill="#E8B84B" />
-              </svg>
-            </div>
-
-            <p style={{ margin: 0, fontSize: "var(--type-20)", fontWeight: 600 }}>
-              {isId ? "Belum ada rencana." : "No plans yet."}
-            </p>
-            {isId ? (
-              <Link href="/start" transitionTypes={["nav-forward"]} className="btn btn--primary" data-testid="pond-empty-start">
-                Mulai
-              </Link>
-            ) : (
-            <Link href="/start" transitionTypes={["nav-forward"]} className="btn btn--primary" data-testid="pond-empty-start">
-              Start
-            </Link>
-            )}
-            <button
-              type="button"
-              className="btn btn--quiet"
-              onClick={handleDeleteMyData}
-              data-testid="pond-delete-my-data"
+        <main
+          id="main"
+          tabIndex={-1}
+          className="pc-flag-pond-main"
+          data-testid="koi-pond"
+          aria-label={isId ? "Kolam rencana kamu" : "Your plans pond"}
+        >
+          {plans.length === 0 ? (
+            <div
+              className="pc-flag-pond-empty-bare"
+              data-testid="pond-empty-state"
             >
-              {isId ? "Hapus data saya" : "Delete my data"}
-            </button>
-          </section>
-        ) : listView ? (
-          <section className="pc-plans-listview-wrap">
-            <div className="pc-button-row" style={{ justifyContent: "space-between", marginBottom: "16px" }}>
-              <span className="pc-plans-count">
-                {isId ? `Rencana ${filteredPlans.length}` : `Plans ${filteredPlans.length}`}
-              </span>
-              <button
-                type="button"
-                className="btn btn--secondary"
-                aria-pressed={listView}
-                onClick={() => setListView(false)}
-                data-testid="pond-list-view-toggle"
-              >
-                {isId ? "Tampilan kolam" : "Pond view"}
-              </button>
+              <h1 className="pc-flag-pond-empty-bare__text">
+                {isId ? "Belum ada rencana tersimpan." : "No saved plans yet."}
+              </h1>
             </div>
-            <ul className="pc-row-list" data-testid="pond-list-view">
-              {filteredPlans.map((plan) => (
-                <li key={plan.id} className="pc-row">
-                  <div className="pc-row__main">
-                    <Link
-                      href={`/plans/${plan.id}`}
-                      transitionTypes={["nav-forward"]}
-                      style={{ fontWeight: 700, fontSize: "var(--type-16)" }}
-                    >
-                      {plan.name}
-                    </Link>
-                    <span style={{ fontSize: "var(--type-14)" }}>
-                      {`${getCountryLabel(plan.answers.destination)} · ${plan.answers.degree} · ${plan.answers.startYear}`}
-                    </span>
-                  </div>
-                  <div className="pc-row__actions">
-                    <StatusLamp
-                      status={plan.outOfDate ? "Check again" : "Saved"}
-                      labelOverride={
-                        isId
-                          ? plan.outOfDate
-                            ? "Cek lagi"
-                            : "Tersimpan"
-                          : undefined
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="btn btn--quiet"
-                      onClick={() => handleDeleteOne(plan.id)}
-                    >
-                      {isId ? "Hapus" : "Delete"}
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          /* 2-Column Split Layout matching image-8.png: Interactive Koi Pond Left + Bordered Plan Cards Right */
-          <div className="pc-plans-split">
-            {/* LEFT STAGE (~58%): Framed Digital Postcard Koi Pond */}
-            <div className="pc-plans-pond-col">
-              <section
-                className="pc-pond-stage pc-frame"
-                aria-label={isId ? "Kolam rencana kamu" : "Your plans pond"}
-                data-testid="koi-pond"
-              >
-                <span className="pc-crosshair pc-crosshair--tl" aria-hidden="true" />
-                <span className="pc-crosshair pc-crosshair--tr" aria-hidden="true" />
-                <span className="pc-crosshair pc-crosshair--br" aria-hidden="true" />
-
-                {/* Digital Postcard corner metadata + 4-dot palette column */}
-                <div className="pc-pond-stage__meta" aria-hidden="true">
-                  <span>{isId ? "KOLAM KOI / KOLEKSI" : "KOI POND / COLLECTION"}</span>
-                  <PostcardPaletteDots orientation="horizontal" />
+          ) : listView ? (
+            <section
+              className="pc-flag-pond-list-overlay pc-card"
+              aria-label={isId ? "Daftar rencana tersimpan" : "Saved plans list"}
+            >
+              <header className="pc-flag-pond-list-header">
+                <div>
+                  <span className="pc-flag-pond-kicker">
+                    {isId ? "RENCANA" : "PLANS"}
+                  </span>
+                  <h1 className="pc-flag-pond-list-title">
+                    {isId ? "Rencana kamu" : "Your plans"}
+                  </h1>
                 </div>
-
-                {/* Glowing pixel-ring water ripples & dark-grid crosshair axes */}
-                <svg
-                  className="pc-pond-stage__bg"
-                  viewBox="0 0 600 420"
-                  preserveAspectRatio="xMidYMid slice"
-                  shapeRendering="crispEdges"
-                  aria-hidden="true"
-                >
-                  <rect x="128" y="38" width="344" height="344" fill="none" stroke="#64B5D6" strokeOpacity="0.16" strokeWidth="2" strokeDasharray="8 8" />
-                  <rect x="184" y="94" width="232" height="232" fill="none" stroke="#379C95" strokeOpacity="0.22" strokeWidth="2" />
-                  <rect x="236" y="146" width="128" height="128" fill="none" stroke="#E8B84B" strokeOpacity="0.2" strokeWidth="2" strokeDasharray="4 6" />
-                  <line x1="300" y1="20" x2="300" y2="400" stroke="#F4ECE0" strokeOpacity="0.08" strokeWidth="1" />
-                  <line x1="40" y1="210" x2="560" y2="210" stroke="#F4ECE0" strokeOpacity="0.08" strokeWidth="1" />
-                </svg>
-
-                {/* Interactive Koi Grid inside the framed pond */}
-                <div className="pc-pond-stage__grid">
-                  {filteredPlans.map((plan) => {
-                    const isHighlighted = activeHighlightId === plan.id;
-                    const isPaused = reducedMotion || isHighlighted;
-                    return (
-                      <button
-                        key={plan.id}
-                        type="button"
-                        className={`pc-koi-item ${isHighlighted ? "pc-koi-item--active" : ""}`}
-                        aria-label={isId ? `Buka rencana: ${plan.name}` : `Open plan: ${plan.name}`}
-                        onMouseEnter={() => setHoveredId(plan.id)}
-                        onMouseLeave={() =>
-                          setHoveredId((cur) => (cur === plan.id ? null : cur))
-                        }
-                        onFocus={() => setFocusedId(plan.id)}
-                        onBlur={() =>
-                          setFocusedId((cur) => (cur === plan.id ? null : cur))
-                        }
-                        onClick={() =>
-                          router.push(`/plans/${plan.id}`, { transitionTypes: ["nav-forward"] })
-                        }
-                        data-testid={`pond-koi-${plan.id}`}
-                      >
-                        <DriftingKoi
-                          pattern={plan.pattern}
-                          size={148}
-                          paused={isPaused}
-                          testId={`koi-svg-${plan.id}`}
-                        />
-                        <span className="pc-koi-nametag">
-                          <strong>{plan.name}</strong>
-                          {plan.outOfDate && (
-                            <StatusLamp
-                              status="Check again"
-                              labelOverride={isId ? "Cek lagi" : undefined}
-                            />
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Centered monospace caption underneath (exact match to image-8.png!) */}
-              <p className="pc-pond-caption">
-                {isId
-                  ? "Arahkan ke koi untuk melihat · klik koi untuk membuka kantornya"
-                  : "Hover a koi to inspect · click a koi to open its office"}
-              </p>
-            </div>
-
-            {/* RIGHT SIDEBAR (~42%): Bordered Numbered Plan Cards matching image-8.png! */}
-            <aside className="pc-plans-sidebar" aria-label={isId ? "Daftar rencana tersimpan" : "Saved plans list"}>
-              {/* Top controls matching image-8.png ("Add project", Search box, Filter select) */}
-              <div className="pc-plans-controls">
                 <div className="pc-button-row">
                   <Link
                     href="/start"
                     transitionTypes={["nav-forward"]}
-                    className="btn btn--secondary"
+                    className="btn btn--primary"
                     data-testid="plans-new-plan-btn"
                   >
                     {isId ? "Rencana baru" : "New plan"}
                   </Link>
                   <button
                     type="button"
-                    className="btn btn--quiet"
+                    className="btn btn--secondary"
                     aria-pressed={listView}
-                    onClick={() => setListView(true)}
+                    onClick={() => setListView(false)}
                     data-testid="pond-list-view-toggle"
                   >
-                    {isId ? "Tampilan daftar" : "List view"}
+                    {isId ? "Tampilan kolam" : "Pond view"}
                   </button>
                 </div>
+              </header>
 
-                <div className="pc-plans-filter-row">
-                  <input
-                    type="search"
-                    className="pc-input pc-plans-search"
-                    placeholder={isId ? "Cari rencana..." : "Search plans..."}
-                    aria-label={isId ? "Cari rencana" : "Search plans"}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    data-testid="plans-search-input"
-                  />
-                  <select
-                    className="pc-input pc-plans-select"
-                    aria-label={isId ? "Filter berdasarkan negara" : "Filter by country"}
-                    value={countryFilter}
-                    onChange={(e) => setCountryFilter(e.target.value)}
-                    data-testid="plans-country-filter"
-                  >
-                    <option value="ALL">{isId ? "Semua negara" : "All countries"}</option>
-                    {COUNTRY_OPTIONS.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
+              <div className="pc-flag-pond-list-filters">
+                <input
+                  type="search"
+                  className="pc-input pc-plans-search"
+                  placeholder={isId ? "Cari rencana..." : "Search plans..."}
+                  aria-label={isId ? "Cari rencana" : "Search plans"}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  data-testid="plans-search-input"
+                />
+                <ThemedSelect
+                  variant="field"
+                  className="pc-plans-select"
+                  ariaLabel={isId ? "Filter berdasarkan negara" : "Filter by country"}
+                  value={countryFilter}
+                  onChange={setCountryFilter}
+                  dataTestId="plans-country-filter"
+                  options={[
+                    { value: "ALL", label: isId ? "Semua negara" : "All countries" },
+                    ...COUNTRY_OPTIONS.map((c) => ({
+                      value: c.code,
+                      label: localizeCountryName(c.label, lang),
+                    })),
+                  ]}
+                />
+              </div>
+
+              {filteredPlans.length > 0 ? (
+                <div className="pc-folder-grid" data-testid="pond-list-view">
+                  {filteredPlans.map((plan) => {
+                    const images =
+                      plan.mediaImages && plan.mediaImages.length > 0
+                        ? plan.mediaImages
+                        : getFallbackMediaForPlan(
+                            plan.focusSchemeId,
+                            plan.answers.destination,
+                          );
+                    const displayPlan: PlanSnapshot = isId
+                      ? {
+                          ...plan,
+                          answers: {
+                            ...plan.answers,
+                            degree: localizeDegree(
+                              plan.answers.degree,
+                              lang,
+                            ) as PlanSnapshot["answers"]["degree"],
+                          },
+                        }
+                      : plan;
+                    return (
+                      <PlanFolderCard
+                        key={plan.id}
+                        plan={displayPlan}
+                        countryLabel={getCountryLabel(plan.answers.destination, lang)}
+                        flagCode={getFlagCodeBadge(plan.answers.destination)}
+                        images={images}
+                        isId={isId}
+                        onRequestDelete={(targetPlan) =>
+                          setConfirmDelete({ kind: "one", plan: targetPlan })
+                        }
+                      />
+                    );
+                  })}
                 </div>
-              </div>
+              ) : (
+                <div className="pc-folder-grid-empty" data-testid="pond-list-view">
+                  <p className="pc-folder-grid-empty__text">
+                    {isId
+                      ? "Tidak ada rencana yang cocok dengan filter ini."
+                      : "No plans match this filter."}
+                  </p>
+                </div>
+              )}
 
-              <div className="pc-plans-count-row">
-                <strong className="pc-plans-count">
-                  {isId ? `Rencana ${filteredPlans.length}` : `Plans ${filteredPlans.length}`}
-                </strong>
-              </div>
-
-              <div className="pc-plan-cards-stack">
-                {filteredPlans.map((plan, idx) => {
-                  const accent = PATTERN_ACCENT[plan.pattern];
-                  const isHighlighted = activeHighlightId === plan.id;
-                  const numBadge = String(filteredPlans.length - idx).padStart(2, "0");
-
-                  return (
-                    <article
-                      key={plan.id}
-                      className={`pc-plan-card ${isHighlighted ? "pc-plan-card--highlighted" : ""}`}
-                      onMouseEnter={() => setHoveredId(plan.id)}
-                      onMouseLeave={() =>
-                        setHoveredId((cur) => (cur === plan.id ? null : cur))
-                      }
-                      data-testid={`plan-sidebar-card-${plan.id}`}
-                    >
-                      {/* Colored vertical left accent bar + numbered badge (exact match to image-8.png!) */}
-                      <div
-                        className="pc-plan-card__gutter"
-                        style={{
-                          backgroundColor: accent.gutter,
-                          borderRightColor: accent.border,
-                        }}
-                      >
-                        <span className="pc-plan-card__num">{numBadge}</span>
-                      </div>
-
-                      <div className="pc-plan-card__body">
-                        <div className="pc-plan-card__top">
-                          <h2 className="pc-plan-card__name">
-                            <span>{plan.name}</span>
-                            <PostcardMiniKoi pattern={plan.pattern} size={22} />
-                          </h2>
-
-                          <button
-                            type="button"
-                            className="btn btn--quiet pc-plan-card__del"
-                            onClick={() => handleDeleteOne(plan.id)}
-                            aria-label={isId ? `Hapus ${plan.name}` : `Delete ${plan.name}`}
-                          >
-                            {isId ? "Hapus" : "Delete"}
-                          </button>
-                        </div>
-
-                        <p className="pc-plan-card__meta">
-                          {`${getCountryLabel(plan.answers.destination)} / ${plan.answers.degree} / ${plan.answers.startYear}`}
-                        </p>
-
-                        <div className="pc-chip-row" style={{ marginBottom: "10px" }}>
-                          <span className="pc-chip">
-                            {isId ? "Belum terverifikasi" : "Unverified"}
-                          </span>
-                          <span className="pc-chip">
-                            <StatusLamp
-                              status={plan.outOfDate ? "Check again" : "Saved"}
-                              labelOverride={
-                                isId
-                                  ? plan.outOfDate
-                                    ? "Cek lagi"
-                                    : "Tersimpan"
-                                  : undefined
-                              }
-                            />
-                          </span>
-                        </div>
-
-                        <Link
-                          href={`/plans/${plan.id}`}
-                          transitionTypes={["nav-forward"]}
-                          className="pc-plan-card__open"
-                        >
-                          {isId ? "Buka kantor →" : "Open office →"}
-                        </Link>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              <div style={{ marginTop: "20px" }}>
+              <div className="pc-flag-pond-list-footer">
+                <span className="pc-plans-count">
+                  {isId
+                    ? `${filteredPlans.length} rencana`
+                    : `${filteredPlans.length} plan${filteredPlans.length === 1 ? "" : "s"}`}
+                </span>
                 <button
                   type="button"
                   className="btn btn--quiet"
-                  onClick={handleDeleteMyData}
+                  onClick={() => setConfirmDelete({ kind: "all" })}
                   data-testid="pond-delete-my-data"
                 >
                   {isId ? "Hapus data saya" : "Delete my data"}
                 </button>
               </div>
-            </aside>
-          </div>
-        )}
-      </main>
+            </section>
+          ) : (
+            <>
+              <h1
+                className="pc-flag-pond-center-title"
+                data-testid="pond-center-title"
+                aria-label={isId ? "Rencana kamu" : "Your plans"}
+              >
+                <span className="pc-sr-only">
+                  {isId ? "Rencana kamu" : "Your plans"}
+                </span>
+                <span className="pc-budarina-title" aria-hidden="true">
+                  <span className="pc-budarina-title__word">
+                    {isId ? "RENCANA" : "MY"}
+                  </span>
+                  <span className="pc-budarina-title__row2">
+                    <span className="pc-budarina-title__word">
+                      {isId ? "SAYA" : "PLANS"}
+                    </span>
+                  </span>
+                </span>
+              </h1>
+
+              {/* Floating glass nametag tooltip anchored near hovered or focused koi */}
+              {tooltipPlan && (
+                <div
+                  className="pc-flag-pond-tooltip"
+                  style={tooltipStyle}
+                  role="status"
+                  aria-live="polite"
+                  data-testid="pond-koi-tooltip"
+                >
+                  <div className="pc-flag-pond-tooltip__top">
+                    <span className="pc-flag-badge">
+                      {getFlagCodeBadge(
+                        resolvePlanCountryCode(
+                          tooltipPlan.answers.destination,
+                          tooltipPlan.focusSchemeId,
+                        ),
+                      )}
+                    </span>
+                    <strong className="pc-flag-pond-tooltip__name">
+                      {tooltipPlan.name}
+                    </strong>
+                  </div>
+                  <p className="pc-flag-pond-tooltip__meta">
+                    {`${getCountryLabel(tooltipPlan.answers.destination, lang)} · ${localizeDegree(tooltipPlan.answers.degree, lang)} · ${tooltipPlan.answers.startYear}`}
+                  </p>
+                  {tooltipVariety && (
+                    <p
+                      className="pc-flag-pond-tooltip__meta"
+                      data-testid="pond-koi-variety"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        color: "var(--pc-ink)",
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: "8px",
+                          height: "8px",
+                          borderRadius: "999px",
+                          flexShrink: 0,
+                          backgroundColor: tooltipVariety.swatchHex,
+                          border: "1px solid var(--theme-border)",
+                          boxShadow:
+                            tooltipVariety.continent === "middle_east"
+                              ? "inset 0 0 0 2px var(--pc-gold)"
+                              : undefined,
+                        }}
+                      />
+                      <span>
+                        {`${tooltipVariety.varietyLabel[lang]} · ${tooltipVariety.continentLabel[lang]}`}
+                      </span>
+                    </p>
+                  )}
+                  <div className="pc-flag-pond-tooltip__foot">
+                    {tooltipPlan.outOfDate ? (
+                      <StatusLamp
+                        status="Check again"
+                        labelOverride={isId ? "Cek lagi" : undefined}
+                      />
+                    ) : (
+                      <StatusLamp
+                        status="Saved"
+                        labelOverride={isId ? "Tersimpan" : undefined}
+                      />
+                    )}
+                    <span className="pc-flag-pond-tooltip__cta">
+                      {isId ? "Buka →" : "Open →"}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Accessible keyboard & screen-reader koi directory (WCAG 2.2 AA) */}
+              <nav
+                className="pc-sr-only"
+                aria-label={isId ? "Pilih koi rencana" : "Select a plan koi"}
+              >
+                {filteredPlans.map((plan) => (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    data-testid={`pond-koi-${plan.id}`}
+                    onFocus={() => setFocusedId(plan.id)}
+                    onBlur={() =>
+                      setFocusedId((cur) => (cur === plan.id ? null : cur))
+                    }
+                    onClick={() => handleOpenPlan(plan.id)}
+                  >
+                    {isId
+                      ? `Buka rencana ${plan.name} (${getCountryLabel(plan.answers.destination, lang)}, ${localizeDegree(plan.answers.degree, lang)} ${plan.answers.startYear})`
+                      : `Open plan ${plan.name} (${getCountryLabel(plan.answers.destination, lang)}, ${plan.answers.degree} ${plan.answers.startYear})`}
+                  </button>
+                ))}
+              </nav>
+
+              {/* Half-circle translucent floating bottom dock capsule */}
+              <div
+                className="pc-dark-pillbar pc-flag-pond-dock"
+                role="toolbar"
+                aria-label={isId ? "Kontrol kolam rencana" : "Plans pond controls"}
+              >
+                <Link
+                  href="/start"
+                  transitionTypes={["nav-forward"]}
+                  className="pc-flag-pond-dock__pill pc-flag-pond-dock__pill--primary"
+                  data-testid="plans-new-plan-btn"
+                >
+                  {isId ? "Rencana baru" : "New plan"}
+                </Link>
+
+                <span className="pc-flag-pond-dock__sep" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  className="pc-flag-pond-dock__pill"
+                  aria-pressed={listView}
+                  onClick={() => {
+                    setHoveredKoi(null);
+                    setListView(true);
+                  }}
+                  data-testid="pond-list-view-toggle"
+                >
+                  {isId ? "Tampilan daftar" : "List view"}
+                </button>
+
+                {availableCountries.length > 1 && (
+                  <ThemedSelect
+                    variant="pill"
+                    menuPlacement="up"
+                    className="pc-flag-pond-dock__select"
+                    ariaLabel={isId ? "Filter berdasarkan negara" : "Filter by country"}
+                    value={countryFilter}
+                    onChange={setCountryFilter}
+                    dataTestId="plans-country-filter"
+                    options={[
+                      { value: "ALL", label: isId ? "Semua negara" : "All countries" },
+                      ...availableCountries.map((c) => ({
+                        value: c.code,
+                        label: localizeCountryName(c.label, lang),
+                      })),
+                    ]}
+                  />
+                )}
+
+                <span className="pc-flag-pond-dock__sep" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  className="pc-flag-pond-dock__pill pc-flag-pond-dock__pill--quiet"
+                  onClick={() => setConfirmDelete({ kind: "all" })}
+                  data-testid="pond-delete-my-data"
+                >
+                  {isId ? "Hapus data saya" : "Delete my data"}
+                </button>
+              </div>
+            </>
+          )}
+        </main>
+
+        <ConfirmDeleteModal
+          open={confirmDelete !== null}
+          title={
+            confirmDelete?.kind === "one"
+              ? isId
+                ? "Hapus rencana ini?"
+                : "Delete this plan?"
+              : isId
+                ? "Hapus semua data saya?"
+                : "Delete all my data?"
+          }
+          description={
+            confirmDelete?.kind === "one"
+              ? isId
+                ? `Rencana "${confirmDelete.plan.name}" akan dihapus permanen dari browser ini.`
+                : `Plan "${confirmDelete.plan.name}" will be permanently removed from this browser.`
+              : isId
+                ? "Semua rencana tersimpan, sesi aktif, dan data CV di browser ini akan dihapus permanen."
+                : "All saved plans, active run sessions, and CV data in this browser will be permanently erased."
+          }
+          confirmLabel={
+            confirmDelete?.kind === "one"
+              ? isId
+                ? "Hapus rencana"
+                : "Delete plan"
+              : isId
+                ? "Hapus semua"
+                : "Delete everything"
+          }
+          cancelLabel={isId ? "Batal" : "Cancel"}
+          onConfirm={() => {
+            if (!confirmDelete) return;
+            if (confirmDelete.kind === "one") {
+              handleDeleteOne(confirmDelete.plan.id);
+            } else {
+              handleDeleteMyData();
+            }
+            setConfirmDelete(null);
+          }}
+          onCancel={() => setConfirmDelete(null)}
+          dialogTestId="plans-confirm-delete-modal"
+          confirmTestId="plans-confirm-delete-ok"
+          cancelTestId="plans-confirm-delete-cancel"
+        />
       </div>
     </PageTransition>
   );

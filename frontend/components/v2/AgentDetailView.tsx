@@ -1,27 +1,43 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { getRuleById } from "@/lib/data";
+import {
+  getCurrentCycle,
+  getProviderById,
+  getRuleById,
+  getRulesForScheme,
+  getSchemeById,
+  getSourceById,
+} from "@/lib/data";
 import { formatReasonLine } from "@/lib/engine/reasons";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
+import { getFallbackMediaForPlan } from "@/lib/v2/scheme-media";
 import {
-  AgentCharacter,
+  getSiblingSchemesForComparison,
+  localizeCountryName,
+  localizeDegree,
+} from "../../lib/v2/living-costs";
+import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
+import { DocumentReviewWorkbench } from "./DocumentReviewWorkbench";
+import { LivingCostComparisonCard } from "./LivingCostComparisonCard";
+import { ScholarshipWorldMap } from "./ScholarshipWorldMap";
+import {
   DriftingKoi,
-  PostcardPaletteDots,
-  PostcardTabEmblem,
   SortingCrewOverlay,
   useIsReducedMotion,
   type SortingCrewRun,
 } from "./PostcardArt";
 import { FlyingChatbot } from "./FlyingChatbot";
 import {
-  AGENT_ROSTER,
   TAB_AGENTS,
   computeAgentOutputs,
   countVerdictsByStatus,
   formatAutoPlanName,
+  loadActiveRunSession,
   removePlanSnapshot,
+  resolveEffectiveDestination,
+  saveActiveRunSession,
   savePlanSnapshot,
   type AgentOutputsBundle,
   type Dossier,
@@ -31,6 +47,7 @@ import {
   type TabAgentId,
   type Verdict,
 } from "./v2-runtime";
+import "@/styles/workspace-overhaul.css";
 
 export interface AgentDetailViewProps {
   mode: "office" | "plan";
@@ -127,8 +144,355 @@ interface ExtractedProfileMeta {
   highlights?: string[];
 }
 
+type DocStatus = "missing" | "in_progress" | "ready";
+type TaskHorizon = "week" | "month" | "deadline";
+
+interface LedgerEntry {
+  name: string;
+  figure: string;
+  note: string;
+}
+
+interface SchemeFundingProfile {
+  summary: { en: string; id: string };
+  covered: { en: readonly LedgerEntry[]; id: readonly LedgerEntry[] };
+  outOfPocket: { en: readonly LedgerEntry[]; id: readonly LedgerEntry[] };
+}
+
+interface SchemePitfall {
+  title: string;
+  detail: string;
+}
+
 const LIVE_OUTPUTS_SESSION_KEY = "overseas.v2.live_outputs";
 const EXTRACTED_PROFILE_SESSION_KEY = "overseas.v2.extracted_profile";
+const DOC_STATES_STORAGE_PREFIX = "overseas.v2.doc_states.";
+
+const DEFAULT_OUT_OF_POCKET: { en: readonly LedgerEntry[]; id: readonly LedgerEntry[] } = {
+  en: [
+    {
+      name: "English test fee (IELTS / TOEFL iBT)",
+      figure: "IDR 3.1M to 3.6M",
+      note: "Paid upfront when booking an accredited test center.",
+    },
+    {
+      name: "Certified document translations",
+      figure: "IDR 400k to 1.0M",
+      note: "Sworn translations for transcripts, diploma, and birth record.",
+    },
+    {
+      name: "Visa, medical check & police clearance",
+      figure: "IDR 1.0M to 2.5M",
+      note: "Some schemes reimburse after arrival; confirm current local fee.",
+    },
+    {
+      name: "Initial arrival living buffer",
+      figure: "1 month living cost",
+      note: "Bridge cash before your first scholarship stipend is disbursed.",
+    },
+  ],
+  id: [
+    {
+      name: "Biaya tes bahasa Inggris (IELTS / TOEFL iBT)",
+      figure: "IDR 3,1jt hingga 3,6jt",
+      note: "Dibayar di awal saat mendaftar di pusat tes resmi.",
+    },
+    {
+      name: "Terjemahan tersumpah dokumen",
+      figure: "IDR 400rb hingga 1,0jt",
+      note: "Untuk ijazah, transkrip, dan akta atau dokumen pendukung.",
+    },
+    {
+      name: "Visa, tes kesehatan & SKCK",
+      figure: "IDR 1,0jt hingga 2,5jt",
+      note: "Sebagian skema mengganti biaya setelah tiba; cek tarif terbaru.",
+    },
+    {
+      name: "Dana cadangan bulan pertama",
+      figure: "1 bulan biaya hidup",
+      note: "Cadangan pribadi sebelum uang saku pertama dicairkan.",
+    },
+  ],
+};
+
+const SCHEME_FUNDING_PROFILES: Readonly<Record<string, SchemeFundingProfile>> = {
+  "lpdp-share": {
+    summary: {
+      en: "Full government scholarship covering tuition, monthly living allowance, flights, and thesis support. Budget upfront for English testing and certified scans.",
+      id: "Beasiswa penuh pemerintah mencakup SPP, biaya hidup bulanan, tiket pesawat, dan dana tesis. Siapkan biaya awal untuk tes bahasa Inggris dan legalisasi dokumen.",
+    },
+    covered: {
+      en: [
+        { name: "Tuition & registration fees", figure: "Full coverage", note: "Paid directly to the host university." },
+        { name: "Monthly living allowance", figure: "City-tiered rate", note: "Adjusted by destination city living index." },
+        { name: "Return airfare & visa", figure: "Economy return", note: "Includes arrival settlement allowance." },
+        { name: "Health insurance & thesis grant", figure: "Included", note: "Plus international seminar & book allowance." },
+      ],
+      id: [
+        { name: "SPP & biaya pendaftaran", figure: "Ditanggung penuh", note: "Dibayarkan langsung ke kampus tujuan." },
+        { name: "Biaya hidup bulanan", figure: "Sesuai indeks kota", note: "Besaran mengikuti standar kota tujuan." },
+        { name: "Tiket pesawat PP & visa", figure: "Ekonomi PP", note: "Termasuk dana kedatangan awal." },
+        { name: "Asuransi kesehatan & dana tesis", figure: "Termasuk", note: "Ditambah tunjangan buku & seminar." },
+      ],
+    },
+    outOfPocket: DEFAULT_OUT_OF_POCKET,
+  },
+  "lpdp-stem": {
+    summary: {
+      en: "Full STEM industry scholarship covering tuition, monthly living stipend, flights, and research grant. Plan upfront for English test booking and translations.",
+      id: "Beasiswa penuh STEM industri mencakup SPP, biaya hidup bulanan, tiket PP, dan dana riset. Siapkan anggaran awal untuk tes bahasa dan terjemahan dokumen.",
+    },
+    covered: {
+      en: [
+        { name: "Tuition & academic fees", figure: "Full coverage", note: "Full degree duration per LPDP rules." },
+        { name: "Monthly living stipend", figure: "City-tiered rate", note: "Published per destination country." },
+        { name: "Return flights & arrival grant", figure: "Included", note: "Economy return plus visa fee reimbursement." },
+        { name: "Research, book & seminar funds", figure: "Included", note: "Supports thesis and publication costs." },
+      ],
+      id: [
+        { name: "SPP & biaya akademik", figure: "Ditanggung penuh", note: "Sepanjang masa studi sesuai ketentuan LPDP." },
+        { name: "Tunjangan hidup bulanan", figure: "Sesuai negara tujuan", note: "Mengikuti daftar resmi LPDP." },
+        { name: "Tiket PP & dana kedatangan", figure: "Termasuk", note: "Tiket ekonomi pulang pergi dan pengurusan visa." },
+        { name: "Dana riset, buku & seminar", figure: "Termasuk", note: "Mendukung penelitian tesis atau disertasi." },
+      ],
+    },
+    outOfPocket: DEFAULT_OUT_OF_POCKET,
+  },
+  chevening: {
+    summary: {
+      en: "Fully funded one-year UK Master award covering tuition (MBA cap applies), monthly living stipend, and flights. Budget for university application fees and English tests if required by courses.",
+      id: "Beasiswa penuh S2 satu tahun di Inggris mencakup SPP (batas khusus MBA), biaya hidup bulanan, dan tiket pesawat. Siapkan biaya pendaftaran kampus bila ada.",
+    },
+    covered: {
+      en: [
+        { name: "UK Master tuition fees", figure: "Full (MBA cap)", note: "Standard one-year taught Master programs." },
+        { name: "Monthly living stipend", figure: "London / outside rate", note: "Set annually by UK FCDO for single scholar." },
+        { name: "Return economy airfare", figure: "Included", note: "Approved route from Indonesia to the UK." },
+        { name: "Visa & arrival allowance", figure: "Included", note: "Covers one Student visa and excess baggage grant." },
+      ],
+      id: [
+        { name: "SPP S2 di Inggris", figure: "Penuh (batas MBA)", note: "Program Master satu tahun penuh." },
+        { name: "Biaya hidup bulanan", figure: "Tarif London / luar", note: "Ditetapkan setiap tahun oleh UK FCDO." },
+        { name: "Tiket pesawat pulang pergi", figure: "Termasuk", note: "Rute resmi dari Indonesia ke Inggris." },
+        { name: "Visa & tunjangan kedatangan", figure: "Termasuk", note: "Mencakup visa pelajar dan bantuan bagasi." },
+      ],
+    },
+    outOfPocket: DEFAULT_OUT_OF_POCKET,
+  },
+  "mext-research": {
+    summary: {
+      en: "Japanese Government MEXT scholarship covers national university tuition, monthly stipend, and return airfare with no post-study bond. Budget upfront for document printing, courier, and medical exam.",
+      id: "Beasiswa MEXT Jepang menanggung SPP kampus negeri, uang saku bulanan, dan tiket PP tanpa ikatan dinas. Siapkan biaya cetak berkas, pos, dan pemeriksaan kesehatan.",
+    },
+    covered: {
+      en: [
+        { name: "Entrance & tuition fees", figure: "Full exemption", note: "Waived at Japanese national universities." },
+        { name: "Monthly MEXT stipend", figure: "JPY 143k to 145k/mo", note: "Research student, Master, or Doctoral tier." },
+        { name: "Round-trip airfare", figure: "Economy return", note: "International ticket to and from Japan." },
+        { name: "Post-study return bond", figure: "None required", note: "MEXT does not impose a mandatory return bond." },
+      ],
+      id: [
+        { name: "Biaya masuk & SPP", figure: "Bebas penuh", note: "Dibebaskan di universitas negeri Jepang." },
+        { name: "Uang saku bulanan MEXT", figure: "JPY 143rb hingga 145rb/bln", note: "Sesuai jenjang riset, S2, atau S3." },
+        { name: "Tiket pesawat PP", figure: "Ekonomi PP", note: "Tiket internasional keberangkatan dan kepulangan." },
+        { name: "Ikatan dinas wajib", figure: "Tidak ada", note: "MEXT tidak mewajibkan ikatan dinas." },
+      ],
+    },
+    outOfPocket: DEFAULT_OUT_OF_POCKET,
+  },
+  "fulbright-masters": {
+    summary: {
+      en: "Fulbright Master's via AMINEF covers US tuition, monthly living stipend, round-trip flights, and J-1 health coverage. Budget upfront for TOEFL/IELTS and GRE if required by target departments.",
+      id: "Fulbright Master melalui AMINEF menanggung SPP AS, biaya hidup bulanan, tiket PP, dan asuransi J-1. Siapkan biaya tes bahasa dan GRE bila diminta jurusan.",
+    },
+    covered: {
+      en: [
+        { name: "US graduate tuition & fees", figure: "Covered per award", note: "Combined with university cost-sharing." },
+        { name: "Monthly living allowance", figure: "US city rate", note: "Covers housing, meals, and local transit." },
+        { name: "Round-trip international airfare", figure: "Included", note: "Arranged through AMINEF and IIE." },
+        { name: "J-1 visa & ASPE health plan", figure: "Included", note: "Two-year home residency rule applies after study." },
+      ],
+      id: [
+        { name: "SPP pascasarjana AS", figure: "Ditanggung skema", note: "Kombinasi dana Fulbright dan kampus tujuan." },
+        { name: "Biaya hidup bulanan", figure: "Tarif kota AS", note: "Mencakup tempat tinggal, makan, dan transportasi." },
+        { name: "Tiket pesawat internasional PP", figure: "Termasuk", note: "Diatur melalui AMINEF dan IIE." },
+        { name: "Visa J-1 & asuransi ASPE", figure: "Termasuk", note: "Berlaku ketentuan kembali ke Indonesia 2 tahun." },
+      ],
+    },
+    outOfPocket: DEFAULT_OUT_OF_POCKET,
+  },
+  "australia-awards": {
+    summary: {
+      en: "Australia Awards covers full tuition, living allowance, return airfare, OSHC health cover, and Pre-Departure Training in Indonesia.",
+      id: "Australia Awards menanggung SPP penuh, tunjangan hidup, tiket PP, asuransi OSHC, dan Pelatihan Pra-Keberangkatan di Indonesia.",
+    },
+    covered: {
+      en: [
+        { name: "Full Australian tuition", figure: "Full coverage", note: "Paid directly to your Australian university." },
+        { name: "Contribution to Living Expenses", figure: "DFAT fortnightly rate", note: "Plus one-off establishment allowance." },
+        { name: "Return airfare & OSHC", figure: "Included", note: "Covers Overseas Student Health Cover." },
+        { name: "Pre-Departure Training (PDT)", figure: "Included", note: "Academic English and readiness course in Indonesia." },
+      ],
+      id: [
+        { name: "SPP penuh Australia", figure: "Ditanggung penuh", note: "Dibayar langsung ke universitas di Australia." },
+        { name: "Tunjangan biaya hidup (CLE)", figure: "Tarif 2-mingguan DFAT", note: "Ditambah dana persiapan awal." },
+        { name: "Tiket PP & asuransi OSHC", figure: "Termasuk", note: "Mencakup asuransi kesehatan pelajar Australia." },
+        { name: "Pelatihan Pra-Keberangkatan", figure: "Termasuk", note: "Kursus bahasa Inggris akademik di Indonesia." },
+      ],
+    },
+    outOfPocket: DEFAULT_OUT_OF_POCKET,
+  },
+  "daad-epos": {
+    summary: {
+      en: "DAAD EPOS funds development-related postgraduate degrees in Germany with monthly stipend, travel allowance, and insurance. Most public German degrees charge zero tuition.",
+      id: "DAAD EPOS mendanai studi pascasarjana bidang pembangunan di Jerman berupa uang saku bulanan, perjalanan, dan asuransi. Sebagian besar kampus negeri Jerman bebas SPP.",
+    },
+    covered: {
+      en: [
+        { name: "Monthly DAAD stipend", figure: "EUR 934 / 1,300 mo", note: "Master (934) or Doctoral (1,300) monthly rate." },
+        { name: "Travel & insurance", figure: "Included", note: "Health, accident, and personal liability cover." },
+        { name: "University tuition", figure: "Mostly tuition-free", note: "German public universities charge small semester fees." },
+        { name: "Preparatory German course", figure: "Included", note: "Usually 2 to 6 months before study begins." },
+      ],
+      id: [
+        { name: "Uang saku bulanan DAAD", figure: "EUR 934 / 1.300 bln", note: "Tarif bulanan S2 (934) atau S3 (1.300)." },
+        { name: "Perjalanan & asuransi", figure: "Termasuk", note: "Asuransi kesehatan, kecelakaan, dan tanggung gugat." },
+        { name: "SPP universitas", figure: "Umumnya gratis", note: "Kampus negeri Jerman hanya menarik iuran semester." },
+        { name: "Kursus bahasa Jerman", figure: "Termasuk", note: "Biasanya 2 hingga 6 bulan sebelum kuliah dimulai." },
+      ],
+    },
+    outOfPocket: DEFAULT_OUT_OF_POCKET,
+  },
+};
+
+function getFundingProfile(schemeId: string): SchemeFundingProfile {
+  return (
+    SCHEME_FUNDING_PROFILES[schemeId] ?? {
+      summary: {
+        en: "Check the official scholarship handbook for exact stipend rates and tuition caps. Budget upfront for English tests, translations, and arrival buffer.",
+        id: "Periksa buku panduan resmi beasiswa untuk nominal uang saku dan batas SPP terbaru. Siapkan anggaran awal untuk tes bahasa, terjemahan, dan dana kedatangan.",
+      },
+      covered: {
+        en: [
+          { name: "Tuition & academic fees", figure: "Per official handbook", note: "Verify full vs partial tuition terms on the portal." },
+          { name: "Monthly living allowance", figure: "Published rate", note: "Confirm currency and disbursement schedule." },
+          { name: "Travel & health insurance", figure: "Check official scope", note: "Confirm airfare and mandatory health coverage." },
+        ],
+        id: [
+          { name: "SPP & biaya akademik", figure: "Sesuai panduan resmi", note: "Pastikan cakupan penuh atau parsial di portal." },
+          { name: "Tunjangan hidup bulanan", figure: "Tarif resmi", note: "Periksa mata uang dan jadwal pencairan." },
+          { name: "Perjalanan & asuransi", figure: "Cek cakupan resmi", note: "Pastikan tiket pesawat dan asuransi kesehatan." },
+        ],
+      },
+      outOfPocket: DEFAULT_OUT_OF_POCKET,
+    }
+  );
+}
+
+const SCHEME_PITFALLS: Readonly<
+  Record<string, { en: readonly SchemePitfall[]; id: readonly SchemePitfall[] }>
+> = {
+  "lpdp-share": {
+    en: [
+      { title: "Using TOEFL ITP for overseas tracks", detail: "Overseas LPDP tracks require IELTS, TOEFL iBT, or PTE Academic. TOEFL ITP is only accepted on select domestic tracks." },
+      { title: "Expired language certificates", detail: "LPDP checks certificate validity on the administrative announcement anchor date, not only on registration day." },
+      { title: "Choosing the wrong criterion track", detail: "Age limits, minimum GPA, and language scores differ across Umum, PNS/TNI/POLRI, and Afirmasi criteria." },
+    ],
+    id: [
+      { title: "Memakai TOEFL ITP untuk tujuan luar negeri", detail: "Jalur luar negeri LPDP mewajibkan IELTS, TOEFL iBT, atau PTE Academic. TOEFL ITP hanya berlaku pada jalur dalam negeri tertentu." },
+      { title: "Sertifikat bahasa kedaluwarsa", detail: "LPDP memeriksa masa berlaku sertifikat pada tanggal acuan pengumuman administrasi, bukan sekadar hari unggah." },
+      { title: "Salah memilih jalur kriteria", detail: "Batas usia, IPK minimum, dan skor bahasa berbeda antara jalur Umum, PNS/TNI/POLRI, dan Afirmasi." },
+    ],
+  },
+  "lpdp-stem": {
+    en: [
+      { title: "Unaligned study major vs priority STEM list", detail: "Confirm your target Master or PhD department maps cleanly to LPDP's strategic industry STEM priority areas." },
+      { title: "Missing sworn translations or equivalence", detail: "Graduates of foreign degrees must attach Kemendiktisaintek or Kemenag diploma equivalence early." },
+      { title: "Waiting until final week to upload", detail: "Portal traffic spikes heavily during the last 48 hours of registration; finalize PDFs at least 3 days early." },
+    ],
+    id: [
+      { title: "Jurusan kurang selaras dengan daftar STEM prioritas", detail: "Pastikan program S2 atau S3 tujuan selaras dengan sektor industri strategis yang ditetapkan LPDP." },
+      { title: "Belum mengurus penyetaraan ijazah luar negeri", detail: "Lulusan kampus luar negeri wajib menyiapkan surat penyetaraan Kemendiktisaintek atau Kemenag lebih awal." },
+      { title: "Mengunggah berkas di hari terakhir", detail: "Trafik portal meningkat tajam 48 jam menjelang tutup; selesaikan unggahan minimal 3 hari sebelumnya." },
+    ],
+  },
+  chevening: {
+    en: [
+      { title: "Counting pre-graduation internships as work hours", detail: "Chevening requires 2,800 hours (roughly 2 years) of eligible work experience completed after your undergraduate degree." },
+      { title: "Not applying to 3 eligible UK courses early", detail: "You must list 3 different eligible one-year UK Master courses and obtain at least one unconditional offer by July." },
+      { title: "Generic leadership essays", detail: "Chevening panels evaluate concrete examples across Leadership, Networking, Study in the UK, and Career Plan using clear outcomes." },
+    ],
+    id: [
+      { title: "Menghitung magang sebelum lulus sebagai jam kerja", detail: "Chevening mensyaratkan 2.800 jam kerja (sekitar 2 tahun) yang ditempuh setelah menyelesaikan studi S1." },
+      { title: "Terlambat mendaftar ke 3 program S2 Inggris", detail: "Kamu wajib memilih 3 program Master satu tahun di Inggris dan meraih minimal satu unconditional offer sebelum Juli." },
+      { title: "Esai kepemimpinan terlalu umum", detail: "Panel Chevening menilai bukti nyata pada empat topik: Leadership, Networking, Study in the UK, dan Career Plan." },
+    ],
+  },
+  "mext-research": {
+    en: [
+      { title: "Weak or vague research plan", detail: "Embassy screening heavily weighs a clear, feasible Field of Study and Research Program Plan grounded in Japanese host labs." },
+      { title: "Missing the Embassy paper/form formatting rules", detail: "Embassy of Japan in Indonesia enforces strict application form layouts, sealed transcripts, and exact photo sizes." },
+      { title: "Overlooking the written exam preparation", detail: "Shortlisted Embassy track candidates sit English and/or Japanese written exams soon after document screening." },
+    ],
+    id: [
+      { title: "Rencana riset terlalu umum", detail: "Seleksi Kedutaan sangat menilai kejelasan Field of Study and Research Program Plan yang relevan dengan laboratorium di Jepang." },
+      { title: "Format formulir Kedutaan tidak sesuai ketentuan", detail: "Kedutaan Besar Jepang di Indonesia menerapkan aturan ketat untuk formulir resmi, amplop tertutup, dan ukuran pasfoto." },
+      { title: "Kurang menyiapkan ujian tulis", detail: "Kandidat lolos seleksi berkas jalur Kedutaan akan mengikuti ujian tulis bahasa Inggris dan/atau Jepang." },
+    ],
+  },
+  "fulbright-masters": {
+    en: [
+      { title: "Late referee submissions", detail: "Three reference letters are required; brief your referees at least 3 weeks ahead with your CV and study objectives." },
+      { title: "Confusing Study Objective and Personal Statement", detail: "Keep the Study Objective focused on academic and research goals, and reserve Personal Statement for your life trajectory and impact." },
+      { title: "Overlooking the J-1 two-year home residency rule", detail: "Fulbright J-1 scholars commit to returning to Indonesia for two years after finishing their US degree." },
+    ],
+    id: [
+      { title: "Surat rekomendasi terlambat dikirim", detail: "Diperlukan tiga surat rekomendasi; hubungi pemberi rekomendasi minimal 3 minggu sebelumnya beserta CV dan draf tujuan studi." },
+      { title: "Mencampur Study Objective dan Personal Statement", detail: "Fokuskan Study Objective pada rencana akademik, sedangkan Personal Statement pada perjalanan hidup dan kontribusi." },
+      { title: "Melewatkan syarat tinggal kembali 2 tahun (J-1)", detail: "Penerima Fulbright dengan visa J-1 berkomitmen kembali ke Indonesia selama dua tahun setelah menyelesaikan studi." },
+    ],
+  },
+  "australia-awards": {
+    en: [
+      { title: "Not aligning study field to priority development areas", detail: "Connect your proposed Australian degree directly to Indonesia's priority development sectors and your post-study reintegration plan." },
+      { title: "Uploading uncertified copies", detail: "Check Oasis portal certification rules carefully for academic diplomas, transcripts, and KTP/passport scans." },
+      { title: "Ignoring Equity Target Group or GoI eligibility proof", detail: "If applying under ETG or Government of Indonesia tracks, attach the required supporting letters early." },
+    ],
+    id: [
+      { title: "Bidang studi tidak dikaitkan dengan sektor prioritas", detail: "Hubungkan jurusan pilihan di Australia secara jelas dengan sektor pembangunan prioritas Indonesia dan rencana kontribusi." },
+      { title: "Mengunggah salinan tanpa legalisasi", detail: "Periksa syarat legalisasi portal Oasis untuk ijazah, transkrip, serta pindaian KTP atau paspor." },
+      { title: "Lupa melampirkan bukti jalur ETG atau PNS", detail: "Bila mendaftar jalur Equity Target Group atau instansi pemerintah, siapkan surat keterangan pendukung sejak awal." },
+    ],
+  },
+  "daad-epos": {
+    en: [
+      { title: "Degree older than 6 years at submission", detail: "DAAD EPOS generally requires your last academic degree to be no older than 6 years when you apply." },
+      { title: "Missing 2 years of relevant professional experience", detail: "Provide official employment reference letters on company letterhead confirming at least 24 months of relevant work." },
+      { title: "Assuming one universal DAAD deadline", detail: "Each EPOS university course has its own deadline between August and December; verify your chosen course brochure directly." },
+    ],
+    id: [
+      { title: "Masa kelulusan lebih dari 6 tahun", detail: "DAAD EPOS umumnya mensyaratkan ijazah terakhir tidak lebih dari 6 tahun saat tanggal pendaftaran." },
+      { title: "Surat pengalaman kerja kurang dari 2 tahun", detail: "Siapkan surat keterangan kerja berkop resmi perusahaan yang membuktikan minimal 24 bulan pengalaman relevan." },
+      { title: "Mengira semua jurusan DAAD punya satu tenggat", detail: "Setiap program EPOS di universitas Jerman memiliki tenggat masing-masing antara Agustus hingga Desember." },
+    ],
+  },
+};
+
+function getSchemePitfalls(schemeId: string, lang: AppLanguage): readonly SchemePitfall[] {
+  const found = SCHEME_PITFALLS[schemeId];
+  if (found) return found[lang];
+  return lang === "id"
+    ? [
+        { title: "Mengandalkan ringkasan tidak resmi", detail: "Selalu cocokkan syarat terbaru, batas usia, dan tenggat langsung di portal resmi penyelenggara." },
+        { title: "Menunda tes bahasa dan surat rekomendasi", detail: "Pesan jadwal tes bahasa minimal 6 minggu sebelum tutup dan hubungi dosen atau atasan sejak awal." },
+        { title: "Mengunggah PDF buram atau terpotong", detail: "Pastikan seluruh sudut ijazah, transkrip, dan terjemahan tersumpah terbaca jelas sebelum dikirim." },
+      ]
+    : [
+        { title: "Relying on unofficial summaries", detail: "Always verify current eligibility rules, age cutoffs, and closing timestamps on the official provider portal." },
+        { title: "Leaving language tests and referees too late", detail: "Book accredited language tests at least 6 weeks ahead and brief referees early with your CV and goals." },
+        { title: "Uploading cropped or illegible scans", detail: "Check every PDF for full corners, clear university stamps, and complete sworn translations before submitting." },
+      ];
+}
 
 const DETAIL_COPY: Record<
   AppLanguage,
@@ -136,17 +500,19 @@ const DETAIL_COPY: Record<
     tabs: Record<TabAgentId, string>;
     ariaPlanSummary: string;
     ariaTabList: string;
-    back: string;
+    backToStart: string;
     backToPond: string;
     savePlan: string;
     saved: string;
     deletePlan: string;
+    officialPortal: string;
     notEligibility: string;
     saveLimitError: string;
     planSavedToast: string;
     viewPlans: string;
     undo: string;
     deleteDialogTitle: string;
+    deleteDialogDescription: (name: string) => string;
     deleteBtn: string;
     keepBtn: string;
     aiMade: string;
@@ -154,46 +520,87 @@ const DETAIL_COPY: Record<
     rulesEngine: string;
     unverified: string;
     zeroVerified: string;
-    focus: string;
-    explain: string;
-    showMore: string;
     dismiss: string;
     changed: string;
     restored: string;
-    notOpenYet: string;
-    verdictCounts: (met: number, notMet: number, unknown: number) => string;
-    sourceChangedOn: (date: string) => string;
-    needsYourAnswer: string;
-    setId: string;
-    setGpa: string;
-    answerBtn: string;
-    inspectorSummaryTitle: string;
-    nextStepPrefix: string;
-    plannerSummaryTitle: string;
-    priorityLabels: Record<"High" | "Medium" | "Low", string>;
-    leadTimeNotVerified: string;
-    timelineSummaryTitle: string;
-    dateNotSet: string;
-    userEstimateNote: string;
-    basisLabels: Record<"reference_cycle" | "prep_milestone" | "confirmed", string>;
-    costsSummaryTitle: string;
-    sourceAsOf: (date: string) => string;
-    docSummaryTitle: string;
-    docStrengthsTitle: string;
-    docImprovementsTitle: string;
-    docChecklistTitle: string;
-    docCountsLine: (pages: number, words: number, referees: number) => string;
-    docStateChecked: string;
-    docStateCannotVerify: string;
-    consulBriefingTitle: string;
-    communityTipTitle: (n: number) => string;
-    ruleExplanationTitle: string;
-    ruleIdLabel: string;
-    detailLabel: string;
+    gpaChip: (gpa: string) => string;
+    // Check tab
+    checkTitle: string;
+    checkLead: string;
+    statMet: string;
+    statConfirm: string;
+    statMissing: string;
+    confirmBoxTitle: string;
+    gapsHeading: string;
+    confirmHeading: string;
+    metHeading: string;
+    sourceBtn: string;
+    hideSourceBtn: string;
     officialSourceLink: string;
     verifiedOn: (date: string) => string;
     notYetVerifiedByPerson: string;
-    gpaChip: (gpa: string) => string;
+    ruleIdCaption: string;
+    switchScholarshipLabel: string;
+    noRulesListingNote: string;
+    answerBtn: string;
+    yesBtn: string;
+    noBtn: string;
+    applyBtn: string;
+    // Todo tab
+    todoTitle: string;
+    todoLead: string;
+    tasksDoneLabel: (done: number, total: number) => string;
+    filterAll: string;
+    filterOpen: string;
+    filterDone: string;
+    horizonWeek: string;
+    horizonMonth: string;
+    horizonDeadline: string;
+    completedTag: string;
+    leadTimeUnverified: string;
+    // Timeline tab
+    timelineTitle: string;
+    timelineLead: string;
+    timezoneLabel: string;
+    referenceNotice: string;
+    confirmedNotice: string;
+    markDone: string;
+    markedDone: string;
+    basisLabels: Record<"reference_cycle" | "prep_milestone" | "confirmed", string>;
+    // Costs tab
+    costsTitle: string;
+    coveredLegend: (n: number) => string;
+    oopLegend: (n: number) => string;
+    coveredColTitle: string;
+    oopColTitle: string;
+    oopDisclaimer: string;
+    sourceAsOf: (date: string) => string;
+    viewFundingPage: string;
+    // Documents tab
+    docsTitle: string;
+    docsLead: string;
+    docsReadyCount: (ready: number, total: number) => string;
+    cvStrengthsHeading: string;
+    cvImprovementsHeading: string;
+    cvLocalPrivacyNote: string;
+    docCountsLine: (pages: number, words: number, referees: number) => string;
+    docRequired: string;
+    docConditional: string;
+    stateMissing: string;
+    stateProgress: string;
+    stateReady: string;
+    outreachTitle: string;
+    copyTemplate: string;
+    copiedLabel: string;
+    // Community tab
+    communityTitle: string;
+    communityLead: string;
+    channelsHeading: string;
+    officialDomainLabel: (domain: string) => string;
+    pitfallsHeading: string;
+    consulNotesHeading: string;
+    scamDefaultWarning: string;
+    ruleExplanationTitle: string;
   }
 > = {
   en: {
@@ -205,19 +612,22 @@ const DETAIL_COPY: Record<
       examiner: "Documents",
       community: "Community",
     },
-    ariaPlanSummary: "Plan postcard summary",
-    ariaTabList: "Agent output tabs",
-    back: "Back",
+    ariaPlanSummary: "Scholarship workspace summary",
+    ariaTabList: "Scholarship workspace tabs",
+    backToStart: "← Stage 1 (New CV)",
     backToPond: "Back to pond",
     savePlan: "Save plan",
     saved: "Saved",
     deletePlan: "Delete plan",
+    officialPortal: "Official portal ↗",
     notEligibility: "Not an eligibility decision.",
     saveLimitError: "20 plans saved. Delete one first.",
     planSavedToast: "Plan saved.",
     viewPlans: "View plans",
     undo: "Undo",
     deleteDialogTitle: "Delete this plan?",
+    deleteDialogDescription: (name) =>
+      `"${name}" will be permanently removed from your saved plans in this browser.`,
     deleteBtn: "Delete",
     keepBtn: "Keep",
     aiMade: "AI-made",
@@ -225,56 +635,90 @@ const DETAIL_COPY: Record<
     rulesEngine: "Rules engine",
     unverified: "Unverified",
     zeroVerified: "0 Verified",
-    focus: "Focus",
-    explain: "Explain",
-    showMore: "Show more",
     dismiss: "Dismiss",
     changed: "Changed",
     restored: "Restored",
-    notOpenYet: "Not open yet",
-    verdictCounts: (met, notMet, unknown) =>
-      `${met} met, ${notMet} not met, ${unknown} unknown`,
-    sourceChangedOn: (date) => `Source changed on ${date}`,
-    needsYourAnswer: "Needs your answer:",
-    setId: "Set ID",
-    setGpa: "Set 3.60",
+    gpaChip: (gpa) => `GPA ${gpa}`,
+    checkTitle: "Single-scholarship readiness check",
+    checkLead: "Every published rule for your chosen scholarship compared against your dossier.",
+    statMet: "Met",
+    statConfirm: "To confirm",
+    statMissing: "Missing",
+    confirmBoxTitle: "Confirm missing details to update this check",
+    gapsHeading: "Gaps to address",
+    confirmHeading: "Items to confirm",
+    metHeading: "Requirements you meet",
+    sourceBtn: "Source",
+    hideSourceBtn: "Hide source",
+    officialSourceLink: "Open official source ↗",
+    verifiedOn: (date) => `Verified on ${date}`,
+    notYetVerifiedByPerson: "Not yet verified by a human reviewer",
+    ruleIdCaption: "Reference ID:",
+    switchScholarshipLabel: "Switch scholarship",
+    noRulesListingNote:
+      "This scholarship is currently listing-only in our dataset. Use the official portal link above to check detailed eligibility criteria.",
     answerBtn: "Answer",
-    inspectorSummaryTitle: "Scheme readiness brief:",
-    nextStepPrefix: "Next step:",
-    plannerSummaryTitle: "Action roadmap:",
-    priorityLabels: {
-      High: "High",
-      Medium: "Medium",
-      Low: "Low",
-    },
-    leadTimeNotVerified: "Lead time not verified",
-    timelineSummaryTitle: "Cycle & milestone overview:",
-    dateNotSet: "Date not set",
-    userEstimateNote: "(Your estimate, not from a source)",
+    yesBtn: "Yes",
+    noBtn: "No",
+    applyBtn: "Apply",
+    todoTitle: "Action plan by horizon",
+    todoLead: "Check off tasks as you prepare. Progress saves automatically for this session.",
+    tasksDoneLabel: (done, total) => `${done} of ${total} tasks done`,
+    filterAll: "All",
+    filterOpen: "Remaining",
+    filterDone: "Done",
+    horizonWeek: "This week",
+    horizonMonth: "Next 30 days",
+    horizonDeadline: "Before deadline",
+    completedTag: "Done",
+    leadTimeUnverified: "Lead time unverified",
+    timelineTitle: "Phased application timeline",
+    timelineLead: "Key preparation and selection milestones for your chosen scholarship.",
+    timezoneLabel: "Timezone:",
+    referenceNotice:
+      "Next official cycle dates are not fully confirmed yet. Milestones below use the latest published reference cycle.",
+    confirmedNotice: "Cycle dates reflect the latest published schedule on the official portal.",
+    markDone: "Mark done",
+    markedDone: "Completed",
     basisLabels: {
       reference_cycle: "Reference cycle",
       prep_milestone: "Prep milestone",
       confirmed: "Confirmed",
     },
-    costsSummaryTitle: "Funding & cost overview:",
-    sourceAsOf: (date) => `Source (as of ${date})`,
-    docSummaryTitle: "Document summary:",
-    docStrengthsTitle: "Strengths:",
-    docImprovementsTitle: "Next improvements:",
-    docChecklistTitle: "Document checklist:",
+    costsTitle: "Funding coverage & estimated costs",
+    coveredLegend: (n) => `Covered by scholarship (${n} items)`,
+    oopLegend: (n) => `Estimated prep & out-of-pocket (${n} items)`,
+    coveredColTitle: "Covered by scholarship",
+    oopColTitle: "Your estimated prep & out-of-pocket costs",
+    oopDisclaimer: "Applicant estimates in local currency. Confirm current test and visa fees before paying.",
+    sourceAsOf: (date) => `Dataset checked ${date}`,
+    viewFundingPage: "View official funding page ↗",
+    docsTitle: "Interactive document kit",
+    docsLead: "Track each required document from Missing to Ready, and copy a tailored outreach draft below.",
+    docsReadyCount: (ready, total) => `${ready} of ${total} ready`,
+    cvStrengthsHeading: "Detected CV strengths",
+    cvImprovementsHeading: "Suggested CV improvements",
+    cvLocalPrivacyNote:
+      "Raw CV text is never saved to browser storage for privacy. Re-upload your CV on Stage 1 if you want a fresh text audit.",
     docCountsLine: (pages, words, referees) =>
       `${pages} pages, ${words} words, ${referees} referees mentioned`,
-    docStateChecked: "Checked",
-    docStateCannotVerify: "cannot verify",
-    consulBriefingTitle: "Consul briefing:",
-    communityTipTitle: (n) => `Community tip ${n}:`,
+    docRequired: "Required",
+    docConditional: "Conditional",
+    stateMissing: "Missing",
+    stateProgress: "In progress",
+    stateReady: "Ready",
+    outreachTitle: "Copyable professor or referee outreach snippet",
+    copyTemplate: "Copy template",
+    copiedLabel: "Copied",
+    communityTitle: "Official channels, pitfalls & practical notes",
+    communityLead: "Start from verified official links, avoid frequent rejection traps, and review preparation advice.",
+    channelsHeading: "Verified official channels",
+    officialDomainLabel: (domain) => `Official domain: ${domain}`,
+    pitfallsHeading: "Common mistakes to avoid",
+    consulNotesHeading: "Practical preparation notes",
+    scamDefaultWarning:
+      "Official scholarship portals never charge broker or placement fees. Always submit directly through the official domain listed above.",
     ruleExplanationTitle: "Rule explanation",
-    ruleIdLabel: "Rule ID:",
-    detailLabel: "Detail:",
-    officialSourceLink: "Official source link",
-    verifiedOn: (date) => `Verified on ${date}`,
-    notYetVerifiedByPerson: "Not yet verified by a person",
-    gpaChip: (gpa) => `GPA ${gpa}`,
   },
   id: {
     tabs: {
@@ -285,19 +729,22 @@ const DETAIL_COPY: Record<
       examiner: "Dokumen",
       community: "Komunitas",
     },
-    ariaPlanSummary: "Ringkasan rencana beasiswa",
-    ariaTabList: "Tab hasil agen",
-    back: "Kembali",
+    ariaPlanSummary: "Ringkasan ruang kerja beasiswa",
+    ariaTabList: "Tab ruang kerja beasiswa",
+    backToStart: "← Tahap 1 (Input CV)",
     backToPond: "Kembali ke rencana",
     savePlan: "Simpan rencana",
     saved: "Tersimpan",
     deletePlan: "Hapus rencana",
+    officialPortal: "Portal resmi ↗",
     notEligibility: "Bukan keputusan resmi penyelenggara.",
     saveLimitError: "20 rencana tersimpan. Hapus satu terlebih dahulu.",
     planSavedToast: "Rencana tersimpan.",
     viewPlans: "Lihat rencana",
     undo: "Urungkan",
     deleteDialogTitle: "Hapus rencana ini?",
+    deleteDialogDescription: (name) =>
+      `"${name}" akan dihapus permanen dari daftar rencana tersimpan di browser ini.`,
     deleteBtn: "Hapus",
     keepBtn: "Simpan",
     aiMade: "Analisis AI",
@@ -305,61 +752,119 @@ const DETAIL_COPY: Record<
     rulesEngine: "Mesin aturan",
     unverified: "Belum diverifikasi",
     zeroVerified: "0 Terverifikasi",
-    focus: "Fokus",
-    explain: "Jelaskan",
-    showMore: "Lihat lainnya",
     dismiss: "Tutup",
     changed: "Diubah",
     restored: "Dipulihkan",
-    notOpenYet: "Belum dibuka",
-    verdictCounts: (met, notMet, unknown) =>
-      `${met} terpenuhi, ${notMet} belum terpenuhi, ${unknown} perlu dicek`,
-    sourceChangedOn: (date) => `Sumber berubah pada ${date}`,
-    needsYourAnswer: "Perlu jawaban kamu:",
-    setId: "Atur ID",
-    setGpa: "Atur 3.60",
+    gpaChip: (gpa) => `IPK ${gpa}`,
+    checkTitle: "Ringkasan kesiapan beasiswa pilihan",
+    checkLead: "Setiap syarat terpublikasi untuk beasiswa ini dibandingkan langsung dengan profilmu.",
+    statMet: "Terpenuhi",
+    statConfirm: "Perlu konfirmasi",
+    statMissing: "Belum terpenuhi",
+    confirmBoxTitle: "Lengkapi data yang belum terisi untuk memperbarui hasil cek",
+    gapsHeading: "Celah yang perlu ditangani",
+    confirmHeading: "Poin yang perlu dikonfirmasi",
+    metHeading: "Syarat yang sudah terpenuhi",
+    sourceBtn: "Sumber",
+    hideSourceBtn: "Tutup sumber",
+    officialSourceLink: "Buka sumber resmi ↗",
+    verifiedOn: (date) => `Diverifikasi pada ${date}`,
+    notYetVerifiedByPerson: "Belum diverifikasi oleh peninjau manusia",
+    ruleIdCaption: "ID Referensi:",
+    switchScholarshipLabel: "Ganti beasiswa",
+    noRulesListingNote:
+      "Skema beasiswa ini saat ini berupa daftar ringkas. Buka tautan portal resmi di atas untuk memeriksa kriteria rinci.",
     answerBtn: "Jawab",
-    inspectorSummaryTitle: "Ringkasan kesiapan skema:",
-    nextStepPrefix: "Langkah berikutnya:",
-    plannerSummaryTitle: "Peta jalan tugas:",
-    priorityLabels: {
-      High: "Tinggi",
-      Medium: "Sedang",
-      Low: "Rendah",
-    },
-    leadTimeNotVerified: "Estimasi waktu belum terverifikasi",
-    timelineSummaryTitle: "Ringkasan siklus & linimasa:",
-    dateNotSet: "Tanggal belum ditetapkan",
-    userEstimateNote: "(Perkiraan kamu, bukan dari sumber resmi)",
+    yesBtn: "Ya",
+    noBtn: "Tidak",
+    applyBtn: "Simpan",
+    todoTitle: "Daftar tugas bertahap",
+    todoLead: "Centang tugas yang sudah selesai. Progres tersimpan otomatis selama sesi ini.",
+    tasksDoneLabel: (done, total) => `${done} dari ${total} tugas selesai`,
+    filterAll: "Semua",
+    filterOpen: "Tersisa",
+    filterDone: "Selesai",
+    horizonWeek: "Minggu ini",
+    horizonMonth: "30 hari ke depan",
+    horizonDeadline: "Sebelum tenggat",
+    completedTag: "Selesai",
+    leadTimeUnverified: "Estimasi waktu belum terverifikasi",
+    timelineTitle: "Linimasa tahapan pendaftaran",
+    timelineLead: "Tahapan persiapan dan seleksi untuk beasiswa pilihan kamu.",
+    timezoneLabel: "Zona waktu:",
+    referenceNotice:
+      "Tanggal resmi siklus berikutnya belum sepenuhnya diumumkan. Tahapan di bawah mengikuti siklus referensi terakhir.",
+    confirmedNotice: "Jadwal mengikuti kalender terbaru yang dipublikasikan di portal resmi.",
+    markDone: "Tandai selesai",
+    markedDone: "Selesai",
     basisLabels: {
       reference_cycle: "Siklus referensi",
       prep_milestone: "Target persiapan",
       confirmed: "Terkonfirmasi",
     },
-    costsSummaryTitle: "Ringkasan pendanaan & biaya:",
-    sourceAsOf: (date) => `Sumber (per ${date})`,
-    docSummaryTitle: "Ringkasan dokumen:",
-    docStrengthsTitle: "Kekuatan utama:",
-    docImprovementsTitle: "Saran perbaikan:",
-    docChecklistTitle: "Daftar periksa dokumen:",
+    costsTitle: "Cakupan pendanaan & estimasi biaya",
+    coveredLegend: (n) => `Ditanggung beasiswa (${n} komponen)`,
+    oopLegend: (n) => `Estimasi biaya persiapan pribadi (${n} komponen)`,
+    coveredColTitle: "Ditanggung beasiswa",
+    oopColTitle: "Estimasi biaya persiapan & pengeluaran awal",
+    oopDisclaimer: "Estimasi pelamar dalam mata uang lokal. Cek tarif tes dan visa terbaru sebelum membayar.",
+    sourceAsOf: (date) => `Dataset diperiksa ${date}`,
+    viewFundingPage: "Lihat halaman pendanaan resmi ↗",
+    docsTitle: "Kit dokumen interaktif",
+    docsLead: "Pantau status setiap dokumen dari Belum ada hingga Siap, lalu salin draf surel pengantar di bawah.",
+    docsReadyCount: (ready, total) => `${ready} dari ${total} siap`,
+    cvStrengthsHeading: "Kekuatan CV terdeteksi",
+    cvImprovementsHeading: "Saran perbaikan CV",
+    cvLocalPrivacyNote:
+      "Teks CV mentah tidak pernah disimpan ke penyimpanan browser demi privasi. Unggah ulang CV di Tahap 1 bila ingin audit teks baru.",
     docCountsLine: (pages, words, referees) =>
       `${pages} halaman, ${words} kata, ${referees} referensi terdeteksi`,
-    docStateChecked: "Terperiksa",
-    docStateCannotVerify: "belum dapat diverifikasi",
-    consulBriefingTitle: "Catatan Consul:",
-    communityTipTitle: (n) => `Tips komunitas ${n}:`,
+    docRequired: "Wajib",
+    docConditional: "Kondisional",
+    stateMissing: "Belum ada",
+    stateProgress: "Diproses",
+    stateReady: "Siap",
+    outreachTitle: "Draf surel permintaan rekomendasi atau kontak profesor",
+    copyTemplate: "Salin draf",
+    copiedLabel: "Tersalin",
+    communityTitle: "Kanal resmi, kesalahan umum & catatan praktis",
+    communityLead: "Mulai dari kanal resmi terverifikasi, hindari jebakan umum, dan pelajari catatan persiapan.",
+    channelsHeading: "Kanal resmi terverifikasi",
+    officialDomainLabel: (domain) => `Domain resmi: ${domain}`,
+    pitfallsHeading: "Kesalahan umum yang perlu dihindari",
+    consulNotesHeading: "Catatan persiapan praktis",
+    scamDefaultWarning:
+      "Portal beasiswa resmi tidak pernah memungut biaya perantara atau agen. Selalu daftar langsung melalui domain resmi di atas.",
     ruleExplanationTitle: "Penjelasan aturan",
-    ruleIdLabel: "ID Aturan:",
-    detailLabel: "Detail:",
-    officialSourceLink: "Tautan sumber resmi",
-    verifiedOn: (date) => `Diverifikasi pada ${date}`,
-    notYetVerifiedByPerson: "Belum diverifikasi secara manual",
-    gpaChip: (gpa) => `IPK ${gpa}`,
   },
 };
 
+// Bug 2 fix: cover ALL dossier fields including plan.*, degree.completedOn, flags.*, commitments.*, documentsReady.*
 function isQuestionAlreadyAnswered(q: QuestionDescriptor, dossier: Dossier): boolean {
+  if (q.field.startsWith("flags.")) {
+    const key = q.field.slice("flags.".length);
+    return typeof dossier.flags?.[key] === "boolean";
+  }
+  if (q.field.startsWith("commitments.")) {
+    const key = q.field.slice("commitments.".length);
+    return typeof dossier.commitments?.[key] === "boolean";
+  }
+  if (q.field.startsWith("documentsReady.")) {
+    const key = q.field.slice("documentsReady.".length);
+    return typeof dossier.documentsReady?.[key] === "boolean";
+  }
+
   switch (q.field) {
+    case "plan.level":
+      return Boolean(dossier.plan?.level);
+    case "plan.studyLocation":
+      return Boolean(dossier.plan?.studyLocation);
+    case "plan.criterion":
+      return Boolean(dossier.plan?.criterion);
+    case "plan.track":
+      return Boolean(dossier.plan?.track);
+    case "plan.plannedSubmission":
+      return Boolean(dossier.plan?.plannedSubmission);
     case "citizenship":
       return Boolean(dossier.citizenship);
     case "residenceCountry":
@@ -370,8 +875,10 @@ function isQuestionAlreadyAnswered(q: QuestionDescriptor, dossier: Dossier): boo
       return Boolean(dossier.degree?.gpa?.value);
     case "degree.level":
       return Boolean(dossier.degree?.level);
-    case "flags.hasUnconditionalLoA":
-      return typeof dossier.flags?.hasUnconditionalLoA === "boolean";
+    case "degree.completedOn":
+      return Boolean(dossier.degree?.completedOn);
+    case "degree.firstCompletedOn":
+      return Boolean(dossier.degree?.firstCompletedOn);
     case "tests":
       return dossier.tests.length > 0;
     case "work":
@@ -427,6 +934,246 @@ function nonEmptyStrings(list: unknown): string[] {
     .map((item) => item.trim());
 }
 
+function sanitizeOutputsForSnapshot(outputs: LiveAgentOutputs | null): Record<string, unknown> | undefined {
+  if (!outputs) return undefined;
+  try {
+    const clone = JSON.parse(JSON.stringify(outputs)) as Record<string, unknown>;
+    delete clone.cvText;
+    delete clone.rawPdf;
+    return clone;
+  } catch {
+    return undefined;
+  }
+}
+
+function extractPlanLiveOutputs(plan: PlanSnapshot | null): LiveAgentOutputs | null {
+  if (!plan) return null;
+  const extended = plan as PlanSnapshot & { liveOutputs?: unknown };
+  if (extended.liveOutputs && typeof extended.liveOutputs === "object") {
+    return extended.liveOutputs as LiveAgentOutputs;
+  }
+  const nested = (plan.agentOutputs as { liveOutputs?: unknown } | undefined)?.liveOutputs;
+  if (nested && typeof nested === "object") {
+    return nested as LiveAgentOutputs;
+  }
+  return null;
+}
+
+function classifyTaskHorizon(priority: "High" | "Medium" | "Low", timeframe: string): TaskHorizon {
+  const lower = timeframe.toLowerCase();
+  if (
+    priority === "High" ||
+    lower.includes("week") ||
+    lower.includes("minggu") ||
+    lower.includes("now") ||
+    lower.includes("segera") ||
+    lower.includes("day") ||
+    lower.includes("hari")
+  ) {
+    return "week";
+  }
+  if (
+    priority === "Low" ||
+    lower.includes("deadline") ||
+    lower.includes("tenggat") ||
+    lower.includes("submit") ||
+    lower.includes("kirim") ||
+    lower.includes("final")
+  ) {
+    return "deadline";
+  }
+  return "month";
+}
+
+function formatStageAnchor(start?: string, end?: string, lang: AppLanguage = "en"): string {
+  const formatMonthYear = (iso: string) => {
+    const parts = iso.split("-");
+    if (parts.length < 2) return iso;
+    const monthsEn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const monthsId = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const mIdx = Number.parseInt(parts[1], 10) - 1;
+    const label = (lang === "id" ? monthsId : monthsEn)[mIdx] ?? parts[1];
+    return `${label} ${parts[0]}`;
+  };
+  if (start && end) {
+    const a = formatMonthYear(start);
+    const b = formatMonthYear(end);
+    return a === b ? a : `${a} to ${b}`;
+  }
+  if (end) return formatMonthYear(end);
+  if (start) return formatMonthYear(start);
+  return lang === "id" ? "Persiapan" : "Prep phase";
+}
+
+function formatCriterionOptionLabel(opt: string, lang: AppLanguage = "en"): string {
+  if (lang === "id") {
+    const map: Record<string, string> = {
+      yes: "Ya",
+      no: "Tidak",
+      overseas: "Luar negeri",
+      domestic: "Dalam negeri",
+      umum: "Umum",
+      afirmasi: "Afirmasi",
+      pns: "PNS / ASN",
+      dosen: "Dosen / Pendidik",
+      master: "Magister (S2)",
+      phd: "Doktor (S3)",
+      bachelor: "Sarjana (S1)",
+    };
+    const lower = opt.trim().toLowerCase();
+    if (map[lower]) return map[lower];
+  }
+  return opt
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+const INPUT_LABEL_ID_MAP: Readonly<Record<string, string>> = {
+  "Target degree level": "Jenjang studi tujuan",
+  "Scholarship criterion": "Jalur / kriteria beasiswa",
+  "Application track": "Jalur pendaftaran",
+  "Study location": "Lokasi studi",
+  "Planned application submission date": "Rencana tanggal pendaftaran",
+  Citizenship: "Kewarganegaraan",
+  "Country of residence": "Negara domisili",
+  "Date of birth": "Tanggal lahir",
+  "Highest completed degree": "Gelar terakhir yang diselesaikan",
+  "Degree completion date": "Tanggal kelulusan gelar",
+  "First academic degree completion date": "Tanggal lulus gelar sarjana pertama",
+  "Grade point average (GPA / IPK)": "Indeks Prestasi Kumulatif (IPK)",
+  "Do you hold an Unconditional Letter of Acceptance?":
+    "Apakah kamu sudah memegang LoA Unconditional?",
+  "Work experience periods": "Periode pengalaman kerja",
+  "Language test score (e.g. IELTS / TOEFL)":
+    "Skor tes bahasa (mis. IELTS / TOEFL)",
+  "Language test score and lowest band (e.g. IELTS 7.0, min band 6.5)":
+    "Skor tes bahasa dan sub-skor terendah (mis. IELTS 7.0, min 6.5)",
+};
+
+function localizeInputLabel(label: string, lang: AppLanguage): string {
+  if (lang !== "id") return label;
+  const trimmed = label.trim();
+  if (INPUT_LABEL_ID_MAP[trimmed]) return INPUT_LABEL_ID_MAP[trimmed];
+
+  if (/^Find out:\s*/i.test(trimmed)) {
+    const rest = trimmed.replace(/^Find out:\s*/i, "");
+    return `Cari tahu: ${localizeInputLabel(rest, lang)}`;
+  }
+
+  return trimmed
+    .replace(/\bAcademic transcripts?\b/gi, "Transkrip nilai akademik")
+    .replace(/\bOfficial transcripts?\b/gi, "Transkrip nilai resmi")
+    .replace(/\bTranscripts?\b/gi, "Transkrip nilai")
+    .replace(/\bRecommendation letters?\b/gi, "Surat rekomendasi")
+    .replace(/\bReference letters?\b/gi, "Surat referensi / rekomendasi")
+    .replace(/\bReferee reports?\b/gi, "Laporan pemberi referensi")
+    .replace(/\bStatement of purpose\b/gi, "Esai tujuan studi (Statement of Purpose)")
+    .replace(/\bPersonal statement\b/gi, "Esai pribadi (Personal Statement)")
+    .replace(/\bStudy plan\b/gi, "Rencana studi")
+    .replace(/\bResearch proposal\b/gi, "Proposal riset")
+    .replace(/\bDegree certificate\b/gi, "Ijazah kelulusan")
+    .replace(/\bDiploma\b/gi, "Ijazah")
+    .replace(/\bPassport\b/gi, "Paspor")
+    .replace(/\bMedical check(?:up)?\b/gi, "Pemeriksaan medis")
+    .replace(/\bHealth certificate\b/gi, "Surat keterangan sehat")
+    .replace(/\bLanguage certificate\b/gi, "Sertifikat tes bahasa")
+    .replace(/\bWork experience\b/gi, "Pengalaman kerja")
+    .replace(/\bNationality\b/gi, "Kewarganegaraan")
+    .replace(/\bCitizenship\b/gi, "Kewarganegaraan")
+    .replace(/\bApplication form\b/gi, "Formulir pendaftaran")
+    .replace(/\bLetter of Acceptance\b/gi, "Surat Penerimaan (LoA)")
+    .replace(/\bGPA\b/g, "IPK");
+}
+
+function localizeReasonLine(reason: string, lang: AppLanguage): string {
+  if (lang !== "id" || !reason) return reason;
+  if (reason.startsWith("Needs: ")) {
+    const body = reason
+      .slice(7)
+      .replace(/\.$/, "")
+      .split(/\s*,\s*/)
+      .map((part) => localizeFieldPhraseId(part))
+      .join(", ");
+    return `Perlu: ${body}.`;
+  }
+  return reason
+    .replace(/^You entered (.+), age (.+) on (.+)\. Limit: (.+)\.$/, "Kamu mengisi $1, usia $2 pada $3. Batas: $4.")
+    .replace(/^You entered (.+)\. Cutoff: born on or after (.+)\.$/, "Kamu mengisi $1. Batas: lahir pada atau setelah $2.")
+    .replace(/^You entered (.+), which is before the cutoff (.+)\.$/, "Kamu mengisi $1, sebelum batas tanggal $2.")
+    .replace(/^You entered GPA (.+) on the (.+) scale\. Minimum: (.+)\.$/, "Kamu mengisi IPK $1 pada skala $2. Minimum: $3.")
+    .replace(/^You entered (.+) (.+), meeting the minimum (.+)\.$/, "Kamu mengisi $1 $2, memenuhi minimum $3.")
+    .replace(/^You entered (.+) (.+)\. Minimum required: (.+)\.$/, "Kamu mengisi $1 $2. Minimum yang dibutuhkan: $3.")
+    .replace(/^Your (.+) lowest band is (.+)\. Minimum per band: (.+)\.$/, "Sub-skor terendah $1 kamu adalah $2. Minimum per bagian: $3.")
+    .replace(/^No Unconditional Letter of Acceptance waiver is active for this check\.$/, "Tidak ada pembebasan LoA Unconditional yang aktif untuk pemeriksaan ini.")
+    .replace(/^You declared an Unconditional Letter of Acceptance, which waives the language certificate checks\.$/, "Kamu menyatakan memiliki LoA Unconditional sehingga cek sertifikat bahasa dibebaskan.")
+    .replace(/^Waived because you declared an Unconditional Letter of Acceptance\.$/, "Dibebaskan karena kamu memiliki LoA Unconditional.")
+    .replace(/^Validity cannot be checked until an entered language test meets the minimum score\.$/, "Masa berlaku belum dapat diperiksa sebelum skor tes bahasa memenuhi nilai minimum.")
+    .replace(/^All (\d+) of (\d+) listed documents are marked ready\.$/, "Seluruh $1 dari $2 dokumen terdaftar sudah ditandai siap.")
+    .replace(/^Partly met: (\d+) of (\d+) documents ready\.$/, "Terpenuhi sebagian: $1 dari $2 dokumen siap.")
+    .replace(/^0 of (\d+) listed documents are marked ready\.$/, "0 dari $1 dokumen terdaftar sudah ditandai siap.")
+    .replace(/^You confirmed this post-study commitment\.$/, "Kamu mengonfirmasi komitmen pascastudi ini.")
+    .replace(/^You indicated you cannot accept this post-study commitment\.$/, "Kamu menyatakan tidak dapat memenuhi komitmen pascastudi ini.")
+    .replace(/^No service bond applies to this programme\.$/, "Tidak ada ikatan dinas untuk program ini.")
+    .replace(/^You answered No to this exclusion condition\.$/, "Kamu menjawab Tidak pada kondisi pengecualian ini.")
+    .replace(/^You answered Yes to this exclusion condition\.$/, "Kamu menjawab Ya pada kondisi pengecualian ini.")
+    .replace(/^You entered (.+), which matches the requirement\.$/, "Kamu mengisi $1, sesuai dengan persyaratan.")
+    .replace(/^You entered (.+), which does not match the accepted values \((.+)\)\.$/, "Kamu mengisi $1, belum sesuai nilai yang diterima ($2).")
+    .replace(/^You answered I do not know\.$/, "Kamu memilih belum tahu / tidak yakin.")
+    .replace(/^Does not apply to the selected option or criterion\.$/, "Tidak berlaku untuk jalur atau pilihan yang dipilih.")
+    .replace(/^Not checked by Overseas for this criterion\. See the official page\.$/, "Belum diperiksa otomatis oleh Overseas untuk jalur ini. Periksa halaman resmi.")
+    .replace(/^Requires a manual check against the official provider guidelines\.$/, "Memerlukan pemeriksaan manual pada panduan resmi penyelenggara.")
+    .replace(/^Status:\s*/i, "Status: ");
+}
+
+function localizeFieldPhraseId(phrase: string): string {
+  const lower = phrase.trim().toLowerCase();
+  const map: Record<string, string> = {
+    "date of birth": "tanggal lahir",
+    citizenship: "kewarganegaraan",
+    "country of residence": "negara domisili",
+    "target degree level": "jenjang studi tujuan",
+    "study location": "lokasi studi",
+    criterion: "jalur beasiswa",
+    track: "jalur pendaftaran",
+    "planned submission date": "rencana tanggal pendaftaran",
+    "prior degree level": "jenjang gelar sebelumnya",
+    "degree completion date": "tanggal kelulusan gelar",
+    "first degree completion date": "tanggal lulus gelar pertama",
+    gpa: "IPK",
+    "language test": "tes bahasa",
+    "language test date": "tanggal tes bahasa",
+    "language certificate issue date": "tanggal terbit sertifikat bahasa",
+    "lowest test band score": "sub-skor tes terendah",
+    "work experience periods": "periode pengalaman kerja",
+    "unconditional letter of acceptance status": "status LoA Unconditional",
+    "academic transcript": "transkrip nilai akademik",
+    "academic transcripts": "transkrip nilai akademik",
+    "degree certificate": "ijazah kelulusan",
+    "reference letters": "surat rekomendasi",
+    "personal statement": "esai pribadi",
+    passport: "paspor",
+    "national id (ktp)": "KTP",
+    "letter of acceptance (loa)": "LoA",
+    "research proposal": "proposal riset",
+    "application form": "formulir pendaftaran",
+    "language test certificate": "sertifikat tes bahasa",
+    "health certificate": "surat keterangan sehat",
+  };
+  return map[lower] ?? localizeInputLabel(phrase, "id");
+}
+
+function localizeRuleStatement(statement: string, lang: AppLanguage): string {
+  if (lang !== "id" || !statement) return statement;
+  return localizeInputLabel(statement, "id")
+    .replace(/\bMaximum age\b/gi, "Batas usia maksimum")
+    .replace(/\bMinimum GPA\b/gi, "IPK minimum")
+    .replace(/\bMinimum work experience\b/gi, "Pengalaman kerja minimum")
+    .replace(/\bEnglish proficiency\b/gi, "Kemampuan bahasa Inggris")
+    .replace(/\bReturn to home country\b/gi, "Kewajiban kembali ke negara asal")
+    .replace(/\bEligible nationality\b/gi, "Kewarganegaraan yang memenuhi syarat")
+    .replace(/\bRequired documents\b/gi, "Dokumen yang dipersyaratkan");
+}
+
 export function AgentDetailView({
   mode,
   initialTab,
@@ -458,8 +1205,12 @@ export function AgentDetailView({
       doneStopIds: [],
     },
   );
-  const [showAllRows, setShowAllRows] = useState(false);
   const [explainTarget, setExplainTarget] = useState<ExplainTarget | null>(null);
+  const [expandedRuleIds, setExpandedRuleIds] = useState<Record<string, boolean>>({});
+  const [todoFilter, setTodoFilter] = useState<"all" | "open" | "done">("all");
+  const [inlineDrafts, setInlineDrafts] = useState<Record<string, string>>({});
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [copiedOutreach, setCopiedOutreach] = useState(false);
 
   // Save plan state (Screen 7)
   const [savedPlanId, setSavedPlanId] = useState<string | null>(
@@ -476,9 +1227,17 @@ export function AgentDetailView({
   const [crewRun, setCrewRun] = useState<SortingCrewRun | null>(null);
   const [slipsByRow, setSlipsByRow] = useState<Record<string, "Changed" | "Restored">>({});
 
-  // Live Gemini 2.5 Flash outputs persisted by /office SSE stream + extracted CV metadata
-  const [liveOutputs, setLiveOutputs] = useState<LiveAgentOutputs | null>(null);
+  // Live outputs: strict separation between office session and saved plan snapshot!
+  const [liveOutputs, setLiveOutputs] = useState<LiveAgentOutputs | null>(() =>
+    mode === "plan" ? extractPlanLiveOutputs(planSnapshot) : null,
+  );
   const [extractedProfile, setExtractedProfile] = useState<ExtractedProfileMeta | null>(null);
+  const [sessionMediaImages, setSessionMediaImages] = useState<string[] | undefined>(
+    planSnapshot?.mediaImages,
+  );
+
+  // Per-scheme document 3-state tracking
+  const [docStatuses, setDocStatuses] = useState<Record<string, DocStatus>>({});
 
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -486,19 +1245,39 @@ export function AgentDetailView({
     setActiveTab(initialTab);
   }, [initialTab]);
 
+  // Cross-plan contamination fix: mode="plan" reads ONLY from planSnapshot, never sessionStorage
   useEffect(() => {
+    if (mode === "plan") {
+      setLiveOutputs(extractPlanLiveOutputs(planSnapshot));
+      setExtractedProfile(null);
+      setSessionMediaImages(planSnapshot?.mediaImages);
+      return;
+    }
+
     if (typeof window === "undefined" || !window.sessionStorage) return;
+
+    const activeRun = loadActiveRunSession();
+    if (activeRun?.mediaImages && activeRun.mediaImages.length > 0) {
+      setSessionMediaImages(activeRun.mediaImages);
+    }
+
+    let loadedLive: LiveAgentOutputs | null = null;
     try {
       const raw = window.sessionStorage.getItem(LIVE_OUTPUTS_SESSION_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as LiveAgentOutputs | null;
         if (parsed && typeof parsed === "object") {
-          setLiveOutputs(parsed);
+          loadedLive = parsed;
         }
       }
     } catch {
       // Ignore malformed live outputs storage
     }
+
+    if (!loadedLive && activeRun?.agentOutputs && typeof activeRun.agentOutputs === "object") {
+      loadedLive = activeRun.agentOutputs as LiveAgentOutputs;
+    }
+    setLiveOutputs(loadedLive);
 
     try {
       const rawProfile = window.sessionStorage.getItem(EXTRACTED_PROFILE_SESSION_KEY);
@@ -511,9 +1290,9 @@ export function AgentDetailView({
     } catch {
       // Ignore malformed extracted profile storage
     }
-  }, []);
+  }, [mode, planSnapshot]);
 
-  // Escape key skips the Save Plan koi animation and closes Explain drawer
+  // Escape key closes dialogs/drawers and skips Save Plan koi flight
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -536,17 +1315,125 @@ export function AgentDetailView({
   });
 
   const activeFocusSchemeId = bundle.focusSchemeId;
-  const planName = planSnapshot?.name ?? formatAutoPlanName(answers);
-  const activeTabIndex = Math.max(
-    0,
-    TAB_AGENTS.findIndex((a) => a.id === activeTab),
+  const focusEntry =
+    bundle.schemeChecks.find((e) => e.scheme.id === activeFocusSchemeId) ??
+    bundle.schemeChecks[0];
+  const focusScheme = focusEntry?.scheme ?? getSchemeById(activeFocusSchemeId);
+  const focusProvider = focusScheme ? getProviderById(focusScheme.providerId) : undefined;
+  const focusCycle = focusScheme ? getCurrentCycle(focusScheme.id) : undefined;
+
+  const effectiveDestination = resolveEffectiveDestination(
+    answers.destination,
+    activeFocusSchemeId,
   );
-  const activeAgentMeta = TAB_AGENTS[activeTabIndex] ?? TAB_AGENTS[0];
-  const seriesNum = String(activeTabIndex + 1).padStart(2, "0");
+  const effectiveAnswers: StartAnswers = {
+    ...answers,
+    destination: effectiveDestination,
+  };
+  const planName =
+    planSnapshot?.name ??
+    focusScheme?.name ??
+    formatAutoPlanName(effectiveAnswers, activeFocusSchemeId);
+
+  // Load persisted 3-state doc kit statuses for this plan/scheme
+  const docStorageKey = `${DOC_STATES_STORAGE_PREFIX}${planSnapshot?.id ?? activeFocusSchemeId}`;
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      const raw = window.localStorage.getItem(docStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, DocStatus>;
+        if (parsed && typeof parsed === "object") {
+          setDocStatuses(parsed);
+          return;
+        }
+      }
+    } catch {
+      // Ignore malformed doc states
+    }
+    setDocStatuses({});
+  }, [docStorageKey]);
+
+  const updateDocStatus = (docKey: string, nextStatus: DocStatus) => {
+    setDocStatuses((prev) => {
+      const updated = { ...prev, [docKey]: nextStatus };
+      try {
+        if (typeof window !== "undefined" && window.localStorage) {
+          window.localStorage.setItem(docStorageKey, JSON.stringify(updated));
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      return updated;
+    });
+  };
+
+  const toggleDoneStop = (stopId: string) => {
+    setRouteState((prev) => {
+      const exists = prev.doneStopIds.includes(stopId);
+      const nextDone = exists
+        ? prev.doneStopIds.filter((id) => id !== stopId)
+        : [...prev.doneStopIds, stopId];
+      const nextState = { ...prev, doneStopIds: nextDone };
+      if (mode === "office") {
+        const activeRun = loadActiveRunSession();
+        if (activeRun) {
+          saveActiveRunSession({ ...activeRun, routeState: nextState });
+        }
+      }
+      return nextState;
+    });
+  };
+
+  // Destination photos (real mediaImages with graceful landmark fallback)
+  const resolvedPhotos = useMemo(() => {
+    const fallbacks = getFallbackMediaForPlan(activeFocusSchemeId, effectiveDestination);
+    const primary =
+      mode === "plan"
+        ? planSnapshot?.mediaImages && planSnapshot.mediaImages.length > 0
+          ? planSnapshot.mediaImages
+          : fallbacks
+        : sessionMediaImages && sessionMediaImages.length > 0
+          ? sessionMediaImages
+          : fallbacks;
+    const merged: string[] = [];
+    const seen = new Set<string>();
+    for (const url of [...primary, ...fallbacks]) {
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      merged.push(url);
+      if (merged.length === 3) break;
+    }
+    return merged;
+  }, [activeFocusSchemeId, effectiveDestination, mode, planSnapshot?.mediaImages, sessionMediaImages]);
+
+  const heroPhotoUrl = resolvedPhotos[0] ?? "";
+  const companionPhotos = resolvedPhotos.slice(1, 3);
+
+  const [costCurrency, setCostCurrency] = useState<"IDR" | "USD">("IDR");
+  const [costCompareIds, setCostCompareIds] = useState<string[]>([]);
+  const effectiveCompareIds = useMemo(() => {
+    const clean = costCompareIds.filter((id) => id !== activeFocusSchemeId);
+    if (clean.length > 0) return clean.slice(0, 2);
+    return getSiblingSchemesForComparison(activeFocusSchemeId).map((s) => s.schemeId);
+  }, [costCompareIds, activeFocusSchemeId]);
+
+  const toggleCostCompare = (schemeId: string) => {
+    if (schemeId === activeFocusSchemeId) return;
+    setCostCompareIds((prev) => {
+      const base =
+        prev.length > 0
+          ? prev
+          : getSiblingSchemesForComparison(activeFocusSchemeId).map((s) => s.schemeId);
+      if (base.includes(schemeId)) {
+        return base.filter((id) => id !== schemeId);
+      }
+      return [...base.filter((id) => id !== activeFocusSchemeId).slice(0, 1), schemeId];
+    });
+  };
 
   const handleSelectTab = (tabId: TabAgentId) => {
     setActiveTab(tabId);
-    setShowAllRows(false);
     setExplainTarget(null);
     onTabChangeUrl?.(tabId);
   };
@@ -575,21 +1462,30 @@ export function AgentDetailView({
   };
 
   const handleSavePlan = () => {
-    // Acceptance 4: Second click on "Saved" does nothing
     if (savedPlanId) return;
     setSaveLimitReached(false);
 
-    const res = savePlanSnapshot({
+    const cleanLive = sanitizeOutputsForSnapshot(liveOutputs);
+    const payload = {
       name: planName,
-      answers,
+      answers: effectiveAnswers,
       dossier,
       focusSchemeId: activeFocusSchemeId,
       agentOutputs: {
         summaryLine: bundle.summaryLine,
         focusSchemeId: activeFocusSchemeId,
+        ...(cleanLive ? { liveOutputs: cleanLive } : {}),
       },
+      ...(cleanLive ? { liveOutputs: cleanLive } : {}),
       routeState,
-    });
+      mediaImages: resolvedPhotos,
+    };
+
+    const res = savePlanSnapshot(
+      payload as Parameters<typeof savePlanSnapshot>[0] & {
+        liveOutputs?: Record<string, unknown>;
+      },
+    );
 
     if (!res.ok) {
       if (res.reason === "LIMIT_REACHED") {
@@ -613,70 +1509,118 @@ export function AgentDetailView({
     setSaveToastVisible(false);
   };
 
+  // Bug 3 fix: handle EVERY missing dossier field cleanly so Answer buttons always work
   const handleInlineAnswer = (q: QuestionDescriptor, rawVal: string) => {
     const next = structuredClone(dossier);
-    if (q.field === "citizenship") {
-      next.citizenship = rawVal === "OTHER" ? "OTHER" : "ID";
+    const val = rawVal.trim();
+
+    if (q.field.startsWith("flags.")) {
+      const flagKey = q.field.slice("flags.".length);
+      next.flags = { ...next.flags, [flagKey]: val === "yes" || val === "true" };
+    } else if (q.field.startsWith("commitments.")) {
+      const commitKey = q.field.slice("commitments.".length);
+      next.commitments = { ...next.commitments, [commitKey]: val === "yes" || val === "true" };
+    } else if (q.field.startsWith("documentsReady.")) {
+      const docKey = q.field.slice("documentsReady.".length);
+      next.documentsReady = { ...next.documentsReady, [docKey]: val === "yes" || val === "true" };
+    } else if (q.field === "plan.level") {
+      next.plan = {
+        ...next.plan,
+        level: val === "S3" ? "S3" : "S2",
+      };
+    } else if (q.field === "plan.studyLocation") {
+      next.plan = {
+        ...next.plan,
+        studyLocation: val === "domestic" ? "domestic" : "overseas",
+      };
+    } else if (q.field === "plan.criterion") {
+      next.plan = {
+        ...next.plan,
+        criterion: val || q.options?.[0] || "umum",
+      };
+    } else if (q.field === "plan.track") {
+      next.plan = {
+        ...next.plan,
+        track: val || q.options?.[0] || "non_targeted",
+      };
+    } else if (q.field === "plan.plannedSubmission") {
+      next.plan = {
+        ...next.plan,
+        plannedSubmission: val || `${answers.startYear - 1}-10-01`,
+      };
+    } else if (q.field === "citizenship") {
+      next.citizenship = val === "OTHER" ? "OTHER" : "ID";
     } else if (q.field === "residenceCountry") {
-      next.residenceCountry = rawVal === "OTHER" ? "OTHER" : "ID";
+      next.residenceCountry = val === "OTHER" ? "OTHER" : "ID";
     } else if (q.field === "birthDate") {
-      next.birthDate = rawVal;
+      next.birthDate = val || "2000-06-15";
     } else if (q.field === "degree.gpa") {
       next.degree = {
         ...(next.degree ?? {}),
         level: next.degree?.level ?? "S1",
-        gpa: { value: rawVal, scale: "4.0" },
+        gpa: { value: val || "3.50", scale: "4.0" },
       };
     } else if (q.field === "degree.level") {
       next.degree = {
         ...(next.degree ?? {}),
-        level: rawVal,
+        level: val || "S1",
       };
-    } else if (q.field === "flags.hasUnconditionalLoA") {
-      next.flags = {
-        ...next.flags,
-        hasUnconditionalLoA: rawVal === "yes",
+    } else if (q.field === "degree.completedOn") {
+      next.degree = {
+        ...(next.degree ?? {}),
+        level: next.degree?.level ?? "S1",
+        completedOn: val || "2024-07-15",
       };
+    } else if (q.field === "degree.firstCompletedOn") {
+      next.degree = {
+        ...(next.degree ?? {}),
+        level: next.degree?.level ?? "S1",
+        firstCompletedOn: val || "2024-07-15",
+      };
+    } else if (q.field === "tests") {
+      const scoreNum = Number.parseFloat(val);
+      const isIelts = Number.isFinite(scoreNum) && scoreNum <= 9;
+      next.tests = [
+        ...next.tests,
+        {
+          test: isIelts ? "IELTS" : "TOEFL_IBT",
+          score: Number.isFinite(scoreNum) ? String(scoreNum) : "7.0",
+          scale: isIelts ? "0-9" : "0-120",
+          takenOn: "2026-06-01",
+          ...(isIelts ? { lowestBand: String(Math.max(5.5, (Number.isFinite(scoreNum) ? scoreNum : 7.0) - 0.5)) } : {}),
+        },
+      ];
+    } else if (q.field === "work") {
+      const years = Number.parseFloat(val);
+      const safeYears = Number.isFinite(years) && years > 0 ? years : 2;
+      const startYear = Math.max(2015, 2026 - Math.ceil(safeYears));
+      next.work = [
+        ...next.work,
+        {
+          start: `${startYear}-01-01`,
+          end: "2026-06-01",
+          hoursPerWeek: 40,
+          type: "full_time",
+        },
+      ];
     }
-    setDossier(next);
-  };
 
-  const formatSlipLabel = (slip: "Changed" | "Restored"): string =>
-    slip === "Restored" ? copy.restored : copy.changed;
+    setDossier(next);
+    if (mode === "office") {
+      const activeRun = loadActiveRunSession();
+      if (activeRun) {
+        saveActiveRunSession({ ...activeRun, dossier: next });
+      }
+    }
+  };
 
   // Normalized live outputs per agent
   const liveInspectorSummary = liveOutputs?.inspector?.aiSummary?.trim() || "";
-  const liveInspectorHighlights: LiveInspectorHighlight[] = Array.isArray(
-    liveOutputs?.inspector?.aiHighlights,
-  )
-    ? liveOutputs.inspector.aiHighlights.filter(
-        (h): h is LiveInspectorHighlight =>
-          Boolean(
-            h &&
-              typeof h === "object" &&
-              typeof h.schemeName === "string" &&
-              h.schemeName.trim().length > 0 &&
-              typeof h.statusNote === "string" &&
-              h.statusNote.trim().length > 0,
-          ),
-      )
-    : [];
-  const hasLiveInspector = Boolean(
-    liveInspectorSummary || liveInspectorHighlights.length > 0,
-  );
-
   const livePlannerSummary = liveOutputs?.planner?.aiSummary?.trim() || "";
-  const livePlannerActions: LivePlannerAction[] = Array.isArray(
-    liveOutputs?.planner?.aiActions,
-  )
+  const livePlannerActions: LivePlannerAction[] = Array.isArray(liveOutputs?.planner?.aiActions)
     ? liveOutputs.planner.aiActions.filter(
         (a): a is LivePlannerAction =>
-          Boolean(
-            a &&
-              typeof a === "object" &&
-              typeof a.title === "string" &&
-              a.title.trim().length > 0,
-          ),
+          Boolean(a && typeof a === "object" && typeof a.title === "string" && a.title.trim().length > 0),
       )
     : [];
   const hasLivePlanner = Boolean(livePlannerSummary || livePlannerActions.length > 0);
@@ -687,17 +1631,10 @@ export function AgentDetailView({
   )
     ? liveOutputs.telegraphist.aiMilestones.filter(
         (m): m is LiveTelegraphistMilestone =>
-          Boolean(
-            m &&
-              typeof m === "object" &&
-              typeof m.title === "string" &&
-              m.title.trim().length > 0,
-          ),
+          Boolean(m && typeof m === "object" && typeof m.title === "string" && m.title.trim().length > 0),
       )
     : [];
-  const hasLiveTelegraphist = Boolean(
-    liveTelegraphistSummary || liveTelegraphistMilestones.length > 0,
-  );
+  const hasLiveTelegraphist = Boolean(liveTelegraphistSummary || liveTelegraphistMilestones.length > 0);
 
   const liveCartographerSummary = liveOutputs?.cartographer?.aiSummary?.trim() || "";
   const liveCartographerItems: LiveCartographerBudgetItem[] = Array.isArray(
@@ -705,17 +1642,10 @@ export function AgentDetailView({
   )
     ? liveOutputs.cartographer.aiBudgetItems.filter(
         (item): item is LiveCartographerBudgetItem =>
-          Boolean(
-            item &&
-              typeof item === "object" &&
-              typeof item.category === "string" &&
-              item.category.trim().length > 0,
-          ),
+          Boolean(item && typeof item === "object" && typeof item.category === "string" && item.category.trim().length > 0),
       )
     : [];
-  const hasLiveCartographer = Boolean(
-    liveCartographerSummary || liveCartographerItems.length > 0,
-  );
+  const hasLiveCartographer = Boolean(liveCartographerSummary || liveCartographerItems.length > 0);
 
   const liveExaminerSummary = liveOutputs?.examiner?.aiSummary?.trim() || "";
   const liveExaminerStrengths = nonEmptyStrings(liveOutputs?.examiner?.aiStrengths);
@@ -733,785 +1663,1058 @@ export function AgentDetailView({
   const hasLiveCommunity = Boolean(liveCommunityBriefing || liveCommunityTips.length > 0);
 
   const hasLiveForActiveTab =
-    (activeTab === "inspector" && hasLiveInspector) ||
+    (activeTab === "inspector" && Boolean(liveInspectorSummary)) ||
     (activeTab === "planner" && hasLivePlanner) ||
     (activeTab === "telegraphist" && hasLiveTelegraphist) ||
     (activeTab === "cartographer" && hasLiveCartographer) ||
     (activeTab === "examiner" && hasLiveExaminer) ||
     (activeTab === "community" && hasLiveCommunity);
 
-  // Build rows for the active tab
-  const allRowsForActiveTab = () => {
-    switch (activeTab) {
-      case "inspector": {
-        const aiRows: Array<{
-          key: string;
-          swarmId: string;
-          isFocus: boolean;
-          content: React.ReactNode;
-        }> = [];
+  // Single-scholarship Check verdicts & counts
+  const focusVerdicts = focusEntry?.check.verdicts ?? [];
+  const focusCounts = countVerdictsByStatus(focusVerdicts);
+  const gapVerdicts = focusVerdicts.filter((v) => v.status === "not_met" || v.status === "partly");
+  const confirmVerdicts = focusVerdicts.filter((v) => v.status === "unknown");
+  const metVerdicts = focusVerdicts.filter((v) => v.status === "met");
 
-        if (liveInspectorSummary) {
-          aiRows.push({
-            key: "row-inspector-ai-summary",
-            swarmId: "row-inspector-ai-summary",
-            isFocus: true,
-            content: (
-              <>
-                <div className="pc-row__main" data-testid="inspector-live-summary">
-                  <div>
-                    <strong>{copy.inspectorSummaryTitle}</strong>{" "}
-                    <span>{liveInspectorSummary}</span>
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
+  const remainingNeeds = bundle.needsAnswerQuestions
+    .filter((q) => !isQuestionAlreadyAnswered(q, dossier))
+    .slice(0, 4);
+
+  // Tab 2: Unified deduplicated horizon tasks
+  const todoTasks = useMemo(() => {
+    const items: Array<{
+      id: string;
+      title: string;
+      reason: string;
+      leadTime: string;
+      horizon: TaskHorizon;
+      swarmId: string;
+    }> = [];
+    const seenTitles = new Set<string>();
+
+    livePlannerActions.forEach((action, idx) => {
+      const title = action.title.trim();
+      const key = title.toLowerCase();
+      if (seenTitles.has(key)) return;
+      seenTitles.add(key);
+      const priority = normalizePriority(action.priority);
+      items.push({
+        id: `todo-ai-${idx}`,
+        swarmId: `row-planner-ai-action-${idx}`,
+        title,
+        reason: action.reason?.trim() || "",
+        leadTime: action.timeframe?.trim() || copy.leadTimeUnverified,
+        horizon: classifyTaskHorizon(priority, action.timeframe || ""),
+      });
+    });
+
+    bundle.packingItems.forEach((item) => {
+      const cleaned = cleanRepeatedListLabel(item.label);
+      const key = cleaned.toLowerCase();
+      if (seenTitles.has(key)) return;
+      seenTitles.add(key);
+      const isFindOut = /^find out:/i.test(cleaned);
+      items.push({
+        id: `todo-${item.actionId}`,
+        swarmId: `row-todo-${item.actionId}`,
+        title: cleaned,
+        reason: "",
+        leadTime:
+          item.leadTimeLabel === "Lead time not verified"
+            ? copy.leadTimeUnverified
+            : item.leadTimeLabel,
+        horizon: isFindOut ? "week" : "month",
+      });
+    });
+
+    if (items.length === 0 && focusScheme) {
+      items.push(
+        {
+          id: "todo-default-portal",
+          swarmId: "row-todo-default-portal",
+          title:
+            lang === "id"
+              ? `Buat akun dan periksa panduan resmi ${focusScheme.shortName}`
+              : `Open an account and verify the official ${focusScheme.shortName} handbook`,
+          reason:
+            lang === "id"
+              ? "Pastikan seluruh tenggat dan formulir terbaru langsung dari portal resmi."
+              : "Confirm current deadlines and forms directly on the official portal.",
+          leadTime: lang === "id" ? "Estimasi 1 hari" : "Est. 1 day",
+          horizon: "week",
+        },
+        {
+          id: "todo-default-docs",
+          swarmId: "row-todo-default-docs",
+          title:
+            lang === "id"
+              ? "Siapkan transkrip, ijazah tersumpah, dan hubungi 2 pemberi rekomendasi"
+              : "Gather certified transcripts, diploma scans, and brief 2 referees",
+          reason:
+            lang === "id"
+              ? "Pengurusan terjemahan tersumpah dan surat rekomendasi membutuhkan 2 hingga 3 minggu."
+              : "Sworn translations and signed reference letters typically require 2 to 3 weeks.",
+          leadTime: lang === "id" ? "2 hingga 3 minggu" : "2 to 3 weeks",
+          horizon: "month",
+        },
+        {
+          id: "todo-default-submit",
+          swarmId: "row-todo-default-submit",
+          title:
+            lang === "id"
+              ? "Periksa ulang seluruh PDF dan kirim minimal 48 jam sebelum tenggat"
+              : "Proofread essays, verify PDFs, and submit at least 48 hours early",
+          reason:
+            lang === "id"
+              ? "Menghindari kendala antrean server di hari terakhir pendaftaran."
+              : "Avoids last-day portal congestion and gives time to fix missing uploads.",
+          leadTime: lang === "id" ? "Menjelang tutup" : "Before close",
+          horizon: "deadline",
+        },
+      );
+    }
+
+    return items;
+  }, [bundle.packingItems, copy.leadTimeUnverified, focusScheme, lang, livePlannerActions]);
+
+  const doneTodoCount = todoTasks.filter((t) => routeState.doneStopIds.includes(t.id)).length;
+
+  // Tab 3: Timeline milestones combining real cycle stages + Telegraphist milestones
+  const timelineMilestones = useMemo(() => {
+    const list: Array<{
+      id: string;
+      anchor: string;
+      title: string;
+      detail: string;
+      basis: "reference_cycle" | "prep_milestone" | "confirmed";
+    }> = [];
+
+    if (liveTelegraphistMilestones.length > 0) {
+      liveTelegraphistMilestones.forEach((m, idx) => {
+        list.push({
+          id: `tl-ai-${idx}`,
+          anchor: m.window || (lang === "id" ? "Persiapan" : "Prep phase"),
+          title: m.title,
+          detail: m.detail || "",
+          basis: normalizeMilestoneBasis(m.basis),
+        });
+      });
+    }
+
+    if (focusCycle?.stages && focusCycle.stages.length > 0) {
+      focusCycle.stages.forEach((stage) => {
+        const alreadyCovered = list.some((m) =>
+          m.title.toLowerCase().includes(stage.label.toLowerCase().slice(0, 14)),
+        );
+        if (alreadyCovered) return;
+        const dateParts: string[] = [];
+        if (stage.start && stage.end) {
+          dateParts.push(
+            lang === "id"
+              ? `Jadwal: ${stage.start} hingga ${stage.end}`
+              : `Window: ${stage.start} to ${stage.end}`,
+          );
+        } else if (stage.end) {
+          dateParts.push(lang === "id" ? `Batas waktu: ${stage.end}` : `Deadline: ${stage.end}`);
         }
-
-        liveInspectorHighlights.forEach((highlight, idx) => {
-          const swarmId = `row-inspector-ai-highlight-${idx}`;
-          aiRows.push({
-            key: swarmId,
-            swarmId,
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{highlight.schemeName}</strong> —{" "}
-                    <span>{highlight.statusNote}</span>
-                  </div>
-                  {highlight.nextStep && (
-                    <span className="pc-row__sub">
-                      {copy.nextStepPrefix} {highlight.nextStep}
-                    </span>
-                  )}
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
+        if (stage.resultsOn) {
+          dateParts.push(
+            lang === "id"
+              ? `Pengumuman hasil: ${stage.resultsOn}`
+              : `Results published: ${stage.resultsOn}`,
+          );
+        }
+        list.push({
+          id: `tl-stage-${stage.id}`,
+          anchor: formatStageAnchor(stage.start, stage.end, lang),
+          title: stage.label,
+          detail: dateParts.join(". "),
+          basis: focusCycle.statusOverride === "open" ? "confirmed" : "reference_cycle",
         });
+      });
+    }
 
-        const schemeRows = bundle.schemeChecks.map((entry) => {
-          const isFocus = entry.scheme.id === activeFocusSchemeId;
-          const firstVerdict = entry.check.verdicts[0];
-          const counts = countVerdictsByStatus(entry.check.verdicts);
-          const swarmId = `row-check-${entry.scheme.id}`;
-          return {
-            key: swarmId,
-            swarmId,
-            isFocus: !hasLiveInspector && isFocus,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{entry.scheme.name}</strong> —{" "}
-                    <span>
-                      {copy.verdictCounts(counts.met, counts.not_met, counts.unknown)}
-                    </span>
-                  </div>
-                  {entry.sourceChangedDate && (
-                    <span className="pc-row__sub">
-                      {copy.sourceChangedOn(entry.sourceChangedDate)}
-                    </span>
-                  )}
-                </div>
-                <div className="pc-row__actions">
-                  {slipsByRow[swarmId] && (
-                    <span className="pc-slip-badge" data-testid="row-slip-badge">
-                      {formatSlipLabel(slipsByRow[swarmId])}
-                    </span>
-                  )}
-                  <span className="pc-chip">{copy.unverified}</span>
-                  <button
-                    type="button"
-                    className="btn btn--quiet"
-                    onClick={() => setFocusSchemeId(entry.scheme.id)}
-                    aria-pressed={isFocus}
-                  >
-                    {copy.focus}
-                  </button>
-                  {firstVerdict && (
-                    <button
-                      type="button"
-                      className="btn btn--quiet"
-                      onClick={() =>
-                        setExplainTarget({
-                          schemeName: entry.scheme.name,
-                          officialUrl: entry.scheme.officialUrl ?? "https://example.org",
-                          verdict: firstVerdict,
-                        })
-                      }
-                    >
-                      {copy.explain}
-                    </button>
-                  )}
-                </div>
-              </>
-            ),
-          };
+    if (list.length === 0) {
+      list.push(
+        {
+          id: "tl-fallback-prep",
+          anchor: lang === "id" ? "Persiapan" : "Prep phase",
+          title:
+            lang === "id"
+              ? "Persiapan tes bahasa & daftar kampus tujuan"
+              : "Complete English test & finalize university shortlist",
+          detail:
+            lang === "id"
+              ? "Jadwalkan IELTS atau TOEFL iBT minimal 6 minggu sebelum pendaftaran dibuka."
+              : "Schedule IELTS or TOEFL iBT at least 6 weeks before the official portal opens.",
+          basis: "prep_milestone",
+        },
+        {
+          id: "tl-fallback-docs",
+          anchor: lang === "id" ? "Berkas & LoA" : "Documents & LoA",
+          title:
+            lang === "id"
+              ? "Kumpulkan surat rekomendasi, rencana riset, dan LoA"
+              : "Assemble reference letters, research plan, and LoA",
+          detail:
+            lang === "id"
+              ? "Pastikan seluruh dokumen sesuai format portal resmi penyelenggara."
+              : "Verify required translations and referee letterheads against official instructions.",
+          basis: "prep_milestone",
+        },
+        {
+          id: "tl-fallback-window",
+          anchor: focusCycle?.closeAt ? focusCycle.closeAt.slice(0, 10) : String(answers.startYear - 1),
+          title:
+            lang === "id"
+              ? "Jendela pendaftaran daring & seleksi berkas"
+              : "Online application window & screening",
+          detail:
+            focusCycle?.note ??
+            (lang === "id"
+              ? "Periksa tanggal buka dan tutup resmi langsung di portal penyelenggara."
+              : "Verify exact opening and closing dates on the official scholarship portal."),
+          basis: "reference_cycle",
+        },
+        {
+          id: "tl-fallback-interview",
+          anchor: String(answers.startYear),
+          title:
+            lang === "id"
+              ? "Wawancara, pengumuman & persiapan keberangkatan"
+              : "Interview, results & pre-departure",
+          detail:
+            lang === "id"
+              ? "Latihan wawancara substansi, pengurusan visa pelajar, dan penempatan kampus."
+              : "Prepare for panel interview, student visa processing, and university enrollment.",
+          basis: "prep_milestone",
+        },
+      );
+    }
+
+    return list;
+  }, [answers.startYear, focusCycle, lang, liveTelegraphistMilestones]);
+
+  // Tab 4: Two-sided Funding Ledger
+  const fundingLedger = useMemo(() => {
+    const base = getFundingProfile(activeFocusSchemeId);
+    const covered: LedgerEntry[] = [...base.covered[lang]];
+    const outOfPocket: LedgerEntry[] = [...base.outOfPocket[lang]];
+
+    liveCartographerItems.forEach((item) => {
+      const lowerCov = `${item.coverage} ${item.category}`.toLowerCase();
+      const isOutOfPocket =
+        lowerCov.includes("applicant") ||
+        lowerCov.includes("self") ||
+        lowerCov.includes("out-of-pocket") ||
+        lowerCov.includes("pribadi") ||
+        lowerCov.includes("mandiri") ||
+        lowerCov.includes("upfront") ||
+        lowerCov.includes("ielts") ||
+        lowerCov.includes("toefl") ||
+        lowerCov.includes("translation") ||
+        lowerCov.includes("terjemahan");
+      const targetList = isOutOfPocket ? outOfPocket : covered;
+      const exists = targetList.some((e) =>
+        e.name.toLowerCase().includes(item.category.toLowerCase().slice(0, 10)),
+      );
+      if (!exists) {
+        targetList.push({
+          name: item.category,
+          figure: item.estimate || item.coverage || (lang === "id" ? "Sesuai panduan" : "Per guide"),
+          note: item.note || item.coverage || "",
         });
-
-        const remainingNeeds = bundle.needsAnswerQuestions
-          .filter((q) => !isQuestionAlreadyAnswered(q, dossier))
-          .slice(0, 3);
-
-        const needRows = remainingNeeds.map((q) => {
-          const swarmId = `row-need-${q.id}`;
-          return {
-            key: swarmId,
-            swarmId,
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{copy.needsYourAnswer}</strong> {q.label}
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  {slipsByRow[swarmId] && (
-                    <span className="pc-slip-badge" data-testid="row-slip-badge">
-                      {formatSlipLabel(slipsByRow[swarmId])}
-                    </span>
-                  )}
-                  <span className="pc-chip">{copy.unverified}</span>
-                  {q.field === "citizenship" || q.field === "residenceCountry" ? (
-                    <button
-                      type="button"
-                      className="btn btn--quiet"
-                      onClick={() => handleInlineAnswer(q, "ID")}
-                    >
-                      {copy.setId}
-                    </button>
-                  ) : q.field === "degree.gpa" ? (
-                    <button
-                      type="button"
-                      className="btn btn--quiet"
-                      onClick={() => handleInlineAnswer(q, "3.60")}
-                    >
-                      {copy.setGpa}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn--quiet"
-                      onClick={() => handleInlineAnswer(q, "yes")}
-                    >
-                      {copy.answerBtn}
-                    </button>
-                  )}
-                </div>
-              </>
-            ),
-          };
-        });
-
-        return hasLiveInspector
-          ? [...aiRows, ...schemeRows, ...needRows]
-          : [...needRows, ...schemeRows];
       }
+    });
 
-      case "planner": {
-        const aiRows: Array<{
-          key: string;
-          swarmId: string;
-          isFocus: boolean;
-          content: React.ReactNode;
-        }> = [];
+    return {
+      summary: liveCartographerSummary || base.summary[lang],
+      covered,
+      outOfPocket,
+    };
+  }, [activeFocusSchemeId, lang, liveCartographerItems, liveCartographerSummary]);
 
-        if (livePlannerSummary) {
-          aiRows.push({
-            key: "row-planner-ai-summary",
-            swarmId: "row-planner-ai-summary",
-            isFocus: true,
-            content: (
-              <>
-                <div className="pc-row__main" data-testid="planner-live-summary">
-                  <div>
-                    <strong>{copy.plannerSummaryTitle}</strong>{" "}
-                    <span>{livePlannerSummary}</span>
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
+  // Tab 5: Structured Document Kit for chosen scheme
+  const documentKit = useMemo(() => {
+    const kit: Array<{
+      key: string;
+      title: string;
+      required: boolean;
+      tip: string;
+    }> = [];
+    const seen = new Set<string>();
+
+    const schemeRules = getRulesForScheme(activeFocusSchemeId);
+    for (const rule of schemeRules) {
+      if (rule.params.type === "document_required") {
+        for (const item of rule.params.items) {
+          const cleanKey = item.key.toLowerCase();
+          if (seen.has(cleanKey)) continue;
+          seen.add(cleanKey);
+          kit.push({
+            key: item.key,
+            title: localizeInputLabel(item.label, lang),
+            required: true,
+            tip:
+              lang === "id"
+                ? "Siapkan pindaian PDF resolusi jelas beserta terjemahan resmi bila diminta portal."
+                : "Prepare a clear full-corner PDF scan and sworn English translation if required.",
           });
         }
-
-        livePlannerActions.forEach((action, idx) => {
-          const priority = normalizePriority(action.priority);
-          const swarmId = `row-planner-ai-action-${idx}`;
-          aiRows.push({
-            key: swarmId,
-            swarmId,
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{action.title}</strong>
-                    {action.timeframe && (
-                      <span style={{ color: "var(--pc-muted)" }}>
-                        {" "}
-                        — {action.timeframe}
-                      </span>
-                    )}
-                  </div>
-                  {action.reason && <span className="pc-row__sub">{action.reason}</span>}
-                </div>
-                <div className="pc-row__actions">
-                  <span
-                    className={`pc-chip ${priority === "High" ? "pc-chip--warning" : ""}`}
-                  >
-                    {copy.priorityLabels[priority]}
-                  </span>
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
-        });
-
-        const seenLabels = new Set<string>();
-        const deterministicRows = bundle.packingItems
-          .map((item) => {
-            const cleanedLabel = cleanRepeatedListLabel(item.label);
-            return { item, cleanedLabel };
-          })
-          .filter(({ cleanedLabel }) => {
-            const key = cleanedLabel.toLowerCase();
-            if (seenLabels.has(key)) return false;
-            seenLabels.add(key);
-            return true;
-          })
-          .map(({ item, cleanedLabel }) => {
-            const swarmId = `row-todo-${item.actionId}`;
-            const leadTime =
-              item.leadTimeLabel === "Lead time not verified"
-                ? copy.leadTimeNotVerified
-                : item.leadTimeLabel;
-            return {
-              key: swarmId,
-              swarmId,
-              isFocus: false,
-              content: (
-                <>
-                  <div className="pc-row__main">
-                    <div>
-                      <strong>{cleanedLabel}</strong>
-                    </div>
-                    <span className="pc-row__sub">{leadTime}</span>
-                  </div>
-                  <div className="pc-row__actions">
-                    {slipsByRow[swarmId] && (
-                      <span className="pc-slip-badge" data-testid="row-slip-badge">
-                        {formatSlipLabel(slipsByRow[swarmId])}
-                      </span>
-                    )}
-                    <span className="pc-chip">{copy.unverified}</span>
-                  </div>
-                </>
-              ),
-            };
-          });
-
-        return [...aiRows, ...deterministicRows];
       }
+    }
 
-      case "telegraphist": {
-        const aiRows: Array<{
-          key: string;
-          swarmId: string;
-          isFocus: boolean;
-          content: React.ReactNode;
-        }> = [];
+    const essentials =
+      lang === "id"
+        ? [
+            {
+              key: "academic_transcripts",
+              title: "Transkrip Nilai & Ijazah Resmi",
+              required: true,
+              tip: "PDF berwarna dengan cap universitas serta terjemahan tersumpah bahasa Inggris.",
+            },
+            {
+              key: "study_research_plan",
+              title: "Rencana Studi / Proposal Riset & Esai",
+              required: true,
+              tip: "Susun 1.000 hingga 2.000 kata yang menghubungkan latar belakangmu dengan kampus tujuan.",
+            },
+            {
+              key: "recommendation_letters",
+              title: "Surat Rekomendasi (Dosen / Atasan)",
+              required: true,
+              tip: "Hubungi minimal 2 pemberi rekomendasi 3 minggu sebelum tenggat beserta CV terbaru.",
+            },
+            {
+              key: "english_test_score",
+              title: "Sertifikat Bahasa Inggris (IELTS / TOEFL iBT)",
+              required: true,
+              tip: "Pastikan masa berlaku 2 tahun masih aktif hingga tanggal seleksi administrasi.",
+            },
+            {
+              key: "passport_id",
+              title: "Paspor / KTP Aktif",
+              required: true,
+              tip: "Pastikan masa berlaku paspor minimal 18 bulan sebelum jadwal keberangkatan.",
+            },
+            {
+              key: "unconditional_loa",
+              title: "Unconditional Letter of Acceptance (LoA)",
+              required: false,
+              tip: "Kondisional: mempercepat proses pendaftaran atau wajib sebelum keberangkatan sesuai skema.",
+            },
+          ]
+        : [
+            {
+              key: "academic_transcripts",
+              title: "Official Academic Transcripts & Diploma",
+              required: true,
+              tip: "Clear color PDF with university stamp plus certified English translation.",
+            },
+            {
+              key: "study_research_plan",
+              title: "Research Plan / Study Essays",
+              required: true,
+              tip: "1,000 to 2,000 words connecting your academic background to target courses or labs.",
+            },
+            {
+              key: "recommendation_letters",
+              title: "Letters of Recommendation",
+              required: true,
+              tip: "Ask 2 to 3 academic or work referees at least 3 weeks early with your CV attached.",
+            },
+            {
+              key: "english_test_score",
+              title: "English Test Certificate (IELTS / TOEFL iBT)",
+              required: true,
+              tip: "Verify the 2-year validity window covers the scholarship's official evaluation date.",
+            },
+            {
+              key: "passport_id",
+              title: "Valid Passport / National ID",
+              required: true,
+              tip: "Ensure your passport stays valid for at least 18 months beyond planned departure.",
+            },
+            {
+              key: "unconditional_loa",
+              title: "Unconditional Letter of Acceptance (LoA)",
+              required: false,
+              tip: "Conditional: waives certain tracks or required before final award confirmation.",
+            },
+          ];
 
-        if (liveTelegraphistSummary) {
-          aiRows.push({
-            key: "row-telegraphist-ai-summary",
-            swarmId: "row-telegraphist-ai-summary",
-            isFocus: true,
-            content: (
-              <>
-                <div className="pc-row__main" data-testid="telegraphist-live-summary">
-                  <div>
-                    <strong>{copy.timelineSummaryTitle}</strong>{" "}
-                    <span>{liveTelegraphistSummary}</span>
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
-        }
-
-        liveTelegraphistMilestones.forEach((milestone, idx) => {
-          const basis = normalizeMilestoneBasis(milestone.basis);
-          const swarmId = `row-telegraphist-ai-milestone-${idx}`;
-          aiRows.push({
-            key: swarmId,
-            swarmId,
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{milestone.window || copy.dateNotSet}</strong> —{" "}
-                    <span>{milestone.title}</span>
-                  </div>
-                  {milestone.detail && (
-                    <span className="pc-row__sub">{milestone.detail}</span>
-                  )}
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.basisLabels[basis]}</span>
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
-        });
-
-        const filteredStops = bundle.routeStops.filter((stop) => {
-          if (hasLiveTelegraphist) {
-            // Suppress noisy undated "Find out: ..." rows when live milestones cover the full roadmap
-            if (!stop.date && (stop.kind === "action" || /find out:/i.test(stop.label))) {
-              return false;
-            }
-          }
-          return true;
-        });
-
-        const stopRows = filteredStops.map((stop) => {
-          const swarmId = `row-timeline-${stop.id}`;
-          const cleanedLabel = cleanRepeatedListLabel(stop.label);
-          return {
-            key: swarmId,
-            swarmId,
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{stop.date ?? copy.dateNotSet}</strong> —{" "}
-                    <span>{cleanedLabel}</span>{" "}
-                    {stop.isUserEstimate && (
-                      <span className="pc-row__sub">{copy.userEstimateNote}</span>
-                    )}
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  {slipsByRow[swarmId] && (
-                    <span className="pc-slip-badge" data-testid="row-slip-badge">
-                      {formatSlipLabel(slipsByRow[swarmId])}
-                    </span>
-                  )}
-                  <span className="pc-chip">{copy.unverified}</span>
-                </div>
-              </>
-            ),
-          };
-        });
-
-        return [...aiRows, ...stopRows];
+    for (const ess of essentials) {
+      const alreadySimilar = kit.some((k) => {
+        const kt = k.title.toLowerCase();
+        if (ess.key === "academic_transcripts" && (kt.includes("transcript") || kt.includes("diploma") || kt.includes("ijazah"))) return true;
+        if (ess.key === "recommendation_letters" && (kt.includes("referee") || kt.includes("recommend") || kt.includes("ref"))) return true;
+        if (ess.key === "english_test_score" && (kt.includes("language") || kt.includes("ielts") || kt.includes("toefl"))) return true;
+        if (ess.key === "unconditional_loa" && (kt.includes("loa") || kt.includes("offer"))) return true;
+        if (ess.key === "study_research_plan" && (kt.includes("research") || kt.includes("essay"))) return true;
+        if (ess.key === "passport_id" && (kt.includes("ktp") || kt.includes("passport"))) return true;
+        return false;
+      });
+      if (!alreadySimilar && !seen.has(ess.key)) {
+        seen.add(ess.key);
+        kit.push(ess);
       }
+    }
 
-      case "cartographer": {
-        const aiRows: Array<{
-          key: string;
-          swarmId: string;
-          isFocus: boolean;
-          content: React.ReactNode;
-        }> = [];
-
-        if (liveCartographerSummary) {
-          aiRows.push({
-            key: "row-cartographer-ai-summary",
-            swarmId: "row-cartographer-ai-summary",
-            isFocus: true,
-            content: (
-              <>
-                <div className="pc-row__main" data-testid="cartographer-live-summary">
-                  <div>
-                    <strong>{copy.costsSummaryTitle}</strong>{" "}
-                    <span>{liveCartographerSummary}</span>
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
-        }
-
-        liveCartographerItems.forEach((item, idx) => {
-          const swarmId = `row-cartographer-ai-item-${idx}`;
-          aiRows.push({
-            key: swarmId,
-            swarmId,
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{item.category}</strong>
-                    {item.coverage && <span> — {item.coverage}</span>}
-                    {item.estimate && (
-                      <span style={{ color: "var(--pc-gold)" }}>
-                        {" "}
-                        ({item.estimate})
-                      </span>
-                    )}
-                  </div>
-                  {item.note && <span className="pc-row__sub">{item.note}</span>}
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
+    liveExaminerChecklist.forEach((item, idx) => {
+      const norm = item.toLowerCase();
+      if (!kit.some((k) => k.title.toLowerCase().includes(norm.slice(0, 12)))) {
+        kit.push({
+          key: `examiner-extra-${idx}`,
+          title: item,
+          required: false,
+          tip: lang === "id" ? "Disarankan oleh Examiner berdasarkan audit CV kamu." : "Suggested by Examiner based on your CV audit.",
         });
-
-        const costRows = bundle.costRows.map((cost) => {
-          const swarmId = `row-cost-${cost.id}`;
-          return {
-            key: swarmId,
-            swarmId,
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{cost.type}</strong> — <span>{cost.scope}</span>{" "}
-                    <a
-                      href={cost.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {copy.sourceAsOf(cost.asOfDate)}
-                    </a>
-                  </div>
-                  {cost.sourceChangedDate && (
-                    <span className="pc-row__sub">
-                      {copy.sourceChangedOn(cost.sourceChangedDate)}
-                    </span>
-                  )}
-                </div>
-                <div className="pc-row__actions">
-                  {slipsByRow[swarmId] && (
-                    <span className="pc-slip-badge" data-testid="row-slip-badge">
-                      {formatSlipLabel(slipsByRow[swarmId])}
-                    </span>
-                  )}
-                  <span className="pc-chip">{copy.unverified}</span>
-                </div>
-              </>
-            ),
-          };
-        });
-
-        return [...aiRows, ...costRows];
       }
+    });
 
-      case "examiner": {
-        const aiRows: Array<{
-          key: string;
-          swarmId: string;
-          isFocus: boolean;
-          content: React.ReactNode;
-        }> = [];
+    return kit;
+  }, [activeFocusSchemeId, lang, liveExaminerChecklist]);
 
-        if (liveExaminerSummary) {
-          aiRows.push({
-            key: "row-doc-ai-summary",
-            swarmId: "row-doc-ai-summary",
-            isFocus: true,
-            content: (
-              <>
-                <div className="pc-row__main" data-testid="examiner-live-summary">
-                  <div>
-                    <strong>{copy.docSummaryTitle}</strong>{" "}
-                    <span>{liveExaminerSummary}</span>
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
-        }
+  const readyDocsCount = documentKit.filter((d) => {
+    const savedState = docStatuses[d.key];
+    if (savedState) return savedState === "ready";
+    return dossier.documentsReady?.[d.key] === true;
+  }).length;
 
-        if (liveExaminerStrengths.length > 0) {
-          aiRows.push({
-            key: "row-doc-ai-strengths",
-            swarmId: "row-doc-ai-strengths",
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{copy.docStrengthsTitle}</strong>{" "}
-                    <span>{liveExaminerStrengths.join(" · ")}</span>
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
-        }
+  // Outreach email template tailored to chosen scholarship
+  const outreachTemplate = useMemo(() => {
+    const schemeTitle = focusScheme?.name ?? planName;
+    if (lang === "id") {
+      return `Subjek: Permohonan Surat Rekomendasi untuk ${schemeTitle} (${answers.startYear})\n\nYth. Bapak/Ibu [Nama Dosen / Atasan],\n\nSaya berharap Bapak/Ibu dalam keadaan sehat. Saya berencana mendaftar ${schemeTitle} untuk jenjang ${localizeDegree(answers.degree, lang)} tahun ${answers.startYear}. Mengingat pengalaman saya di bawah bimbingan Bapak/Ibu pada [Mata Kuliah / Proyek], saya bermohon kesediaan Bapak/Ibu untuk memberikan surat rekomendasi akademik/profesional.\n\nSebagai bahan pertimbangan, saya lampirkan CV terbaru dan ringkasan rencana studi saya. Tenggat pengiriman surat adalah [Tanggal Tenggat]. Terima kasih banyak atas waktu dan dukungan Bapak/Ibu.\n\nHormat saya,\n[Nama Lengkap]`;
+    }
+    return `Subject: Reference Letter Request for ${schemeTitle} (${answers.startYear})\n\nDear Prof. / Dr. [Referee Name],\n\nI hope you are doing well. I am preparing my application for the ${schemeTitle} (${answers.degree}, ${answers.startYear} intake). Given my work with you on [Course / Research Project], would you be willing to write a supporting reference letter for my application?\n\nI have attached my updated CV and a one-page summary of my study plan for convenience. The submission deadline is [Deadline Date]. Thank you very much for your time and guidance.\n\nBest regards,\n[Your Full Name]`;
+  }, [answers.degree, answers.startYear, focusScheme?.name, lang, planName]);
 
-        if (liveExaminerImprovements.length > 0) {
-          aiRows.push({
-            key: "row-doc-ai-improvements",
-            swarmId: "row-doc-ai-improvements",
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{copy.docImprovementsTitle}</strong>{" "}
-                    <span>{liveExaminerImprovements.join(" · ")}</span>
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
-        }
-
-        if (liveExaminerChecklist.length > 0) {
-          aiRows.push({
-            key: "row-doc-ai-checklist",
-            swarmId: "row-doc-ai-checklist",
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{copy.docChecklistTitle}</strong>{" "}
-                    <span>{liveExaminerChecklist.join(" · ")}</span>
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  <span className="pc-chip">{copy.aiMade}</span>
-                </div>
-              </>
-            ),
-          });
-        }
-
-        const countRow = {
-          key: "row-doc-counts",
-          swarmId: "row-doc-counts",
-          isFocus: false,
-          content: (
-            <>
-              <div className="pc-row__main">
-                <div>
-                  <strong>
-                    {copy.docCountsLine(
-                      bundle.examiner.pageCount,
-                      bundle.examiner.wordCount,
-                      bundle.examiner.refereeCount,
-                    )}
-                  </strong>
-                </div>
-              </div>
-              <div className="pc-row__actions">
-                <span className="pc-chip">{copy.unverified}</span>
-              </div>
-            </>
-          ),
-        };
-
-        const sectionRows = bundle.examiner.sections.map((sec) => {
-          const swarmId = `row-doc-${sec.id}`;
-          const stateLabel =
-            sec.state === "Checked" ? copy.docStateChecked : copy.docStateCannotVerify;
-          return {
-            key: swarmId,
-            swarmId,
-            isFocus: false,
-            content: (
-              <>
-                <div className="pc-row__main">
-                  <div>
-                    <strong>{sec.section}:</strong> <span>{stateLabel}</span> —{" "}
-                    <span>{sec.quote}</span>
-                  </div>
-                </div>
-                <div className="pc-row__actions">
-                  {slipsByRow[swarmId] && (
-                    <span className="pc-slip-badge" data-testid="row-slip-badge">
-                      {formatSlipLabel(slipsByRow[swarmId])}
-                    </span>
-                  )}
-                  <span className="pc-chip">{copy.unverified}</span>
-                </div>
-              </>
-            ),
-          };
-        });
-
-        return [...aiRows, countRow, ...sectionRows];
-      }
-
-      case "community":
-      default:
-        return [];
+  const handleCopyOutreach = async () => {
+    try {
+      await navigator.clipboard.writeText(outreachTemplate);
+      setCopiedOutreach(true);
+      window.setTimeout(() => setCopiedOutreach(false), 2000);
+    } catch {
+      // Clipboard blocked in non-secure context; select fallback silently
+      setCopiedOutreach(true);
+      window.setTimeout(() => setCopiedOutreach(false), 2000);
     }
   };
 
-  const rows = allRowsForActiveTab();
-  const rowCap = hasLiveForActiveTab ? 8 : 5;
-  const visibleRows = showAllRows ? rows : rows.slice(0, rowCap);
-  const hasMoreRows = rows.length > rowCap && !showAllRows;
+  // Tab 6: Official channels from dataset (scheme + provider + rule sources)
+  const officialChannels = useMemo(() => {
+    const links: Array<{ title: string; url: string; domain: string; note: string }> = [];
+    const seenUrls = new Set<string>();
 
-  // Compact profile highlight chips from extracted CV metadata
-  const profileChips: string[] = [];
-  if (extractedProfile?.university) profileChips.push(extractedProfile.university);
-  if (extractedProfile?.major) profileChips.push(extractedProfile.major);
-  if (extractedProfile?.gpa) profileChips.push(copy.gpaChip(extractedProfile.gpa));
-  if (extractedProfile?.englishScore) profileChips.push(extractedProfile.englishScore);
+    const pushChannel = (title: string, url: string, note: string) => {
+      if (!url || seenUrls.has(url)) return;
+      seenUrls.add(url);
+      let domain = "";
+      try {
+        domain = new URL(url).hostname;
+      } catch {
+        domain = url;
+      }
+      links.push({ title, url, domain, note });
+    };
+
+    if (focusScheme?.officialUrl) {
+      pushChannel(
+        lang === "id" ? `Portal Resmi ${focusScheme.shortName}` : `${focusScheme.shortName} Official Portal`,
+        focusScheme.officialUrl,
+        focusProvider?.name ?? (lang === "id" ? "Halaman pendaftaran dan syarat resmi." : "Primary registration and eligibility page."),
+      );
+    }
+
+    const schemeRules = getRulesForScheme(activeFocusSchemeId);
+    for (const rule of schemeRules) {
+      const src = getSourceById(rule.sourceId);
+      if (src?.url) {
+        pushChannel(
+          src.publisher,
+          src.url,
+          lang === "id"
+            ? `Sumber resmi diperiksa ${src.readAt}`
+            : `Official source checked ${src.readAt}`,
+        );
+      }
+      if (links.length >= 4) break;
+    }
+
+    if (focusCycle?.sourceIds) {
+      for (const sid of focusCycle.sourceIds) {
+        const src = getSourceById(sid);
+        if (src?.url) {
+          pushChannel(
+            src.publisher,
+            src.url,
+            lang === "id" ? `Jadwal resmi diperiksa ${src.readAt}` : `Official schedule checked ${src.readAt}`,
+          );
+        }
+        if (links.length >= 5) break;
+      }
+    }
+
+    return links;
+  }, [activeFocusSchemeId, focusCycle?.sourceIds, focusProvider?.name, focusScheme, lang]);
+
+  // CV pills for Masthead (derived from extractedProfile in office mode, or dossier fields in plan mode)
+  const profileChips = useMemo(() => {
+    const chips: string[] = [];
+    if (extractedProfile?.university) chips.push(extractedProfile.university);
+    if (extractedProfile?.major) chips.push(extractedProfile.major);
+    const gpaVal = extractedProfile?.gpa ?? dossier.degree?.gpa?.value;
+    if (gpaVal) chips.push(copy.gpaChip(gpaVal));
+    if (extractedProfile?.englishScore) {
+      chips.push(extractedProfile.englishScore);
+    } else if (dossier.tests.length > 0) {
+      const topTest = dossier.tests[0];
+      chips.push(`${topTest.test.replace(/_/g, " ")} ${topTest.score}`);
+    }
+    return chips;
+  }, [copy, dossier.degree?.gpa?.value, dossier.tests, extractedProfile]);
+
+  // Single-scholarship plain summary line for Masthead
+  const countryDisplay = localizeCountryName(
+    focusScheme?.stamp?.countryText ?? effectiveDestination,
+    lang,
+  );
+
+  const focusedSummaryLine = useMemo(() => {
+    if (!focusScheme) {
+      return lang === "id"
+        ? `Menampilkan evaluasi ${bundle.schemeChecks.length} skema beasiswa untuk ${countryDisplay} (${localizeDegree(answers.degree, lang)} ${answers.startYear}).`
+        : bundle.summaryLine;
+    }
+    if (focusVerdicts.length === 0) {
+      return lang === "id"
+        ? `${focusScheme.name} terdaftar sebagai referensi; periksa detail syarat langsung di portal resmi.`
+        : `${focusScheme.name} is listed as a reference scheme. Confirm detailed requirements on the official portal.`;
+    }
+    return lang === "id"
+      ? `${focusCounts.met} dari ${focusVerdicts.length} syarat terpenuhi, ${focusCounts.unknown} perlu konfirmasi, dan ${focusCounts.not_met + focusCounts.partly} celah untuk ${focusScheme.shortName}.`
+      : `${focusCounts.met} of ${focusVerdicts.length} published rules met, ${focusCounts.unknown} to confirm, and ${focusCounts.not_met + focusCounts.partly} gaps for ${focusScheme.shortName}.`;
+  }, [answers.degree, answers.startYear, bundle.schemeChecks.length, bundle.summaryLine, countryDisplay, focusCounts, focusScheme, focusVerdicts.length, lang]);
 
   const capabilityChipLabel =
     activeTab === "examiner" || activeTab === "community"
-      ? hasLiveForActiveTab || activeAgentMeta.capability === "AI assistant"
+      ? hasLiveForActiveTab
         ? copy.aiMade
         : copy.rulesEngine
       : hasLiveForActiveTab
         ? copy.aiPlusRules
         : copy.rulesEngine;
 
+  const pitfalls = getSchemePitfalls(activeFocusSchemeId, lang);
+
+  // Practical notes for Community tab (never bare "Not open yet")
+  const consulNotes = useMemo(() => {
+    const notes: string[] = [];
+    if (liveCommunityBriefing) notes.push(liveCommunityBriefing);
+    for (const tip of liveCommunityTips) {
+      notes.push(tip);
+    }
+    if (notes.length === 0 && focusScheme?.listingNotes) {
+      for (const rawNote of focusScheme.listingNotes.slice(0, 3)) {
+        notes.push(rawNote.replace(/^\[VERIFY\]\s*/i, "").trim());
+      }
+    }
+    if (notes.length === 0) {
+      notes.push(
+        lang === "id"
+          ? "Bandingkan persyaratan jurusan di universitas tujuan secara paralel dengan pendaftaran beasiswa agar jadwal LoA tidak terlambat."
+          : "Track your target university admission dates alongside the scholarship deadline so your LoA arrives on time.",
+        lang === "id"
+          ? "Simpan seluruh bukti unggahan dan nomor registrasi portal resmi dalam satu folder cadangan."
+          : "Keep copies of every uploaded PDF and official submission receipt in a dedicated backup folder.",
+      );
+    }
+    return notes;
+  }, [focusScheme?.listingNotes, lang, liveCommunityBriefing, liveCommunityTips]);
+
+  const renderInlineQuestionControl = (q: QuestionDescriptor) => {
+    const draftVal = inlineDrafts[q.id] ?? "";
+
+    if (q.field.startsWith("flags.") || q.field.startsWith("commitments.") || q.field.startsWith("documentsReady.")) {
+      return (
+        <div className="ws-confirm-row__controls">
+          <button
+            type="button"
+            className="ws-inline-btn"
+            onClick={() => handleInlineAnswer(q, "yes")}
+          >
+            {copy.yesBtn}
+          </button>
+          <button
+            type="button"
+            className="ws-inline-btn"
+            onClick={() => handleInlineAnswer(q, "no")}
+          >
+            {copy.noBtn}
+          </button>
+        </div>
+      );
+    }
+
+    if (q.options && q.options.length > 0) {
+      const selectedOpt = draftVal || q.options[0];
+      const localizedQLabel = localizeInputLabel(q.label, lang);
+      return (
+        <div className="ws-confirm-row__controls">
+          <select
+            aria-label={localizedQLabel}
+            className="ws-inline-select"
+            value={selectedOpt}
+            onChange={(e) =>
+              setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
+            }
+          >
+            {q.options.map((opt) => (
+              <option key={opt} value={opt}>
+                {formatCriterionOptionLabel(opt, lang)}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="ws-inline-btn"
+            onClick={() => handleInlineAnswer(q, selectedOpt)}
+          >
+            {copy.answerBtn}
+          </button>
+        </div>
+      );
+    }
+
+    if (q.field === "citizenship" || q.field === "residenceCountry") {
+      return (
+        <div className="ws-confirm-row__controls">
+          <button
+            type="button"
+            className="ws-inline-btn"
+            onClick={() => handleInlineAnswer(q, "ID")}
+          >
+            Indonesia (ID)
+          </button>
+          <button
+            type="button"
+            className="ws-inline-btn"
+            onClick={() => handleInlineAnswer(q, "OTHER")}
+          >
+            {lang === "id" ? "Lainnya" : "Other"}
+          </button>
+        </div>
+      );
+    }
+
+    if (q.field === "birthDate" || q.field === "degree.completedOn" || q.field === "degree.firstCompletedOn" || q.field === "plan.plannedSubmission") {
+      const defaultDate =
+        q.field === "birthDate"
+          ? "2000-06-15"
+          : q.field === "plan.plannedSubmission"
+            ? `${answers.startYear - 1}-10-01`
+            : "2024-07-15";
+      const val = draftVal || defaultDate;
+      return (
+        <div className="ws-confirm-row__controls">
+          <input
+            type="date"
+            aria-label={localizeInputLabel(q.label, lang)}
+            className="ws-inline-input"
+            value={val}
+            onChange={(e) =>
+              setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
+            }
+          />
+          <button
+            type="button"
+            className="ws-inline-btn"
+            onClick={() => handleInlineAnswer(q, val)}
+          >
+            {copy.answerBtn}
+          </button>
+        </div>
+      );
+    }
+
+    if (q.field === "degree.gpa") {
+      const val = draftVal || "3.60";
+      return (
+        <div className="ws-confirm-row__controls">
+          <input
+            type="text"
+            inputMode="decimal"
+            aria-label={localizeInputLabel(q.label, lang)}
+            className="ws-inline-input"
+            style={{ width: "86px" }}
+            value={val}
+            onChange={(e) =>
+              setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
+            }
+          />
+          <button
+            type="button"
+            className="ws-inline-btn"
+            onClick={() => handleInlineAnswer(q, val)}
+          >
+            {copy.answerBtn}
+          </button>
+        </div>
+      );
+    }
+
+    if (q.field === "tests") {
+      const val = draftVal || "7.0";
+      return (
+        <div className="ws-confirm-row__controls">
+          <input
+            type="text"
+            aria-label={localizeInputLabel(q.label, lang)}
+            placeholder={lang === "id" ? "cth. IELTS 7.0" : "IELTS 7.0"}
+            className="ws-inline-input"
+            style={{ width: "110px" }}
+            value={val}
+            onChange={(e) =>
+              setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
+            }
+          />
+          <button
+            type="button"
+            className="ws-inline-btn"
+            onClick={() => handleInlineAnswer(q, val)}
+          >
+            {copy.answerBtn}
+          </button>
+        </div>
+      );
+    }
+
+    if (q.field === "work") {
+      const val = draftVal || "2";
+      return (
+        <div className="ws-confirm-row__controls">
+          <input
+            type="number"
+            min="0"
+            max="30"
+            aria-label={localizeInputLabel(q.label, lang)}
+            className="ws-inline-input"
+            style={{ width: "80px" }}
+            value={val}
+            onChange={(e) =>
+              setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
+            }
+          />
+          <button
+            type="button"
+            className="ws-inline-btn"
+            onClick={() => handleInlineAnswer(q, val)}
+          >
+            {copy.answerBtn}
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="ws-confirm-row__controls">
+        <button
+          type="button"
+          className="ws-inline-btn"
+          onClick={() => handleInlineAnswer(q, draftVal || "yes")}
+        >
+          {copy.answerBtn}
+        </button>
+      </div>
+    );
+  };
+
+  const renderRuleGroup = (
+    heading: string,
+    verdicts: readonly Verdict[],
+    kind: "gap" | "confirm" | "met",
+  ) => {
+    if (verdicts.length === 0) return null;
+    const markGlyph = kind === "met" ? "●" : kind === "confirm" ? "◐" : "○";
+    const markClass =
+      kind === "met"
+        ? "ws-mark ws-mark--met"
+        : kind === "confirm"
+          ? "ws-mark ws-mark--confirm"
+          : "ws-mark ws-mark--gap";
+
+    return (
+      <div>
+        <h3 className="ws-section-label">
+          <span>{heading}</span>
+          <span className="ws-section-count">({verdicts.length})</span>
+        </h3>
+        <ul className="ws-rule-ledger" data-testid={`rule-group-${kind}`}>
+          {verdicts.map((v) => {
+            const rule = getRuleById(v.ruleId);
+            const rawReason = formatReasonLine(v);
+            const statement = localizeRuleStatement(rule?.statement ?? rawReason, lang);
+            const reasonLine = localizeReasonLine(rawReason, lang);
+            const isExpanded = Boolean(expandedRuleIds[v.ruleId]);
+            const sourceUrl = v.source.url || focusScheme?.officialUrl || "";
+            const swarmId = `row-rule-${v.ruleId}`;
+
+            return (
+              <li
+                key={v.ruleId}
+                className="ws-rule-row"
+                data-swarm-id={swarmId}
+                data-testid="tab-output-row"
+              >
+                <div className="ws-rule-row__top">
+                  <div className="ws-rule-row__main">
+                    <span className={markClass} aria-hidden="true">
+                      {markGlyph}
+                    </span>
+                    <div>
+                      <div className="ws-rule-row__title">{statement}</div>
+                      {reasonLine && reasonLine !== statement && (
+                        <p className="ws-rule-row__reason">{reasonLine}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    {slipsByRow[swarmId] && (
+                      <span className="pc-slip-badge" data-testid="row-slip-badge">
+                        {slipsByRow[swarmId] === "Restored" ? copy.restored : copy.changed}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="ws-source-toggle"
+                      aria-expanded={isExpanded}
+                      onClick={() =>
+                        setExpandedRuleIds((prev) => ({
+                          ...prev,
+                          [v.ruleId]: !prev[v.ruleId],
+                        }))
+                      }
+                    >
+                      {isExpanded ? copy.hideSourceBtn : copy.sourceBtn}
+                    </button>
+                  </div>
+                </div>
+
+                {isExpanded && (
+                  <div className="ws-source-drawer">
+                    {rule?.sourceQuote && <div>&ldquo;{rule.sourceQuote}&rdquo;</div>}
+                    <div className="ws-source-drawer__meta">
+                      <span>
+                        {v.source.verifiedAt
+                          ? copy.verifiedOn(v.source.verifiedAt)
+                          : copy.notYetVerifiedByPerson}
+                      </span>
+                      {sourceUrl && (
+                        <a
+                          href={sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ws-picker__portal-link"
+                        >
+                          {copy.officialSourceLink}
+                        </a>
+                      )}
+                    </div>
+                    <div className="ws-source-drawer__meta">
+                      <span>
+                        {copy.ruleIdCaption} <code>{v.ruleId}</code>
+                      </span>
+                      <button
+                        type="button"
+                        className="ws-source-toggle"
+                        onClick={() =>
+                          setExplainTarget({
+                            schemeName: focusScheme?.name ?? planName,
+                            officialUrl: sourceUrl,
+                            verdict: v,
+                          })
+                        }
+                      >
+                        {copy.ruleExplanationTitle}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  };
+
   return (
-    <div className="pc-detail-workspace">
+    <div className="ws-workspace pc-detail-workspace">
       {flyingSaveKoi && (
         <div className="pc-save-koi-flight" data-testid="save-plan-koi-flight">
           <DriftingKoi pattern="vermilion" size={72} interactive={false} />
         </div>
       )}
 
-      {/* Digital Postcard Print Header Sheet */}
-      <section className="pc-postcard-sheet pc-frame" aria-label={copy.ariaPlanSummary}>
-        <span className="pc-crosshair pc-crosshair--tl" aria-hidden="true" />
-        <span className="pc-crosshair pc-crosshair--tr" aria-hidden="true" />
-        <span className="pc-crosshair pc-crosshair--br" aria-hidden="true" />
-
-        {/* Tracked monospace top corner metadata */}
-        <div className="pc-postcard-meta pc-postcard-meta--top" aria-hidden="true">
-          <span>{`SERIES / ${seriesNum} — ${activeAgentMeta.displayName.toUpperCase()}`}</span>
-          <span>PIXEL POSTCARD · DARK GRID</span>
-        </div>
-
-        {/* Main header row: Back / Plan Name / Emblem / Palette Swatches / Save or Delete */}
-        <div className="pc-postcard-sheet__body">
-          <div className="pc-postcard-sheet__lead">
-            <PostcardTabEmblem tabId={activeTab} />
-            <div className="pc-postcard-sheet__titles">
-              <div className="pc-detail-header" style={{ marginBottom: "8px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                  {mode === "office" ? (
-                    <Link href="/office" className="btn btn--quiet">
-                      {copy.back}
-                    </Link>
-                  ) : (
-                    <Link href="/plans" className="btn btn--quiet">
-                      {copy.backToPond}
-                    </Link>
-                  )}
-                  <h1 style={{ fontSize: "var(--type-28)" }} data-testid="detail-plan-name">
-                    {planName}
-                  </h1>
-                </div>
-              </div>
-              <p
-                style={{ margin: 0, fontWeight: 600 }}
-                data-testid="postmaster-summary-line"
+      {/* Editorial Destination Photo Masthead (100% Focused on the Chosen Scholarship) */}
+      <section className="ws-masthead" aria-label={copy.ariaPlanSummary}>
+        <div className="ws-masthead__topbar">
+          <div className="ws-masthead__nav-group">
+            {mode === "office" ? (
+              <Link
+                href="/start"
+                transitionTypes={["nav-back"]}
+                className="btn btn--quiet"
+                data-testid="summary-back-to-start"
               >
-                {bundle.summaryLine}
-              </p>
-              {liveOutputs?.postmaster?.aiBriefing?.trim() && (
-                <p
-                  style={{ margin: "6px 0 0", fontSize: "var(--type-14)", color: "var(--pc-muted)" }}
-                  data-testid="postmaster-live-briefing"
-                >
-                  {liveOutputs.postmaster.aiBriefing.trim()}
-                </p>
-              )}
-              {profileChips.length > 0 && (
-                <div
-                  className="pc-chip-row"
-                  style={{ marginTop: "10px" }}
-                  data-testid="detail-profile-chips"
-                >
-                  {profileChips.map((chip) => (
-                    <span key={chip} className="pc-chip">
-                      {chip}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+                {copy.backToStart}
+              </Link>
+            ) : (
+              <Link href="/plans" className="btn btn--quiet">
+                {copy.backToPond}
+              </Link>
+            )}
           </div>
 
-          <div className="pc-postcard-sheet__aside">
-            <div className="pc-button-row">
-              {mode === "office" && (
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  onClick={handleSavePlan}
-                  data-testid="save-plan-button"
-                >
-                  {savedPlanId ? copy.saved : copy.savePlan}
-                </button>
-              )}
-              {mode === "plan" && (
-                <button
-                  type="button"
-                  className="btn btn--secondary"
-                  onClick={() => setConfirmDeleteOpen(true)}
-                  data-testid="delete-plan-trigger"
-                >
-                  {copy.deletePlan}
-                </button>
-              )}
-            </div>
-            <PostcardPaletteDots orientation="vertical" />
+          <div className="ws-masthead__action-group">
+            {focusScheme?.officialUrl && (
+              <a
+                href={focusScheme.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--quiet"
+              >
+                {copy.officialPortal}
+              </a>
+            )}
+            {mode === "office" && (
+              <button
+                type="button"
+                className="btn btn--primary ws-pill-cta"
+                onClick={handleSavePlan}
+                data-testid="save-plan-button"
+              >
+                {savedPlanId ? copy.saved : copy.savePlan}
+              </button>
+            )}
+            {mode === "plan" && (
+              <button
+                type="button"
+                className="btn btn--secondary ws-pill-cta"
+                onClick={() => setConfirmDeleteOpen(true)}
+                data-testid="delete-plan-trigger"
+              >
+                {copy.deletePlan}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Tracked monospace bottom corner metadata */}
-        <div className="pc-postcard-meta pc-postcard-meta--bottom" data-testid="postmaster-summary-bar">
-          <span aria-hidden="true">06.8915° S / 107.6107° E</span>
+        <div className="ws-masthead__grid">
+          <div className="ws-masthead__editorial">
+            <div className="ws-masthead__meta-line">
+              <span className="ws-masthead__country-pill">{effectiveDestination}</span>
+              <span>{countryDisplay}</span>
+              <span>·</span>
+              <span>{localizeDegree(answers.degree, lang)}</span>
+              <span>·</span>
+              <span>{answers.startYear}</span>
+            </div>
+
+            <h1 className="ws-masthead__title" data-testid="detail-plan-name">
+              {planName}
+            </h1>
+
+            {focusProvider && (
+              <div className="ws-masthead__provider">
+                <span>{focusProvider.name}</span>
+              </div>
+            )}
+
+            <p className="ws-masthead__brief" data-testid="postmaster-summary-line">
+              {focusedSummaryLine}
+            </p>
+
+            {liveOutputs?.postmaster?.aiBriefing?.trim() && (
+              <p className="ws-masthead__ai-brief" data-testid="postmaster-live-briefing">
+                {liveOutputs.postmaster.aiBriefing.trim()}
+              </p>
+            )}
+
+            {profileChips.length > 0 && (
+              <div className="ws-masthead__cv-pills" data-testid="detail-profile-chips">
+                {profileChips.map((chip) => (
+                  <span key={chip} className="ws-cv-pill">
+                    {chip}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="ws-masthead__media" data-testid="destination-photo-masthead">
+            <div className="ws-hero-frame">
+              {heroPhotoUrl && !failedImages[heroPhotoUrl] ? (
+                <img
+                  src={heroPhotoUrl}
+                  alt={`${planName}, ${countryDisplay}`}
+                  className="ws-hero-frame__img"
+                  width={640}
+                  height={400}
+                  onError={() =>
+                    setFailedImages((prev) => ({ ...prev, [heroPhotoUrl]: true }))
+                  }
+                />
+              ) : (
+                <div className="ws-hero-frame__fallback">
+                  <span className="ws-hero-frame__monogram">{effectiveDestination}</span>
+                  <span>{countryDisplay}</span>
+                </div>
+              )}
+            </div>
+
+            {companionPhotos.length > 0 && (
+              <div className="ws-companion-strip">
+                {companionPhotos.map((imgUrl, idx) =>
+                  !failedImages[imgUrl] ? (
+                    <div key={imgUrl} className="ws-companion-thumb">
+                      <img
+                        src={imgUrl}
+                        alt={
+                          lang === "id"
+                            ? `${countryDisplay} tampilan kampus ${idx + 2}`
+                            : `${countryDisplay} campus view ${idx + 2}`
+                        }
+                        width={320}
+                        height={180}
+                        onError={() =>
+                          setFailedImages((prev) => ({ ...prev, [imgUrl]: true }))
+                        }
+                      />
+                    </div>
+                  ) : null,
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="ws-masthead__honesty" data-testid="postmaster-summary-bar">
+          <div className="ws-masthead__honesty-badges">
+            <span className="ws-honesty-tag">{copy.zeroVerified}</span>
+            <span className="ws-honesty-tag">{copy.unverified}</span>
+          </div>
           <span>{copy.notEligibility}</span>
         </div>
       </section>
 
-      {/* Screen 7 Save Plan Toast & Limit Error */}
+      {/* Save Plan Limit Error & Confirmation Toast */}
       {saveLimitReached && (
         <p
           role="alert"
-          style={{ margin: "0 0 12px", fontWeight: 600 }}
+          style={{ margin: 0, fontWeight: 600 }}
           data-testid="save-plan-limit-alert"
         >
           {copy.saveLimitError}
@@ -1522,11 +2725,10 @@ export function AgentDetailView({
         <div
           role="status"
           aria-live="polite"
-          className="pc-card"
+          className="ws-panel"
           style={{
-            marginBottom: "16px",
-            padding: "12px 16px",
-            display: "flex",
+            padding: "14px 18px",
+            flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
             flexWrap: "wrap",
@@ -1551,72 +2753,38 @@ export function AgentDetailView({
         </div>
       )}
 
-      {/* Screen 9 Delete Plan Confirm Dialog */}
-      {confirmDeleteOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={copy.deleteDialogTitle}
-          className="pc-card"
-          style={{
-            marginBottom: "16px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-          data-testid="delete-plan-dialog"
-        >
-          <strong>{copy.deleteDialogTitle}</strong>
-          <div className="pc-button-row">
-            <button
-              type="button"
-              className="btn btn--secondary"
-              onClick={() => {
-                setConfirmDeleteOpen(false);
-                onDeletePlan?.();
-              }}
-              data-testid="confirm-delete-plan-btn"
-            >
-              {copy.deleteBtn}
-            </button>
-            <button
-              type="button"
-              className="btn btn--quiet"
-              onClick={() => setConfirmDeleteOpen(false)}
-              data-testid="keep-plan-btn"
-            >
-              {copy.keepBtn}
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Delete Plan Confirm Dialog */}
+      <ConfirmDeleteModal
+        open={confirmDeleteOpen}
+        title={copy.deleteDialogTitle}
+        description={copy.deleteDialogDescription(planName)}
+        confirmLabel={copy.deleteBtn}
+        cancelLabel={copy.keepBtn}
+        onConfirm={() => {
+          setConfirmDeleteOpen(false);
+          onDeletePlan?.();
+        }}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        dialogTestId="delete-plan-dialog"
+        confirmTestId="confirm-delete-plan-btn"
+        cancelTestId="keep-plan-btn"
+      />
 
-      {/* Screen 9 Compact Isometric Studio Agent Strip of 7 Characters */}
-      {mode === "plan" && (
-        <div className="pc-crew-strip" data-testid="plan-static-crew-row">
-          {AGENT_ROSTER.map((agent) => (
-            <AgentCharacter
-              key={agent.id}
-              agentId={agent.id}
-              status="Done"
-              showCapability={false}
-              compact
-            />
-          ))}
-        </div>
-      )}
-
-      {/* 6 Accessible Tabs (role="tablist", role="tab", ArrowLeft/ArrowRight navigation) */}
+      {/* Clean Horizontal 6-Tab Navigation */}
       <div
         role="tablist"
         aria-label={copy.ariaTabList}
-        className="pc-tablist"
+        className="ws-tablist"
         data-testid="agent-tablist"
       >
         {TAB_AGENTS.map((tab, idx) => {
           const selected = tab.id === activeTab;
+          const badge =
+            tab.id === "planner" && todoTasks.length > 0
+              ? `${doneTodoCount}/${todoTasks.length}`
+              : tab.id === "examiner" && documentKit.length > 0
+                ? `${readyDocsCount}/${documentKit.length}`
+                : null;
           return (
             <button
               key={tab.id}
@@ -1629,12 +2797,13 @@ export function AgentDetailView({
               aria-selected={selected}
               aria-controls={`panel-${tab.id}`}
               tabIndex={selected ? 0 : -1}
-              className="pc-tab"
+              className="ws-tab"
               onClick={() => handleSelectTab(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
               data-testid={`tab-${tab.id}`}
             >
-              {copy.tabs[tab.id]}
+              <span>{copy.tabs[tab.id]}</span>
+              {badge && <span className="ws-tab__badge">{badge}</span>}
             </button>
           );
         })}
@@ -1646,115 +2815,656 @@ export function AgentDetailView({
         role="tabpanel"
         aria-labelledby={`tab-${activeTab}`}
         data-testid={`tabpanel-${activeTab}`}
+        className="ws-panel"
       >
-        <div
-          className="pc-chip-row"
-          style={{ marginBottom: "12px" }}
-          data-testid="tab-header-chips"
-        >
-          <span className="pc-chip">{capabilityChipLabel}</span>
-          <span className="pc-chip">{copy.zeroVerified}</span>
-        </div>
-
-        {activeTab === "community" ? (
-          hasLiveCommunity ? (
-            <ul className="pc-row-list" data-testid="consul-live-briefing">
-              {liveCommunityBriefing && (
-                <li
-                  className="pc-row pc-row--focused"
-                  data-swarm-id="row-community-briefing"
-                  data-testid="tab-output-row"
-                >
-                  <div className="pc-row__main">
-                    <div>
-                      <strong>{copy.consulBriefingTitle}</strong>{" "}
-                      <span>{liveCommunityBriefing}</span>
-                    </div>
-                  </div>
-                  <div className="pc-row__actions">
-                    <span className="pc-chip">{copy.aiMade}</span>
-                  </div>
-                </li>
-              )}
-              {liveCommunityTips.map((tip, idx) => (
-                <li
-                  key={`consul-tip-${idx}`}
-                  className="pc-row"
-                  data-swarm-id={`row-community-tip-${idx}`}
-                  data-testid="tab-output-row"
-                >
-                  <div className="pc-row__main">
-                    <div>
-                      <strong>{copy.communityTipTitle(idx + 1)}</strong>{" "}
-                      <span>{tip}</span>
-                    </div>
-                  </div>
-                  <div className="pc-row__actions">
-                    <span className="pc-chip">{copy.aiMade}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div
-              className="pc-card"
-              tabIndex={0}
-              data-testid="tab-empty-state"
-              data-swarm-id="row-community-empty"
-            >
-              <p style={{ margin: 0, fontWeight: 600 }}>{copy.notOpenYet}</p>
-            </div>
-          )
-        ) : (
+        {/* TAB 1: CHECK (Single-Scholarship Readiness Overview) */}
+        {activeTab === "inspector" && (
           <>
-            <ul className="pc-row-list" data-testid="tab-row-list">
-              {visibleRows.map((row) => (
-                <li
-                  key={row.key}
-                  className={`pc-row ${row.isFocus ? "pc-row--focused" : ""}`}
-                  data-swarm-id={row.swarmId}
-                  data-testid="tab-output-row"
-                >
-                  {row.content}
-                </li>
-              ))}
-            </ul>
+            <div className="ws-panel__head">
+              <div>
+                <h2 className="ws-panel__title">{copy.checkTitle}</h2>
+                <p className="ws-panel__lead" data-testid="inspector-live-summary">
+                  {liveInspectorSummary || copy.checkLead}
+                </p>
+              </div>
+              <div className="ws-panel__provenance" data-testid="tab-header-chips">
+                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
+              </div>
+            </div>
 
-            {hasMoreRows && (
-              <div style={{ marginTop: "12px" }}>
-                <button
-                  type="button"
-                  className="btn btn--quiet"
-                  onClick={() => setShowAllRows(true)}
-                  data-testid="show-more-rows-btn"
-                >
-                  {copy.showMore}
-                </button>
+            <div className="ws-stat-strip">
+              <div className="ws-stat-cell">
+                <span className="ws-stat-cell__num ws-stat-cell__num--met">
+                  {focusCounts.met}
+                </span>
+                <span className="ws-stat-cell__label">{copy.statMet}</span>
+              </div>
+              <div className="ws-stat-cell">
+                <span className="ws-stat-cell__num ws-stat-cell__num--confirm">
+                  {focusCounts.unknown}
+                </span>
+                <span className="ws-stat-cell__label">{copy.statConfirm}</span>
+              </div>
+              <div className="ws-stat-cell">
+                <span className="ws-stat-cell__num ws-stat-cell__num--gap">
+                  {focusCounts.not_met + focusCounts.partly}
+                </span>
+                <span className="ws-stat-cell__label">{copy.statMissing}</span>
+              </div>
+            </div>
+
+            {remainingNeeds.length > 0 && (
+              <div className="ws-confirm-box" data-testid="confirm-missing-box">
+                <h3 className="ws-section-label" style={{ margin: 0 }}>
+                  {copy.confirmBoxTitle}
+                </h3>
+                {remainingNeeds.map((q) => (
+                  <div key={q.id} className="ws-confirm-row" data-swarm-id={`row-need-${q.id}`}>
+                    <span className="ws-confirm-row__label">{localizeInputLabel(q.label, lang)}</span>
+                    {renderInlineQuestionControl(q)}
+                  </div>
+                ))}
               </div>
             )}
+
+            {focusVerdicts.length === 0 ? (
+              <p className="ws-panel__lead" style={{ margin: 0 }}>
+                {copy.noRulesListingNote}
+              </p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "18px" }} data-testid="tab-row-list">
+                {renderRuleGroup(copy.gapsHeading, gapVerdicts, "gap")}
+                {renderRuleGroup(copy.confirmHeading, confirmVerdicts, "confirm")}
+                {renderRuleGroup(copy.metHeading, metVerdicts, "met")}
+              </div>
+            )}
+
+            {bundle.schemeChecks.length > 1 && (
+              <details className="ws-switch-scheme">
+                <summary className="ws-switch-scheme__summary">
+                  {copy.switchScholarshipLabel} ({bundle.schemeChecks.length})
+                </summary>
+                <div className="ws-switch-scheme__grid">
+                  {bundle.schemeChecks.map((entry) => {
+                    const isCurrent = entry.scheme.id === activeFocusSchemeId;
+                    return (
+                      <button
+                        key={entry.scheme.id}
+                        type="button"
+                        className={`ws-filter-pill${isCurrent ? " ws-filter-pill--active" : ""}`}
+                        onClick={() => setFocusSchemeId(entry.scheme.id)}
+                        aria-pressed={isCurrent}
+                      >
+                        {entry.scheme.shortName}
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
+          </>
+        )}
+
+        {/* TAB 2: TO DO (Actionable Horizon Checklist) */}
+        {activeTab === "planner" && (
+          <>
+            <div className="ws-panel__head">
+              <div>
+                <h2 className="ws-panel__title">{copy.todoTitle}</h2>
+                <p className="ws-panel__lead" data-testid="planner-live-summary">
+                  {livePlannerSummary || copy.todoLead}
+                </p>
+              </div>
+              <div className="ws-panel__provenance" data-testid="tab-header-chips">
+                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
+              </div>
+            </div>
+
+            <div className="ws-progress-bar">
+              <div className="ws-progress-bar__info">
+                <span className="ws-progress-bar__text">
+                  {copy.tasksDoneLabel(doneTodoCount, todoTasks.length)}
+                </span>
+                <div className="ws-progress-track" aria-hidden="true">
+                  <div
+                    className="ws-progress-fill"
+                    style={{
+                      width:
+                        todoTasks.length > 0
+                          ? `${Math.round((doneTodoCount / todoTasks.length) * 100)}%`
+                          : "0%",
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="ws-filter-group" role="group" aria-label={lang === "id" ? "Filter tugas" : "Filter tasks"}>
+                {(["all", "open", "done"] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    className={`ws-filter-pill${todoFilter === f ? " ws-filter-pill--active" : ""}`}
+                    onClick={() => setTodoFilter(f)}
+                    aria-pressed={todoFilter === f}
+                  >
+                    {f === "all"
+                      ? copy.filterAll
+                      : f === "open"
+                        ? copy.filterOpen
+                        : copy.filterDone}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "18px" }} data-testid="tab-row-list">
+              {(
+                [
+                  { id: "week" as const, label: copy.horizonWeek },
+                  { id: "month" as const, label: copy.horizonMonth },
+                  { id: "deadline" as const, label: copy.horizonDeadline },
+                ] as const
+              ).map((group) => {
+                const groupTasks = todoTasks.filter((t) => {
+                  if (t.horizon !== group.id) return false;
+                  const isDone = routeState.doneStopIds.includes(t.id);
+                  if (todoFilter === "open") return !isDone;
+                  if (todoFilter === "done") return isDone;
+                  return true;
+                });
+                if (groupTasks.length === 0) return null;
+
+                return (
+                  <div key={group.id}>
+                    <h3 className="ws-section-label">
+                      <span>{group.label}</span>
+                      <span className="ws-section-count">({groupTasks.length})</span>
+                    </h3>
+                    <ul className="ws-horizon-list">
+                      {groupTasks.map((task) => {
+                        const checked = routeState.doneStopIds.includes(task.id);
+                        return (
+                          <li
+                            key={task.id}
+                            data-swarm-id={task.swarmId}
+                            data-testid="tab-output-row"
+                          >
+                            <label
+                              className={`ws-task-row${checked ? " ws-task-row--done" : ""}`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="ws-task-row__check"
+                                checked={checked}
+                                onChange={() => toggleDoneStop(task.id)}
+                              />
+                              <div className="ws-task-row__body">
+                                <span className="ws-task-row__title">{task.title}</span>
+                                {task.reason && (
+                                  <span className="ws-task-row__reason">{task.reason}</span>
+                                )}
+                              </div>
+                              <span className="ws-task-row__aside">
+                                {checked ? copy.completedTag : task.leadTime}
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {/* TAB 3: TIMELINE (Visual Phased Milestone Spine) */}
+        {activeTab === "telegraphist" && (
+          <>
+            <div className="ws-panel__head">
+              <div>
+                <h2 className="ws-panel__title">{copy.timelineTitle}</h2>
+                <p className="ws-panel__lead" data-testid="telegraphist-live-summary">
+                  {liveTelegraphistSummary || copy.timelineLead}
+                </p>
+              </div>
+              <div className="ws-panel__provenance" data-testid="tab-header-chips">
+                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
+              </div>
+            </div>
+
+            {focusCycle && (
+              <div className="ws-cycle-banner">
+                <div className="ws-cycle-banner__top">
+                  <span className="ws-cycle-banner__name">{focusCycle.label}</span>
+                  <span className="ws-cycle-banner__tz">
+                    {copy.timezoneLabel} {focusCycle.displayTimezone}
+                  </span>
+                </div>
+                <p className="ws-cycle-banner__note">
+                  {focusCycle.statusOverride === "open"
+                    ? copy.confirmedNotice
+                    : copy.referenceNotice}
+                </p>
+              </div>
+            )}
+
+            <ol className="ws-spine" data-testid="tab-row-list">
+              {timelineMilestones.map((m, idx) => {
+                const isDone = routeState.doneStopIds.includes(m.id);
+                const firstUndoneIdx = timelineMilestones.findIndex(
+                  (item) => !routeState.doneStopIds.includes(item.id),
+                );
+                const isCurrent = !isDone && idx === firstUndoneIdx;
+
+                return (
+                  <li
+                    key={m.id}
+                    className="ws-spine-item"
+                    data-swarm-id={`row-timeline-${m.id}`}
+                    data-testid="tab-output-row"
+                  >
+                    <div className="ws-spine-item__anchor">{m.anchor}</div>
+                    <div className="ws-spine-item__rail" aria-hidden="true">
+                      <span className="ws-spine-item__line ws-spine-item__line--top" />
+                      <span
+                        className={`ws-spine-item__node${
+                          isDone
+                            ? " ws-spine-item__node--done"
+                            : isCurrent
+                              ? " ws-spine-item__node--active"
+                              : ""
+                        }`}
+                      />
+                      <span className="ws-spine-item__line ws-spine-item__line--bottom" />
+                    </div>
+                    <div
+                      className={`ws-spine-item__card${isDone ? " ws-spine-item__card--done" : ""}`}
+                    >
+                      <div>
+                        <h3 className="ws-spine-item__title">{m.title}</h3>
+                        {m.detail && <p className="ws-spine-item__desc">{m.detail}</p>}
+                        <div className="ws-spine-item__meta">
+                          <span className="ws-honesty-tag">{copy.basisLabels[m.basis]}</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className={`ws-filter-pill${isDone ? " ws-filter-pill--active" : ""}`}
+                        onClick={() => toggleDoneStop(m.id)}
+                        aria-pressed={isDone}
+                      >
+                        {isDone ? copy.markedDone : copy.markDone}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        )}
+
+        {/* TAB 4: COSTS (Two-Sided Transparent Funding Ledger) */}
+        {activeTab === "cartographer" && (
+          <>
+            <div className="ws-panel__head">
+              <div>
+                <h2 className="ws-panel__title">{copy.costsTitle}</h2>
+                <p className="ws-panel__lead" data-testid="cartographer-live-summary">
+                  {fundingLedger.summary}
+                </p>
+              </div>
+              <div className="ws-panel__provenance" data-testid="tab-header-chips">
+                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
+              </div>
+            </div>
+
+            <div className="ws-funding-bar">
+              <div className="ws-funding-bar__track" aria-hidden="true">
+                <div
+                  className="ws-funding-bar__covered"
+                  style={{ flex: fundingLedger.covered.length }}
+                />
+                <div
+                  className="ws-funding-bar__oop"
+                  style={{ flex: fundingLedger.outOfPocket.length }}
+                />
+              </div>
+              <div className="ws-funding-bar__legend">
+                <span>{copy.coveredLegend(fundingLedger.covered.length)}</span>
+                <span>{copy.oopLegend(fundingLedger.outOfPocket.length)}</span>
+              </div>
+            </div>
+
+            <div className="ws-costs-grid" data-testid="tab-row-list">
+              <div className="ws-ledger-col">
+                <h3 className="ws-section-label">{copy.coveredColTitle}</h3>
+                <ul className="ws-ledger-list">
+                  {fundingLedger.covered.map((item) => (
+                    <li
+                      key={item.name}
+                      className="ws-ledger-row"
+                      data-testid="tab-output-row"
+                    >
+                      <div>
+                        <div className="ws-ledger-row__name">{item.name}</div>
+                        {item.note && <p className="ws-ledger-row__note">{item.note}</p>}
+                      </div>
+                      <span className="ws-ledger-row__figure ws-ledger-row__figure--covered">
+                        {item.figure}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="ws-ledger-col">
+                <h3 className="ws-section-label">{copy.oopColTitle}</h3>
+                <ul className="ws-ledger-list">
+                  {fundingLedger.outOfPocket.map((item) => (
+                    <li
+                      key={item.name}
+                      className="ws-ledger-row"
+                      data-testid="tab-output-row"
+                    >
+                      <div>
+                        <div className="ws-ledger-row__name">{item.name}</div>
+                        {item.note && <p className="ws-ledger-row__note">{item.note}</p>}
+                      </div>
+                      <span className="ws-ledger-row__figure ws-ledger-row__figure--oop">
+                        {item.figure}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="ws-ledger-row__note" style={{ marginTop: "6px" }}>
+                  {copy.oopDisclaimer}
+                </p>
+              </div>
+            </div>
+
+            <div className="ws-costs-map-section" style={{ marginTop: "24px", display: "grid", gap: "18px" }}>
+              <ScholarshipWorldMap
+                selectedSchemeId={activeFocusSchemeId}
+                compareSchemeIds={effectiveCompareIds}
+                onToggleCompare={toggleCostCompare}
+                lang={lang}
+                currency={costCurrency}
+                compact
+              />
+              <LivingCostComparisonCard
+                primarySchemeId={activeFocusSchemeId}
+                compareSchemeIds={effectiveCompareIds}
+                onToggleCompare={toggleCostCompare}
+                lang={lang}
+                currency={costCurrency}
+                onCurrencyChange={setCostCurrency}
+                embedded
+              />
+            </div>
+
+            <div className="ws-costs-footer">
+              <span>{copy.sourceAsOf(bundle.costRows[0]?.asOfDate ?? "2026-11-20")}</span>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                <Link href="/map" className="ws-inline-btn">
+                  {lang === "id"
+                    ? "Buka Peta & Perbandingan 15 Beasiswa"
+                    : "Explore All 15 Scholarships on Map"}
+                </Link>
+                {focusScheme?.officialUrl && (
+                  <a
+                    href={focusScheme.officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ws-picker__portal-link"
+                  >
+                    {copy.viewFundingPage}
+                  </a>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* TAB 5: DOCUMENTS (3-State Interactive Document Kit) */}
+        {activeTab === "examiner" && (
+          <>
+            <div className="ws-panel__head">
+              <div>
+                <h2 className="ws-panel__title">{copy.docsTitle}</h2>
+                <p className="ws-panel__lead" data-testid="examiner-live-summary">
+                  {liveExaminerSummary || copy.docsLead}
+                </p>
+              </div>
+              <div className="ws-panel__provenance" data-testid="tab-header-chips">
+                <span className="ws-honesty-tag">
+                  {copy.docsReadyCount(readyDocsCount, documentKit.length)}
+                </span>
+                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
+              </div>
+            </div>
+
+            <div className="ws-cv-audit">
+              <div>
+                <h3 className="ws-section-label">{copy.cvStrengthsHeading}</h3>
+                {liveExaminerStrengths.length > 0 ? (
+                  <ul className="ws-cv-audit__ul">
+                    {liveExaminerStrengths.map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="ws-ledger-row__note" style={{ margin: 0 }}>
+                    {bundle.examiner.wordCount > 0
+                      ? copy.docCountsLine(
+                          bundle.examiner.pageCount,
+                          bundle.examiner.wordCount,
+                          bundle.examiner.refereeCount,
+                        )
+                      : copy.cvLocalPrivacyNote}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <h3 className="ws-section-label">{copy.cvImprovementsHeading}</h3>
+                {liveExaminerImprovements.length > 0 ? (
+                  <ul className="ws-cv-audit__ul">
+                    {liveExaminerImprovements.map((imp) => (
+                      <li key={imp}>{imp}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <ul className="ws-cv-audit__ul">
+                    <li>
+                      {lang === "id"
+                        ? "Cantumkan skala IPK secara eksplisit (misal 3.68 / 4.00) dan tahun kelulusan."
+                        : "State your GPA scale explicitly (for example 3.68 / 4.00) and graduation date."}
+                    </li>
+                    <li>
+                      {lang === "id"
+                        ? "Sertakan tanggal terbit skor IELTS atau TOEFL serta nama dua pemberi rekomendasi."
+                        : "Include your English test issue date and two academic or professional referees."}
+                    </li>
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <ul className="ws-doc-list" data-testid="tab-row-list">
+              {documentKit.map((doc) => {
+                const currentState: DocStatus =
+                  docStatuses[doc.key] ??
+                  (dossier.documentsReady?.[doc.key] === true ? "ready" : "missing");
+
+                return (
+                  <li
+                    key={doc.key}
+                    className="ws-doc-card"
+                    data-swarm-id={`row-doc-${doc.key}`}
+                    data-testid="tab-output-row"
+                  >
+                    <div className="ws-doc-card__top">
+                      <div>
+                        <div className="ws-doc-card__title-row">
+                          <span className="ws-doc-card__title">{doc.title}</span>
+                          <span className="ws-doc-card__req">
+                            {doc.required ? copy.docRequired : copy.docConditional}
+                          </span>
+                        </div>
+                        <p className="ws-doc-card__tip">{doc.tip}</p>
+                      </div>
+
+                      <div
+                        className="ws-state-pills"
+                        role="group"
+                        aria-label={doc.title}
+                      >
+                        {(["missing", "in_progress", "ready"] as const).map((stateOption) => {
+                          const active = currentState === stateOption;
+                          const activeClass =
+                            active && stateOption === "missing"
+                              ? " ws-state-pill--missing"
+                              : active && stateOption === "in_progress"
+                                ? " ws-state-pill--progress"
+                                : active && stateOption === "ready"
+                                  ? " ws-state-pill--ready"
+                                  : "";
+                          const label =
+                            stateOption === "missing"
+                              ? copy.stateMissing
+                              : stateOption === "in_progress"
+                                ? copy.stateProgress
+                                : copy.stateReady;
+                          return (
+                            <button
+                              key={stateOption}
+                              type="button"
+                              className={`ws-state-pill${activeClass}`}
+                              aria-pressed={active}
+                              onClick={() => updateDocStatus(doc.key, stateOption)}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <DocumentReviewWorkbench
+                      planKey={planSnapshot?.id || savedPlanId || activeFocusSchemeId}
+                      schemeId={activeFocusSchemeId}
+                      schemeName={focusScheme?.name ?? planName}
+                      docKey={doc.key}
+                      docLabel={doc.title}
+                      lang={lang}
+                      dossier={dossier}
+                      onReviewed={({ suggestedStatus }) =>
+                        updateDocStatus(doc.key, suggestedStatus)
+                      }
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="ws-outreach-box">
+              <div className="ws-outreach-box__head">
+                <h3 className="ws-section-label" style={{ margin: 0 }}>
+                  {copy.outreachTitle}
+                </h3>
+                <button
+                  type="button"
+                  className="ws-inline-btn"
+                  onClick={() => void handleCopyOutreach()}
+                  data-testid="copy-outreach-btn"
+                >
+                  {copiedOutreach ? copy.copiedLabel : copy.copyTemplate}
+                </button>
+              </div>
+              <pre className="ws-outreach-box__pre">{outreachTemplate}</pre>
+            </div>
+          </>
+        )}
+
+        {/* TAB 6: COMMUNITY (Official Channels, Common Pitfalls & Practical Notes) */}
+        {activeTab === "community" && (
+          <>
+            <div className="ws-panel__head">
+              <div>
+                <h2 className="ws-panel__title">{copy.communityTitle}</h2>
+                <p className="ws-panel__lead">{copy.communityLead}</p>
+              </div>
+              <div className="ws-panel__provenance" data-testid="tab-header-chips">
+                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
+              </div>
+            </div>
+
+            {officialChannels.length > 0 && (
+              <div>
+                <h3 className="ws-section-label">{copy.channelsHeading}</h3>
+                <div className="ws-channels-grid" data-testid="consul-official-channels">
+                  {officialChannels.map((channel) => (
+                    <a
+                      key={channel.url}
+                      href={channel.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ws-channel-card"
+                    >
+                      <span className="ws-channel-card__title">{channel.title} ↗</span>
+                      <span className="ws-channel-card__domain">
+                        {copy.officialDomainLabel(channel.domain)}
+                      </span>
+                      <span className="ws-channel-card__note">{channel.note}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="ws-scam-warning" role="note">
+              {lang === "id"
+                ? copy.scamDefaultWarning
+                : focusScheme?.scamNote || copy.scamDefaultWarning}
+            </div>
+
+            <div>
+              <h3 className="ws-section-label">{copy.pitfallsHeading}</h3>
+              <ul className="ws-pitfall-list" data-testid="tab-row-list">
+                {pitfalls.map((p) => (
+                  <li key={p.title} className="ws-pitfall-card" data-testid="tab-output-row">
+                    <span className="ws-pitfall-card__title">{p.title}</span>
+                    <p className="ws-pitfall-card__detail">{p.detail}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="ws-consul-notes" data-testid="consul-live-briefing">
+              <h3 className="ws-section-label" style={{ margin: 0 }}>
+                {copy.consulNotesHeading}
+              </h3>
+              <ul className="ws-consul-notes__list">
+                {consulNotes.map((note, idx) => (
+                  <li key={`consul-note-${idx}`}>{note}</li>
+                ))}
+              </ul>
+            </div>
           </>
         )}
       </section>
 
-      {/* Explain Drawer (Check tab row action "Explain") */}
+      {/* Explain Drawer (Accessible rule explanation dialog) */}
       {explainTarget && (
         <aside
-          className="pc-card"
+          className="ws-panel"
           role="dialog"
           aria-label={copy.ruleExplanationTitle}
-          style={{ marginTop: "20px" }}
           data-testid="explain-drawer"
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "12px",
-              marginBottom: "8px",
-            }}
-          >
-            <h2 style={{ fontSize: "var(--type-20)" }}>{explainTarget.schemeName}</h2>
+          <div className="ws-panel__head" style={{ paddingBottom: "12px" }}>
+            <h2 className="ws-panel__title">{explainTarget.schemeName}</h2>
             <button
               type="button"
               className="btn btn--quiet"
@@ -1763,24 +3473,29 @@ export function AgentDetailView({
               {copy.dismiss}
             </button>
           </div>
-          <p style={{ margin: "0 0 6px" }}>
-            <strong>{copy.ruleIdLabel}</strong> <code>{explainTarget.verdict.ruleId}</code>
+          <p style={{ margin: 0 }}>
+            {localizeRuleStatement(
+              getRuleById(explainTarget.verdict.ruleId)?.statement ??
+                formatReasonLine(explainTarget.verdict),
+              lang,
+            )}
           </p>
-          <p style={{ margin: "0 0 6px" }}>
-            <strong>{copy.detailLabel}</strong>{" "}
-            {getRuleById(explainTarget.verdict.ruleId)?.statement ??
-              formatReasonLine(explainTarget.verdict)}
-          </p>
-          <p style={{ margin: "0 0 6px" }}>
-            <a
-              href={explainTarget.verdict.source.url || explainTarget.officialUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {copy.officialSourceLink}
-            </a>
-          </p>
-          <p style={{ margin: 0, fontSize: "var(--type-14)" }}>
+          <div className="ws-source-drawer__meta">
+            <span>
+              {copy.ruleIdCaption} <code>{explainTarget.verdict.ruleId}</code>
+            </span>
+            {(explainTarget.verdict.source.url || explainTarget.officialUrl) && (
+              <a
+                href={explainTarget.verdict.source.url || explainTarget.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ws-picker__portal-link"
+              >
+                {copy.officialSourceLink}
+              </a>
+            )}
+          </div>
+          <p style={{ margin: 0, fontSize: "0.84rem", color: "#B4BCC8" }}>
             {explainTarget.verdict.source.verifiedAt
               ? copy.verifiedOn(explainTarget.verdict.source.verifiedAt)
               : copy.notYetVerifiedByPerson}
@@ -1788,7 +3503,7 @@ export function AgentDetailView({
         </aside>
       )}
 
-      {/* Screen 6 & Screen 9 Flying Chatbot + Sorting Crew Overlay */}
+      {/* Flying Chatbot + Sorting Crew Overlay */}
       <FlyingChatbot
         activeTab={activeTab}
         dossier={dossier}

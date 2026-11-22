@@ -11,6 +11,7 @@ import {
 import { AREA_LABELS, isCheckOutOfDate } from "@/lib/engine";
 import { t } from "@/lib/i18n";
 import { buildPackingList } from "@/lib/plan";
+import { ThemedSelect } from "@/components/v2/ThemedSelect";
 import { VerdictChip } from "./VerdictChip";
 import { statusWord } from "./hall-helpers";
 
@@ -99,23 +100,18 @@ export function PackingListView({
 
         <div className="hall-page-actions">
           {checkedSchemeIds.length > 1 ? (
-            <label className="slip-field">
-              <span className="sr-only">Switch checked stamp</span>
-              <select
-                className="slip-select"
+            <div className="slip-field">
+              <ThemedSelect
+                variant="field"
+                ariaLabel="Switch checked stamp"
                 value={activeScheme?.id ?? ""}
-                onChange={(e) => onSelectScheme(e.target.value)}
-              >
-                {checkedSchemeIds.map((id) => {
+                onChange={onSelectScheme}
+                options={checkedSchemeIds.map((id) => {
                   const s = getSchemeById(id);
-                  return (
-                    <option key={id} value={id}>
-                      {s?.shortName ?? id}
-                    </option>
-                  );
+                  return { value: id, label: s?.shortName ?? id };
                 })}
-              </select>
-            </label>
+              />
+            </div>
           ) : null}
 
           <button type="button" className="btn btn--secondary" onClick={onOpenRoute}>

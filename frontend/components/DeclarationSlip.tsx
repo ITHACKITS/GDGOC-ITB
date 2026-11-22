@@ -19,6 +19,7 @@ import {
   type QuestionSection,
 } from "@/lib/engine";
 import { t } from "@/lib/i18n";
+import { ThemedSelect } from "@/components/v2/ThemedSelect";
 import {
   SELECT_OPTION_LABELS,
   TEST_DEFINITIONS,
@@ -624,29 +625,28 @@ export function DeclarationSlip({
                             <label htmlFor={domKey(q)} className="slip-label">
                               Choose option
                             </label>
-                            <select
+                            <ThemedSelect
                               id={domKey(q)}
-                              className="slip-select"
+                              variant="field"
+                              ariaLabel={q.label}
+                              placeholder="Select an option"
                               value={currentVal === null ? "__dont_know__" : (currentVal ?? "")}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                if (val === "__dont_know__") {
-                                  onUpdateDossier(setDossierSelectValue(dossier, q.field, null));
-                                } else if (val === "") {
+                              onChange={(val) => {
+                                if (val === "__dont_know__" || val === "") {
                                   onUpdateDossier(setDossierSelectValue(dossier, q.field, null));
                                 } else {
                                   onUpdateDossier(setDossierSelectValue(dossier, q.field, val));
                                 }
                               }}
-                            >
-                              <option value="">Select an option</option>
-                              {opts.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {SELECT_OPTION_LABELS[opt] ?? opt}
-                                </option>
-                              ))}
-                              <option value="__dont_know__">{t("declare.dontKnow")}</option>
-                            </select>
+                              options={[
+                                { value: "", label: "Select an option" },
+                                ...opts.map((opt) => ({
+                                  value: opt,
+                                  label: SELECT_OPTION_LABELS[opt] ?? opt,
+                                })),
+                                { value: "__dont_know__", label: t("declare.dontKnow") },
+                              ]}
+                            />
                           </div>
                           <div className="slip-dont-know-row">
                             <label className="slip-choice">
@@ -837,23 +837,19 @@ export function DeclarationSlip({
                           <label htmlFor={`${domKey(q)}-scale`} className="slip-label">
                             Scale
                           </label>
-                          <select
+                          <ThemedSelect
                             id={`${domKey(q)}-scale`}
-                            className="slip-select"
+                            variant="field"
+                            ariaLabel="GPA scale"
                             disabled={gpaDraft.dontKnow}
                             value={gpaDraft.scale}
-                            onChange={(e) =>
+                            onChange={(val) =>
                               handleGpaDraftChange({
-                                scale: e.target.value as (typeof GPA_SCALES)[number],
+                                scale: val as (typeof GPA_SCALES)[number],
                               })
                             }
-                          >
-                            {GPA_SCALES.map((sc) => (
-                              <option key={sc} value={sc}>
-                                {sc}
-                              </option>
-                            ))}
-                          </select>
+                            options={GPA_SCALES.map((sc) => ({ value: sc, label: sc }))}
+                          />
                         </div>
                       </div>
 
@@ -892,46 +888,44 @@ export function DeclarationSlip({
                                     <label htmlFor={`test-name-${tIdx}`} className="slip-label">
                                       Test name
                                     </label>
-                                    <select
+                                    <ThemedSelect
                                       id={`test-name-${tIdx}`}
-                                      className="slip-select"
+                                      variant="field"
+                                      ariaLabel="Test name"
                                       value={testEntry.test}
-                                      onChange={(e) => {
+                                      onChange={(val) => {
                                         const nextDef =
-                                          TEST_DEFINITIONS.find((d) => d.code === e.target.value) ??
+                                          TEST_DEFINITIONS.find((d) => d.code === val) ??
                                           TEST_DEFINITIONS[0];
                                         updateTestEntry(tIdx, {
                                           test: nextDef.code,
                                           scale: nextDef.scales[0],
                                         });
                                       }}
-                                    >
-                                      {TEST_DEFINITIONS.map((d) => (
-                                        <option key={d.code} value={d.code}>
-                                          {d.label}
-                                        </option>
-                                      ))}
-                                    </select>
+                                      options={TEST_DEFINITIONS.map((d) => ({
+                                        value: d.code,
+                                        label: d.label,
+                                      }))}
+                                    />
                                   </div>
 
                                   <div className="slip-field">
                                     <label htmlFor={`test-scale-${tIdx}`} className="slip-label">
                                       Scale
                                     </label>
-                                    <select
+                                    <ThemedSelect
                                       id={`test-scale-${tIdx}`}
-                                      className="slip-select"
+                                      variant="field"
+                                      ariaLabel="Test scale"
                                       value={testEntry.scale ?? def.scales[0]}
-                                      onChange={(e) =>
-                                        updateTestEntry(tIdx, { scale: e.target.value })
+                                      onChange={(val) =>
+                                        updateTestEntry(tIdx, { scale: val })
                                       }
-                                    >
-                                      {def.scales.map((sc) => (
-                                        <option key={sc} value={sc}>
-                                          {sc}
-                                        </option>
-                                      ))}
-                                    </select>
+                                      options={def.scales.map((sc) => ({
+                                        value: sc,
+                                        label: sc,
+                                      }))}
+                                    />
                                   </div>
 
                                   <div className="slip-field">
@@ -939,21 +933,23 @@ export function DeclarationSlip({
                                       Overall score
                                     </label>
                                     {def.ordinalValues ? (
-                                      <select
+                                      <ThemedSelect
                                         id={`test-score-${tIdx}`}
-                                        className="slip-select"
+                                        variant="field"
+                                        ariaLabel="Overall score"
+                                        placeholder="Select level"
                                         value={testEntry.score}
-                                        onChange={(e) =>
-                                          updateTestEntry(tIdx, { score: e.target.value })
+                                        onChange={(val) =>
+                                          updateTestEntry(tIdx, { score: val })
                                         }
-                                      >
-                                        <option value="">Select level</option>
-                                        {def.ordinalValues.map((lvl) => (
-                                          <option key={lvl} value={lvl}>
-                                            {lvl}
-                                          </option>
-                                        ))}
-                                      </select>
+                                        options={[
+                                          { value: "", label: "Select level" },
+                                          ...def.ordinalValues.map((lvl) => ({
+                                            value: lvl,
+                                            label: lvl,
+                                          })),
+                                        ]}
+                                      />
                                     ) : (
                                       <input
                                         id={`test-score-${tIdx}`}
@@ -1121,26 +1117,25 @@ export function DeclarationSlip({
                                   <label htmlFor={`work-type-${wIdx}`} className="slip-label">
                                     Type
                                   </label>
-                                  <select
+                                  <ThemedSelect
                                     id={`work-type-${wIdx}`}
-                                    className="slip-select"
+                                    variant="field"
+                                    ariaLabel="Work type"
                                     value={wEntry.type}
-                                    onChange={(e) =>
+                                    onChange={(val) =>
                                       updateWorkEntry(wIdx, {
-                                        type: e.target.value as DossierWorkPeriod["type"],
+                                        type: val as DossierWorkPeriod["type"],
                                       })
                                     }
-                                  >
-                                    {(
+                                    options={(
                                       Object.keys(WORK_TYPE_LABELS) as Array<
                                         keyof typeof WORK_TYPE_LABELS
                                       >
-                                    ).map((wk) => (
-                                      <option key={wk} value={wk}>
-                                        {WORK_TYPE_LABELS[wk]}
-                                      </option>
-                                    ))}
-                                  </select>
+                                    ).map((wk) => ({
+                                      value: wk,
+                                      label: WORK_TYPE_LABELS[wk],
+                                    }))}
+                                  />
                                 </div>
                                 <button
                                   type="button"

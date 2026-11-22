@@ -42,7 +42,7 @@ export default function PlanDetailPage() {
   return (
     <PageTransition>
       <div className="pc-shell" data-time-theme={activeTheme}>
-        <AsciiCreatureBackdropCanvas species="dragonflies" theme={activeTheme} />
+        <AsciiCreatureBackdropCanvas species="cranes" theme={activeTheme} />
         <TopBarV2
           contextLink={{
             href: "/plans",

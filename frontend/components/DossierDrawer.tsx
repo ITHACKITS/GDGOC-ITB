@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Dossier } from "@/lib/data";
 import { t } from "@/lib/i18n";
+import { ThemedSelect } from "@/components/v2/ThemedSelect";
 import { SELECT_OPTION_LABELS } from "./hall-helpers";
 
 export interface DossierDrawerProps {
@@ -197,48 +198,54 @@ export function DossierDrawer({
             <label htmlFor="drawer-citizenship" className="slip-label">
               Citizenship
             </label>
-            <select
+            <ThemedSelect
               id="drawer-citizenship"
-              className="slip-select"
+              variant="field"
+              ariaLabel="Citizenship"
               value={dossier.citizenship ?? "unknown"}
-              onChange={(e) => handleCitizenshipChange(e.target.value)}
-            >
-              <option value="unknown">{t("declare.dontKnow")}</option>
-              <option value="ID">Indonesia (WNI)</option>
-              <option value="OTHER">Other country</option>
-            </select>
+              onChange={handleCitizenshipChange}
+              options={[
+                { value: "unknown", label: t("declare.dontKnow") },
+                { value: "ID", label: "Indonesia (WNI)" },
+                { value: "OTHER", label: "Other country" },
+              ]}
+            />
           </div>
 
           <div className="slip-field">
             <label htmlFor="drawer-level" className="slip-label">
               Target degree level
             </label>
-            <select
+            <ThemedSelect
               id="drawer-level"
-              className="slip-select"
+              variant="field"
+              ariaLabel="Target degree level"
               value={dossier.plan?.level ?? "unknown"}
-              onChange={(e) => handleLevelChange(e.target.value)}
-            >
-              <option value="unknown">{t("declare.dontKnow")}</option>
-              <option value="S2">S2 / Master&apos;s</option>
-              <option value="S3">S3 / Doctoral (PhD)</option>
-            </select>
+              onChange={handleLevelChange}
+              options={[
+                { value: "unknown", label: t("declare.dontKnow") },
+                { value: "S2", label: "S2 / Master's" },
+                { value: "S3", label: "S3 / Doctoral (PhD)" },
+              ]}
+            />
           </div>
 
           <div className="slip-field">
             <label htmlFor="drawer-location" className="slip-label">
               Study location
             </label>
-            <select
+            <ThemedSelect
               id="drawer-location"
-              className="slip-select"
+              variant="field"
+              ariaLabel="Study location"
               value={dossier.plan?.studyLocation ?? "unknown"}
-              onChange={(e) => handleStudyLocationChange(e.target.value)}
-            >
-              <option value="unknown">{t("declare.dontKnow")}</option>
-              <option value="domestic">Domestic (Indonesia)</option>
-              <option value="overseas">Overseas</option>
-            </select>
+              onChange={handleStudyLocationChange}
+              options={[
+                { value: "unknown", label: t("declare.dontKnow") },
+                { value: "domestic", label: "Domestic (Indonesia)" },
+                { value: "overseas", label: "Overseas" },
+              ]}
+            />
           </div>
 
           <div className="slip-field-row">
@@ -263,23 +270,19 @@ export function DossierDrawer({
               <label htmlFor="drawer-gpa-scale" className="slip-label">
                 Scale
               </label>
-              <select
+              <ThemedSelect
                 id="drawer-gpa-scale"
-                className="slip-select"
+                variant="field"
+                ariaLabel="Scale"
                 value={dossier.degree?.gpa?.scale ?? "4.0"}
-                onChange={(e) =>
+                onChange={(val) =>
                   handleGpaChange(
                     dossier.degree?.gpa?.value ?? "",
-                    e.target.value as (typeof GPA_SCALES)[number],
+                    val as (typeof GPA_SCALES)[number],
                   )
                 }
-              >
-                {GPA_SCALES.map((sc) => (
-                  <option key={sc} value={sc}>
-                    {sc}
-                  </option>
-                ))}
-              </select>
+                options={GPA_SCALES.map((sc) => ({ value: sc, label: sc }))}
+              />
             </div>
           </div>
 
@@ -287,9 +290,10 @@ export function DossierDrawer({
             <label htmlFor="drawer-loa" className="slip-label">
               Unconditional LoA
             </label>
-            <select
+            <ThemedSelect
               id="drawer-loa"
-              className="slip-select"
+              variant="field"
+              ariaLabel="Unconditional LoA"
               value={
                 dossier.flags?.hasUnconditionalLoA === true
                   ? "yes"
@@ -297,12 +301,13 @@ export function DossierDrawer({
                     ? "no"
                     : "unknown"
               }
-              onChange={(e) => handleLoaChange(e.target.value)}
-            >
-              <option value="unknown">{t("declare.dontKnow")}</option>
-              <option value="yes">Yes</option>
-              <option value="no">No</option>
-            </select>
+              onChange={handleLoaChange}
+              options={[
+                { value: "unknown", label: t("declare.dontKnow") },
+                { value: "yes", label: "Yes" },
+                { value: "no", label: "No" },
+              ]}
+            />
           </div>
         </div>
       )}

@@ -296,7 +296,9 @@ export function AsciiKoiPondCanvas({
   const globalTheme = useTimeTheme();
   const activeTheme = theme ?? globalTheme;
   const themeRef = useRef<TimeOfDayTheme>(activeTheme);
-  themeRef.current = activeTheme;
+  useEffect(() => {
+    themeRef.current = activeTheme;
+  }, [activeTheme]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pelletsRef = useRef<FoodPellet[]>([]);
