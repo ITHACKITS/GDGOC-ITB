@@ -45,7 +45,9 @@ export function AgentOffice3DFrame({
 }: AgentOffice3DFrameProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const stateRef = useRef({ officeState, theme, lang, reducedMotion });
-  stateRef.current = { officeState, theme, lang, reducedMotion };
+  useEffect(() => {
+    stateRef.current = { officeState, theme, lang, reducedMotion };
+  }, [officeState, theme, lang, reducedMotion]);
 
   const syncToIframe = useCallback(() => {
     const win = iframeRef.current?.contentWindow;

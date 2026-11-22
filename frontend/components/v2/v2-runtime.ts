@@ -24,6 +24,7 @@ import { formatReasonLine } from "@/lib/engine/reasons";
 import { buildPackingList, type PackingItem } from "@/lib/plan/packing";
 import { buildPostalRoute } from "@/lib/plan/route";
 import { deleteAllLocalData, loadPrefs, saveMotionMode } from "@/lib/storage/local";
+import { getFallbackMediaForPlan } from "@/lib/v2/scheme-media";
 
 export type AgentId =
   | "postmaster"
@@ -43,6 +44,13 @@ export interface StartAnswers {
   degree: "Master" | "PhD";
   startYear: number;
   demoDossierId?: string | null;
+  studyLocation?: "overseas" | "domestic" | null;
+  scholarshipCriterion?: string | null;
+  scholarshipTrack?: string | null;
+  graduationYear?: number | null;
+  degreeCompletedOn?: string | null;
+  workYears?: number | null;
+  hasUnconditionalLoA?: boolean | null;
 }
 
 export type OfficeEvent =
@@ -55,6 +63,16 @@ export type OfficeEvent =
   | { type: "error"; agent: AgentId; reason: string };
 
 export type AgentStatusWord = "Waiting" | "Working" | "Done" | "Error";
+
+export type ActiveRunStage = "office" | "summary";
+
+export interface OfficeMessageEventRecord {
+  id: string;
+  from: AgentId;
+  to: AgentId;
+  text: string;
+  seq: number;
+}
 
 export interface AgentRuntimeState {
   id: AgentId;
@@ -75,6 +93,9 @@ export interface OfficeState {
   doneCount: number;
   firstDoneAgent: TabAgentId | null;
   unknownEventCount: number;
+  messages?: OfficeMessageEventRecord[];
+  lastMessage?: OfficeMessageEventRecord | null;
+  messageSeq?: number;
 }
 
 export interface CostRow {
@@ -129,9 +150,11 @@ export interface PlanSnapshot {
   dossier: Dossier;
   focusSchemeId: string;
   agentOutputs: Record<string, unknown>;
+  liveOutputs?: Record<string, unknown>;
   routeState: { chosenActionIds: string[]; doneStopIds: string[] };
   sourcesAsOf: string;
   outOfDate?: boolean;
+  mediaImages?: string[];
 }
 
 export type ProposalOpType =
@@ -171,9 +194,12 @@ export interface PlanReviewResult {
   aiRecommendation?: string;
 }
 
+export const ACCOUNT_STORAGE_KEY = "overseas.v2.account";
 export const PLANS_STORAGE_KEY = "overseas.v2.plans";
 export const ACTIVE_RUN_SESSION_KEY = "overseas.v2.active_run";
 export const LIVE_OUTPUTS_SESSION_KEY = "overseas.v2.live_outputs";
+export const EXTRACTED_PROFILE_SESSION_KEY = "overseas.v2.extracted_profile";
+export const DEMO_ACCOUNT_EMAIL = "arya@overseas.id";
 export const MAX_SAVED_PLANS = 20;
 export const DEFAULT_TODAY: IsoDate = "2026-08-28";
 
@@ -280,8 +306,38 @@ export function labelForDestination(destCode: string): string {
   return found.label;
 }
 
-export function formatAutoPlanName(answers: StartAnswers): string {
-  const dest = labelForDestination(answers.destination);
+export function resolveEffectiveDestination(
+  answersDestination: string,
+  focusSchemeId?: string,
+): string {
+  const upper = (answersDestination || "ANY").toUpperCase();
+  const scheme = focusSchemeId ? getSchemeById(focusSchemeId) : undefined;
+  if (scheme) {
+    const specificDest = scheme.destinations.find((d) => d !== "GLOBAL");
+    if (specificDest) {
+      const isGlobalDual = scheme.destinations.includes("GLOBAL");
+      if (!isGlobalDual) {
+        return specificDest;
+      }
+      if (upper === "ANY" || upper === "ALL" || upper === "GLOBAL") {
+        return specificDest;
+      }
+      return upper;
+    }
+  }
+  return upper === "ALL" || upper === "GLOBAL" ? "ANY" : upper;
+}
+
+export function formatAutoPlanName(
+  answers: StartAnswers,
+  focusSchemeId?: string,
+): string {
+  const effectiveDest = resolveEffectiveDestination(answers.destination, focusSchemeId);
+  const dest = labelForDestination(effectiveDest);
+  const scheme = focusSchemeId ? getSchemeById(focusSchemeId) : undefined;
+  if (scheme?.shortName) {
+    return `${dest} · ${scheme.shortName} · ${answers.degree} ${answers.startYear}`;
+  }
   return `${dest} ${answers.degree} ${answers.startYear}`;
 }
 
@@ -410,6 +466,9 @@ export function createInitialOfficeState(mode: "live" | "simulated" = "simulated
     doneCount: 0,
     firstDoneAgent: null,
     unknownEventCount: 0,
+    messages: [],
+    lastMessage: null,
+    messageSeq: 0,
   };
 }
 
@@ -500,14 +559,30 @@ export function reduceOfficeEvent(state: OfficeState, rawEvent: unknown): Office
       }
       const prev = state.agents[event.from];
       const clipped = String(event.text ?? "").slice(0, 200);
+      const nextSeq = (state.messageSeq ?? 0) + 1;
+      const validTo: AgentId = KNOWN_AGENT_IDS.has(event.to) ? event.to : "postmaster";
+      const msgRec: OfficeMessageEventRecord = {
+        id: `msg-${nextSeq}-${event.from}-${validTo}`,
+        from: event.from,
+        to: validTo,
+        text: clipped,
+        seq: nextSeq,
+      };
+      const prevMessages = state.messages ?? [];
+      const nextMessages = [...prevMessages.slice(-7), msgRec];
+
       return {
         ...state,
+        leaderBubble: event.from === "postmaster" ? clipped : state.leaderBubble,
+        messages: nextMessages,
+        lastMessage: msgRec,
+        messageSeq: nextSeq,
         agents: {
           ...state.agents,
           [event.from]: {
             ...prev,
             bubble: clipped,
-            reportFlying: event.to === "postmaster",
+            reportFlying: validTo === "postmaster",
           },
         },
       };
@@ -587,9 +662,19 @@ export function buildDossierFromStartAnswers(
   }
 
   // Q1: destination country -> dossier.plan.studyLocation ("domestic" if "ID", else "overseas")
-  const studyLocation = answers.destination === "ID" ? "domestic" : "overseas";
+  const studyLocation: "domestic" | "overseas" =
+    answers.studyLocation === "domestic" || answers.studyLocation === "overseas"
+      ? answers.studyLocation
+      : answers.destination === "ID"
+        ? "domestic"
+        : "overseas";
   // Q2: "Master" -> "S2", "PhD" -> "S3"
-  const planLevel = answers.degree === "PhD" ? "S3" : "S2";
+  const planLevel: "S2" | "S3" = answers.degree === "PhD" ? "S3" : "S2";
+  const plannedSubmission =
+    base.plan?.plannedSubmission ??
+    (Number.isFinite(answers.startYear) && answers.startYear >= 2026
+      ? `${answers.startYear - 1}-09-01`
+      : undefined);
 
   const next: Dossier = {
     ...base,
@@ -598,12 +683,69 @@ export function buildDossierFromStartAnswers(
       ...base.plan,
       level: planLevel,
       studyLocation,
+      ...(answers.scholarshipCriterion
+        ? { criterion: answers.scholarshipCriterion }
+        : base.plan?.criterion
+          ? { criterion: base.plan.criterion }
+          : {}),
+      ...(answers.scholarshipTrack
+        ? { track: answers.scholarshipTrack }
+        : base.plan?.track
+          ? { track: base.plan.track }
+          : {}),
+      ...(plannedSubmission ? { plannedSubmission } : {}),
     },
   };
 
+  // Optional degree completion date from StartAnswers
+  const answerCompletedOn =
+    typeof answers.degreeCompletedOn === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(answers.degreeCompletedOn)
+      ? answers.degreeCompletedOn
+      : typeof answers.graduationYear === "number" &&
+          answers.graduationYear >= 1995 &&
+          answers.graduationYear <= 2029
+        ? `${answers.graduationYear}-07-01`
+        : undefined;
+  if (answerCompletedOn && !next.degree?.completedOn) {
+    next.degree = {
+      ...(next.degree ?? {}),
+      level: next.degree?.level ?? (planLevel === "S3" ? "S2" : "S1"),
+      completedOn: answerCompletedOn,
+    };
+  }
+
+  // Optional work experience years from StartAnswers
+  if (
+    typeof answers.workYears === "number" &&
+    answers.workYears > 0 &&
+    (!next.work || next.work.length === 0)
+  ) {
+    const clamped = Math.min(20, Math.max(1, Math.round(answers.workYears)));
+    const startYear = Math.max(2016, 2026 - clamped);
+    next.work = [
+      {
+        start: `${startYear}-01`,
+        end: "2026-01",
+        hoursPerWeek: 40,
+        type: "full_time",
+      },
+    ];
+  }
+
+  if (typeof answers.hasUnconditionalLoA === "boolean") {
+    next.flags = {
+      ...(next.flags ?? {}),
+      hasUnconditionalLoA: answers.hasUnconditionalLoA,
+    };
+  }
+
   // Optional deterministic CV prefill when CV text is provided
   if (cvText && cvText.trim().length > 0) {
-    const gpaMatch = /\bGPA\s*[:=]?\s*([0-3]\.\d{1,2}|4\.00?)\b/i.exec(cvText);
+    const gpaMatch =
+      /(?:GPA|IPK|CGPA)\s*[:=-]?\s*([0-3]\.\d{1,2}|4\.0{1,2})(?:\s*\/\s*4\.0{1,2})?/i.exec(
+        cvText,
+      ) ?? /\b([23]\.\d{2})\s*\/\s*4\.0{1,2}\b/.exec(cvText);
     if (gpaMatch && !next.degree?.gpa?.value) {
       next.degree = {
         ...(next.degree ?? {}),
@@ -611,16 +753,95 @@ export function buildDossierFromStartAnswers(
         gpa: { value: gpaMatch[1], scale: "4.0" },
       };
     }
-    const ieltsMatch = /\bIELTS\s*[:=]?\s*([4-9](?:\.[05])?)\b/i.exec(cvText);
-    if (ieltsMatch && next.tests.length === 0) {
-      next.tests = [
-        {
+
+    if (!next.degree?.completedOn) {
+      const gradMatch =
+        /\b(?:graduated|graduation(?:\s+year)?|class\s+of|lulus(?:an)?(?:\s+tahun)?)\s*[:=-]?\s*(199\d|20[0-2]\d)\b/i.exec(
+          cvText,
+        );
+      if (gradMatch) {
+        next.degree = {
+          ...(next.degree ?? {}),
+          level: next.degree?.level ?? (planLevel === "S3" ? "S2" : "S1"),
+          completedOn: `${gradMatch[1]}-07-01`,
+        };
+      }
+    }
+
+    if (next.tests.length === 0) {
+      const ieltsMatch = /\bIELTS(?:\s+Academic)?\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i.exec(cvText);
+      const toeflIbtMatch =
+        /\bTOEFL(?:[\s_-]+iBT)?\s*[:=-]?\s*(1[01]\d|[6-9]\d|120)\b/i.exec(cvText);
+      const toeflItpMatch = /\bTOEFL[\s_-]+ITP\s*[:=-]?\s*([456]\d{2})\b/i.exec(cvText);
+
+      const parsedTests = [];
+      if (ieltsMatch) {
+        const minBandMatch =
+          /\b(?:lowest\s+band|min(?:imum)?(?:\s+band)?|each\s+band)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i.exec(
+            cvText,
+          );
+        parsedTests.push({
           test: "IELTS",
           score: ieltsMatch[1],
+          scale: "0-9",
+          lowestBand: minBandMatch ? minBandMatch[1] : ieltsMatch[1],
           takenOn: "2026-03-15",
           issuedOn: "2026-03-28",
-        },
-      ];
+        });
+      }
+      if (toeflIbtMatch) {
+        parsedTests.push({
+          test: "TOEFL_IBT",
+          score: toeflIbtMatch[1],
+          scale: "0-120",
+          takenOn: "2026-03-15",
+          issuedOn: "2026-03-28",
+        });
+      }
+      if (toeflItpMatch) {
+        parsedTests.push({
+          test: "TOEFL_ITP",
+          score: toeflItpMatch[1],
+          scale: "310-677",
+          takenOn: "2026-03-15",
+          issuedOn: "2026-03-28",
+        });
+      }
+      if (parsedTests.length > 0) {
+        next.tests = parsedTests;
+      }
+    }
+
+    if (!next.work || next.work.length === 0) {
+      const workMatch =
+        /\b(\d{1,2})\+?\s+(?:years?|yrs?|tahun)\s+(?:of\s+)?(?:full[- ]time\s+)?(?:work|professional|industry|research)\s+experience\b/i.exec(
+          cvText,
+        );
+      if (workMatch) {
+        const yrs = Math.min(20, Math.max(1, Number(workMatch[1])));
+        const startYear = Math.max(2016, 2026 - yrs);
+        next.work = [
+          {
+            start: `${startYear}-01`,
+            end: "2026-01",
+            hoursPerWeek: 40,
+            type: "full_time",
+          },
+        ];
+      }
+    }
+
+    if (next.flags?.hasUnconditionalLoA === undefined) {
+      if (
+        /\b(?:unconditional\s+(?:loa|offer|letter\s+of\s+acceptance)|loa\s+unconditional)\b/i.test(
+          cvText,
+        ) &&
+        !/\b(?:no|without|not\s+yet|belum)\s+(?:an?\s+)?(?:unconditional\s+)?(?:loa|offer)\b/i.test(
+          cvText,
+        )
+      ) {
+        next.flags = { ...(next.flags ?? {}), hasUnconditionalLoA: true };
+      }
     }
   }
 
@@ -784,6 +1005,15 @@ export function computeAgentOutputs(params: {
 }): AgentOutputsBundle {
   const today = params.today ?? DEFAULT_TODAY;
   const matchingSchemes = filterSchemesForAnswers(params.answers);
+  if (
+    params.focusSchemeId &&
+    !matchingSchemes.some((s) => s.id === params.focusSchemeId)
+  ) {
+    const explicitFocus = getSchemeById(params.focusSchemeId);
+    if (explicitFocus) {
+      matchingSchemes.unshift(explicitFocus);
+    }
+  }
   const schemeChecks: SchemeCheckEntry[] = matchingSchemes.map((scheme) => {
     const check = runCheck(scheme.id, params.dossier, { asOfDate: today });
     const counts = countVerdictsByStatus(check.verdicts);
@@ -826,13 +1056,20 @@ export function computeAgentOutputs(params: {
       }
     }
   }
-  const needsAnswerQuestions = allQuestions.filter(
-    (q) =>
-      unknownFields.has(q.field) ||
-      q.ruleIds.some((rId) =>
-        focusCheck.verdicts.some((v) => v.ruleId === rId && v.status === "unknown"),
-      ),
-  );
+  const needsAnswerQuestions = allQuestions.filter((q) => {
+    if (unknownFields.has(q.field)) {
+      return true;
+    }
+    if (
+      q.field === "tests" &&
+      (unknownFields.has("tests.lowestBand") ||
+        unknownFields.has("tests.takenOn") ||
+        unknownFields.has("tests.issuedOn"))
+    ) {
+      return true;
+    }
+    return false;
+  });
 
   const packing = buildPackingList(focusCheck, focusScheme, focusRules, params.dossier);
   const chosenActionIds =
@@ -883,6 +1120,7 @@ export function computeAgentOutputs(params: {
 export function buildLocalRunEvents(params: {
   answers: StartAnswers;
   dossier: Dossier;
+  focusSchemeId?: string;
   cvText?: string;
   cvPageCount?: number;
   today?: IsoDate;
@@ -890,6 +1128,12 @@ export function buildLocalRunEvents(params: {
   const bundle = computeAgentOutputs(params);
   const events: OfficeEvent[] = [
     { type: "task", text: "Team, new plan.", mode: "simulated" },
+    {
+      type: "message",
+      from: "postmaster",
+      to: "inspector",
+      text: "Screen matching scholarships.",
+    },
     { type: "spawn", agent: "inspector", label: "Check", parent: "postmaster" },
     { type: "tool", agent: "inspector", tool: "rules.evaluate" },
     {
@@ -903,6 +1147,46 @@ export function buildLocalRunEvents(params: {
       },
     },
     { type: "message", from: "inspector", to: "postmaster", text: "Done. Sending." },
+    {
+      type: "message",
+      from: "inspector",
+      to: "examiner",
+      text: "Pass rule gaps for CV audit.",
+    },
+    {
+      type: "message",
+      from: "inspector",
+      to: "cartographer",
+      text: "Pass scheme for cost lookup.",
+    },
+    { type: "spawn", agent: "examiner", label: "Documents", parent: "postmaster" },
+    { type: "think", agent: "examiner" },
+    {
+      type: "done",
+      agent: "examiner",
+      ms: 35,
+      result: bundle.examiner,
+    },
+    {
+      type: "message",
+      from: "examiner",
+      to: "planner",
+      text: "CV audit sent to Planner.",
+    },
+    { type: "spawn", agent: "cartographer", label: "Costs", parent: "postmaster" },
+    { type: "tool", agent: "cartographer", tool: "sources.costs" },
+    {
+      type: "done",
+      agent: "cartographer",
+      ms: 24,
+      result: { count: bundle.costRows.length },
+    },
+    {
+      type: "message",
+      from: "cartographer",
+      to: "planner",
+      text: "Cost brief sent to Planner.",
+    },
     { type: "spawn", agent: "planner", label: "To do", parent: "postmaster" },
     { type: "tool", agent: "planner", tool: "plan.packing" },
     {
@@ -911,7 +1195,18 @@ export function buildLocalRunEvents(params: {
       ms: 28,
       result: { count: bundle.packingItems.length },
     },
-    { type: "message", from: "planner", to: "postmaster", text: "Done. Sending." },
+    {
+      type: "message",
+      from: "planner",
+      to: "telegraphist",
+      text: "Tasks ready for timeline.",
+    },
+    {
+      type: "message",
+      from: "planner",
+      to: "community",
+      text: "Tasks ready for destination guide.",
+    },
     { type: "spawn", agent: "telegraphist", label: "Timeline", parent: "postmaster" },
     { type: "tool", agent: "telegraphist", tool: "plan.route" },
     {
@@ -921,24 +1216,6 @@ export function buildLocalRunEvents(params: {
       result: { count: bundle.routeStops.length },
     },
     { type: "message", from: "telegraphist", to: "postmaster", text: "Done. Sending." },
-    { type: "spawn", agent: "cartographer", label: "Costs", parent: "postmaster" },
-    { type: "tool", agent: "cartographer", tool: "sources.costs" },
-    {
-      type: "done",
-      agent: "cartographer",
-      ms: 24,
-      result: { count: bundle.costRows.length },
-    },
-    { type: "message", from: "cartographer", to: "postmaster", text: "Done. Sending." },
-    { type: "spawn", agent: "examiner", label: "Documents", parent: "postmaster" },
-    { type: "think", agent: "examiner" },
-    {
-      type: "done",
-      agent: "examiner",
-      ms: 35,
-      result: bundle.examiner,
-    },
-    { type: "message", from: "examiner", to: "postmaster", text: "Done. Sending." },
     { type: "spawn", agent: "community", label: "Community", parent: "postmaster" },
     {
       type: "done",
@@ -946,6 +1223,7 @@ export function buildLocalRunEvents(params: {
       ms: 10,
       result: { status: "Not open yet" },
     },
+    { type: "message", from: "community", to: "postmaster", text: "Done. Sending." },
     {
       type: "done",
       agent: "postmaster",
@@ -967,6 +1245,10 @@ export interface ActiveRunSession {
   routeState: { chosenActionIds: string[]; doneStopIds: string[] };
   mode: "live" | "simulated";
   cvMeta: { wordCount: number; pageCount: number; hasCv: boolean };
+  stage?: ActiveRunStage;
+  lastTab?: TabAgentId;
+  agentOutputs?: Record<string, unknown>;
+  mediaImages?: string[];
 }
 
 let inMemoryActiveRun: ActiveRunSession | null = null;
@@ -976,6 +1258,7 @@ export function saveActiveRunSession(session: ActiveRunSession): void {
   try {
     if (typeof window !== "undefined" && window.sessionStorage) {
       window.sessionStorage.setItem(ACTIVE_RUN_SESSION_KEY, JSON.stringify(session));
+      window.dispatchEvent(new CustomEvent("overseas-active-run-updated"));
     }
   } catch {
     // Ignore sessionStorage errors
@@ -1007,6 +1290,7 @@ export function clearActiveRunSession(): void {
     if (typeof window !== "undefined" && window.sessionStorage) {
       window.sessionStorage.removeItem(ACTIVE_RUN_SESSION_KEY);
       window.sessionStorage.removeItem(LIVE_OUTPUTS_SESSION_KEY);
+      window.dispatchEvent(new CustomEvent("overseas-active-run-updated"));
     }
   } catch {
     // Ignore
@@ -1014,18 +1298,56 @@ export function clearActiveRunSession(): void {
 }
 
 /* ==========================================================================
-   Plans Pond Storage (localStorage key "overseas.v2.plans", max 20, zero CV text)
+   Plans Pond Storage (account-scoped "overseas.v2.plans.<email>", max 20, zero CV text)
    ========================================================================== */
 
-export function loadSavedPlans(): PlanSnapshot[] {
+export function getActiveAccountEmail(): string | null {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(ACCOUNT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { email?: unknown };
+    if (typeof parsed?.email !== "string") return null;
+    const normalized = parsed.email.trim().toLowerCase();
+    return normalized.length > 0 ? normalized : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getPlansStorageKey(accountEmail?: string | null): string {
+  const resolved =
+    accountEmail !== undefined ? accountEmail : getActiveAccountEmail();
+  const normalized = (resolved ?? "").trim().toLowerCase();
+  return normalized ? `${PLANS_STORAGE_KEY}.${normalized}` : PLANS_STORAGE_KEY;
+}
+
+function isDemoSeedPlan(plan: PlanSnapshot): boolean {
+  return typeof plan?.id === "string" && plan.id.startsWith("demo-plan-");
+}
+
+export function loadSavedPlans(accountEmail?: string | null): PlanSnapshot[] {
   try {
     if (typeof window === "undefined" || !window.localStorage) return [];
-    const raw = window.localStorage.getItem(PLANS_STORAGE_KEY);
+    const activeEmail =
+      accountEmail !== undefined
+        ? accountEmail?.trim().toLowerCase() || null
+        : getActiveAccountEmail();
+    const storageKey = getPlansStorageKey(activeEmail);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.map((p: PlanSnapshot) => ({
+    const isDemoAccount = activeEmail === DEMO_ACCOUNT_EMAIL;
+    const filtered = isDemoAccount
+      ? (parsed as PlanSnapshot[])
+      : (parsed as PlanSnapshot[]).filter((p) => !isDemoSeedPlan(p));
+    return filtered.map((p: PlanSnapshot) => ({
       ...p,
+      mediaImages:
+        Array.isArray(p.mediaImages) && p.mediaImages.length > 0
+          ? p.mediaImages
+          : getFallbackMediaForPlan(p.focusSchemeId, p.answers?.destination),
       outOfDate:
         Boolean(p.outOfDate) ||
         isSchemeSourceChanged(p.focusSchemeId) ||
@@ -1042,8 +1364,11 @@ export function savePlanSnapshot(
     createdAt?: string;
     pattern?: KoiPattern;
   },
+  options?: { accountEmail?: string | null },
 ): { ok: true; plan: PlanSnapshot } | { ok: false; reason: "LIMIT_REACHED" | "STORAGE_ERROR" } {
-  const existing = loadSavedPlans();
+  const targetEmail = options?.accountEmail;
+  const storageKey = getPlansStorageKey(targetEmail);
+  const existing = loadSavedPlans(targetEmail);
   const existingIdx = snapshot.id ? existing.findIndex((p) => p.id === snapshot.id) : -1;
   if (existingIdx === -1 && existing.length >= MAX_SAVED_PLANS) {
     return { ok: false, reason: "LIMIT_REACHED" };
@@ -1057,18 +1382,39 @@ export function savePlanSnapshot(
   delete cleanOutputs.cvText;
   delete cleanOutputs.rawPdf;
 
+  let cleanLiveOutputs: Record<string, unknown> | undefined;
+  if (snapshot.liveOutputs && typeof snapshot.liveOutputs === "object") {
+    cleanLiveOutputs = JSON.parse(JSON.stringify(snapshot.liveOutputs)) as Record<string, unknown>;
+    delete cleanLiveOutputs.cvText;
+    delete cleanLiveOutputs.rawPdf;
+  }
+
+  const effectiveDestination = resolveEffectiveDestination(
+    snapshot.answers.destination,
+    snapshot.focusSchemeId,
+  );
+  const normalizedAnswers: StartAnswers = {
+    ...snapshot.answers,
+    destination: effectiveDestination,
+  };
+
   const plan: PlanSnapshot = {
     id: snapshot.id ?? `plan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    name: snapshot.name || formatAutoPlanName(snapshot.answers),
-    pattern: snapshot.pattern ?? patternForDestination(snapshot.answers.destination),
+    name: snapshot.name || formatAutoPlanName(normalizedAnswers, snapshot.focusSchemeId),
+    pattern: snapshot.pattern ?? patternForDestination(effectiveDestination),
     createdAt: snapshot.createdAt ?? DEFAULT_TODAY,
-    answers: snapshot.answers,
+    answers: normalizedAnswers,
     dossier: snapshot.dossier,
     focusSchemeId: snapshot.focusSchemeId,
     agentOutputs: cleanOutputs,
+    ...(cleanLiveOutputs ? { liveOutputs: cleanLiveOutputs } : {}),
     routeState: snapshot.routeState,
     sourcesAsOf: getDatasetMeta().asOf,
     outOfDate: isSchemeSourceChanged(snapshot.focusSchemeId),
+    mediaImages:
+      snapshot.mediaImages && snapshot.mediaImages.length > 0
+        ? snapshot.mediaImages.slice(0, 3)
+        : getFallbackMediaForPlan(snapshot.focusSchemeId, effectiveDestination),
   };
 
   const nextList =
@@ -1078,7 +1424,7 @@ export function savePlanSnapshot(
 
   try {
     if (typeof window !== "undefined" && window.localStorage) {
-      window.localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(nextList));
+      window.localStorage.setItem(storageKey, JSON.stringify(nextList));
     }
     return { ok: true, plan };
   } catch {
@@ -1087,11 +1433,12 @@ export function savePlanSnapshot(
 }
 
 export function removePlanSnapshot(planId: string): PlanSnapshot[] {
+  const storageKey = getPlansStorageKey();
   const existing = loadSavedPlans();
   const next = existing.filter((p) => p.id !== planId);
   try {
     if (typeof window !== "undefined" && window.localStorage) {
-      window.localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(storageKey, JSON.stringify(next));
     }
   } catch {
     // Ignore
@@ -1100,22 +1447,224 @@ export function removePlanSnapshot(planId: string): PlanSnapshot[] {
 }
 
 export function deleteAllV2Data(): void {
+  const scopedPlansKey = getPlansStorageKey();
   clearActiveRunSession();
   deleteAllLocalData();
   try {
     if (typeof window !== "undefined" && window.sessionStorage) {
       window.sessionStorage.removeItem(LIVE_OUTPUTS_SESSION_KEY);
+      window.sessionStorage.removeItem(EXTRACTED_PROFILE_SESSION_KEY);
     }
   } catch {
     // Ignore
   }
   try {
     if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.removeItem(scopedPlansKey);
       window.localStorage.removeItem(PLANS_STORAGE_KEY);
+      const docReviewKeys: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const key = window.localStorage.key(i);
+        if (key && key.startsWith("overseas.v2.doc_reviews.")) {
+          docReviewKeys.push(key);
+        }
+      }
+      for (const key of docReviewKeys) {
+        window.localStorage.removeItem(key);
+      }
     }
   } catch {
     // Ignore
   }
+}
+
+interface DemoSeedPlanSpec {
+  id: string;
+  destination: string;
+  focusSchemeId: string;
+  name: string;
+}
+
+const DEMO_SEED_PLANS: readonly DemoSeedPlanSpec[] = [
+  {
+    id: "demo-plan-jp-mext",
+    destination: "JP",
+    focusSchemeId: "mext-research",
+    name: "Japan · MEXT Research · Master 2027",
+  },
+  {
+    id: "demo-plan-gb-chevening",
+    destination: "GB",
+    focusSchemeId: "chevening",
+    name: "UK · Chevening · Master 2027",
+  },
+  {
+    id: "demo-plan-id-lpdp-stem",
+    destination: "ID",
+    focusSchemeId: "lpdp-stem",
+    name: "Indonesia · LPDP STEM · Master 2027",
+  },
+  {
+    id: "demo-plan-de-daad-epos",
+    destination: "DE",
+    focusSchemeId: "daad-epos",
+    name: "Germany · DAAD EPOS · Master 2027",
+  },
+  {
+    id: "demo-plan-us-fulbright",
+    destination: "US",
+    focusSchemeId: "fulbright-masters",
+    name: "US · Fulbright · Master 2027",
+  },
+  {
+    id: "demo-plan-tr-turkiye",
+    destination: "TR",
+    focusSchemeId: "turkiye-burslari",
+    name: "Türkiye · Türkiye Bursları · Master 2027",
+  },
+];
+
+const DEMO_SEED_EXTRACTED_PROFILE = {
+  university: "Institut Teknologi Sepuluh Nopember (ITS)",
+  major: "Teknologi Informasi",
+  gpa: "3.95",
+  englishScore: "IELTS 7.5",
+  fieldTag: "stem",
+  citizenship: "ID",
+} as const;
+
+function buildDemoSeedDossier(destination: string, idSuffix?: string): Dossier {
+  return {
+    schemaVersion: 1,
+    id: idSuffix ? `demo-arya-${idSuffix}` : "demo-arya-dossier",
+    label: "Synthetic student dossier (ITS Master 2027)",
+    synthetic: true,
+    citizenship: "ID",
+    residenceCountry: "ID",
+    birthDate: "2005-05-15",
+    plan: {
+      level: "S2",
+      studyLocation: destination === "ID" ? "domestic" : "overseas",
+    },
+    degree: {
+      level: "S1",
+      completedOn: "2026-07-15",
+      gpa: { value: "3.95", scale: "4.0" },
+    },
+    tests: [
+      {
+        test: "IELTS",
+        score: "7.5",
+        scale: "0-9",
+        lowestBand: "7.0",
+        takenOn: "2026-03-15",
+      },
+    ],
+    actionEstimates: {},
+    work: [],
+    flags: {},
+    documentsReady: { cv: true },
+    commitments: {},
+  };
+}
+
+export function seedDemoAccountForEmail(email: string): boolean {
+  if (email.trim().toLowerCase() !== DEMO_ACCOUNT_EMAIL) {
+    return false;
+  }
+
+  // Clean out any legacy demo-plan-* entries from unscoped global storage
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      const legacyRaw = window.localStorage.getItem(PLANS_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacyParsed = JSON.parse(legacyRaw);
+        if (Array.isArray(legacyParsed)) {
+          const cleaned = (legacyParsed as PlanSnapshot[]).filter(
+            (p) => !isDemoSeedPlan(p),
+          );
+          if (cleaned.length !== legacyParsed.length) {
+            if (cleaned.length === 0) {
+              window.localStorage.removeItem(PLANS_STORAGE_KEY);
+            } else {
+              window.localStorage.setItem(
+                PLANS_STORAGE_KEY,
+                JSON.stringify(cleaned),
+              );
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore legacy cleanup errors
+  }
+
+  if (loadSavedPlans(DEMO_ACCOUNT_EMAIL).length === 0) {
+    // Save in reverse so savePlanSnapshot's prepend order puts JP MEXT first
+    for (let i = DEMO_SEED_PLANS.length - 1; i >= 0; i--) {
+      const spec = DEMO_SEED_PLANS[i];
+      const answers: StartAnswers = {
+        destination: spec.destination,
+        degree: "Master",
+        startYear: 2027,
+        demoDossierId: null,
+      };
+      const dossier = buildDemoSeedDossier(spec.destination, spec.focusSchemeId);
+      const bundle = computeAgentOutputs({
+        answers,
+        dossier,
+        focusSchemeId: spec.focusSchemeId,
+      });
+      savePlanSnapshot(
+        {
+          id: spec.id,
+          name: spec.name,
+          answers,
+          dossier,
+          focusSchemeId: spec.focusSchemeId,
+          agentOutputs: {
+            summaryLine: bundle.summaryLine,
+            focusSchemeId: spec.focusSchemeId,
+          },
+          routeState: { chosenActionIds: [], doneStopIds: [] },
+          mediaImages: getFallbackMediaForPlan(spec.focusSchemeId, spec.destination),
+        },
+        { accountEmail: DEMO_ACCOUNT_EMAIL },
+      );
+    }
+  }
+
+  if (!loadActiveRunSession()) {
+    const dossier = buildDemoSeedDossier("ANY");
+    saveActiveRunSession({
+      answers: {
+        destination: "ANY",
+        degree: "Master",
+        startYear: 2027,
+        demoDossierId: null,
+      },
+      dossier,
+      focusSchemeId: "mext-research",
+      routeState: { chosenActionIds: [], doneStopIds: [] },
+      mode: "live",
+      cvMeta: { wordCount: 0, pageCount: 0, hasCv: false },
+      mediaImages: getFallbackMediaForPlan("mext-research", "JP"),
+    });
+
+    try {
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        window.sessionStorage.setItem(
+          EXTRACTED_PROFILE_SESSION_KEY,
+          JSON.stringify(DEMO_SEED_EXTRACTED_PROFILE),
+        );
+      }
+    } catch {
+      // Ignore sessionStorage write errors
+    }
+  }
+
+  return true;
 }
 
 /* ==========================================================================
@@ -1187,7 +1736,9 @@ export function buildReplayChatTurn(params: {
   focusSchemeId: string;
   routeState: { chosenActionIds: string[]; doneStopIds: string[] };
   bundle: AgentOutputsBundle;
+  lang?: "en" | "id";
 }): ChatTurn {
+  const isId = params.lang === "id";
   const baseHash = computeSnapshotHash(params.dossier, params.focusSchemeId, params.routeState);
   const lower = params.userText.toLowerCase();
 
@@ -1196,13 +1747,18 @@ export function buildReplayChatTurn(params: {
     lower.includes("am i eligible") ||
     lower.includes("guarantee") ||
     lower.includes("chance") ||
-    lower.includes("percent")
+    lower.includes("percent") ||
+    lower.includes("pasti lolos") ||
+    lower.includes("dijamin") ||
+    lower.includes("peluang")
   ) {
     const guarded = guardAssistantText("You are eligible for this scholarship.");
     return {
       id: `turn-${Date.now()}`,
       role: "assistant",
-      text: guarded.text,
+      text: isId
+        ? "Saya tidak dapat menentukan kelayakan tanpa menjalankan Inspector."
+        : guarded.text,
       guardReplaced: guarded.guardReplaced,
       simulated: true,
       proposals: [],
@@ -1210,22 +1766,26 @@ export function buildReplayChatTurn(params: {
   }
 
   // GPA update proposal
-  const gpaMatch = /\bgpa\s*(?:to|is|=)?\s*([0-3]\.\d{1,2}|4\.00?)\b/i.exec(params.userText);
+  const gpaMatch = /\b(?:gpa|ipk)\s*(?:to|ke|is|=|:)?\s*([0-3]\.\d{1,2}|4\.00?)\b/i.exec(
+    params.userText,
+  );
   if (gpaMatch) {
     const newGpa = gpaMatch[1];
-    const oldGpa = params.dossier.degree?.gpa?.value ?? "not set";
+    const oldGpa = params.dossier.degree?.gpa?.value ?? (isId ? "belum diisi" : "not set");
     return {
       id: `turn-${Date.now()}`,
       role: "assistant",
-      text: `Proposed updating your GPA input so the Rules engine can re-check requirements. Sources: ${params.focusSchemeId}.`,
+      text: isId
+        ? `Usulan pembaruan input IPK agar mesin aturan dapat mengecek ulang syarat. Sumber: ${params.focusSchemeId}.`
+        : `Proposed updating your GPA input so the Rules engine can re-check requirements. Sources: ${params.focusSchemeId}.`,
       simulated: true,
       proposals: [
         {
           id: `prop-gpa-${Date.now()}`,
           op: "set_dossier_field",
           targetSwarmId: `row-check-${params.focusSchemeId}`,
-          beforeText: `GPA: ${oldGpa}`,
-          afterText: `GPA: ${newGpa} (4.0 scale)`,
+          beforeText: isId ? `IPK: ${oldGpa}` : `GPA: ${oldGpa}`,
+          afterText: isId ? `IPK: ${newGpa} (skala 4.0)` : `GPA: ${newGpa} (4.0 scale)`,
           baseHash,
           payload: { field: "degree.gpa", value: newGpa, scale: "4.0" },
         },
@@ -1233,23 +1793,77 @@ export function buildReplayChatTurn(params: {
     };
   }
 
-  // Timeline / route stop proposal
-  if (params.tabId === "telegraphist" || lower.includes("timeline") || lower.includes("done") || lower.includes("step")) {
-    const firstStop = params.bundle.routeStops[0];
-    const stopId = firstStop?.id ?? "stop-1";
-    const isAlreadyDone = params.routeState.doneStopIds.includes(stopId);
+  // IELTS / language test proposal
+  if (/\b(?:ielts|toefl|english|bahasa(?:\s+inggris)?|test)\b/i.test(lower)) {
+    const scoreMatch = /\b([5-9](?:\.[05])?)\b/.exec(params.userText);
+    const nextScore = scoreMatch ? scoreMatch[1] : "7.0";
+    const oldTest = params.dossier.tests?.[0]
+      ? `${params.dossier.tests[0].test} ${params.dossier.tests[0].score}`
+      : isId
+        ? "belum diisi"
+        : "not set";
     return {
       id: `turn-${Date.now()}`,
       role: "assistant",
-      text: `Here is a proposal for your timeline step. Sources: ${params.focusSchemeId}.`,
+      text: isId
+        ? `Usulan mencatat skor IELTS ${nextScore} pada datamu agar aturan bahasa Inggris diperbarui. Sumber: ${params.focusSchemeId}.`
+        : `Proposed recording IELTS ${nextScore} in your inputs so language criteria update. Sources: ${params.focusSchemeId}.`,
+      simulated: true,
+      proposals: [
+        {
+          id: `prop-ielts-${Date.now()}`,
+          op: "set_dossier_field",
+          targetSwarmId: `row-check-${params.focusSchemeId}`,
+          beforeText: isId ? `Tes: ${oldTest}` : `Tests: ${oldTest}`,
+          afterText: isId
+            ? `Tes: IELTS ${nextScore} (band terendah 6.5)`
+            : `Tests: IELTS ${nextScore} (lowest band 6.5)`,
+          baseHash,
+          payload: {
+            field: "tests",
+            value: [
+              {
+                test: "IELTS",
+                score: nextScore,
+                scale: "0-9",
+                lowestBand: "6.5",
+                takenOn: "2026-04-01",
+              },
+            ],
+          },
+        },
+      ],
+    };
+  }
+
+  // Timeline / route stop proposal
+  if (
+    params.tabId === "telegraphist" ||
+    lower.includes("timeline") ||
+    lower.includes("linimasa") ||
+    lower.includes("jadwal") ||
+    lower.includes("done") ||
+    lower.includes("step") ||
+    lower.includes("selesai")
+  ) {
+    const firstStop = params.bundle.routeStops[0];
+    const stopId = firstStop?.id ?? "stop-1";
+    const isAlreadyDone = params.routeState.doneStopIds.includes(stopId);
+    const stepLabel = firstStop?.label ?? (isId ? "Langkah linimasa pertama" : "First timeline step");
+    return {
+      id: `turn-${Date.now()}`,
+      role: "assistant",
+      text: isId
+        ? `Berikut usulan untuk langkah linimasamu. Sumber: ${params.focusSchemeId}.`
+        : `Here is a proposal for your timeline step. Sources: ${params.focusSchemeId}.`,
       simulated: true,
       proposals: [
         {
           id: `prop-route-${Date.now()}`,
           op: isAlreadyDone ? "remove_route_stop" : "add_route_stop",
           targetSwarmId: `row-timeline-${stopId}`,
-          beforeText: `${firstStop?.label ?? "First timeline step"} (${isAlreadyDone ? "Done" : "Open"})`,
-          afterText: `${firstStop?.label ?? "First timeline step"} (${isAlreadyDone ? "Open" : "Done"})`,
+          beforeText: `${stepLabel} (${isAlreadyDone ? (isId ? "Selesai" : "Done") : (isId ? "Terbuka" : "Open")})`,
+          afterText: `${stepLabel} (${isAlreadyDone ? (isId ? "Terbuka" : "Open") : (isId ? "Selesai" : "Done")})`,
           baseHash,
           payload: { stopId },
         },
@@ -1258,7 +1872,7 @@ export function buildReplayChatTurn(params: {
   }
 
   // Default proposal: set citizenship or focus scheme
-  const currentCit = params.dossier.citizenship ?? "not set";
+  const currentCit = params.dossier.citizenship ?? (isId ? "belum diisi" : "not set");
   const targetSwarmId =
     params.bundle.needsAnswerQuestions[0]
       ? `row-need-${params.bundle.needsAnswerQuestions[0].id}`
@@ -1267,15 +1881,17 @@ export function buildReplayChatTurn(params: {
   return {
     id: `turn-${Date.now()}`,
     role: "assistant",
-    text: `You can update your inputs below and re-run the Rules engine. Sources: ${params.focusSchemeId}.`,
+    text: isId
+      ? `Kamu dapat memperbarui input di bawah dan menjalankan ulang mesin aturan. Sumber: ${params.focusSchemeId}.`
+      : `You can update your inputs below and re-run the Rules engine. Sources: ${params.focusSchemeId}.`,
     simulated: true,
     proposals: [
       {
         id: `prop-cit-${Date.now()}`,
         op: "set_dossier_field",
         targetSwarmId,
-        beforeText: `Citizenship: ${currentCit}`,
-        afterText: "Citizenship: ID",
+        beforeText: isId ? `Kewarganegaraan: ${currentCit}` : `Citizenship: ${currentCit}`,
+        afterText: isId ? "Kewarganegaraan: ID" : "Citizenship: ID",
         baseHash,
         payload: { field: "citizenship", value: "ID" },
       },
@@ -1333,6 +1949,37 @@ export function applyProposalToState(params: {
           ...(nextDossier.degree ?? {}),
           level: payload.value,
         };
+      } else if (field === "tests" && Array.isArray(payload.value)) {
+        nextDossier.tests = payload.value
+          .filter(
+            (item): item is Record<string, unknown> =>
+              Boolean(item && typeof item === "object"),
+          )
+          .map((item) => ({
+            test: String(item.test ?? "IELTS") as Dossier["tests"][number]["test"],
+            score: String(item.score ?? "7.0"),
+            scale: String(item.scale ?? "0-9"),
+            ...(typeof item.lowestBand === "string"
+              ? { lowestBand: item.lowestBand }
+              : {}),
+            takenOn:
+              typeof item.takenOn === "string" ? item.takenOn : "2026-04-01",
+            ...(typeof item.issuedOn === "string"
+              ? { issuedOn: item.issuedOn }
+              : {}),
+          }));
+      } else if (field === "tests" && typeof payload.value === "string") {
+        const scoreMatch = /([5-9](?:\.[05])?)/.exec(payload.value);
+        const score = scoreMatch ? scoreMatch[1] : payload.value;
+        nextDossier.tests = [
+          {
+            test: "IELTS",
+            score,
+            scale: "0-9",
+            lowestBand: "6.5",
+            takenOn: "2026-04-01",
+          },
+        ];
       } else if (field === "flags.hasUnconditionalLoA") {
         nextDossier.flags = {
           ...nextDossier.flags,
@@ -1354,15 +2001,22 @@ export function applyProposalToState(params: {
       break;
     }
     case "add_route_stop": {
-      const stopId = String(payload.stopId ?? "");
+      const stopId = String(payload.stopId ?? payload.actionId ?? "");
       if (stopId && !nextRoute.doneStopIds.includes(stopId)) {
         nextRoute.doneStopIds.push(stopId);
+      }
+      if (
+        typeof payload.actionId === "string" &&
+        payload.actionId &&
+        !nextRoute.chosenActionIds.includes(payload.actionId)
+      ) {
+        nextRoute.chosenActionIds.push(payload.actionId);
       }
       break;
     }
     case "remove_route_stop":
     case "move_route_stop": {
-      const stopId = String(payload.stopId ?? "");
+      const stopId = String(payload.stopId ?? payload.actionId ?? "");
       nextRoute.doneStopIds = nextRoute.doneStopIds.filter((id) => id !== stopId);
       break;
     }
@@ -1385,7 +2039,9 @@ export function applyProposalToState(params: {
 export function runDeterministicPlanReview(
   plan: PlanSnapshot,
   today: IsoDate = DEFAULT_TODAY,
+  lang: "en" | "id" = "en",
 ): PlanReviewResult {
+  const isId = lang === "id";
   const bundle = computeAgentOutputs({
     answers: plan.answers,
     dossier: plan.dossier,
@@ -1395,14 +2051,18 @@ export function runDeterministicPlanReview(
   });
 
   const changedEntries = getChangedSourcesForScheme(bundle.focusSchemeId);
+  const nothingChangedText = isId ? "Tidak ada yang berubah." : "Nothing changed.";
+  const defaultChangeText = isId
+    ? "Sumber berubah sejak disimpan."
+    : "Source changed since save.";
   const changed: string[] =
     changedEntries.length > 0 || plan.outOfDate
       ? changedEntries.map(
-          (e) => `${e.sourceId} (${e.publisher}): ${e.diffSummary ?? "Source changed since save."}`,
+          (e) => `${e.sourceId} (${e.publisher}): ${e.diffSummary ?? defaultChangeText}`,
         )
-      : ["Nothing changed."];
+      : [nothingChangedText];
   if (changed.length === 0) {
-    changed.push("Nothing changed.");
+    changed.push(nothingChangedText);
   }
 
   const focusCheck =
@@ -1430,7 +2090,9 @@ export function runDeterministicPlanReview(
 
   const next = upcomingStop
     ? `${upcomingStop.label}${upcomingStop.date ? ` (${upcomingStop.date})` : ""}`
-    : "Review official scheme dates.";
+    : isId
+      ? "Tinjau tanggal resmi skema."
+      : "Review official scheme dates.";
 
   const baseHash = computeSnapshotHash(plan.dossier, bundle.focusSchemeId, plan.routeState);
   const proposals: ProposalCard[] = [];
@@ -1439,8 +2101,8 @@ export function runDeterministicPlanReview(
       id: `prop-review-${Date.now()}`,
       op: "add_route_stop",
       targetSwarmId: `row-timeline-${upcomingStop.id}`,
-      beforeText: `${upcomingStop.label} (Open)`,
-      afterText: `${upcomingStop.label} (Done)`,
+      beforeText: `${upcomingStop.label} (${isId ? "Terbuka" : "Open"})`,
+      afterText: `${upcomingStop.label} (${isId ? "Selesai" : "Done"})`,
       baseHash,
       payload: { stopId: upcomingStop.id },
     });

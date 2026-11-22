@@ -1,18 +1,36 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ROLES, buildAgent, animateAgent, buildStatusIndicator } from './js/agents.js';
+import { ROLES, buildAgent, animateAgent, buildStatusIndicator, softBox } from './js/agents.js';
 import { buildGraph, makeRoute, routeBetween, routeAt } from './js/nav.js';
 import { buildOffice3, officeMap } from './js/office-v3.js';
 import { applyTheme } from './js/themes.js';
 
 const AGENT_SCALE = 0.6;
-const WALK_SPEED = 11.5;
+const WALK_SPEED = 19.0;
 
 const THEME_MAP = {
   morning: 'studio',
   afternoon: 'glass',
   evening: 'neon',
   night: 'night',
+};
+
+// Palette-compliant role accent colors for 3D beams, packets & rings
+const AGENT_ARC_COLORS = {
+  postmaster: '#E0531F',
+  inspector: '#64B5D6',
+  planner: '#E8B84B',
+  telegraphist: '#FAD865',
+  cartographer: '#7CE0FF',
+  examiner: '#C87A42',
+  community: '#379C95',
+};
+
+const STATUS_RING_COLORS = {
+  working: '#64B5D6',
+  thinking: '#E8B84B',
+  done: '#379C95',
+  error: '#E83E4C',
 };
 
 const OVERSEAS_AGENTS = [
@@ -25,10 +43,54 @@ const OVERSEAS_AGENTS = [
   { agentId: 'community', roleId: 'analyst', displayName: 'Consul', tabLabel: 'Community' },
 ];
 
+const OFFICE_ERRANDS = [
+  {
+    spot: 'coffee',
+    prop: 'coffee',
+    motion: 'work',
+    hold: 3.8,
+    en: '☕ Coffee break',
+    id: '☕ Istirahat kopi',
+  },
+  {
+    spot: 'shelf',
+    prop: 'book',
+    motion: 'think',
+    hold: 4.0,
+    en: '📚 Reviewing handbook',
+    id: '📚 Membaca pedoman',
+  },
+  {
+    spot: 'cooler',
+    prop: 'coffee',
+    motion: 'idle',
+    hold: 3.4,
+    en: '💧 Water cooler break',
+    id: '💧 Rehat air minum',
+  },
+  {
+    spot: 'copier',
+    prop: 'paper',
+    motion: 'work',
+    hold: 3.5,
+    en: '🖨️ Printing dossier',
+    id: '🖨️ Mencetak berkas',
+  },
+  {
+    spot: 'sofaL',
+    prop: 'book',
+    motion: 'idle',
+    hold: 4.2,
+    en: '🛋️ Lounge breather',
+    id: '🛋️ Rehat di sofa',
+  },
+];
+
 const OFFICE_I18N = {
   en: {
     hint: 'Drag to orbit · Scroll to zoom · Click an agent to inspect',
     inspectPrefix: 'Inspect',
+    rapatBadge: '📋 Kickoff Briefing',
     roles: {
       postmaster: 'Lead',
       inspector: 'Check',
@@ -52,6 +114,7 @@ const OFFICE_I18N = {
   id: {
     hint: 'Seret untuk putar · Gulir untuk zoom · Klik agen untuk lihat hasil',
     inspectPrefix: 'Lihat hasil',
+    rapatBadge: '📋 Rapat Briefing',
     roles: {
       postmaster: 'Ketua',
       inspector: 'Cek',
@@ -172,11 +235,232 @@ for (let i = officeRoot.children.length - 1; i >= 0; i--) {
 // Add a crisp cutaway diorama plinth directly under the exact office footprint
 const plinth = new THREE.Mesh(
   new THREE.BoxGeometry(92.5, 1.2, 58),
-  new THREE.MeshStandardMaterial({ color: '#6E5B48', roughness: 0.85, metalness: 0.05 }),
+  new THREE.MeshStandardMaterial({ color: '#7A5B3A', roughness: 0.85, metalness: 0.05 }),
 );
 plinth.position.set(-5.25, -0.62, -4.5);
 plinth.receiveShadow = true;
 officeRoot.add(plinth);
+
+// ---------------------------------------------------------------------------
+// 1. 3D Conference Room Briefing Hologram & Pulse Ring (Rapat Visuals)
+// ---------------------------------------------------------------------------
+const confCenterX = -13 + (MAP.rooms?.shift?.conference ?? 15.5);
+const confCenterZ = -19;
+
+function buildConferenceBriefingHologram() {
+  const group = new THREE.Group();
+  group.position.set(confCenterX, 0, confCenterZ);
+  group.userData.keepColor = true;
+
+  // Floor projector pad
+  const padMat = new THREE.MeshStandardMaterial({
+    color: '#171B26',
+    roughness: 0.4,
+    metalness: 0.2,
+  });
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.5, 0.14, 28), padMat);
+  pad.position.set(0, 0.07, -4.2);
+  group.add(pad);
+
+  // Floor pulse ring under the conference seating center
+  const floorPulseMat = new THREE.MeshBasicMaterial({
+    color: '#64B5D6',
+    transparent: true,
+    opacity: 0.45,
+    side: THREE.DoubleSide,
+  });
+  const floorPulse = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.85, 40), floorPulseMat);
+  floorPulse.rotation.x = -Math.PI / 2;
+  floorPulse.position.set(0, 0.08, 0);
+  group.add(floorPulse);
+
+  // Elevated holographic tactical projection at y = 2.4
+  const holoAnchor = new THREE.Group();
+  holoAnchor.position.set(0, 2.4, 0);
+  group.add(holoAnchor);
+
+  const outerRingMat = new THREE.MeshBasicMaterial({
+    color: '#64B5D6',
+    transparent: true,
+    opacity: 0.78,
+  });
+  const outerRing = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.08, 10, 48), outerRingMat);
+  outerRing.rotation.x = Math.PI / 2;
+  holoAnchor.add(outerRing);
+
+  const innerRingMat = new THREE.MeshBasicMaterial({
+    color: '#E8B84B',
+    transparent: true,
+    opacity: 0.82,
+  });
+  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.065, 10, 36), innerRingMat);
+  innerRing.rotation.x = Math.PI / 3;
+  holoAnchor.add(innerRing);
+
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: '#E0531F',
+    emissive: '#E0531F',
+    emissiveIntensity: 0.85,
+    roughness: 0.25,
+  });
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), coreMat);
+  holoAnchor.add(core);
+
+  // 6 orbiting mini cubes representing the 6 specialist roles
+  const orbitGroup = new THREE.Group();
+  const orbitColors = ['#64B5D6', '#E8B84B', '#FAD865', '#7CE0FF', '#C87A42', '#379C95'];
+  orbitColors.forEach((col, idx) => {
+    const m = new THREE.MeshStandardMaterial({
+      color: col,
+      emissive: col,
+      emissiveIntensity: 0.55,
+      roughness: 0.35,
+    });
+    const node = new THREE.Mesh(softBox(0.42, 0.42, 0.42), m);
+    const ang = (idx / orbitColors.length) * Math.PI * 2;
+    node.position.set(Math.cos(ang) * 2.75, Math.sin(ang * 2) * 0.22, Math.sin(ang) * 2.75);
+    orbitGroup.add(node);
+  });
+  holoAnchor.add(orbitGroup);
+
+  scene.add(group);
+  return {
+    group,
+    holoAnchor,
+    outerRing,
+    innerRing,
+    core,
+    orbitGroup,
+    floorPulse,
+    floorPulseMat,
+    outerRingMat,
+    innerRingMat,
+    blend: 1,
+  };
+}
+
+const briefingHolo = buildConferenceBriefingHologram();
+
+// ---------------------------------------------------------------------------
+// 2. 3D In-Hand Props Builder (`buildPropMesh(kind)`) & Desk Activity Ring
+// ---------------------------------------------------------------------------
+const propMatCache = new Map();
+function getPropMat(hex, emissiveIntensity = 0) {
+  const key = `${hex}_${emissiveIntensity}`;
+  if (!propMatCache.has(key)) {
+    propMatCache.set(
+      key,
+      new THREE.MeshStandardMaterial({
+        color: hex,
+        emissive: emissiveIntensity > 0 ? hex : '#000000',
+        emissiveIntensity,
+        roughness: 0.45,
+        metalness: 0.05,
+      }),
+    );
+  }
+  return propMatCache.get(key);
+}
+
+function buildPropMesh(kind) {
+  const g = new THREE.Group();
+  g.name = `prop_${kind}`;
+  g.userData.keepColor = true;
+
+  if (kind === 'paper') {
+    // Folded dossier clipboard with colored header stripe
+    const board = new THREE.Mesh(softBox(1.58, 0.12, 1.24), getPropMat('#C87A42'));
+    board.position.set(0, -0.06, 0);
+    g.add(board);
+
+    const sheet = new THREE.Mesh(softBox(1.46, 0.18, 1.12), getPropMat('#F4ECE0'));
+    sheet.position.set(0, 0.06, 0);
+    g.add(sheet);
+
+    const header = new THREE.Mesh(softBox(1.26, 0.08, 0.26), getPropMat('#E0531F', 0.25));
+    header.position.set(0, 0.16, -0.32);
+    g.add(header);
+
+    const line1 = new THREE.Mesh(softBox(1.12, 0.06, 0.12), getPropMat('#0F1117'));
+    line1.position.set(0, 0.16, 0.02);
+    g.add(line1);
+
+    const line2 = new THREE.Mesh(softBox(0.88, 0.06, 0.12), getPropMat('#64B5D6', 0.2));
+    line2.position.set(-0.1, 0.16, 0.26);
+    g.add(line2);
+  } else if (kind === 'coffee') {
+    // Ceramic mug with warm copper sleeve and dark roast top
+    const body = new THREE.Mesh(softBox(0.82, 0.96, 0.82), getPropMat('#F4ECE0'));
+    body.position.set(0, 0.42, 0);
+    g.add(body);
+
+    const sleeve = new THREE.Mesh(softBox(0.86, 0.36, 0.86), getPropMat('#C87A42'));
+    sleeve.position.set(0, 0.42, 0);
+    g.add(sleeve);
+
+    const handle = new THREE.Mesh(softBox(0.22, 0.48, 0.32), getPropMat('#F4ECE0'));
+    handle.position.set(0.48, 0.44, 0);
+    g.add(handle);
+
+    const brew = new THREE.Mesh(softBox(0.66, 0.08, 0.66), getPropMat('#0F1117'));
+    brew.position.set(0, 0.89, 0);
+    g.add(brew);
+  } else if (kind === 'book') {
+    // Hardcover scholarship handbook volume
+    const cover = new THREE.Mesh(softBox(1.56, 0.42, 1.18), getPropMat('#379C95'));
+    cover.position.set(0, 0.15, 0);
+    g.add(cover);
+
+    const spine = new THREE.Mesh(softBox(0.24, 0.44, 1.2), getPropMat('#E8B84B'));
+    spine.position.set(-0.68, 0.15, 0);
+    g.add(spine);
+
+    const pages = new THREE.Mesh(softBox(1.42, 0.3, 1.08), getPropMat('#F4ECE0'));
+    pages.position.set(0.05, 0.15, 0);
+    g.add(pages);
+  }
+
+  g.visible = false;
+  return g;
+}
+
+function buildDeskActivityRing(spotPos) {
+  const group = new THREE.Group();
+  group.position.set(spotPos[0], 0.08, spotPos[1]);
+  group.userData.keepColor = true;
+  group.visible = false;
+
+  const mat = new THREE.MeshBasicMaterial({
+    color: '#64B5D6',
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+  });
+
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.55, 36), mat);
+  ring.rotation.x = -Math.PI / 2;
+  group.add(ring);
+
+  // 4 cardinal accent ticks around the ring
+  for (let i = 0; i < 4; i++) {
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.06, 0.22), mat);
+    const ang = (i * Math.PI) / 2;
+    tick.position.set(Math.cos(ang) * 2.8, 0.02, Math.sin(ang) * 2.8);
+    tick.rotation.y = -ang;
+    group.add(tick);
+  }
+
+  scene.add(group);
+  return { group, mat };
+}
+
+function setAgentProp(a, kind, durationSec = 0) {
+  a.activePropKind = kind || null;
+  a.propUntil = durationSec > 0 ? clock.elapsedTime + durationSec : 0;
+  for (const [k, mesh] of Object.entries(a.props)) {
+    mesh.visible = k === kind;
+  }
+}
 
 // Hover / selection floor highlight ring
 const ringMat = new THREE.MeshBasicMaterial({
@@ -214,21 +498,46 @@ function notifyOpenAgent(agentId) {
   window.parent.postMessage({ type: 'overseas-open-agent', agentId }, TARGET_ORIGIN);
 }
 
-const agents = OVERSEAS_AGENTS.map((spec) => {
+const agents = OVERSEAS_AGENTS.map((spec, idx) => {
   const role = roleById.get(spec.roleId);
   const a = buildAgent(role, 'classic');
   a.agentId = spec.agentId;
   a.displayName = spec.displayName;
   a.tabLabel = spec.tabLabel;
+  a.arcColor = AGENT_ARC_COLORS[spec.agentId] || '#64B5D6';
   a.root.scale.setScalar(AGENT_SCALE);
   a.top *= AGENT_SCALE;
   a.homeSpot = 'home_' + role.id;
   a.meetingSpot = role.id === 'manager' ? 'stage' : 'seat_' + role.id;
-  a.at = a.homeSpot;
 
-  const sp = SPOTS[a.homeSpot];
+  // Spawn in Conference Room (`a.meetingSpot`) for the opening Rapat briefing
+  const initialSpot = SPOTS[a.meetingSpot] ? a.meetingSpot : a.homeSpot;
+  a.at = initialSpot;
+  a.targetSpot = initialSpot;
+
+  const sp = SPOTS[initialSpot];
   a.root.position.set(sp.p[0], 0, sp.p[1]);
   a.root.rotation.y = sp.rot;
+
+  // Attach 3D in-hand props ('paper', 'coffee', 'book') to the right arm (`a.arms[1]`)
+  const propGroup = new THREE.Group();
+  propGroup.name = 'hand_props';
+  propGroup.position.set(role.arm.len * 0.72, -role.arm.h * 0.62, 1.05);
+  a.arms[1].add(propGroup);
+  a.propGroup = propGroup;
+  a.props = {
+    paper: buildPropMesh('paper'),
+    coffee: buildPropMesh('coffee'),
+    book: buildPropMesh('book'),
+  };
+  propGroup.add(a.props.paper, a.props.coffee, a.props.book);
+  a.activePropKind = null;
+  a.propUntil = 0;
+
+  // Build 3D desk activity ring under each agent's private office desk chair
+  const homeSp = SPOTS[a.homeSpot] || sp;
+  a.deskRing = buildDeskActivityRing(homeSp.p);
+
   a.root.userData.keepColor = true;
   a.root.traverse((o) => {
     if (o.isMesh) {
@@ -255,11 +564,24 @@ const agents = OVERSEAS_AGENTS.map((spec) => {
   scene.add(a.ind.group);
 
   a.status = 'idle';
+  a.rawStatus = 'Waiting';
   a.motion = 'idle';
   a.route = null;
   a.s = 0;
-  a.targetSpot = a.homeSpot;
+  a.routeStopLen = null;
   a.bubbleText = '';
+
+  // Choreography & inter-agent communication state
+  a.faceTargetId = null;
+  a.commMode = null; // 'send' | 'receive' | null
+  a.commUntil = 0;
+  a.commBadgeText = '';
+  a.commBadgeKind = '';
+  a.courierState = null; // { phase: 'outbound' | 'hold' | 'return', targetAgentId, holdUntil, returnSpot }
+  a.doneSince = 0;
+  a.errandState = null; // { spot, prop, motion, en, id, phase: 'outbound' | 'hold', holdUntil }
+  a.nextErrandAt = 4.5 + idx * 1.9;
+  a.errandIdx = idx % OFFICE_ERRANDS.length;
 
   const tagBtn = document.createElement('button');
   tagBtn.type = 'button';
@@ -279,6 +601,11 @@ const agents = OVERSEAS_AGENTS.map((spec) => {
   bubbleEl.className = 'agent-bubble';
   tagsEl.appendChild(bubbleEl);
   a.bubbleEl = bubbleEl;
+
+  const commEl = document.createElement('div');
+  commEl.className = 'agent-comm';
+  tagsEl.appendChild(commEl);
+  a.commEl = commEl;
 
   agentsById.set(spec.agentId, a);
   return a;
@@ -308,9 +635,292 @@ function syncTheme(overseasTheme) {
 
 syncTheme('night');
 
-// Office state synchronization from parent React wrapper
+// ---------------------------------------------------------------------------
+// 3. 3D Parabolic Signal Arcs, Flying Dossier Packets & Floor Ripples
+// ---------------------------------------------------------------------------
+const activeCommArcs = [];
+const activeFloorRipples = [];
+let lastProcessedMsgSeq = 0;
+
+function spawnFloorRipple(x, z, colorHex) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: colorHex || '#64B5D6',
+    transparent: true,
+    opacity: 0.85,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.25, 32), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(x, 0.11, z);
+  mesh.userData.keepColor = true;
+  scene.add(mesh);
+  activeFloorRipples.push({
+    mesh,
+    mat,
+    bornAt: clock.elapsedTime,
+    duration: 0.8,
+  });
+}
+
+function createFlyingDossierPacket(colorHex) {
+  const group = new THREE.Group();
+  group.userData.keepColor = true;
+
+  // Glowing miniature dossier envelope
+  const folder = new THREE.Mesh(softBox(1.42, 0.24, 1.05), getPropMat('#F4ECE0'));
+  group.add(folder);
+
+  const seal = new THREE.Mesh(softBox(1.46, 0.1, 0.34), getPropMat(colorHex, 0.65));
+  seal.position.set(0, 0.14, 0);
+  group.add(seal);
+
+  // Emissive data core above the dossier
+  const core = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.42, 0),
+    getPropMat(colorHex, 0.9),
+  );
+  core.position.set(0, 0.52, 0);
+  group.add(core);
+
+  // Orbiting mini cube
+  const orbiter = new THREE.Mesh(softBox(0.28, 0.28, 0.28), getPropMat('#E8B84B', 0.75));
+  orbiter.position.set(0.85, 0.52, 0);
+  group.add(orbiter);
+
+  return { group, core, orbiter };
+}
+
+function spawnParabolicCommArc(fromAgent, toAgent, colorHex) {
+  const startPos = new THREE.Vector3(fromAgent.root.position.x, 4.2, fromAgent.root.position.z);
+  const endPos = new THREE.Vector3(toAgent.root.position.x, 4.2, toAgent.root.position.z);
+  const dist = startPos.distanceTo(endPos);
+  const apexY = 11.5 + dist * 0.14;
+  const midPos = new THREE.Vector3(
+    (startPos.x + endPos.x) * 0.5,
+    apexY,
+    (startPos.z + endPos.z) * 0.5,
+  );
+
+  const curve = new THREE.QuadraticBezierCurve3(startPos, midPos, endPos);
+  const points = curve.getPoints(30);
+  const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+  const lineMat = new THREE.LineBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 0.9,
+  });
+  const line = new THREE.Line(lineGeo, lineMat);
+  line.userData.keepColor = true;
+  scene.add(line);
+
+  // Trailing glowing pulse nodes along the parabolic arc
+  const trailNodes = [];
+  for (let i = 0; i < 5; i++) {
+    const nMat = new THREE.MeshBasicMaterial({
+      color: i === 0 ? '#FAD865' : colorHex,
+      transparent: true,
+      opacity: 0.85 - i * 0.14,
+    });
+    const node = new THREE.Mesh(softBox(0.36 - i * 0.04, 0.36 - i * 0.04, 0.36 - i * 0.04), nMat);
+    node.userData.keepColor = true;
+    node.position.copy(startPos);
+    scene.add(node);
+    trailNodes.push({ mesh: node, mat: nMat, lag: (i + 1) * 0.055 });
+  }
+
+  const packet = createFlyingDossierPacket(colorHex);
+  packet.group.position.copy(startPos);
+  scene.add(packet.group);
+
+  spawnFloorRipple(fromAgent.root.position.x, fromAgent.root.position.z, colorHex);
+
+  activeCommArcs.push({
+    fromAgent,
+    toAgent,
+    colorHex,
+    startPos,
+    midPos,
+    endPos,
+    apexY,
+    curve,
+    line,
+    lineGeo,
+    lineMat,
+    trailNodes,
+    packet,
+    bornAt: clock.elapsedTime,
+    flightDuration: 1.1,
+    totalDuration: 1.35,
+    arrived: false,
+  });
+}
+
+function clearAgentErrand(a) {
+  if (!a.errandState) return;
+  a.errandState = null;
+  if (a.propUntil === 0) {
+    setAgentProp(a, null, 0);
+  }
+}
+
+function startCourierHandoffWalk(fromAgent, toAgent) {
+  if (reducedMotion) return;
+  // Only start a physical corridor courier walk if `fromAgent` is already at their desk (`homeSpot`),
+  // not actively running a tool, and not still walking out of the conference room.
+  if (fromAgent.rawStatus === 'Working') return;
+  if (fromAgent.at !== fromAgent.homeSpot || fromAgent.route) return;
+  if (fromAgent.courierState && fromAgent.courierState.phase === 'outbound') return;
+
+  clearAgentErrand(fromAgent);
+
+  const startSpot = fromAgent.homeSpot;
+  const destSpot = SPOTS[toAgent.at] ? toAgent.at : toAgent.homeSpot;
+  if (!SPOTS[startSpot] || !SPOTS[destSpot] || startSpot === destSpot) return;
+
+  try {
+    const fullRoute = routeBetween(SPOTS, NODES, adj, startSpot, destSpot);
+    if (fullRoute && fullRoute.len > 6.5) {
+      fromAgent.route = fullRoute;
+      fromAgent.s = 0;
+      // Stop right outside the recipient's glass office doorway so characters never clip
+      fromAgent.routeStopLen = Math.max(4.5, fullRoute.len - 5.8);
+      fromAgent.targetSpot = startSpot;
+      fromAgent.courierState = {
+        phase: 'outbound',
+        targetAgentId: toAgent.agentId,
+        holdUntil: 0,
+        returnSpot: fromAgent.homeSpot,
+      };
+    }
+  } catch {
+    // Fallback to in-place handoff gesture if route lookup fails
+  }
+}
+
+function triggerAgentCommunication(msg) {
+  if (!msg || !msg.from || !msg.to) return;
+  const fromAgent = agentsById.get(msg.from);
+  const toAgent = agentsById.get(msg.to);
+  if (!fromAgent || !toAgent || fromAgent === toAgent) return;
+
+  const now = clock.elapsedTime;
+  const colorHex = fromAgent.arcColor || '#64B5D6';
+
+  // 1. Spawn 3D parabolic glowing arc + flying dossier packet + launch/arrival floor ripples
+  if (!reducedMotion) {
+    spawnParabolicCommArc(fromAgent, toAgent, colorHex);
+  }
+
+  // 2. Equip sender with 3D in-hand dossier ('paper') & trigger face-to-face handoff gesture
+  setAgentProp(fromAgent, 'paper', 2.6);
+  fromAgent.faceTargetId = toAgent.agentId;
+  fromAgent.commMode = 'send';
+  fromAgent.commUntil = now + 2.2;
+  fromAgent.commBadgeText = `📤 → ${toAgent.displayName}`;
+  fromAgent.commBadgeKind = 'send';
+
+  toAgent.faceTargetId = fromAgent.agentId;
+  toAgent.commMode = 'receive';
+  toAgent.commUntil = now + 2.4;
+  toAgent.commBadgeText = `📩 ${fromAgent.displayName}`;
+  toAgent.commBadgeKind = 'receive';
+
+  // 3. Physical corridor courier handoff walk toward recipient's office
+  if (fromAgent.agentId !== 'postmaster' || !meetingActive) {
+    startCourierHandoffWalk(fromAgent, toAgent);
+  }
+}
+
+function updateCommEffects(t) {
+  // Update parabolic arcs & flying dossier packets
+  for (let i = activeCommArcs.length - 1; i >= 0; i--) {
+    const arc = activeCommArcs[i];
+    const elapsed = t - arc.bornAt;
+
+    if (elapsed >= arc.totalDuration) {
+      scene.remove(arc.line);
+      arc.lineGeo.dispose();
+      arc.lineMat.dispose();
+      for (const tn of arc.trailNodes) {
+        scene.remove(tn.mesh);
+        tn.mat.dispose();
+      }
+      scene.remove(arc.packet.group);
+      activeCommArcs.splice(i, 1);
+      continue;
+    }
+
+    // Live-track recipient position so the flying dossier always lands accurately on walking agents
+    arc.endPos.set(arc.toAgent.root.position.x, 4.2, arc.toAgent.root.position.z);
+    arc.midPos.set(
+      (arc.startPos.x + arc.endPos.x) * 0.5,
+      arc.apexY,
+      (arc.startPos.z + arc.endPos.z) * 0.5,
+    );
+    arc.lineGeo.setFromPoints(arc.curve.getPoints(30));
+
+    const u = Math.min(1, elapsed / arc.flightDuration);
+    const easedU = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+
+    if (u < 1) {
+      const pos = arc.curve.getPoint(easedU);
+      const tangent = arc.curve.getTangent(easedU);
+      arc.packet.group.position.copy(pos);
+      arc.packet.group.rotation.y = Math.atan2(tangent.x, tangent.z);
+      arc.packet.core.rotation.y = t * 4.5;
+      arc.packet.core.rotation.x = t * 3.1;
+      arc.packet.orbiter.position.set(
+        Math.cos(t * 7) * 0.88,
+        0.52 + Math.sin(t * 5) * 0.14,
+        Math.sin(t * 7) * 0.88,
+      );
+
+      for (const tn of arc.trailNodes) {
+        const tu = Math.max(0, easedU - tn.lag);
+        tn.mesh.position.copy(arc.curve.getPoint(tu));
+        tn.mesh.rotation.y = t * 3;
+      }
+    } else {
+      arc.packet.group.visible = false;
+      for (const tn of arc.trailNodes) tn.mesh.visible = false;
+      if (!arc.arrived) {
+        arc.arrived = true;
+        spawnFloorRipple(arc.toAgent.root.position.x, arc.toAgent.root.position.z, arc.colorHex);
+      }
+    }
+
+    // Fade out arc line during the last 0.35s
+    const fadeStart = arc.flightDuration * 0.82;
+    if (elapsed > fadeStart) {
+      const fade = 1 - (elapsed - fadeStart) / (arc.totalDuration - fadeStart);
+      arc.lineMat.opacity = Math.max(0, fade * 0.9);
+    }
+  }
+
+  // Update expanding floor ripple rings
+  for (let i = activeFloorRipples.length - 1; i >= 0; i--) {
+    const rip = activeFloorRipples[i];
+    const elapsed = t - rip.bornAt;
+    if (elapsed >= rip.duration) {
+      scene.remove(rip.mesh);
+      rip.mesh.geometry.dispose();
+      rip.mat.dispose();
+      activeFloorRipples.splice(i, 1);
+      continue;
+    }
+    const k = elapsed / rip.duration;
+    const scale = 1 + k * 2.4;
+    rip.mesh.scale.set(scale, scale, 1);
+    rip.mat.opacity = (1 - k) * 0.82;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 4. Office State Synchronization & Rapat / DAG Choreography
+// ---------------------------------------------------------------------------
 let reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let meetingActive = false;
+let meetingActive = true;
+let briefingHoldUntil = 1.6;
 
 function mapAgentStatus(agentId, st) {
   if (!st) return { ind: 'idle', motion: 'idle' };
@@ -336,6 +946,7 @@ function reverseFromProgress(route, s) {
 
 function sendAgentToSpot(a, spotId) {
   if (!SPOTS[spotId]) return;
+  a.routeStopLen = null;
   if (a.targetSpot === spotId && (a.route || a.at === spotId)) return;
   a.targetSpot = spotId;
 
@@ -391,16 +1002,61 @@ function syncLanguage(nextLang) {
 
 function syncOfficeState(officeState) {
   if (!officeState || !officeState.agents) return;
+  const prevState = lastOfficeState;
   lastOfficeState = officeState;
-  meetingActive = Boolean(officeState.meetingActive);
+
+  const now = clock.elapsedTime;
+
+  // Count how many specialists are still Waiting vs Done
+  let waitingSpecCount = 0;
+  let workingSpecCount = 0;
+  let doneSpecCount = 0;
+  for (const a of agents) {
+    if (a.agentId === 'postmaster') continue;
+    const st = officeState.agents[a.agentId];
+    if (!st || st.status === 'Waiting') waitingSpecCount++;
+    else if (st.status === 'Working') workingSpecCount++;
+    else if (st.status === 'Done') doneSpecCount++;
+  }
+
+  // Detect new run reset (all specialists waiting, or messageSeq reset)
+  const incomingSeq =
+    typeof officeState.messageSeq === 'number'
+      ? officeState.messageSeq
+      : officeState.lastMessage?.seq ?? 0;
+  if (incomingSeq < lastProcessedMsgSeq || (doneSpecCount === 0 && workingSpecCount === 0 && waitingSpecCount === 6)) {
+    if (doneSpecCount === 0 && workingSpecCount === 0) {
+      lastProcessedMsgSeq = 0;
+      briefingHoldUntil = now + 1.5;
+    }
+  }
+
+  if (officeState.meetingActive) {
+    briefingHoldUntil = Math.max(briefingHoldUntil, now + 1.5);
+  }
+
+  // Conference Room Rapat is active during the opening `task` briefing; once `spawn` sets `officeState.meetingActive = false`,
+  // all 7 agents disperse from the Conference Room to their private glass office desks (`a.homeSpot`).
+  meetingActive = Boolean(officeState.meetingActive) && now < briefingHoldUntil;
 
   for (const a of agents) {
     const st = officeState.agents[a.agentId];
+    const prevRawStatus = a.rawStatus;
+    a.rawStatus = st?.status || 'Waiting';
+
     const mapped = mapAgentStatus(a.agentId, st);
     a.status = mapped.ind;
     a.motion = mapped.motion;
     a.ind.set(a.status);
     a.tag.dataset.status = a.status;
+
+    if (a.rawStatus === 'Done' && prevRawStatus !== 'Done') {
+      a.doneSince = now;
+      a.nextErrandAt = now + 4.4 + (a.errandIdx % 3) * 1.8;
+    } else if (a.rawStatus !== 'Done') {
+      a.doneSince = 0;
+      clearAgentErrand(a);
+    }
 
     const rawBubble =
       a.agentId === 'postmaster'
@@ -413,10 +1069,57 @@ function syncOfficeState(officeState) {
       a.bubbleEl.textContent = bubble;
     }
 
-    // Briefing choreography: walk to conference room during active meeting; return to desk once working/done
+    // Briefing & dispersal choreography:
+    // - While `meetingActive` is true (the kickoff Rapat on `task`), all 7 agents gather in the Conference Room (`a.meetingSpot`).
+    // - Once `meetingActive` becomes false (on `spawn`), all 7 agents disperse to their private glass office desks (`a.homeSpot`).
     const shouldMeet = meetingActive && (a.agentId === 'postmaster' || st?.status === 'Waiting');
     const desiredSpot = shouldMeet ? a.meetingSpot : a.homeSpot;
-    sendAgentToSpot(a, desiredSpot);
+    a.desiredSpot = desiredSpot;
+
+    // If agent is currently on a courier walk or post-completion errand at their desk, let them finish unless they must work/meet
+    const busyWithCourier =
+      a.courierState && a.rawStatus !== 'Working' && !shouldMeet && a.at === a.homeSpot;
+    const busyWithErrand =
+      a.errandState && a.rawStatus === 'Done' && !shouldMeet && !a.courierState;
+
+    if (!busyWithCourier && !busyWithErrand) {
+      if (a.courierState) a.courierState = null;
+      sendAgentToSpot(a, desiredSpot);
+    }
+  }
+
+  // Process new inter-agent messages AFTER updating desiredSpot & desk dispersal routes
+  const msgList = Array.isArray(officeState.messages)
+    ? officeState.messages
+    : officeState.lastMessage
+      ? [officeState.lastMessage]
+      : [];
+
+  const freshMessages = msgList
+    .filter((m) => m && typeof m.seq === 'number' && m.seq > lastProcessedMsgSeq)
+    .sort((a, b) => a.seq - b.seq);
+
+  for (const msg of freshMessages) {
+    lastProcessedMsgSeq = Math.max(lastProcessedMsgSeq, msg.seq);
+    triggerAgentCommunication(msg);
+  }
+
+  // Fallback: if an agent transitioned to Working without an explicit message record, animate a handoff from Postmaster/upstream
+  if (freshMessages.length === 0 && prevState?.agents) {
+    for (const a of agents) {
+      if (a.agentId === 'postmaster') continue;
+      const prevSt = prevState.agents[a.agentId];
+      const curSt = officeState.agents[a.agentId];
+      if (prevSt?.status === 'Waiting' && curSt?.status === 'Working') {
+        triggerAgentCommunication({
+          from: 'postmaster',
+          to: a.agentId,
+          text: curSt.bubble || 'On it.',
+          seq: lastProcessedMsgSeq + 1,
+        });
+        lastProcessedMsgSeq += 1;
+      }
+    }
   }
 }
 
@@ -528,16 +1231,175 @@ const lerpAngle = (a, b, k) =>
 
 const clock = new THREE.Clock();
 
+// ---------------------------------------------------------------------------
+// 5. Post-Completion Office Life Errands Scheduler
+// ---------------------------------------------------------------------------
+function updateAgentErrands(a, t) {
+  if (reducedMotion || a.agentId === 'postmaster') return;
+  if (a.rawStatus !== 'Done' || meetingActive || a.courierState) {
+    if (a.errandState) {
+      clearAgentErrand(a);
+    }
+    return;
+  }
+
+  // Wait ~4.2s after completion (for celebratory jump + handoff message) before starting errands
+  if (a.doneSince <= 0 || t - a.doneSince < 4.2) return;
+
+  if (a.errandState) {
+    if (a.errandState.phase === 'outbound' && !a.route && a.at === a.errandState.spot) {
+      a.errandState.phase = 'hold';
+      a.errandState.holdUntil = t + a.errandState.hold;
+      setAgentProp(a, a.errandState.prop, a.errandState.hold + 2.8);
+    } else if (a.errandState.phase === 'hold' && t >= a.errandState.holdUntil) {
+      const returnSpot = a.desiredSpot || a.homeSpot;
+      a.errandState = null;
+      a.nextErrandAt = t + 11 + Math.random() * 7;
+      sendAgentToSpot(a, returnSpot);
+    }
+    return;
+  }
+
+  // Start a new errand if agent is idle at homeSpot and fewer than 2 agents are currently on an errand
+  if (t >= a.nextErrandAt && !a.route && a.at === a.homeSpot && t >= a.commUntil) {
+    let activeErrandCount = 0;
+    for (const other of agents) {
+      if (other.errandState) activeErrandCount++;
+    }
+    if (activeErrandCount >= 2) {
+      a.nextErrandAt = t + 3.5;
+      return;
+    }
+    const spec = OFFICE_ERRANDS[a.errandIdx % OFFICE_ERRANDS.length];
+    a.errandIdx = (a.errandIdx + 1) % OFFICE_ERRANDS.length;
+    if (SPOTS[spec.spot]) {
+      a.errandState = {
+        ...spec,
+        phase: 'outbound',
+        holdUntil: 0,
+      };
+      setAgentProp(a, spec.prop, spec.hold + 5.5);
+      sendAgentToSpot(a, spec.spot);
+    }
+  }
+}
+
+function updateAgentCourierWalk(a, t) {
+  if (!a.courierState) return;
+  if (a.courierState.phase === 'outbound') {
+    const stopLen = a.routeStopLen ?? (a.route ? a.route.len : 0);
+    if (!a.route || a.s >= stopLen) {
+      a.route = null;
+      a.routeStopLen = null;
+      a.courierState.phase = 'hold';
+      a.courierState.holdUntil = t + 1.1;
+      a.faceTargetId = a.courierState.targetAgentId;
+      a.commMode = 'send';
+      a.commUntil = Math.max(a.commUntil, t + 1.1);
+    }
+  } else if (a.courierState.phase === 'hold' && t >= a.courierState.holdUntil) {
+    const returnSpot = a.desiredSpot || a.homeSpot;
+    a.courierState = null;
+    // Route smoothly from current world position back to desk
+    if (SPOTS[returnSpot]) {
+      try {
+        const backRoute = routeBetween(SPOTS, NODES, adj, a.at, returnSpot);
+        const pts = [[a.root.position.x, a.root.position.z], ...backRoute.P.slice(1)];
+        a.route = makeRoute(pts);
+        a.s = 0;
+        a.targetSpot = returnSpot;
+      } catch {
+        sendAgentToSpot(a, returnSpot);
+      }
+    }
+  }
+}
+
+function applyChoreographyPoseOverlay(a, t, isWalking, rapatVisualActive) {
+  if (reducedMotion) return;
+
+  const inConferenceSeat = a.at === a.meetingSpot && !isWalking;
+
+  // 1. Postmaster Briefing Pose at Conference Room Stage Podium
+  if (a.agentId === 'postmaster' && inConferenceSeat && rapatVisualActive) {
+    a.upper.rotation.y = Math.sin(t * 1.35) * 0.4;
+    a.arms[1].rotation.z = 0.88 + Math.sin(t * 3.4) * 0.22;
+    a.arms[1].rotation.x = -0.38 + Math.cos(t * 2.4) * 0.14;
+    a.arms[0].rotation.z = -0.3 - Math.max(0, Math.sin(t * 2.2)) * 0.25;
+    a.upper.position.y += Math.abs(Math.sin(t * 3.2)) * 0.08;
+    if (!a.activePropKind) {
+      setAgentProp(a, 'paper', 0);
+    }
+  } else if (a.agentId === 'postmaster' && !inConferenceSeat && a.activePropKind === 'paper' && a.propUntil === 0) {
+    setAgentProp(a, null, 0);
+  }
+
+  // 2. Seated Specialist Attentive Listening Pose during Conference Room Rapat
+  if (a.agentId !== 'postmaster' && inConferenceSeat) {
+    const p = t + a.phase;
+    a.upper.rotation.x = 0.05 + Math.sin(p * 2.3) * 0.075;
+    a.upper.rotation.y = Math.sin(p * 0.85) * 0.14;
+    a.arms[1].rotation.x = -0.26 + Math.sin(p * 4.0) * 0.08;
+  }
+
+  // 3. Inter-Agent Handoff Gesture (Sender presenting dossier / waving)
+  if (t < a.commUntil && a.commMode === 'send' && !isWalking) {
+    a.arms[1].rotation.x = -0.82 + Math.sin(t * 6.5) * 0.14;
+    a.arms[1].rotation.z = 0.36 + Math.sin(t * 5.5) * 0.14;
+    a.arms[0].rotation.z = -0.48 - Math.abs(Math.sin(t * 5.5)) * 0.24;
+    a.upper.position.y += Math.abs(Math.sin(t * 6)) * 0.12;
+  }
+
+  // 4. Inter-Agent Receive Gesture (Recipient acknowledging dossier arrival)
+  if (t < a.commUntil && a.commMode === 'receive' && !isWalking) {
+    a.upper.rotation.x += Math.sin(t * 8.5) * 0.09;
+    a.arms[0].rotation.z -= Math.abs(Math.sin(t * 5.2)) * 0.35;
+    a.arms[1].rotation.z += Math.abs(Math.sin(t * 5.2)) * 0.35;
+  }
+
+  // 5. Natural prop-carrying right arm bend
+  if (a.activePropKind) {
+    a.arms[1].rotation.x = Math.min(a.arms[1].rotation.x, -0.44);
+  }
+}
+
 function renderFrame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
   const k = 1 - Math.exp(-dt * 9);
 
-  for (const a of agents) {
-    let motion = a.motion;
+  updateCommEffects(t);
 
+  // Check if Postmaster or waiting specialists are still in the Conference Room Rapat
+  let seatedInConfCount = 0;
+  for (const a of agents) {
+    if (a.at === a.meetingSpot && !a.route) seatedInConfCount++;
+  }
+  const postmasterAgent = agentsById.get('postmaster');
+  const postmasterAtStage =
+    postmasterAgent && postmasterAgent.at === postmasterAgent.meetingSpot && !postmasterAgent.route;
+  const rapatVisualActive = meetingActive || (postmasterAtStage && seatedInConfCount >= 2);
+
+  for (const a of agents) {
+    // Expire temporary hand props
+    if (a.activePropKind && a.propUntil > 0 && t >= a.propUntil && !a.errandState) {
+      setAgentProp(a, null, 0);
+    }
+
+    updateAgentCourierWalk(a, t);
+    updateAgentErrands(a, t);
+
+    let motion = a.motion;
+    if (a.errandState && a.errandState.phase === 'hold') {
+      motion = a.errandState.motion || 'idle';
+    } else if (a.agentId === 'postmaster' && a.at === a.meetingSpot && !a.route && rapatVisualActive) {
+      motion = 'work';
+    }
+
+    let isWalking = false;
     if (!reducedMotion && a.route) {
-      a.s = Math.min(a.route.len, a.s + WALK_SPEED * dt);
+      const maxLen = a.routeStopLen ?? a.route.len;
+      a.s = Math.min(maxLen, a.s + WALK_SPEED * dt);
       const p = routeAt(a.route, a.s);
       a.root.position.x = p.x;
       a.root.position.z = p.z;
@@ -545,20 +1407,51 @@ function renderFrame() {
         a.root.rotation.y = lerpAngle(a.root.rotation.y, Math.atan2(p.dx, p.dz), k);
       }
       motion = 'walk';
-      if (a.s >= a.route.len) {
+      isWalking = true;
+      if (a.s >= maxLen && !a.courierState) {
         a.at = a.targetSpot;
         a.route = null;
+        a.routeStopLen = null;
+      }
+    } else if (t < a.commUntil && a.faceTargetId && agentsById.has(a.faceTargetId)) {
+      // Orient toward communication partner during inter-agent handoff
+      const partner = agentsById.get(a.faceTargetId);
+      const dx = partner.root.position.x - a.root.position.x;
+      const dz = partner.root.position.z - a.root.position.z;
+      if (dx * dx + dz * dz > 0.01) {
+        a.root.rotation.y = lerpAngle(a.root.rotation.y, Math.atan2(dx, dz), reducedMotion ? 1 : k);
       }
     } else if (SPOTS[a.at]) {
       a.root.rotation.y = lerpAngle(a.root.rotation.y, SPOTS[a.at].rot, reducedMotion ? 1 : k);
     }
 
     animateAgent(a, t, reducedMotion ? 'static' : motion);
+    applyChoreographyPoseOverlay(a, t, isWalking, rapatVisualActive);
+
+    // Update 3D Desk Activity Ring under desk chair when working/thinking/done at desk
+    const atHomeDesk = a.at === a.homeSpot && !isWalking && !a.errandState;
+    const ringColor = STATUS_RING_COLORS[a.status];
+    if (atHomeDesk && ringColor) {
+      a.deskRing.group.visible = true;
+      a.deskRing.mat.color.set(ringColor);
+      a.deskRing.group.rotation.y = t * 1.3;
+      const pulse = 1 + Math.sin(t * 3.6 + a.phase) * 0.045;
+      a.deskRing.group.scale.set(pulse, 1, pulse);
+    } else {
+      a.deskRing.group.visible = false;
+    }
 
     const headY = a.top + 2.6 * AGENT_SCALE + a.root.position.y;
     a.ind.group.position.set(a.root.position.x, headY, a.root.position.z);
     a.ind.group.quaternion.copy(camera.quaternion);
     a.ind.update(reducedMotion ? 0 : t);
+
+    // Highlight tag border during active inter-agent communication
+    if (t < a.commUntil && a.commMode) {
+      a.tag.dataset.comm = a.commMode === 'send' ? 'sending' : 'receiving';
+    } else if (a.tag.dataset.comm) {
+      delete a.tag.dataset.comm;
+    }
 
     const tagVisible = placeOverlay(
       a.tag,
@@ -568,7 +1461,27 @@ function renderFrame() {
     );
     a.tag.style.display = tagVisible ? 'inline-flex' : 'none';
 
-    if (a.bubbleText && tagVisible) {
+    // Determine active speech bubble text and show only when relevant (prevent overlapping white bubble clutter)
+    const shouldShowBubble =
+      a.rawStatus === 'Working' ||
+      t < a.commUntil ||
+      (a.agentId === 'postmaster' && rapatVisualActive) ||
+      (a.rawStatus === 'Done' && a.doneSince > 0 && t - a.doneSince < 1.8) ||
+      Boolean(a.errandState && a.errandState.phase === 'hold') ||
+      a.agentId === hoveredAgentId;
+
+    const activeBubbleText = shouldShowBubble
+      ? (a.errandState && a.errandState.phase === 'hold'
+          ? currentLang === 'id'
+            ? a.errandState.id
+            : a.errandState.en
+          : a.bubbleText)
+      : '';
+
+    if (activeBubbleText && tagVisible) {
+      if (a.bubbleEl.textContent !== activeBubbleText) {
+        a.bubbleEl.textContent = activeBubbleText;
+      }
       const bubbleVisible = placeOverlay(
         a.bubbleEl,
         a.root.position.x,
@@ -580,18 +1493,71 @@ function renderFrame() {
     } else {
       a.bubbleEl.style.display = 'none';
     }
+
+    // Floating communication / rapat badge above the agent
+    let commBadge = '';
+    let commKind = '';
+    if (t < a.commUntil && a.commBadgeText) {
+      commBadge = a.commBadgeText;
+      commKind = a.commBadgeKind;
+    } else if (a.agentId === 'postmaster' && rapatVisualActive && !isWalking) {
+      const pack = OFFICE_I18N[currentLang] || OFFICE_I18N.en;
+      commBadge = pack.rapatBadge;
+      commKind = 'rapat';
+    }
+
+    if (commBadge && tagVisible) {
+      if (a.commEl.textContent !== commBadge) {
+        a.commEl.textContent = commBadge;
+      }
+      a.commEl.dataset.kind = commKind;
+      const commOffsetY = activeBubbleText ? -64 : -34;
+      const commVisible = placeOverlay(
+        a.commEl,
+        a.root.position.x,
+        a.top + 5.2 * AGENT_SCALE + a.root.position.y,
+        a.root.position.z,
+        commOffsetY,
+      );
+      a.commEl.style.display = commVisible ? 'inline-flex' : 'none';
+    } else {
+      a.commEl.style.display = 'none';
+    }
   }
 
-  // Illuminate conference room presentation screen during active briefing
-  const screenGlow = meetingActive ? 1 : 0;
+  // Illuminate conference room presentation screen & 3D holographic table ring during active Rapat
+  const screenGlow = rapatVisualActive ? 1 : 0;
   if (office.screen) {
     office.screen.emissiveIntensity +=
-      (0.25 + screenGlow * 0.55 - office.screen.emissiveIntensity) * k;
+      (0.25 + screenGlow * 0.65 - office.screen.emissiveIntensity) * k;
   }
   if (office.slideMats) {
     for (const m of office.slideMats) {
       m.opacity += (screenGlow - m.opacity) * k;
     }
+  }
+
+  briefingHolo.blend += ((rapatVisualActive ? 1 : 0) - briefingHolo.blend) * k;
+  if (briefingHolo.blend > 0.02) {
+    briefingHolo.group.visible = true;
+    const b = briefingHolo.blend;
+    briefingHolo.holoAnchor.scale.setScalar(0.35 + b * 0.65);
+    briefingHolo.holoAnchor.position.y = 2.25 + Math.sin(t * 2.4) * 0.16;
+    briefingHolo.outerRing.rotation.z = t * 0.9;
+    briefingHolo.innerRing.rotation.y = -t * 1.4;
+    briefingHolo.innerRing.rotation.z = t * 0.8;
+    briefingHolo.core.rotation.y = t * 2.2;
+    briefingHolo.core.rotation.x = t * 1.5;
+    briefingHolo.orbitGroup.rotation.y = t * 1.25;
+
+    const pulsePhase = (t * 0.9) % 1;
+    const pulseScale = 0.85 + pulsePhase * 1.45;
+    briefingHolo.floorPulse.scale.set(pulseScale, pulseScale, 1);
+    briefingHolo.floorPulseMat.opacity = (1 - pulsePhase) * 0.55 * b;
+    briefingHolo.outerRingMat.opacity = 0.78 * b;
+    briefingHolo.innerRingMat.opacity = 0.82 * b;
+  } else {
+    briefingHolo.group.visible = false;
   }
 
   if (hoveredAgentId) {

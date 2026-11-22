@@ -13,6 +13,7 @@ import {
   getInMemoryCv,
   isTabAgentId,
   loadActiveRunSession,
+  saveActiveRunSession,
   type ActiveRunSession,
   type TabAgentId,
 } from "@/components/v2/v2-runtime";
@@ -43,16 +44,28 @@ export default function OfficeAgentDetailPage() {
   const [session, setSession] = useState<ActiveRunSession | null>(null);
 
   useEffect(() => {
-    setSession(loadActiveRunSession());
+    const loaded = loadActiveRunSession();
+    if (!loaded) {
+      router.replace("/start");
+      setMounted(true);
+      return;
+    }
+    const lockedSummarySession: ActiveRunSession = {
+      ...loaded,
+      stage: "summary",
+      lastTab: initialTab,
+    };
+    saveActiveRunSession(lockedSummarySession);
+    setSession(lockedSummarySession);
     setMounted(true);
-  }, []);
+  }, [initialTab, router]);
 
   const cv = getInMemoryCv();
 
   return (
     <PageTransition>
       <div className="pc-shell" data-time-theme={activeTheme}>
-        <AsciiCreatureBackdropCanvas species="frogs" theme={activeTheme} />
+        <AsciiCreatureBackdropCanvas species="cranes" theme={activeTheme} />
         <TopBarV2 contextLink={{ href: "/plans", label: copy.plansLink }} />
 
         <main id="main" tabIndex={-1} className="pc-main">
@@ -86,6 +99,13 @@ export default function OfficeAgentDetailPage() {
               cvText={cv.text}
               cvPageCount={cv.pageCount || session.cvMeta.pageCount}
               onTabChangeUrl={(nextTab) => {
+                const updated: ActiveRunSession = {
+                  ...session,
+                  stage: "summary",
+                  lastTab: nextTab,
+                };
+                saveActiveRunSession(updated);
+                setSession(updated);
                 router.replace(`/office/${nextTab}`, { scroll: false });
               }}
             />
