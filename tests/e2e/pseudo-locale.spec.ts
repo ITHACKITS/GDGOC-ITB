@@ -6,7 +6,7 @@ const PSEUDO = "http://localhost:3101";
 test.describe("pseudo-locale layout", () => {
   test("strings are accented, lang is en-XA and nothing overflows at 320 px", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    for (const path of ["/", "/hall", "/about"]) {
+    for (const path of ["/", "/start", "/about"]) {
       await page.goto(PSEUDO + path);
       await expect(page.locator("html")).toHaveAttribute("lang", "en-XA");
       const h1 = await page.locator("h1").innerText();

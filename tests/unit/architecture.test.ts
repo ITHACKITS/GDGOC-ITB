@@ -27,7 +27,7 @@ import {
   savePlan,
   type PlanSnapshot,
   type StartAnswers,
-} from "@/lib/v2";
+} from "@/lib/agents";
 
 function createMemoryStorage(): StorageLike & { dump(): Record<string, string> } {
   const map = new Map<string, string>();
@@ -53,7 +53,7 @@ function createMemoryStorage(): StorageLike & { dump(): Record<string, string> }
   };
 }
 
-describe("Overseas v2 architecture, reducer, API gates, plans storage, reviewer & chat", () => {
+describe("Overseas architecture, reducer, API gates, plans storage, reviewer & chat", () => {
   it("reduceOfficeEvent is pure, tracks meeting/reports/statuses, clips text & bubbles, and ignores unknown events", () => {
     let state = createInitialOfficeState("simulated");
     expect(state.meetingActive).toBe(false);
@@ -194,7 +194,7 @@ describe("Overseas v2 architecture, reducer, API gates, plans storage, reviewer 
     expect(events[0]?.type).toBe("task");
   });
 
-  it("plans-storage persists overseas.v2.plans, supports Undo/delete, caps at 20 plans, and strips CV text", () => {
+  it("plans-storage persists overseas.plans, supports Undo/delete, caps at 20 plans, and strips CV text", () => {
     const store = createMemoryStorage();
     const answers: StartAnswers = {
       destination: "DE",
@@ -252,7 +252,7 @@ describe("Overseas v2 architecture, reducer, API gates, plans storage, reviewer 
       error: PLAN_LIMIT_ERROR,
     });
 
-    // deleteAllLocalData removes overseas.v2.plans too
+    // deleteAllLocalData removes overseas.plans too
     deleteAllLocalData({ storage: store });
     expect(loadPlans(store)).toHaveLength(0);
   });

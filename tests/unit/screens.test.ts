@@ -15,7 +15,7 @@ import {
   scrubUserMessage,
   type PlanSnapshot,
   type StartAnswers,
-} from "@/components/v2/v2-runtime";
+} from "@/components/workspace-runtime";
 
 function listAssetFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -32,7 +32,7 @@ function listAssetFiles(dir: string): string[] {
   return out;
 }
 
-describe("Overseas v2 Postcard Design System, Screen Budgets, Honesty Gates & Runtime Integration", () => {
+describe("Overseas Postcard Design System, Screen Budgets, Honesty Gates & Runtime Integration", () => {
   it("enforces the ONE 48px button system and palette rules in frontend/styles/postcard.css (my critic.md §b1, §b2)", () => {
     const css = readFileSync("frontend/styles/postcard.css", "utf-8");
 
@@ -65,8 +65,8 @@ describe("Overseas v2 Postcard Design System, Screen Budgets, Honesty Gates & Ru
     const landingSrc = readFileSync("frontend/app/page.tsx", "utf-8");
     const startSrc = readFileSync("frontend/app/start/page.tsx", "utf-8");
     const officeSrc = readFileSync("frontend/app/office/page.tsx", "utf-8");
-    const detailSrc = readFileSync("frontend/components/v2/AgentDetailView.tsx", "utf-8");
-    const chatSrc = readFileSync("frontend/components/v2/FlyingChatbot.tsx", "utf-8");
+    const detailSrc = readFileSync("frontend/components/AgentDetailView.tsx", "utf-8");
+    const chatSrc = readFileSync("frontend/components/FlyingChatbot.tsx", "utf-8");
     const pondSrc = readFileSync("frontend/app/plans/page.tsx", "utf-8");
     const planViewSrc = readFileSync("frontend/app/plans/[id]/page.tsx", "utf-8");
     const aboutSrc = readFileSync("frontend/app/about/page.tsx", "utf-8");
@@ -169,7 +169,7 @@ describe("Overseas v2 Postcard Design System, Screen Budgets, Honesty Gates & Ru
     }
   });
 
-  it("integrates v2-runtime agent outputs, reducer, chat proposals, and Plan Reviewer deterministically", () => {
+  it("integrates workspace-runtime agent outputs, reducer, chat proposals, and Plan Reviewer deterministically", () => {
     const answers: StartAnswers = {
       destination: "GB",
       degree: "Master",

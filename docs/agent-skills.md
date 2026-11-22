@@ -8,9 +8,9 @@ This document defines the production architecture behind the Overseas scholarshi
 
 | Layer | Component | Engine | Token Cost | Latency |
 | --- | --- | --- | --- | --- |
-| **Layer 1: Multi-Tier Local-First Extraction & Compression** | `lib/v2/cv-local-extractor.ts` | Tier 1: Microsoft `markitdown` CLI via safe `execFile` (`local-markitdown`) -> Tier 2: native `node:zlib` DOCX/PDF `/FlateDecode` -> Tier 3: Gemini Vision OCR (`< 30` words or images) + LLMLingua-style line ranker + UU PDP PII scrubber | `0` tokens for text PDF/DOCX/PPTX/RTF/TXT | `< 450 ms` (`markitdown`); `< 35 ms` (JS) |
-| **Layer 2: Closed-Loop Step 3 <-> Step 4 Gap Discovery** | `lib/v2/agent-skills.ts` (`computeAgentRequiredGaps`) + `app/api/cv-analyze/route.ts` | Full CV fact detector (`gpa`, `citizenship`, `residenceCountry`, `university`, `major`, `degreeLevel`, `fieldTag`, `highlights`, `birthDate`) + real `Inspector` rules engine (`runCheck` + `inputsNeeded`) + Gemini 2.5 Flash structured JSON (`thinkingBudget: 0`) | `~400–800` input tokens, `<= 520` output tokens | `< 1.5 s` |
-| **Layer 3: 2-Wave Batched All-7 Live Hybrid Agent Office** | `app/api/run/route.ts` + `lib/v2/gemini-client.ts` | Deterministic rules-first baseline (`0` tokens, `< 20 ms`) followed by **2 compact batched live calls** across all 7 agents via `GEMINI_MODEL_CASCADE` (`gemini-2.5-flash` -> `gemini-3.5-flash-lite` -> `gemini-3.1-flash-lite` -> `gemma-4-26b-a4b-it`, 60s per-model 429/503 cooldown) + ~300ms desk stagger & bilingual data-grounded fallback | ~70% quota & input token reduction (`2` batched HTTP calls vs `7`) | Staged SSE (`~4–9 s` total) |
+| **Layer 1: Multi-Tier Local-First Extraction & Compression** | `lib/agents/cv-local-extractor.ts` | Tier 1: Microsoft `markitdown` CLI via safe `execFile` (`local-markitdown`) -> Tier 2: native `node:zlib` DOCX/PDF `/FlateDecode` -> Tier 3: Gemini Vision OCR (`< 30` words or images) + LLMLingua-style line ranker + UU PDP PII scrubber | `0` tokens for text PDF/DOCX/PPTX/RTF/TXT | `< 450 ms` (`markitdown`); `< 35 ms` (JS) |
+| **Layer 2: Closed-Loop Step 3 <-> Step 4 Gap Discovery** | `lib/agents/agent-skills.ts` (`computeAgentRequiredGaps`) + `app/api/cv-analyze/route.ts` | Full CV fact detector (`gpa`, `citizenship`, `residenceCountry`, `university`, `major`, `degreeLevel`, `fieldTag`, `highlights`, `birthDate`) + real `Inspector` rules engine (`runCheck` + `inputsNeeded`) + Gemini 2.5 Flash structured JSON (`thinkingBudget: 0`) | `~400–800` input tokens, `<= 520` output tokens | `< 1.5 s` |
+| **Layer 3: 2-Wave Batched All-7 Live Hybrid Agent Office** | `app/api/run/route.ts` + `lib/agents/gemini-client.ts` | Deterministic rules-first baseline (`0` tokens, `< 20 ms`) followed by **2 compact batched live calls** across all 7 agents via `GEMINI_MODEL_CASCADE` (`gemini-2.5-flash` -> `gemini-3.5-flash-lite` -> `gemini-3.1-flash-lite` -> `gemma-4-26b-a4b-it`, 60s per-model 429/503 cooldown) + ~300ms desk stagger & bilingual data-grounded fallback | ~70% quota & input token reduction (`2` batched HTTP calls vs `7`) | Staged SSE (`~4–9 s` total) |
 | **Layer 4: Live Grounded Companion Chatbot & Plan Reviewer** | `app/api/chat/route.ts`, `app/api/review/route.ts` | PII scrubber + deterministic `ChatProposalDiff` (`baseHash` validated) + live Gemini 2.5 Flash grounded in `dossier`, `tabSummary`, `liveSummary`, and `profileHighlights` + honesty guard | `<= 300` output tokens | `< 1.2 s` |
 
 ---
@@ -53,7 +53,7 @@ Uploaded CV -> MarkItDown CLI (0 tokens) -> PII Scrub & Compress -> Deterministi
 
 ---
 
-## 4. 2-Wave Batched All-7 Live Hybrid Agent Office (`app/api/run/route.ts`, `lib/v2/gemini-client.ts`)
+## 4. 2-Wave Batched All-7 Live Hybrid Agent Office (`app/api/run/route.ts`, `lib/agents/gemini-client.ts`)
 
 When a live `GEMINI_API_KEY` is configured (outside `VITEST=true`), `/api/run` executes the deterministic rules-first baseline (`0` tokens, `< 20 ms`) first, then streams **2 compact batched live calls** via `GEMINI_MODEL_CASCADE` (`gemini-2.5-flash` -> `gemini-3.5-flash-lite` -> `gemini-3.1-flash-lite` -> `gemma-4-26b-a4b-it`, with automatic 60-second cooldown on HTTP `429`/`503`) with ~300ms progressive desk staggers and a rich bilingual (`en`/`id`) data-grounded fallback if all live models are unavailable:
 

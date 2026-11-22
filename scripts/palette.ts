@@ -65,7 +65,7 @@ export const DARK_PIXEL_TOKENS = {
 } as const;
 
 /**
- * Reference-matched visual tokens for Overseas v2:
+ * Reference-matched visual tokens for Overseas:
  * - Video A crimson hero (`#B30A0A`, `#F4ECE0`, koi stops)
  * - Video B obsidian ASCII koi pond (`#090A0D`, `#14161D`, dark glass controls & koi palette)
  * - Digital Postcard warm paper (`#EAE2D6`, `#EDE6D8`, `#FAF4EB`, `#FFFDF9`)
@@ -139,7 +139,7 @@ export const REFERENCE_VISUAL_PALETTE = [
   "#B39AC2", "#C6E0F5", "#C6E6FC", "#D5E3DC", "#D97E2A", "#E04A98",
   "#E8A838", "#E8FAFF", "#EEF6FF", "#FF7BC2", "#FFE6F2", "#FFF3B0",
   "#FFF4D6", "#B8F0FF", "#FFB5DF",
-  // Animated True-Color ASCII Mascot Chatbot (lib/v2/mascot-ascii-data.ts & components/v2/AsciiMascotCanvas.tsx)
+  // Animated True-Color ASCII Mascot Chatbot (lib/mascot-ascii-data.ts & components/AsciiMascotCanvas.tsx)
   "#186894", "#289ED4", "#54D2FF", "#8F3214", "#9E988E", "#C4471C",
   "#D6CFC4", "#D99B38", "#E85D2A", "#F4EFE6", "#FF7844", "#FFD166",
   // Global 4-Theme Pixel-ASCII Grid Backdrops (Morning / Afternoon / Evening / Night)

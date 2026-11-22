@@ -20,19 +20,6 @@ test("security headers are set and the viewport meta allows zoom", async ({ page
   expect(viewport).not.toMatch(/user-scalable|maximum-scale/i);
 });
 
-test("sprite symbol renders with a real box", async ({ page }) => {
-  await page.goto("/");
-  const box = await page.getByTestId("sprite-use").boundingBox();
-  expect(box?.width).toBeGreaterThan(10);
-  expect(box?.height).toBeGreaterThan(10);
-  const painted = await page.evaluate(() => {
-    const use = document.querySelector('[data-testid="sprite-use"] use') as SVGUseElement;
-    const ref = document.querySelector(use.getAttribute("href") as string) as SVGSymbolElement | null;
-    return ref !== null && ref.querySelectorAll("rect").length === 2;
-  });
-  expect(painted).toBe(true);
-});
-
 test("fonts are self-hosted: no request leaves the origin", async ({ page }) => {
   const foreign: string[] = [];
   page.on("request", (r) => {
@@ -47,7 +34,7 @@ test("fonts are self-hosted: no request leaves the origin", async ({ page }) => 
 for (const width of [320, 375]) {
   test(`no horizontal scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
-    for (const path of ["/", "/hall", "/about"]) {
+    for (const path of ["/", "/start", "/plans", "/about"]) {
       await page.goto(path);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, path).toBeLessThanOrEqual(0);

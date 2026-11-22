@@ -19,13 +19,6 @@ export default defineConfig({
       reuseExistingServer: true,
       timeout: 240_000,
     },
-    {
-      command: "pnpm exec tsx scripts/serve-dev-pages.ts",
-      url: "http://localhost:3102/api/health",
-      reuseExistingServer: true,
-      timeout: 240_000,
-      env: { OVERSEAS_DEV_PAGES: "1", PLAYWRIGHT_WAIT_BASE: "1" },
-    },
   ],
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3100" } },

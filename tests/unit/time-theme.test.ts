@@ -9,7 +9,7 @@ import {
   nextThemePreference,
   parseThemeQueryParam,
   type TimeOfDayTheme,
-} from "@/lib/v2/time-theme";
+} from "@/lib/time-theme";
 
 describe("real-life time-of-day landing theme logic", () => {
   it("maps every hour 0..23 to the exact morning, afternoon, evening, or night period", () => {

@@ -1,7 +1,7 @@
 {
   "_comment": "Performance budget (desain 5.7 and 11.6, spec 11.7). Values are targets, not measurements. Enforced by `pnpm perf` where it can be measured offline; Lighthouse-only metrics are listed under notMeasuredYet.",
   "landing": { "scriptGzipKbBeyondFramework": 60, "fontsKb": 125 },
-  "hall": { "scriptGzipKbIncludingReact": 180, "fontsKb": 175 },
+  "workspace": { "scriptGzipKbIncludingReact": 180, "fontsKb": 175 },
   "spriteSheetGzipKb": 150,
   "heroKb": 70,
   "grainTileKb": 8,

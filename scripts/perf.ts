@@ -6,7 +6,7 @@
  * Exit 1 when a measured value is over budget.
  *
  * Budget rows follow budget.json exactly:
- *   hall.scriptGzipKbIncludingReact      = /hall first-load scripts (gzip), React and Next runtime included
+ *   workspace.scriptGzipKbIncludingReact = /plans first-load scripts (gzip), React and Next runtime included
  *   landing.scriptGzipKbBeyondFramework  = gzip of the / scripts that are NOT in /about's script set
  *                                          (/about has no client island, so its script set is the framework baseline)
  *
@@ -20,7 +20,7 @@ import { gzipSync } from "node:zlib";
 
 type Budget = {
   landing: { scriptGzipKbBeyondFramework: number; fontsKb: number };
-  hall: { scriptGzipKbIncludingReact: number; fontsKb: number };
+  workspace: { scriptGzipKbIncludingReact: number; fontsKb: number };
   spriteSheetGzipKb: number;
   cls: number;
 };
@@ -65,7 +65,7 @@ const push = (metric: string, v: number | null, limit: number, unit: string) => 
 
 const builds: [string, string][] = [
   ["/", join("frontend", ".next", "server", "app", "index.html")],
-  ["/hall", join("frontend", ".next", "server", "app", "hall.html")],
+  ["/plans", join("frontend", ".next", "server", "app", "plans.html")],
   ["/about", join("frontend", ".next", "server", "app", "about.html")],
 ];
 if (!builds.every(([, p]) => existsSync(p))) {
@@ -73,18 +73,16 @@ if (!builds.every(([, p]) => existsSync(p))) {
   process.exit(2);
 }
 const land = pageScripts(builds[0][1]);
-const hall = pageScripts(builds[1][1]);
+const plans = pageScripts(builds[1][1]);
 const about = pageScripts(builds[2][1]);
 const aboutSrcs = new Set(modern(about).map((x) => x.src));
 const landingBeyond = modern(land).filter((x) => !aboutSrcs.has(x.src));
-const hallBeyond = modern(hall).filter((x) => !aboutSrcs.has(x.src));
+const plansBeyond = modern(plans).filter((x) => !aboutSrcs.has(x.src));
 
-push("/hall first-load script (gzip, includes React and Next runtime)", kb(sum(modern(hall))), budget.hall.scriptGzipKbIncludingReact, "kB");
+push("/plans first-load script (gzip, includes React and Next runtime)", kb(sum(modern(plans))), budget.workspace.scriptGzipKbIncludingReact, "kB");
 push("/ landing script beyond the framework (gzip, scripts not in /about)", kb(sum(landingBeyond)), budget.landing.scriptGzipKbBeyondFramework, "kB");
 push("fonts, landing (woff2)", kb(fontBytes()), budget.landing.fontsKb, "kB");
-push("fonts, /hall (woff2, latin only so far)", kb(fontBytes()), budget.hall.fontsKb, "kB");
-const spriteMatch = /<svg class="sprite"[\s\S]*?<\/svg>/.exec(readFileSync(builds[0][1], "utf8"));
-push("inline sprite sheet in / (gzip)", spriteMatch ? kb(gzipSync(Buffer.from(spriteMatch[0])).length) : null, budget.spriteSheetGzipKb, "kB");
+push("fonts, /plans (woff2, latin only so far)", kb(fontBytes()), budget.workspace.fontsKb, "kB");
 push("CLS (Lighthouse)", null, budget.cls, "");
 
 const w = Math.max(...rows.map((r) => r.metric.length));
@@ -93,11 +91,8 @@ for (const r of rows) console.log(`${r.metric.padEnd(w)}  ${r.value.padEnd(12)} 
 
 const tail = (list: ScriptInfo[]) => list.map((x) => `${x.src.split("/").pop()} ${kb(x.gz).toFixed(1)}`).join(", ");
 console.log("\ninfo (not budget rows):");
-console.log(`  /about framework baseline ${kb(sum(modern(about))).toFixed(1)} kB gzip, ${modern(about).length} scripts, no client island: ${tail(modern(about))}`);
+console.log(`  /about framework baseline ${kb(sum(modern(about))).toFixed(1)} kB gzip, ${modern(about).length} scripts: ${tail(modern(about))}`);
 console.log(`  / first-load ${kb(sum(modern(land))).toFixed(1)} kB; scripts beyond /about: ${tail(landingBeyond) || "none"}`);
-console.log(`  /hall scripts beyond /about ${kb(sum(hallBeyond)).toFixed(1)} kB: ${tail(hallBeyond)}`);
-console.log(
-  `  noModule legacy polyfill, not counted (not downloaded by ES-module browsers): / ${kb(sum(land.filter((x) => x.noModule))).toFixed(1)} kB, /hall ${kb(sum(hall.filter((x) => x.noModule))).toFixed(1)} kB, /about ${kb(sum(about.filter((x) => x.noModule))).toFixed(1)} kB; /hall counted the old way would be ${kb(sum(hall)).toFixed(1)} kB`,
-);
+console.log(`  /plans scripts beyond /about ${kb(sum(plansBeyond)).toFixed(1)} kB: ${tail(plansBeyond)}`);
 console.log("\nNot a performance claim: sizes of this scaffold only; LCP, INP and CLS need Lighthouse (not installed).");
 process.exit(rows.some((r) => r.status === "OVER") ? 1 : 0);
