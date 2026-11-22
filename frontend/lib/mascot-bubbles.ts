@@ -17,7 +17,7 @@ interface BilingualText {
   readonly id: string;
 }
 
-export const MASCOT_BUBBLE_DISMISS_PREFIX = "overseas.v2.bubble_dismissed.";
+export const MASCOT_BUBBLE_DISMISS_PREFIX = "overseas.bubble_dismissed.";
 
 const ROUTE_BUBBLE_COPY: Readonly<Record<string, BilingualText>> = {
   home: {

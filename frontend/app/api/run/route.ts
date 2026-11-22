@@ -5,19 +5,19 @@ import {
   readAdminSourcesStore,
   type CustomScholarshipSource,
   type VerificationOverride,
-} from "@/lib/v2/admin-sources";
-import { compressCvForLlm } from "@/lib/v2/cv-local-extractor";
+} from "@/lib/admin-sources";
+import { compressCvForLlm } from "@/lib/agents/cv-local-extractor";
 import {
   callGeminiJson,
   getLastSuccessfulGeminiModel,
   hasLiveGeminiKey,
   isLiveLlmEnabled,
-} from "@/lib/v2/gemini-client";
+} from "@/lib/agents/gemini-client";
 import {
   runDeterministicAgents,
   sanitizeEligibilityClaims,
-} from "@/lib/v2/reducer";
-import { fetchSchemeMediaImages } from "@/lib/v2/scheme-media";
+} from "@/lib/agents/reducer";
+import { fetchSchemeMediaImages } from "@/lib/scheme-media";
 import {
   StartAnswersSchema,
   type AgentId,
@@ -28,7 +28,7 @@ import {
   type PlannerOutput,
   type StartAnswers,
   type TelegraphistOutput,
-} from "@/lib/v2/types";
+} from "@/lib/agents/types";
 
 const MAX_BODY_BYTES = 100_000;
 const STAGGER_MS = 300;

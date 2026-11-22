@@ -10,14 +10,14 @@ import {
   getRuleById,
   getSchemeById,
 } from "@/lib/data";
-import { AgentOffice3DFrame } from "@/components/v2/AgentOffice3DFrame";
-import { AsciiCreatureBackdropCanvas } from "@/components/v2/AsciiCreatureBackdropCanvas";
-import { PageTransition } from "@/components/v2/PageTransition";
-import { useIsReducedMotion } from "@/components/v2/PostcardArt";
-import { TopBarV2 } from "@/components/v2/TopBarV2";
+import { AgentOffice3DFrame } from "@/components/AgentOffice3DFrame";
+import { AsciiCreatureBackdropCanvas } from "@/components/AsciiCreatureBackdropCanvas";
+import { PageTransition } from "@/components/PageTransition";
+import { useIsReducedMotion } from "@/components/PostcardArt";
+import { TopBar } from "@/components/TopBar";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
-import { getFallbackMediaForPlan } from "@/lib/v2/scheme-media";
-import { useTimeTheme } from "@/lib/v2/time-theme";
+import { getFallbackMediaForPlan } from "@/lib/scheme-media";
+import { useTimeTheme } from "@/lib/time-theme";
 import "@/styles/workspace-overhaul.css";
 import {
   AGENT_ROSTER,
@@ -35,9 +35,9 @@ import {
   type OfficeState,
   type StartAnswers,
   type TabAgentId,
-} from "@/components/v2/v2-runtime";
+} from "@/components/workspace-runtime";
 
-const LIVE_OUTPUTS_SESSION_KEY = "overseas.v2.live_outputs";
+const LIVE_OUTPUTS_SESSION_KEY = "overseas.live_outputs";
 
 type OfficePhase = "screening" | "selecting" | "delegating" | "complete";
 
@@ -1031,7 +1031,7 @@ export default function OfficePage() {
     <PageTransition>
       <div className="pc-shell pc-office-shell" data-time-theme={activeTheme}>
         <AsciiCreatureBackdropCanvas species="frogs" theme={activeTheme} />
-        <TopBarV2
+        <TopBar
           contextLink={{
             href: "/plans",
             label: lang === "id" ? "Rencana" : "Plans",

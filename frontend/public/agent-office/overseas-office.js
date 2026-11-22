@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ROLES, buildAgent, animateAgent, buildStatusIndicator, softBox } from './js/agents.js';
 import { buildGraph, makeRoute, routeBetween, routeAt } from './js/nav.js';
-import { buildOffice3, officeMap } from './js/office-v3.js';
+import { buildOffice3, officeMap } from './js/office-scene.js';
 import { applyTheme } from './js/themes.js';
 
 const AGENT_SCALE = 0.6;

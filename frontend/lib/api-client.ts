@@ -6,7 +6,7 @@ import {
   runDeterministicAgents,
   type HandleChatTurnInput,
   type HandleChatTurnOutput,
-} from "@/lib/v2/reducer";
+} from "@/lib/agents/reducer";
 import type {
   AgentOutputsBundle,
   Dossier,
@@ -15,7 +15,7 @@ import type {
   PlanReviewReport,
   PlanSnapshot,
   StartAnswers,
-} from "@/lib/v2/types";
+} from "@/lib/agents/types";
 
 export interface InMemoryOfficeSession {
   answers: StartAnswers;

@@ -4,9 +4,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import "@/styles/auth.css";
-import { AsciiAuthCanvas } from "@/components/v2/AsciiAuthCanvas";
-import { OverseasCompassLogo } from "@/components/v2/OverseasLogo";
-import { PageTransition } from "@/components/v2/PageTransition";
+import { AsciiAuthCanvas } from "@/components/AsciiAuthCanvas";
+import { OverseasCompassLogo } from "@/components/OverseasLogo";
+import { PageTransition } from "@/components/PageTransition";
 import { useLanguage } from "@/lib/i18n/use-language";
 import {
   ACCOUNT_STORAGE_KEY,
@@ -16,12 +16,12 @@ import {
   loadActiveRunSession,
   loadPrefs,
   seedDemoAccountForEmail,
-} from "@/components/v2/v2-runtime";
+} from "@/components/workspace-runtime";
 import {
   resolveActiveTheme,
   SKY_THEME_STORAGE_KEY,
   type TimeOfDayTheme,
-} from "@/lib/v2/time-theme";
+} from "@/lib/time-theme";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;

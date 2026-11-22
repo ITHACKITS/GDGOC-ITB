@@ -3,33 +3,33 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AsciiCreatureBackdropCanvas } from "@/components/v2/AsciiCreatureBackdropCanvas";
-import { ConfirmDeleteModal } from "@/components/v2/ConfirmDeleteModal";
+import { AsciiCreatureBackdropCanvas } from "@/components/AsciiCreatureBackdropCanvas";
+import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
 import {
   FlagKoiPondCanvas,
   getKoiVarietyMeta,
   resolvePlanCountryCode,
   type HoveredKoiInfo,
-} from "@/components/v2/FlagKoiPondCanvas";
-import { PageTransition } from "@/components/v2/PageTransition";
-import { PlanFolderCard } from "@/components/v2/PlanFolderCard";
-import { StatusLamp, useIsReducedMotion } from "@/components/v2/PostcardArt";
-import { ThemedSelect } from "@/components/v2/ThemedSelect";
-import { TopBarV2 } from "@/components/v2/TopBarV2";
+} from "@/components/FlagKoiPondCanvas";
+import { PageTransition } from "@/components/PageTransition";
+import { PlanFolderCard } from "@/components/PlanFolderCard";
+import { StatusLamp, useIsReducedMotion } from "@/components/PostcardArt";
+import { ThemedSelect } from "@/components/ThemedSelect";
+import { TopBar } from "@/components/TopBar";
 import { useLanguage } from "@/lib/i18n/use-language";
-import { localizeCountryName, localizeDegree } from "@/lib/v2/living-costs";
-import { getFallbackMediaForPlan } from "@/lib/v2/scheme-media";
-import { useTimeTheme } from "@/lib/v2/time-theme";
+import { localizeCountryName, localizeDegree } from "@/lib/living-costs";
+import { getFallbackMediaForPlan } from "@/lib/scheme-media";
+import { useTimeTheme } from "@/lib/time-theme";
 import {
   ACCOUNT_STORAGE_KEY,
   COUNTRY_OPTIONS,
   DEMO_ACCOUNT_EMAIL,
-  deleteAllV2Data,
+  deleteAllWorkspaceData,
   loadSavedPlans,
   removePlanSnapshot,
   seedDemoAccountForEmail,
   type PlanSnapshot,
-} from "@/components/v2/v2-runtime";
+} from "@/components/workspace-runtime";
 
 function getCountryLabel(code: string, lang: "en" | "id" = "en"): string {
   const base = COUNTRY_OPTIONS.find((c) => c.code === code)?.label ?? code;
@@ -132,7 +132,7 @@ export default function PlansPondPage() {
   };
 
   const handleDeleteMyData = () => {
-    deleteAllV2Data();
+    deleteAllWorkspaceData();
     setPlans([]);
     setHoveredKoi(null);
     setFocusedId(null);
@@ -190,7 +190,7 @@ export default function PlansPondPage() {
           />
         )}
 
-        <TopBarV2
+        <TopBar
           contextLink={{
             href: "/start",
             label: isId ? "Rencana baru" : "New plan",

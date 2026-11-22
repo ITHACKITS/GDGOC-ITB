@@ -3,18 +3,18 @@ import {
   computeAgentRequiredGaps,
   type CvFollowUpQuestion,
   type ExtractedCvProfile,
-} from "@/lib/v2/agent-skills";
-import { countWords, parseCvPrefill } from "@/lib/v2/cv-extract";
+} from "@/lib/agents/agent-skills";
+import { countWords, parseCvPrefill } from "@/lib/agents/cv-extract";
 import {
   compressCvForLlm,
   extractDocumentLocally,
   scrubPii,
-} from "@/lib/v2/cv-local-extractor";
+} from "@/lib/agents/cv-local-extractor";
 import {
   GEMINI_MODEL,
   callGeminiJson,
   isLiveLlmEnabled,
-} from "@/lib/v2/gemini-client";
+} from "@/lib/agents/gemini-client";
 
 export type { CvFollowUpQuestion, ExtractedCvProfile };
 

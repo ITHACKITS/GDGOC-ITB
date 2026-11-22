@@ -3,17 +3,17 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AgentDetailView } from "@/components/v2/AgentDetailView";
-import { AsciiCreatureBackdropCanvas } from "@/components/v2/AsciiCreatureBackdropCanvas";
-import { PageTransition } from "@/components/v2/PageTransition";
-import { TopBarV2 } from "@/components/v2/TopBarV2";
+import { AgentDetailView } from "@/components/AgentDetailView";
+import { AsciiCreatureBackdropCanvas } from "@/components/AsciiCreatureBackdropCanvas";
+import { PageTransition } from "@/components/PageTransition";
+import { TopBar } from "@/components/TopBar";
 import { useLanguage } from "@/lib/i18n/use-language";
-import { useTimeTheme } from "@/lib/v2/time-theme";
+import { useTimeTheme } from "@/lib/time-theme";
 import {
   loadSavedPlans,
   removePlanSnapshot,
   type PlanSnapshot,
-} from "@/components/v2/v2-runtime";
+} from "@/components/workspace-runtime";
 
 export default function PlanDetailPage() {
   const params = useParams<{ id?: string }>();
@@ -43,7 +43,7 @@ export default function PlanDetailPage() {
     <PageTransition>
       <div className="pc-shell" data-time-theme={activeTheme}>
         <AsciiCreatureBackdropCanvas species="cranes" theme={activeTheme} />
-        <TopBarV2
+        <TopBar
           contextLink={{
             href: "/plans",
             label: isId ? "Kembali ke rencana" : "Back to pond",

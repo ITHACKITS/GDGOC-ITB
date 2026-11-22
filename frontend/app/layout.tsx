@@ -2,9 +2,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { htmlLang, t } from "@/lib/i18n";
-import { SpriteSheet } from "@/components/Sprite";
-import { AsciiPageTransition } from "@/components/v2/AsciiPageTransition";
-import { GlobalMascotChatbot } from "@/components/v2/GlobalMascotChatbot";
+import { AsciiPageTransition } from "@/components/AsciiPageTransition";
+import { GlobalMascotChatbot } from "@/components/GlobalMascotChatbot";
 
 const pixelify = localFont({
   src: "./fonts/pixelify-sans-latin-wght-normal.woff2",
@@ -49,7 +48,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang={htmlLang()} className={`${pixelify.variable} ${fell.variable} ${sourceSerif.variable}`}>
       <body>
         <a className="skip-link" href="#main">{t("nav.skipToMain")}</a>
-        <SpriteSheet />
         <AsciiPageTransition />
         <GlobalMascotChatbot />
         {children}

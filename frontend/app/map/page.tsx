@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { MapExplorerClient } from "@/components/v2/MapExplorerClient";
-import { PageTransition } from "@/components/v2/PageTransition";
+import { MapExplorerClient } from "@/components/MapExplorerClient";
+import { PageTransition } from "@/components/PageTransition";
 
 export const metadata: Metadata = {
   title: "Scholarship Map & Living Costs - Overseas",

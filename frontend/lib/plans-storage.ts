@@ -7,9 +7,9 @@ import {
   type KoiPattern,
   type PlanSnapshot,
   type StartAnswers,
-} from "@/lib/v2/types";
+} from "@/lib/agents/types";
 
-export const PLANS_STORAGE_KEY = "overseas.v2.plans";
+export const PLANS_STORAGE_KEY = "overseas.plans";
 export const PLAN_LIMIT_ERROR = "20 plans saved. Delete one first.";
 
 const KOI_PATTERNS: readonly KoiPattern[] = [
@@ -140,7 +140,7 @@ export type SavePlanResult =
     };
 
 /**
- * Persists a `PlanSnapshot` under `overseas.v2.plans` (`my critic.md` §c Screen 7).
+ * Persists a `PlanSnapshot` under `overseas.plans` (`my critic.md` §c Screen 7).
  * - Strips any `cvText` / `rawPdf` properties recursively before validation and storage.
  * - Enforces the 20-plan maximum: a 21st distinct plan returns `{ ok: false, error: "20 plans saved. Delete one first." }`.
  * - Idempotent if the exact plan ID is already saved.

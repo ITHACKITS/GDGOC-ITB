@@ -305,7 +305,7 @@ export function nextThemePreference(
   return next === liveTheme ? "auto" : next;
 }
 
-export const SKY_THEME_STORAGE_KEY = "overseas.v2.skyTheme";
+export const SKY_THEME_STORAGE_KEY = "overseas.skyTheme";
 
 export function loadSavedThemePreference(): ThemePreference {
   if (typeof window === "undefined") return "auto";

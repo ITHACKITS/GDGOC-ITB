@@ -3,12 +3,12 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AgentDetailView } from "@/components/v2/AgentDetailView";
-import { AsciiCreatureBackdropCanvas } from "@/components/v2/AsciiCreatureBackdropCanvas";
-import { PageTransition } from "@/components/v2/PageTransition";
-import { TopBarV2 } from "@/components/v2/TopBarV2";
+import { AgentDetailView } from "@/components/AgentDetailView";
+import { AsciiCreatureBackdropCanvas } from "@/components/AsciiCreatureBackdropCanvas";
+import { PageTransition } from "@/components/PageTransition";
+import { TopBar } from "@/components/TopBar";
 import { useLanguage } from "@/lib/i18n/use-language";
-import { useTimeTheme } from "@/lib/v2/time-theme";
+import { useTimeTheme } from "@/lib/time-theme";
 import {
   getInMemoryCv,
   isTabAgentId,
@@ -16,7 +16,7 @@ import {
   saveActiveRunSession,
   type ActiveRunSession,
   type TabAgentId,
-} from "@/components/v2/v2-runtime";
+} from "@/components/workspace-runtime";
 
 const OFFICE_DETAIL_PAGE_COPY = {
   en: {
@@ -66,7 +66,7 @@ export default function OfficeAgentDetailPage() {
     <PageTransition>
       <div className="pc-shell" data-time-theme={activeTheme}>
         <AsciiCreatureBackdropCanvas species="cranes" theme={activeTheme} />
-        <TopBarV2 contextLink={{ href: "/plans", label: copy.plansLink }} />
+        <TopBar contextLink={{ href: "/plans", label: copy.plansLink }} />
 
         <main id="main" tabIndex={-1} className="pc-main">
           {!mounted ? null : !session ? (

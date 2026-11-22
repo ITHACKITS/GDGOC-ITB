@@ -1,18 +1,18 @@
-import { countWords } from "@/lib/v2/cv-extract";
+import { countWords } from "@/lib/agents/cv-extract";
 import {
   extractDocumentLocally,
   scrubPii,
-} from "@/lib/v2/cv-local-extractor";
+} from "@/lib/agents/cv-local-extractor";
 import {
   getDocumentRubric,
   type DocumentCriterionRubric,
   type DocumentRubric,
-} from "@/lib/v2/document-rubrics";
+} from "@/lib/agents/document-rubrics";
 import {
   callGeminiJson,
   isLiveLlmEnabled,
-} from "@/lib/v2/gemini-client";
-import { sanitizeEligibilityClaims } from "@/lib/v2/reducer";
+} from "@/lib/agents/gemini-client";
+import { sanitizeEligibilityClaims } from "@/lib/agents/reducer";
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB
 const MAX_JSON_BODY_BYTES = 6_200_000;

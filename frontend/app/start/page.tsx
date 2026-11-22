@@ -2,17 +2,17 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AsciiKoiLoadingSpinner } from "@/components/v2/AsciiKoiLoadingSpinner";
-import { AsciiKoiPondCanvas } from "@/components/v2/AsciiKoiPondCanvas";
-import { ConfirmDeleteModal } from "@/components/v2/ConfirmDeleteModal";
+import { AsciiKoiLoadingSpinner } from "@/components/AsciiKoiLoadingSpinner";
+import { AsciiKoiPondCanvas } from "@/components/AsciiKoiPondCanvas";
+import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
 import {
   CvFilePreviewCard,
   CvFolderDropzone,
   type UploadedCvMeta,
-} from "@/components/v2/CvFolderDropzone";
-import { OverseasCompassLogo } from "@/components/v2/OverseasLogo";
-import { PageTransition } from "@/components/v2/PageTransition";
-import { TopBarV2 } from "@/components/v2/TopBarV2";
+} from "@/components/CvFolderDropzone";
+import { OverseasCompassLogo } from "@/components/OverseasLogo";
+import { PageTransition } from "@/components/PageTransition";
+import { TopBar } from "@/components/TopBar";
 import {
   buildDossierFromStartAnswers,
   clearInMemoryCv,
@@ -23,22 +23,22 @@ import {
   saveActiveRunSession,
   setInMemoryCv,
   type StartAnswers,
-} from "@/components/v2/v2-runtime";
+} from "@/components/workspace-runtime";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
-import { localizeCountryName, localizeDegree } from "@/lib/v2/living-costs";
+import { localizeCountryName, localizeDegree } from "@/lib/living-costs";
 import {
   resolveActiveTheme,
   SKY_THEME_STORAGE_KEY,
   type TimeOfDayTheme,
-} from "@/lib/v2/time-theme";
+} from "@/lib/time-theme";
 
-const ACCOUNT_STORAGE_KEY = "overseas.v2.account";
-const EXTRACTED_PROFILE_SESSION_KEY = "overseas.v2.extracted_profile";
-const LIVE_OUTPUTS_SESSION_KEY = "overseas.v2.live_outputs";
+const ACCOUNT_STORAGE_KEY = "overseas.account";
+const EXTRACTED_PROFILE_SESSION_KEY = "overseas.extracted_profile";
+const LIVE_OUTPUTS_SESSION_KEY = "overseas.live_outputs";
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-// Preserved screen contract invariants for tests/unit/v2-screens.test.ts
+// Preserved screen contract invariants for tests/unit/screens.test.ts
 const START_CONTRACT_STRINGS = {
   consent: "I agree to process my CV here only. Delete anytime.",
   dropTitle: "Drop your CV here",
@@ -654,7 +654,7 @@ export default function StartPage() {
       if (
         event.key === null ||
         event.key === SKY_THEME_STORAGE_KEY ||
-        event.key === "overseas.v2.sky_theme"
+        event.key === "overseas.sky_theme"
       ) {
         syncTheme();
       }
@@ -1257,7 +1257,7 @@ export default function StartPage() {
       >
         <AsciiKoiPondCanvas {...koiCanvasProps} />
 
-        <TopBarV2 />
+        <TopBar />
 
         <main id="main" tabIndex={-1} className="pc-dark-pond__main">
           {stage === "analyzing" ? (

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export type AppLanguage = "en" | "id";
 
-export const LANG_STORAGE_KEY = "overseas.v2.lang";
+export const LANG_STORAGE_KEY = "overseas.lang";
 export const LANG_CHANGE_EVENT = "overseas-lang-change";
 
 export function normalizeLanguage(raw: unknown): AppLanguage {

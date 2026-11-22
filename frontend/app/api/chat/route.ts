@@ -3,17 +3,17 @@ import { createEmptyDossier } from "@/lib/data/empty-dossier";
 import type { Dossier } from "@/lib/data/schemas";
 import { runCheck } from "@/lib/engine";
 import type { AppLanguage } from "@/lib/i18n/use-language";
-import { AGENT_SKILLS } from "@/lib/v2/agent-skills";
+import { AGENT_SKILLS } from "@/lib/agents/agent-skills";
 import {
   GEMINI_MODEL,
   callGeminiText,
   isLiveLlmEnabled,
-} from "@/lib/v2/gemini-client";
+} from "@/lib/agents/gemini-client";
 import {
   handleChatTurn,
   sanitizeEligibilityClaims,
   scrubChatPii,
-} from "@/lib/v2/reducer";
+} from "@/lib/agents/reducer";
 
 const MAX_BODY_BYTES = 100_000;
 

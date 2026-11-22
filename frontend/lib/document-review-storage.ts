@@ -7,7 +7,7 @@
  * are NEVER persisted to localStorage.
  */
 
-export const DOC_REVIEW_STORAGE_PREFIX = "overseas.v2.doc_reviews.";
+export const DOC_REVIEW_STORAGE_PREFIX = "overseas.doc_reviews.";
 
 export type StoredCriterionStatus = "met" | "partly" | "missing";
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AdminDashboardClient } from "@/components/v2/AdminDashboardClient";
-import { PageTransition } from "@/components/v2/PageTransition";
-import { getAdminCatalogSnapshot } from "@/frontend/lib/v2/admin-sources";
+import { AdminDashboardClient } from "@/components/AdminDashboardClient";
+import { PageTransition } from "@/components/PageTransition";
+import { getAdminCatalogSnapshot } from "@/frontend/lib/admin-sources";
 
 export const dynamic = "force-dynamic";
 

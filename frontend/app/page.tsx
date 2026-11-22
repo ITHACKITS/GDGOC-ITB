@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LandingHeroV2 } from "@/components/v2/LandingHeroV2";
-import { PageTransition } from "@/components/v2/PageTransition";
+import { LandingHero } from "@/components/LandingHero";
+import { PageTransition } from "@/components/PageTransition";
 
 export const metadata: Metadata = {
   title: "Overseas: Find your way abroad.",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <PageTransition>
-      <LandingHeroV2
+      <LandingHero
         subtitle="Check scholarships against your CV. Plans stay in your browser."
         honestyLabels={["Unverified", "AI-made", "No percent scores"]}
         startCta={

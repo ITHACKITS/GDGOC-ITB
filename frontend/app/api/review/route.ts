@@ -1,12 +1,12 @@
 import type { AppLanguage } from "@/lib/i18n/use-language";
-import { AGENT_SKILLS } from "@/lib/v2/agent-skills";
+import { AGENT_SKILLS } from "@/lib/agents/agent-skills";
 import {
   GEMINI_MODEL,
   callGeminiText,
   isLiveLlmEnabled,
-} from "@/lib/v2/gemini-client";
-import { reviewSavedPlan } from "@/lib/v2/reducer";
-import { PlanSnapshotSchema, type OfficeEvent } from "@/lib/v2/types";
+} from "@/lib/agents/gemini-client";
+import { reviewSavedPlan } from "@/lib/agents/reducer";
+import { PlanSnapshotSchema, type OfficeEvent } from "@/lib/agents/types";
 
 const MAX_BODY_BYTES = 100_000;
 

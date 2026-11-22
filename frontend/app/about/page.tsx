@@ -3,8 +3,8 @@ import statusData from "@/data/status.json";
 import {
   AboutMonographClient,
   type AboutStatusRow,
-} from "@/components/v2/AboutMonographClient";
-import { PageTransition } from "@/components/v2/PageTransition";
+} from "@/components/AboutMonographClient";
+import { PageTransition } from "@/components/PageTransition";
 import { getDatasetMeta } from "@/lib/data";
 import { t } from "@/lib/i18n";
 

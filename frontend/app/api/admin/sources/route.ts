@@ -5,7 +5,7 @@ import {
   getAdminCatalogSnapshot,
   updateSourceVerificationOrStatus,
   upsertCustomSource,
-} from "@/frontend/lib/v2/admin-sources";
+} from "@/frontend/lib/admin-sources";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

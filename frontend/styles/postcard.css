@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Overseas v2 — Unified Dark Obsidian Pixel-Art / ASCII-Grid Design System
+   Overseas — Unified Dark Obsidian Pixel-Art / ASCII-Grid Design System
    Ground:      #090A0D (Deep obsidian + subtle #14161D 12px pixel-grid lines)
    Surface:     #0F1117 / rgba(15, 17, 23, 0.88) frosted dark glass
    Basin:       #0B0D13 (Recessed dark pixel pond stage)
@@ -658,7 +658,7 @@ code {
 }
 
 /* ==========================================================================
-   Shared Floating Dark-Glass Pill Bar & Orb Tokens (/ & /start & TopBarV2)
+   Shared Floating Dark-Glass Pill Bar & Orb Tokens (/ & /start & TopBar)
    ========================================================================== */
 
 .pc-dark-pond {
