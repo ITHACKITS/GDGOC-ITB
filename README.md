@@ -101,7 +101,7 @@ Overseas combines local CV extraction, an exact-arithmetic deterministic rules e
 
 ### 7. Role-Based Source Management & Verification Desk (`/admin`)
 - Protected by server-side Role-Based Access Control (RBAC): signing in with administrator credentials through the unified `/login` screen routes directly to `/admin` with an isolated `HttpOnly`, `SameSite=Strict` session (`X-Robots-Tag: noindex`). Never linked in public navigation or the landing footer.
-- Features a **Visual Portal Registry** with live website captures of all 15 official scholarship portals, a sticky right-hand **Curator Inspector** with human verification toggles and reviewer notes, SSRF/DNS-safe HTTPS URL discovery, and a signed **Curator Audit Log**.
+- Features a full-width 3-column **Visual Portal Registry** with live website captures of all 15 official scholarship portals, a centered **Source Inspector pop-up modal** with human verification toggles, reviewer notes, and signed **Curator Audit Log**, plus SSRF/DNS-safe HTTPS URL discovery.
 
 ### 8. Public Field Almanac & Official Source Portal Atlas (`/about`)
 - Student-facing transparency spread accessible from the landing page header (`About`) and footer, featuring an interactive **Official Scholarship Portal Atlas** with live browser captures and direct links to all 15 authoritative scholarship websites, strict Rules-vs-AI disclosure, and one-click UU PDP local data removal.
@@ -146,7 +146,7 @@ Overseas combines local CV extraction, an exact-arithmetic deterministic rules e
 
 | Unified Role-Based Sign In (`/login`) | Source Press & Verification Desk (`/admin`) |
 | :---: | :---: |
-| <img src="docs/screenshots/13-login-page.png" width="440" alt="Unified Overseas Sign-In Page with Role-Based Routing for Scholars and Administrators" /> | <img src="docs/screenshots/14-admin-dashboard.png" width="440" alt="Authenticated Visual Portal Registry, Sticky Curator Inspector, and Audit Trail" /> |
+| <img src="docs/screenshots/13-login-page.png" width="440" alt="Unified Overseas Sign-In Page with Role-Based Routing for Scholars and Administrators" /> | <img src="docs/screenshots/14-admin-dashboard.png" width="440" alt="Authenticated Visual Portal Registry with Centered Source Inspector Pop-Up Modal and Audit Trail" /> |
 
 ## Try It in Three Steps
 
