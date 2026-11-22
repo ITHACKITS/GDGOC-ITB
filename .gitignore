@@ -21,9 +21,13 @@ docs/trial/
 docs/specs/my-critic.md
 *.log
 
-# third-party and reference material (handbook, abstract, recordings, personal CVs)
+# third-party and reference material (handbook, abstract, recordings, personal CVs, root ref images)
 docs/reference/
 *.mp4
+!frontend/public/videos/walkthrough/*.mp4
+/*.jpg
+/*.jpeg
+/*.png
 *-CV.pdf
 
 # build output

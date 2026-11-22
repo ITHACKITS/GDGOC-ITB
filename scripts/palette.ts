@@ -149,6 +149,8 @@ export const REFERENCE_VISUAL_PALETTE = [
   "#76C850", "#58A838", "#3B7A24", "#265416",
   "#48F596", "#2AD878", "#22C868", "#148E48", "#146838",
   "#D8F4EE", "#88D8C8", "#E07868", "#E8FFF4",
+  // Luminous Pixel-ASCII Jellyfish (/map) from Screen Recording 2026-11-21 173354.mp4
+  "#E848E8", "#C864E8", "#9B42C8", "#6E2898", "#E8D0F8", "#B898D8",
 ] as const;
 
 export const PALETTE: ReadonlySet<string> = new Set(
