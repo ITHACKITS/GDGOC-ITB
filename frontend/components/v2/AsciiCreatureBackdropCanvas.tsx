@@ -12,6 +12,8 @@ import { useIsReducedMotion } from "./PostcardArt";
 export type AsciiBackdropSpecies =
   | "frogs"
   | "dragonflies"
+  | "cranes"
+  | "jellyfish"
   | "turtles"
   | "mantas"
   | "dolphins";
@@ -19,12 +21,13 @@ export type AsciiBackdropSpecies =
 const CELL = 7;
 const LEVEL_GLYPHS = ".:=+*#%@W";
 
-// 17 crisp monospace ASCII glyphs pre-rendered into 7x7px GPU sprite atlas for Frogs & Dragonflies:
+// 22 crisp monospace ASCII glyphs pre-rendered into 7x7px GPU sprite atlas:
 // 0..5: @ # % W M 8 (dense internal dark mosaic texture)
 // 6..11: x + = * : . (feathered flanks, wing lattice veins & dotted water ripples)
 // 12..15: / \ ' , (delicate frog front finger & hind toe tick glyphs)
 // 16: 0 (bold dark pupil glyph inside bright white protruding eye tiles)
-const PROC_GLYPHS = "@#%WM8x+=*:./\\',0";
+// 17..21: ( ) ; - ~ (trailing translucent jellyfish tentacle glyphs)
+const PROC_GLYPHS = "@#%WM8x+=*:./\\',0();-~";
 
 // Reference palette rows (all registered in REFERENCE_VISUAL_PALETTE in scripts/palette.ts)
 const PROC_ATLAS_ROW_COLORS: readonly string[] = [
@@ -41,6 +44,17 @@ const PROC_ATLAS_ROW_COLORS: readonly string[] = [
   "#E07868", // 10: Dragonfly warm coral-orange pterostigma wing-edge spot
   "rgba(8, 9, 12, 0.38)", // 11: Dark internal mosaic glyph ink
   "#090A0D", // 12: Crisp obsidian pupil ink inside white eye tiles
+  "#FFFFFF", // 13: Crane pure luminous white plumage core
+  "#DCE6F2", // 14: Crane cool silver-white wing midtone
+  "#B4BCC8", // 15: Crane shaded silver feather & distant crane tone
+  "#6D7482", // 16: Crane charcoal-slate primary wingtip & beak/leg accent
+  "#E83E4C", // 17: Crane signature crimson-red crown pixel
+  "#E848E8", // 18: Jellyfish core glow (bright magenta-fuchsia)
+  "#C864E8", // 19: Jellyfish mid dome (luminous orchid-violet)
+  "#9B42C8", // 20: Jellyfish outer bell (rich amethyst-purple)
+  "#6E2898", // 21: Jellyfish deep margin / inner shadow (deep ultraviolet)
+  "#E8D0F8", // 22: Jellyfish translucent rim highlight & glowing inner ribs
+  "#B898D8", // 23: Jellyfish trailing wispy tentacles (soft silver-lavender)
 ] as const;
 
 const RGB_FROG_LIME: Rgb = [118, 200, 80]; // #76C850
@@ -56,7 +70,23 @@ const RGB_DFLY_WING_LO: Rgb = [136, 216, 200]; // #88D8C8
 const RGB_DFLY_CORAL: Rgb = [224, 120, 104]; // #E07868
 const RGB_EYE_WHITE: Rgb = [248, 248, 245]; // #F8F8F5
 
+const RGB_CRANE_PURE: Rgb = [255, 255, 255]; // #FFFFFF
+const RGB_CRANE_IVORY: Rgb = [248, 248, 245]; // #F8F8F5
+const RGB_CRANE_SILVER: Rgb = [220, 230, 242]; // #DCE6F2
+const RGB_CRANE_MIST: Rgb = [180, 188, 200]; // #B4BCC8
+const RGB_CRANE_SLATE: Rgb = [109, 116, 130]; // #6D7482
+const RGB_CRANE_CROWN: Rgb = [232, 62, 76]; // #E83E4C
+
+const RGB_JELLY_CORE: Rgb = [232, 72, 232]; // #E848E8
+const RGB_JELLY_MID: Rgb = [200, 100, 232]; // #C864E8
+const RGB_JELLY_OUTER: Rgb = [155, 66, 200]; // #9B42C8
+const RGB_JELLY_DEEP: Rgb = [110, 40, 152]; // #6E2898
+const RGB_JELLY_RIM: Rgb = [232, 208, 248]; // #E8D0F8
+const RGB_JELLY_TENTACLE: Rgb = [184, 152, 216]; // #B898D8
+
 const DFLY_COURSE_ANGLE = -0.76; // Upper-right diagonal flight matching dfly-f074.png
+const CRANE_COURSE_ANGLE = -0.82; // Upper-right soaring diagonal flight matching crane_04.png & crane_06.png
+const JELLY_COURSE_ANGLE = -0.78; // Serene diagonal upper-right drift matching jelly-exact-4.png
 
 interface ThemeBackdropPalette {
   readonly bg: string;
@@ -149,6 +179,38 @@ interface AsciiDragonfly {
   dartBoost: number;
   dartFreq: number;
   phase: number;
+}
+
+interface AsciiCrane {
+  id: number;
+  depth: number; // 0.22..1.00 (3 depth parallax tiers)
+  scale: number; // 0.56..1.26
+  x: number;
+  y: number;
+  angle: number;
+  courseOffset: number;
+  baseSpeed: number;
+  flapFreq: number;
+  phase: number;
+  scatterVx: number;
+  scatterVy: number;
+}
+
+interface AsciiJellyfish {
+  id: number;
+  depth: number; // 0.36..1.00
+  scale: number; // 0.58..1.25
+  x: number;
+  y: number;
+  angle: number;
+  courseOffset: number;
+  baseSpeed: number;
+  pulseFreq: number;
+  phase: number;
+  strandCount: number; // 4..6 trailing strands
+  strandLen: number; // 10..18 grid cells
+  scatterVx: number;
+  scatterVy: number;
 }
 
 interface WaterRipple {
@@ -299,6 +361,115 @@ function createDragonflySwarm(
       dartBoost: 0,
       dartFreq: 1.35 + rand() * 0.9,
       phase: rand() * Math.PI * 2,
+    });
+  }
+
+  swarm.sort((a, b) => a.depth - b.depth);
+  return swarm;
+}
+
+function createCraneFlock(
+  count: number,
+  width: number,
+  height: number,
+): AsciiCrane[] {
+  const rand = mulberry32(20261733);
+  const flock: AsciiCrane[] = [];
+
+  for (let id = 0; id < count; id++) {
+    // 3 distinct depth parallax tiers: distant silver-mist, crisp mid-ground white, bold foreground white
+    const tier = id % 3;
+    const depth =
+      tier === 0
+        ? 0.24 + rand() * 0.18
+        : tier === 1
+          ? 0.52 + rand() * 0.2
+          : 0.8 + rand() * 0.2;
+    const scale =
+      tier === 0
+        ? 0.56 + rand() * 0.14
+        : tier === 1
+          ? 0.78 + rand() * 0.18
+          : 1.02 + rand() * 0.24;
+
+    // 2D R2 plastic-constant low-discrepancy spread across all 4 quadrants of the viewport
+    const rx = (id * 0.7548776662466927 + 0.17 + (rand() - 0.5) * 0.06 + 1) % 1;
+    const ry = (id * 0.5698402909980532 + 0.23 + (rand() - 0.5) * 0.06 + 1) % 1;
+    const x = (0.04 + rx * 0.92) * width;
+    const y = (0.06 + ry * 0.88) * height;
+
+    const courseOffset = (rand() - 0.5) * 0.22;
+    const angle = CRANE_COURSE_ANGLE + courseOffset;
+    const baseSpeed = (28 + depth * 44) * (0.9 + rand() * 0.2);
+
+    flock.push({
+      id,
+      depth,
+      scale,
+      x,
+      y,
+      angle,
+      courseOffset,
+      baseSpeed,
+      flapFreq: 2.0 + rand() * 0.62,
+      phase: rand() * Math.PI * 2,
+      scatterVx: 0,
+      scatterVy: 0,
+    });
+  }
+
+  flock.sort((a, b) => a.depth - b.depth);
+  return flock;
+}
+
+function createJellyfishSwarm(
+  count: number,
+  width: number,
+  height: number,
+): AsciiJellyfish[] {
+  const rand = mulberry32(20261734);
+  const swarm: AsciiJellyfish[] = [];
+
+  for (let id = 0; id < count; id++) {
+    const tier = id % 3;
+    const depth =
+      tier === 0
+        ? 0.36 + rand() * 0.16
+        : tier === 1
+          ? 0.58 + rand() * 0.18
+          : 0.8 + rand() * 0.2;
+    const scale =
+      tier === 0
+        ? 0.58 + rand() * 0.16
+        : tier === 1
+          ? 0.8 + rand() * 0.2
+          : 1.02 + rand() * 0.23;
+
+    // 2D R2 plastic-constant low-discrepancy spread across all 4 quadrants of the viewport
+    const rx = (id * 0.7548776662466927 + 0.21 + (rand() - 0.5) * 0.06 + 1) % 1;
+    const ry = (id * 0.5698402909980532 + 0.15 + (rand() - 0.5) * 0.06 + 1) % 1;
+    const x = (0.06 + rx * 0.88) * width;
+    const y = (0.08 + ry * 0.84) * height;
+
+    const courseOffset = (rand() - 0.5) * 0.24;
+    const angle = JELLY_COURSE_ANGLE + courseOffset;
+    const baseSpeed = (18 + depth * 28) * (0.88 + rand() * 0.24);
+
+    swarm.push({
+      id,
+      depth,
+      scale,
+      x,
+      y,
+      angle,
+      courseOffset,
+      baseSpeed,
+      pulseFreq: 1.65 + rand() * 0.65,
+      phase: rand() * Math.PI * 2,
+      strandCount: 4 + (id % 3),
+      strandLen: 10 + Math.round((depth * 0.55 + rand() * 0.45) * 8),
+      scatterVx: 0,
+      scatterVy: 0,
     });
   }
 
@@ -545,7 +716,10 @@ export function AsciiCreatureBackdropCanvas({
     if (!gridCtx) return;
 
     const glyphAtlas =
-      species === "frogs" || species === "dragonflies"
+      species === "frogs" ||
+      species === "dragonflies" ||
+      species === "cranes" ||
+      species === "jellyfish"
         ? buildProceduralGlyphAtlas()
         : null;
 
@@ -612,8 +786,17 @@ export function AsciiCreatureBackdropCanvas({
       species === "dragonflies"
         ? createDragonflySwarm(count ?? 14, width, height)
         : [];
+    const cranes =
+      species === "cranes" ? createCraneFlock(count ?? 15, width, height) : [];
+    const jellyfishes =
+      species === "jellyfish"
+        ? createJellyfishSwarm(count ?? 12, width, height)
+        : [];
     const creatures =
-      species === "frogs" || species === "dragonflies"
+      species === "frogs" ||
+      species === "dragonflies" ||
+      species === "cranes" ||
+      species === "jellyfish"
         ? []
         : createCreatureSchool(species, count, width, height);
 
@@ -689,9 +872,63 @@ export function AsciiCreatureBackdropCanvas({
             d.dartBoost = 1.6;
           }
         }
+      } else if (species === "cranes") {
+        for (let i = 0; i < cranes.length; i++) {
+          const c = cranes[i];
+          const dx = c.x - e.clientX;
+          const dy = c.y - e.clientY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.5 && dist < 290) {
+            const impulse = ((290 - dist) / 290) * (120 + c.depth * 95);
+            c.scatterVx += (dx / dist) * impulse;
+            c.scatterVy += (dy / dist) * impulse;
+          }
+        }
+      } else if (species === "jellyfish") {
+        for (let i = 0; i < jellyfishes.length; i++) {
+          const j = jellyfishes[i];
+          const dx = j.x - e.clientX;
+          const dy = j.y - e.clientY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.5 && dist < 280) {
+            const impulse = ((280 - dist) / 280) * (95 + j.depth * 75);
+            j.scatterVx += (dx / dist) * impulse;
+            j.scatterVy += (dy / dist) * impulse;
+          }
+        }
       }
     };
     window.addEventListener("click", onWindowClick);
+
+    const onWindowPointerMove = (e: PointerEvent) => {
+      if ((species !== "cranes" && species !== "jellyfish") || reducedMotion) return;
+      if (species === "cranes") {
+        for (let i = 0; i < cranes.length; i++) {
+          const c = cranes[i];
+          const dx = c.x - e.clientX;
+          const dy = c.y - e.clientY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 1 && dist < 150) {
+            const push = ((150 - dist) / 150) * 14;
+            c.scatterVx += (dx / dist) * push;
+            c.scatterVy += (dy / dist) * push;
+          }
+        }
+      } else {
+        for (let i = 0; i < jellyfishes.length; i++) {
+          const j = jellyfishes[i];
+          const dx = j.x - e.clientX;
+          const dy = j.y - e.clientY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 1 && dist < 150) {
+            const push = ((150 - dist) / 150) * 11;
+            j.scatterVx += (dx / dist) * push;
+            j.scatterVy += (dy / dist) * push;
+          }
+        }
+      }
+    };
+    window.addEventListener("pointermove", onWindowPointerMove, { passive: true });
 
     // Reusable cell occupancy map per creature to prevent cell overdraw
     const cellStamp = new Map<number, number>();
@@ -1230,6 +1467,428 @@ export function AsciiCreatureBackdropCanvas({
       }
     };
 
+    const drawCrane = (crane: AsciiCrane, timeSec: number) => {
+      frameStamp++;
+      if (frameStamp > 1_000_000) {
+        cellStamp.clear();
+        frameStamp = 1;
+      }
+
+      const fx = Math.cos(crane.angle);
+      const fy = Math.sin(crane.angle);
+      const rx = -fy;
+      const ry = fx;
+      const s = crane.scale;
+
+      // Distant tier uses soft silver-mist palette; mid/near tiers shine pure luminous white
+      const isDistant = crane.depth < 0.45;
+      const coreRgb = isDistant ? RGB_CRANE_SILVER : RGB_CRANE_PURE;
+      const coreRow = isDistant ? 14 : 13;
+      const midRgb = isDistant ? RGB_CRANE_MIST : RGB_CRANE_IVORY;
+      const midRow = isDistant ? 15 : 0;
+      const shadeRgb = isDistant ? RGB_CRANE_SLATE : RGB_CRANE_SILVER;
+      const shadeRow = isDistant ? 16 : 14;
+
+      // Majestic slow flap-and-glide wave (long serene glide plateau + smooth wingstroke)
+      const cycle = timeSec * crane.flapFreq + crane.phase;
+      const glideWave = Math.sin(cycle) * 0.8 + Math.sin(cycle * 2) * 0.14;
+      const openFactor = clamp01(0.5 + 0.5 * glideWave);
+      const wingSpanFactor = 0.6 + 0.4 * openFactor;
+      const wingSweep = 0.24 - 0.34 * openFactor;
+
+      // 1. Stamp signature crimson-red crane crown pixel FIRST so neck/head never overwrites it
+      const neckLen = (4.8 + 1.4 * Math.min(1.15, s)) * CELL * s;
+      const crownDist = neckLen;
+      const crownGx = Math.floor((crane.x + fx * crownDist) / CELL);
+      const crownGy = Math.floor((crane.y + fy * crownDist) / CELL);
+      stampMosaicOrAsciiCell(
+        crownGx,
+        crownGy,
+        RGB_CRANE_CROWN,
+        17,
+        0.98,
+        Math.max(0.68, crane.depth),
+        false,
+        1,
+      );
+
+      // Delicate pointed beak extending 1..2 cells straight ahead of the red crown
+      const beak1Gx = Math.floor((crane.x + fx * (crownDist + CELL * 1.05)) / CELL);
+      const beak1Gy = Math.floor((crane.y + fy * (crownDist + CELL * 1.05)) / CELL);
+      stampMosaicOrAsciiCell(
+        beak1Gx,
+        beak1Gy,
+        RGB_CRANE_SLATE,
+        16,
+        0.58,
+        Math.max(0.58, crane.depth),
+        true,
+        10, // ':'
+      );
+      if (s >= 0.82) {
+        const beak2Gx = Math.floor((crane.x + fx * (crownDist + CELL * 2.0)) / CELL);
+        const beak2Gy = Math.floor((crane.y + fy * (crownDist + CELL * 2.0)) / CELL);
+        stampMosaicOrAsciiCell(
+          beak2Gx,
+          beak2Gy,
+          RGB_CRANE_MIST,
+          15,
+          0.38,
+          crane.depth,
+          true,
+          11, // '.'
+        );
+      }
+
+      // 2. Compact Pure-White Mosaic Torso (tapered oval ~3-4 cells long x 2 cells wide)
+      const torsoLong = 2.15 * CELL * s;
+      const torsoWide = 1.25 * CELL * s;
+      const tMaxR = Math.ceil(torsoLong / CELL) + 1;
+      const cGx = Math.floor(crane.x / CELL);
+      const cGy = Math.floor(crane.y / CELL);
+
+      for (let gy = cGy - tMaxR; gy <= cGy + tMaxR; gy++) {
+        for (let gx = cGx - tMaxR; gx <= cGx + tMaxR; gx++) {
+          const cx = (gx + 0.5) * CELL - crane.x;
+          const cy = (gy + 0.5) * CELL - crane.y;
+          const u = (cx * fx + cy * fy) / torsoLong;
+          const v = (cx * rx + cy * ry) / torsoWide;
+          const d2 = u * u + v * v;
+          if (d2 > 1.0) continue;
+
+          const isCore = d2 < 0.58;
+          stampMosaicOrAsciiCell(
+            gx,
+            gy,
+            isCore ? coreRgb : midRgb,
+            isCore ? coreRow : midRow,
+            isCore ? 0.98 : 0.84,
+            crane.depth,
+            false,
+          );
+        }
+      }
+
+      // 3. Long Slender Outstretched Neck (1-cell delicate white/silver spine from chest to red crown)
+      const neckStart = torsoLong * 0.78;
+      const neckSpan = Math.max(CELL * 2, crownDist - neckStart - CELL * 0.55);
+      const neckSteps = Math.max(4, Math.ceil(neckSpan / (CELL * 0.72)));
+      for (let k = 1; k <= neckSteps; k++) {
+        const frac = k / (neckSteps + 1);
+        const dist = neckStart + frac * neckSpan;
+        const ngx = Math.floor((crane.x + fx * dist) / CELL);
+        const ngy = Math.floor((crane.y + fy * dist) / CELL);
+        // Alternating crisp ivory/silver mosaic & airy feathered ASCII neck cells (matching crane_04 & crane_06)
+        const isSolid = k <= 2 || k % 2 === 1;
+        stampMosaicOrAsciiCell(
+          ngx,
+          ngy,
+          isSolid ? midRgb : shadeRgb,
+          isSolid ? midRow : shadeRow,
+          isSolid ? 0.78 : 0.46,
+          crane.depth,
+          !isSolid,
+          isSolid ? undefined : 7 + (k % 4), // '+' '=' '*' ':'
+        );
+      }
+
+      // 4. Slender Trailing Tail Fan & Tucked Legs (3-4 cells behind torso along -angle)
+      const tailLen = 3.8 * CELL * s;
+      const tailSteps = Math.max(4, Math.ceil(tailLen / (CELL * 0.72)));
+      for (let k = 1; k <= tailSteps; k++) {
+        const frac = k / tailSteps;
+        const dist = torsoLong * 0.72 + frac * tailLen;
+        const tgx = Math.floor((crane.x - fx * dist) / CELL);
+        const tgy = Math.floor((crane.y - fy * dist) / CELL);
+        const isBaseFan = frac < 0.4;
+        const isTip = frac > 0.78;
+        stampMosaicOrAsciiCell(
+          tgx,
+          tgy,
+          isBaseFan ? midRgb : isTip ? RGB_CRANE_SLATE : RGB_CRANE_MIST,
+          isBaseFan ? midRow : isTip ? 16 : 15,
+          isBaseFan ? 0.84 : isTip ? 0.44 : 0.62,
+          crane.depth,
+          frac >= 0.45,
+          isBaseFan ? undefined : isTip ? 11 : 8, // '=' or '.'
+        );
+      }
+
+      // 5. Broad Sweeping Graceful X-Shaped White Wings (flapping & gliding)
+      const wingLength = 7.2 * CELL * s * wingSpanFactor;
+      const wingMaxChord = 2.45 * CELL * s;
+      const uSteps = Math.max(6, Math.ceil(wingLength / (CELL * 0.56)));
+
+      for (const side of [-1, 1] as const) {
+        const wAng = crane.angle + side * (Math.PI * 0.5 + wingSweep);
+        const wxDir = Math.cos(wAng);
+        const wyDir = Math.sin(wAng);
+        // Trailing normal pointing backward relative to wing leading edge
+        const trailX = -fx;
+        const trailY = -fy;
+
+        const rootX = crane.x + fx * (0.28 * CELL * s) + rx * (side * 0.75 * CELL * s);
+        const rootY = crane.y + fy * (0.28 * CELL * s) + ry * (side * 0.75 * CELL * s);
+
+        for (let step = 1; step <= uSteps; step++) {
+          const fracLen = step / uSteps;
+          // Graceful tapered crane wing chord: fuller inner shoulder, sweeping primary tip
+          const chordEnv =
+            Math.pow(1 - fracLen * 0.72, 0.78) *
+            Math.sin(Math.pow(fracLen, 0.48) * Math.PI * 0.92 + 0.14);
+          const chord = Math.max(CELL * 0.75, wingMaxChord * chordEnv);
+          const vSteps = Math.max(1, Math.ceil(chord / (CELL * 0.62)));
+
+          // Subtle natural backward curve of outer primary feathers
+          const camberBack = Math.pow(fracLen, 1.8) * 1.15 * CELL * s;
+
+          for (let vIdx = 0; vIdx <= vSteps; vIdx++) {
+            const vFrac = vSteps > 0 ? vIdx / vSteps : 0; // 0 = leading edge, 1 = trailing edge
+            const pxWorld =
+              rootX + wxDir * (fracLen * wingLength) + trailX * (vFrac * chord + camberBack);
+            const pyWorld =
+              rootY + wyDir * (fracLen * wingLength) + trailY * (vFrac * chord + camberBack);
+            const gx = Math.floor(pxWorld / CELL);
+            const gy = Math.floor(pyWorld / CELL);
+
+            const isPrimaryTip = fracLen > 0.82;
+            const isTrailingEdge = vFrac > 0.68;
+
+            if (isPrimaryTip) {
+              // Charcoal-slate primary feather tips (classic tancho crane wingtip accent)
+              const isOuterFeathered = fracLen > 0.91;
+              stampMosaicOrAsciiCell(
+                gx,
+                gy,
+                isOuterFeathered ? RGB_CRANE_SLATE : RGB_CRANE_MIST,
+                isOuterFeathered ? 16 : 15,
+                isOuterFeathered ? 0.56 : 0.76,
+                crane.depth,
+                isOuterFeathered,
+                isOuterFeathered ? 6 + ((step + crane.id) % 4) : undefined,
+              );
+            } else if (isTrailingEdge) {
+              // Cool silver feathered trailing edge with delicate ASCII glyphs (x + = * : .)
+              const featherGlyph = 6 + ((step + vIdx + crane.id) % 6);
+              stampMosaicOrAsciiCell(
+                gx,
+                gy,
+                shadeRgb,
+                shadeRow,
+                0.62 - fracLen * 0.14,
+                crane.depth,
+                vFrac > 0.82,
+                vFrac > 0.82 ? featherGlyph : undefined,
+              );
+            } else {
+              // Pure luminous white core & leading edge mosaic tiles
+              const isLeading = vFrac < 0.35 && fracLen < 0.7;
+              stampMosaicOrAsciiCell(
+                gx,
+                gy,
+                isLeading ? coreRgb : midRgb,
+                isLeading ? coreRow : midRow,
+                isLeading ? 0.98 : 0.88 - fracLen * 0.12,
+                crane.depth,
+                false,
+              );
+            }
+          }
+        }
+      }
+    };
+
+    const drawJellyfish = (j: AsciiJellyfish, timeSec: number) => {
+      if (!glyphAtlas) return;
+      frameStamp++;
+      if (frameStamp > 1_000_000) {
+        cellStamp.clear();
+        frameStamp = 1;
+      }
+
+      const fx = Math.cos(j.angle);
+      const fy = Math.sin(j.angle);
+      const rx = -fy;
+      const ry = fx;
+
+      // Rhythmic bell contraction (narrow & elongated on surge) & expansion on glide
+      const bellPulse = Math.sin(timeSec * j.pulseFreq + j.phase);
+      const widthScale = 1 + 0.14 * bellPulse;
+      const heightScale = 1 - 0.11 * bellPulse;
+
+      const bellRadiusW = 4.6 * CELL * j.scale * widthScale;
+      const bellHeight = 4.2 * CELL * j.scale * heightScale;
+      const maxR = Math.ceil(Math.max(bellRadiusW, bellHeight) / CELL) + 2;
+      const cGx = Math.floor(j.x / CELL);
+      const cGy = Math.floor(j.y / CELL);
+      const themeBlend = 0.12 * (1 - j.depth);
+
+      // 1. Luminous Magenta-Violet Pixel-ASCII Dome Bell
+      for (let gy = cGy - maxR; gy <= cGy + maxR; gy++) {
+        for (let gx = cGx - maxR; gx <= cGx + maxR; gx++) {
+          const cx = (gx + 0.5) * CELL - j.x;
+          const cy = (gy + 0.5) * CELL - j.y;
+          const u = (cx * fx + cy * fy) / bellHeight;
+          const v = (cx * rx + cy * ry) / bellRadiusW;
+
+          const bottomU = -0.34 + 0.065 * Math.cos(v * Math.PI * 3.0);
+          const skirtW =
+            1.0 +
+            0.07 * Math.sin((-Math.min(0, u) / 0.38) * Math.PI * 0.5) -
+            0.05 * bellPulse;
+
+          let d2 = 0;
+          if (u >= 0) {
+            d2 = u * u + v * v;
+            if (d2 > 1.0) continue;
+          } else {
+            if (u < bottomU || Math.abs(v) > skirtW) continue;
+            d2 =
+              Math.pow(Math.abs(v) / skirtW, 2) * 0.72 +
+              Math.pow(-u / 0.36, 2) * 0.28;
+          }
+
+          const coreDist = Math.hypot((u - 0.24) * 1.15, v * 1.32);
+          const ribWave = Math.abs(Math.cos(v * Math.PI * 2.5));
+          const isRim =
+            (u >= 0 && d2 > 0.78) ||
+            (u < 0 && (u < bottomU + 0.13 || Math.abs(v) > skirtW * 0.85));
+          const isDeepCavity = u < -0.06 && Math.abs(v) < 0.56;
+
+          let rgb: Rgb;
+          let row: number;
+          let intensity: number;
+          let translucentOnly: boolean;
+          let glyphIdx: number;
+
+          if (isRim) {
+            rgb = RGB_JELLY_RIM;
+            row = 22;
+            intensity = 0.74 + 0.18 * (1 - Math.abs(v));
+            translucentOnly = true;
+            glyphIdx = 7 + (Math.abs(gx + gy + j.id) % 4); // '+' '=' '*' ':'
+          } else if (coreDist < 0.42) {
+            rgb = RGB_JELLY_CORE;
+            row = 18;
+            intensity = 0.96 - coreDist * 0.18;
+            translucentOnly = false;
+            glyphIdx = Math.min(4, Math.floor(coreDist * 9)); // '@' '#' '%' 'W' 'M'
+          } else if (ribWave > 0.86 && u > -0.16 && d2 < 0.76) {
+            rgb = RGB_JELLY_RIM;
+            row = 22;
+            intensity = 0.86;
+            translucentOnly = false;
+            glyphIdx = 2; // '%'
+          } else if (isDeepCavity) {
+            rgb = RGB_JELLY_DEEP;
+            row = 21;
+            intensity = 0.62;
+            translucentOnly = false;
+            glyphIdx = 4; // 'M'
+          } else if (d2 < 0.6) {
+            rgb = RGB_JELLY_MID;
+            row = 19;
+            intensity = 0.84 - d2 * 0.2;
+            translucentOnly = false;
+            glyphIdx = 1 + (Math.abs(gx + gy) % 4); // '#' '%' 'W' 'M'
+          } else {
+            rgb = RGB_JELLY_OUTER;
+            row = 20;
+            intensity = 0.72 - (d2 - 0.6) * 0.34;
+            translucentOnly = false;
+            glyphIdx = 2 + (Math.abs(gx + gy) % 3); // '%' 'W' 'M'
+          }
+
+          stampMosaicOrAsciiCell(
+            gx,
+            gy,
+            mixRgb(rgb, pal.tintRgb, themeBlend),
+            row,
+            intensity,
+            j.depth,
+            translucentOnly,
+            glyphIdx,
+          );
+        }
+      }
+
+      // 2. Trailing Wavy Translucent ASCII Tentacles (4..6 strands, 10..18 grid cells)
+      const depthFade = 0.48 + 0.52 * j.depth;
+      const stepSize = CELL * Math.max(0.78, j.scale * 0.9);
+      const anchorU = -0.24 * bellHeight;
+      const tentacleGlyphs = [17, 18, 10, 19, 20, 21, 11, 8, 9] as const; // ( ) : ; - ~ . = *
+
+      for (let sIdx = 0; sIdx < j.strandCount; sIdx++) {
+        const vAnchor =
+          j.strandCount > 1
+            ? -0.68 + (sIdx / (j.strandCount - 1)) * 1.36
+            : 0;
+        const isInnerArm = Math.abs(vAnchor) < 0.35;
+        const anchorV = vAnchor * bellRadiusW * 0.82;
+        const startX = j.x + fx * anchorU + rx * anchorV;
+        const startY = j.y + fy * anchorU + ry * anchorV;
+
+        for (let step = 1; step <= j.strandLen; step++) {
+          const frac = (step - 1) / Math.max(1, j.strandLen - 1);
+          const wave = Math.sin(timeSec * 2.8 - step * 0.45 + sIdx + j.phase);
+          const swayAmp = (0.38 + 1.05 * frac) * CELL * j.scale;
+          const splay = vAnchor * frac * 0.85 * CELL * j.scale;
+          const stepDist = step * stepSize;
+
+          const tx = startX - fx * stepDist + rx * (wave * swayAmp + splay);
+          const ty = startY - fy * stepDist + ry * (wave * swayAmp + splay);
+          const gx = Math.floor(tx / CELL);
+          const gy = Math.floor(ty / CELL);
+          const px = gx * CELL;
+          const py = gy * CELL;
+          if (px < -CELL || py < -CELL || px > width + CELL || py > height + CELL) {
+            continue;
+          }
+
+          const key = (gy + 64) * 4096 + (gx + 64);
+          if (cellStamp.get(key) === frameStamp) continue;
+          cellStamp.set(key, frameStamp);
+
+          // Opacity smoothly tapers from 0.78 near the bell rim down to 0.15 at tips
+          const baseAlpha = 0.78 - frac * 0.63;
+          const cellAlpha = clamp01(baseAlpha * depthFade);
+          const usePaleRim =
+            (isInnerArm && frac < 0.45) || (step + sIdx) % 3 === 0;
+          const row = usePaleRim ? 22 : 23; // #E8D0F8 or #B898D8
+          const tileRgb = usePaleRim ? RGB_JELLY_RIM : RGB_JELLY_TENTACLE;
+
+          if (frac < 0.48) {
+            ctx.fillStyle = `rgba(${tileRgb[0]},${tileRgb[1]},${tileRgb[2]},${(cellAlpha * 0.18).toFixed(2)})`;
+            ctx.fillRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
+          }
+
+          let gIdx: number;
+          if (frac < 0.28) {
+            gIdx = isInnerArm ? (wave >= 0 ? 8 : 9) : wave >= 0 ? 18 : 17; // '=' '*' ')' '('
+          } else if (frac < 0.72) {
+            const pick = (step + sIdx + j.id) % 5;
+            gIdx = pick === 0 ? 21 : pick === 1 ? 19 : pick === 2 ? 10 : wave >= 0 ? 18 : 17; // '~' ';' ':' ')' '('
+          } else {
+            gIdx = tentacleGlyphs[(step + sIdx + 4) % 4 + 3] ?? 11; // '-' '~' '.' ':'
+          }
+
+          ctx.globalAlpha = cellAlpha;
+          ctx.drawImage(
+            glyphAtlas,
+            gIdx * CELL,
+            row * CELL,
+            CELL,
+            CELL,
+            px,
+            py,
+            CELL,
+            CELL,
+          );
+          ctx.globalAlpha = 1;
+        }
+      }
+    };
+
     const renderFrame = (timeSec: number, dt: number, stepSimulation: boolean) => {
       if (width <= 0 || height <= 0) return;
 
@@ -1390,6 +2049,68 @@ export function AsciiCreatureBackdropCanvas({
         return;
       }
 
+      // 3B-2. Step & draw White Pixel-ASCII Cranes (empty /plans backdrop)
+      if (species === "cranes") {
+        const margin = 128;
+        for (let i = 0; i < cranes.length; i++) {
+          const crane = cranes[i];
+          if (stepSimulation) {
+            // Smooth exponential decay on pointer-scatter impulse
+            const decay = Math.exp(-dt * 2.8);
+            crane.scatterVx *= decay;
+            crane.scatterVy *= decay;
+
+            // Gentle thermal soaring bank & speed glide
+            const thermalWave = Math.sin(timeSec * 0.85 + crane.phase) * 0.065;
+            crane.angle = CRANE_COURSE_ANGLE + crane.courseOffset + thermalWave;
+            const glideSpeed =
+              crane.baseSpeed * (0.86 + 0.18 * Math.sin(timeSec * crane.flapFreq * 0.5 + crane.phase));
+
+            crane.x += (Math.cos(crane.angle) * glideSpeed + crane.scatterVx) * dt;
+            crane.y += (Math.sin(crane.angle) * glideSpeed + crane.scatterVy) * dt;
+
+            if (crane.x < -margin) crane.x += width + margin * 2;
+            else if (crane.x > width + margin) crane.x -= width + margin * 2;
+            if (crane.y < -margin) crane.y += height + margin * 2;
+            else if (crane.y > height + margin) crane.y -= height + margin * 2;
+          }
+          drawCrane(crane, timeSec);
+        }
+        ctx.globalAlpha = 1;
+        return;
+      }
+
+      // 3B-3. Step & draw Luminous Magenta-Violet Pixel-ASCII Jellyfish swarm
+      if (species === "jellyfish") {
+        const margin = 148;
+        for (let i = 0; i < jellyfishes.length; i++) {
+          const j = jellyfishes[i];
+          if (stepSimulation) {
+            const decay = Math.exp(-dt * 2.6);
+            j.scatterVx *= decay;
+            j.scatterVy *= decay;
+
+            const bellPulse = Math.sin(timeSec * j.pulseFreq + j.phase);
+            const surge =
+              0.55 +
+              0.68 * Math.pow(clamp01(0.5 - 0.5 * bellPulse), 1.35);
+            const weave = Math.sin(timeSec * 0.72 + j.phase) * 0.06;
+            j.angle = JELLY_COURSE_ANGLE + j.courseOffset + weave;
+
+            j.x += (Math.cos(j.angle) * j.baseSpeed * surge + j.scatterVx) * dt;
+            j.y += (Math.sin(j.angle) * j.baseSpeed * surge + j.scatterVy) * dt;
+
+            if (j.x < -margin) j.x += width + margin * 2;
+            else if (j.x > width + margin) j.x -= width + margin * 2;
+            if (j.y < -margin) j.y += height + margin * 2;
+            else if (j.y > height + margin) j.y -= height + margin * 2;
+          }
+          drawJellyfish(j, timeSec);
+        }
+        ctx.globalAlpha = 1;
+        return;
+      }
+
       // 3C. Step & draw depth-sorted animated ASCII underwater creatures (dolphins / fallback)
       for (let i = 0; i < creatures.length; i++) {
         const c = creatures[i];
@@ -1449,6 +2170,7 @@ export function AsciiCreatureBackdropCanvas({
       return () => {
         window.removeEventListener("resize", onResize);
         window.removeEventListener("click", onWindowClick);
+        window.removeEventListener("pointermove", onWindowPointerMove);
       };
     }
 
@@ -1469,6 +2191,7 @@ export function AsciiCreatureBackdropCanvas({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("click", onWindowClick);
+      window.removeEventListener("pointermove", onWindowPointerMove);
     };
   }, [species, count, activeTheme, reducedMotion]);
 
