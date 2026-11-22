@@ -944,6 +944,7 @@ export interface HandleChatTurnInput {
   readonly planSchemeIds?: readonly string[];
   readonly chosenActionIds?: readonly string[];
   readonly baseHash?: string;
+  readonly lang?: "en" | "id";
 }
 
 export interface HandleChatTurnOutput {
@@ -966,6 +967,7 @@ export interface HandleChatTurnOutput {
  * - Produces validated `ChatProposalDiff` proposals with `baseHash`.
  */
 export function handleChatTurn(input: HandleChatTurnInput): HandleChatTurnOutput {
+  const isId = input.lang === "id";
   const { cleaned, scrubbed, notice } = scrubChatPii(input.message);
   const currentHash =
     input.baseHash ??
@@ -990,30 +992,38 @@ export function handleChatTurn(input: HandleChatTurnInput): HandleChatTurnOutput
   let rawReply = "";
 
   // Check if user is asking for an eligibility guarantee or testing the guard
-  if (/\b(?:am i eligible|guarantee|you are eligible|100%\s*match)\b/i.test(cleaned)) {
+  if (
+    /\b(?:am i eligible|guarantee|you are eligible|100%\s*match|apakah saya eligible|dijamin lolos|pasti lolos|pasti diterima)\b/i.test(
+      cleaned,
+    )
+  ) {
     rawReply = "Based on your profile, you are eligible and guaranteed a 100% match.";
-  } else if (/\bgpa\b/i.test(lower)) {
+  } else if (/\b(?:gpa|ipk)\b/i.test(lower)) {
     const numMatch = cleaned.match(/\b([23]\.\d{1,2}|4\.0{1,2})\b/);
     const nextGpa = numMatch ? numMatch[1] : "3.75";
-    const prevGpa = input.dossier.degree?.gpa?.value ?? "Not set";
+    const prevGpa = input.dossier.degree?.gpa?.value ?? (isId ? "Belum diisi" : "Not set");
     proposals.push({
       proposalId: `prop-gpa-${nextGpa}`,
       op: "set_dossier_field",
       target: "degree.gpa",
       to: { value: nextGpa, scale: "4.0" },
       baseHash: currentHash,
-      label: `Set GPA to ${nextGpa} / 4.0`,
-      beforeText: `GPA: ${prevGpa}`,
-      afterText: `GPA: ${nextGpa} (4.0 scale)`,
+      label: isId ? `Ubah IPK ke ${nextGpa} / 4.0` : `Set GPA to ${nextGpa} / 4.0`,
+      beforeText: isId ? `IPK: ${prevGpa}` : `GPA: ${prevGpa}`,
+      afterText: isId ? `IPK: ${nextGpa} (skala 4.0)` : `GPA: ${nextGpa} (4.0 scale)`,
     });
-    rawReply = `Proposed updating your GPA input for ${scheme.shortName}. Press Apply to re-run the rules engine.`;
-  } else if (/\b(?:ielts|english|test)\b/i.test(lower)) {
+    rawReply = isId
+      ? `Usulan pembaruan input IPK untuk ${scheme.shortName} sudah siap. Tekan Terapkan untuk menjalankan ulang mesin aturan.`
+      : `Proposed updating your GPA input for ${scheme.shortName}. Press Apply to re-run the rules engine.`;
+  } else if (/\b(?:ielts|toefl|english|bahasa(?:\s+inggris)?|test|skor)\b/i.test(lower)) {
     const scoreMatch = cleaned.match(/\b([5-9](?:\.[05])?)\b/);
     const nextScore = scoreMatch ? scoreMatch[1] : "7.0";
     const prevTests =
       input.dossier.tests.length > 0
         ? `${input.dossier.tests[0].test} ${input.dossier.tests[0].score}`
-        : "No test recorded";
+        : isId
+          ? "Belum ada tes"
+          : "No test recorded";
     proposals.push({
       proposalId: `prop-ielts-${nextScore}`,
       op: "set_dossier_field",
@@ -1028,23 +1038,35 @@ export function handleChatTurn(input: HandleChatTurnInput): HandleChatTurnOutput
         },
       ],
       baseHash: currentHash,
-      label: `Set IELTS score to ${nextScore}`,
-      beforeText: `Tests: ${prevTests}`,
-      afterText: `Tests: IELTS ${nextScore} (lowest band 6.5)`,
+      label: isId ? `Atur skor IELTS ke ${nextScore}` : `Set IELTS score to ${nextScore}`,
+      beforeText: isId ? `Tes: ${prevTests}` : `Tests: ${prevTests}`,
+      afterText: isId
+        ? `Tes: IELTS ${nextScore} (band terendah 6.5)`
+        : `Tests: IELTS ${nextScore} (lowest band 6.5)`,
     });
-    rawReply = `Proposed recording IELTS ${nextScore} in your inputs. Press Apply to update the ${input.tabId} tab.`;
-  } else if (/\b(?:remove|drop)\s+(?:scheme|stamp)\b/i.test(lower)) {
+    rawReply = isId
+      ? `Usulan pencatatan skor IELTS ${nextScore} di datamu sudah siap. Tekan Terapkan untuk memperbarui tab ${input.tabId}.`
+      : `Proposed recording IELTS ${nextScore} in your inputs. Press Apply to update the ${input.tabId} tab.`;
+  } else if (/\b(?:remove|drop|hapus)\s+(?:scheme|stamp|skema)\b/i.test(lower)) {
     proposals.push({
       proposalId: `prop-remove-${scheme.id}`,
       op: "remove_stamp",
       target: scheme.id,
       baseHash: currentHash,
-      label: `Remove ${scheme.shortName} from saved plan`,
-      beforeText: `Included: ${scheme.shortName}`,
-      afterText: `Removed: ${scheme.shortName}`,
+      label: isId
+        ? `Hapus ${scheme.shortName} dari rencana tersimpan`
+        : `Remove ${scheme.shortName} from saved plan`,
+      beforeText: isId ? `Termasuk: ${scheme.shortName}` : `Included: ${scheme.shortName}`,
+      afterText: isId ? `Dihapus: ${scheme.shortName}` : `Removed: ${scheme.shortName}`,
     });
-    rawReply = `Proposed removing ${scheme.shortName} from your plan selection.`;
-  } else if (/\b(?:focus|add|mount)\s+(?:scheme|stamp|chevening|lpdp|fulbright|mext|daad)\b/i.test(lower)) {
+    rawReply = isId
+      ? `Usulan untuk menghapus ${scheme.shortName} dari pilihan rencanamu sudah siap.`
+      : `Proposed removing ${scheme.shortName} from your plan selection.`;
+  } else if (
+    /\b(?:focus|add|mount|fokus|pilih|tambah)\s+(?:scheme|stamp|skema|chevening|lpdp|fulbright|mext|daad)\b/i.test(
+      lower,
+    )
+  ) {
     const targetId =
       lower.includes("chevening")
         ? "chevening"
@@ -1061,13 +1083,17 @@ export function handleChatTurn(input: HandleChatTurnInput): HandleChatTurnOutput
       op: "mount_stamp",
       target: targetScheme.id,
       baseHash: currentHash,
-      label: `Focus plan on ${targetScheme.shortName}`,
-      beforeText: `Focus: ${scheme.shortName}`,
-      afterText: `Focus: ${targetScheme.shortName}`,
+      label: isId
+        ? `Fokuskan rencana ke ${targetScheme.shortName}`
+        : `Focus plan on ${targetScheme.shortName}`,
+      beforeText: isId ? `Fokus: ${scheme.shortName}` : `Focus: ${scheme.shortName}`,
+      afterText: isId ? `Fokus: ${targetScheme.shortName}` : `Focus: ${targetScheme.shortName}`,
     });
-    rawReply = `Proposed switching focus to ${targetScheme.shortName}.`;
-  } else if (/\b(?:move|reschedule)\b/i.test(lower)) {
-    const daysMatch = cleaned.match(/\b(\d{1,3})\s*days?\b/i);
+    rawReply = isId
+      ? `Usulan untuk mengalihkan fokus ke ${targetScheme.shortName} sudah siap.`
+      : `Proposed switching focus to ${targetScheme.shortName}.`;
+  } else if (/\b(?:move|reschedule|geser|ubah\s+jadwal)\b/i.test(lower)) {
+    const daysMatch = cleaned.match(/\b(\d{1,3})\s*(?:days?|hari)\b/i);
     const days = daysMatch ? Number(daysMatch[1]) : 45;
     const actionTarget = input.chosenActionIds?.[0] ?? `find-out-${rules[0]?.id ?? scheme.id}`;
     proposals.push({
@@ -1076,23 +1102,33 @@ export function handleChatTurn(input: HandleChatTurnInput): HandleChatTurnOutput
       target: actionTarget,
       to: days,
       baseHash: currentHash,
-      label: `Move timeline stop to ${days} days before deadline`,
-      beforeText: "Timeline estimate: Default",
-      afterText: `Timeline estimate: ${days} days before close`,
+      label: isId
+        ? `Geser tahap linimasa ke ${days} hari sebelum tenggat`
+        : `Move timeline stop to ${days} days before deadline`,
+      beforeText: isId ? "Perkiraan linimasa: Bawaan" : "Timeline estimate: Default",
+      afterText: isId
+        ? `Perkiraan linimasa: ${days} hari sebelum tutup`
+        : `Timeline estimate: ${days} days before close`,
     });
-    rawReply = `Proposed moving the timeline step to ${days} days before the deadline.`;
-  } else if (/\b(?:remove|delete)\s+(?:stop|timeline|step)\b/i.test(lower)) {
+    rawReply = isId
+      ? `Usulan menggeser langkah linimasa ke ${days} hari sebelum tenggat sudah siap.`
+      : `Proposed moving the timeline step to ${days} days before the deadline.`;
+  } else if (/\b(?:remove|delete|hapus)\s+(?:stop|timeline|step|tahap|jadwal)\b/i.test(lower)) {
     const actionTarget = input.chosenActionIds?.[0] ?? `find-out-${rules[0]?.id ?? scheme.id}`;
     proposals.push({
       proposalId: `prop-rm-stop-${actionTarget}`,
       op: "remove_route_stop",
       target: actionTarget,
       baseHash: currentHash,
-      label: `Remove "${actionTarget}" from timeline`,
-      beforeText: `Timeline stop: ${actionTarget}`,
-      afterText: "Timeline stop: Removed",
+      label: isId
+        ? `Hapus "${actionTarget}" dari linimasa`
+        : `Remove "${actionTarget}" from timeline`,
+      beforeText: isId ? `Tahap linimasa: ${actionTarget}` : `Timeline stop: ${actionTarget}`,
+      afterText: isId ? "Tahap linimasa: Dihapus" : "Timeline stop: Removed",
     });
-    rawReply = `Proposed removing ${actionTarget} from your timeline.`;
+    rawReply = isId
+      ? `Usulan menghapus ${actionTarget} dari linimasamu sudah siap.`
+      : `Proposed removing ${actionTarget} from your timeline.`;
   } else {
     // Default helpful proposal based on active tab
     const defaultAction =
@@ -1104,35 +1140,56 @@ export function handleChatTurn(input: HandleChatTurnInput): HandleChatTurnOutput
         target: defaultAction,
         to: 30,
         baseHash: currentHash,
-        label: `Add "${defaultAction}" to timeline (30 days before deadline)`,
-        beforeText: "Timeline: Not scheduled",
-        afterText: "Timeline: 30 days before close (Your estimate)",
+        label: isId
+          ? `Tambahkan "${defaultAction}" ke linimasa (30 hari sebelum tenggat)`
+          : `Add "${defaultAction}" to timeline (30 days before deadline)`,
+        beforeText: isId ? "Linimasa: Belum dijadwalkan" : "Timeline: Not scheduled",
+        afterText: isId
+          ? "Linimasa: 30 hari sebelum tutup (Perkiraanmu)"
+          : "Timeline: 30 days before close (Your estimate)",
       });
-      rawReply = `Here is a timeline proposal for ${scheme.shortName}. Press Apply to commit the change.`;
+      rawReply = isId
+        ? `Berikut usulan linimasa untuk ${scheme.shortName}. Tekan Terapkan untuk menyimpan perubahan.`
+        : `Here is a timeline proposal for ${scheme.shortName}. Press Apply to commit the change.`;
     } else {
-      const prevGpa = input.dossier.degree?.gpa?.value ?? "Not set";
+      const prevGpa = input.dossier.degree?.gpa?.value ?? (isId ? "Belum diisi" : "Not set");
       proposals.push({
         proposalId: "prop-set-gpa-default",
         op: "set_dossier_field",
         target: "degree.gpa",
         to: { value: "3.60", scale: "4.0" },
         baseHash: currentHash,
-        label: "Set GPA to 3.60 / 4.0",
-        beforeText: `GPA: ${prevGpa}`,
-        afterText: "GPA: 3.60 (4.0 scale)",
+        label: isId ? "Ubah IPK ke 3.60 / 4.0" : "Set GPA to 3.60 / 4.0",
+        beforeText: isId ? `IPK: ${prevGpa}` : `GPA: ${prevGpa}`,
+        afterText: isId ? "IPK: 3.60 (skala 4.0)" : "GPA: 3.60 (4.0 scale)",
       });
-      rawReply = `Checked ${scheme.shortName} (${rules.length} encoded rules). You can apply the input change below to re-run the rules engine.`;
+      rawReply = isId
+        ? `Memeriksa ${scheme.shortName} (${rules.length} aturan tercatat). Kamu bisa menerapkan perubahan input di bawah untuk menjalankan ulang mesin aturan.`
+        : `Checked ${scheme.shortName} (${rules.length} encoded rules). You can apply the input change below to re-run the rules engine.`;
     }
   }
 
   const guarded = sanitizeEligibilityClaims(rawReply);
 
+  const replyText =
+    guarded.guardTriggered && isId
+      ? "Saya tidak dapat menentukan kelayakan tanpa menjalankan Inspector."
+      : guarded.text;
+  const guardFlag =
+    guarded.guardTriggered && isId
+      ? "Diganti: klaim kelayakan tidak didukung"
+      : guarded.guardFlag;
+  const scrubNotice =
+    scrubbed && isId
+      ? "Beberapa detail pribadi dihapus sebelum dikirim."
+      : notice;
+
   return {
-    replyText: guarded.text,
+    replyText,
     scrubbed,
-    scrubNotice: notice,
+    scrubNotice,
     guardTriggered: guarded.guardTriggered,
-    guardFlag: guarded.guardFlag,
+    guardFlag,
     proposals,
     sources: [{ id: firstSourceId, url: firstSourceUrl }],
     mode: "simulated",

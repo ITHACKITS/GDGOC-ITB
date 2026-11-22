@@ -18,9 +18,13 @@ export interface ExtractedCvProfile {
   residenceCountry?: "ID" | "OTHER" | null;
   birthDate?: string | null; // YYYY-MM-DD
   degreeLevel?: "S1" | "S2" | "S3" | null;
+  degreeCompletedOn?: string | null; // YYYY-MM-DD
+  graduationYear?: number | null;
   university?: string | null;
   major?: string | null;
   hasUnconditionalLoA?: boolean | null;
+  studyLocation?: "overseas" | "domestic" | null;
+  scholarshipCriterion?: string | null;
   highlights?: string[];
 }
 
@@ -32,7 +36,11 @@ export interface CvFollowUpQuestion {
     | "englishScore"
     | "birthDate"
     | "citizenship"
-    | "hasLoA";
+    | "workYears"
+    | "hasLoA"
+    | "studyLocation"
+    | "scholarshipCriterion"
+    | "graduationYear";
   question: string;
   label: string;
   placeholder: string;
@@ -338,7 +346,10 @@ export type AgentRequiredField =
   | "workYears"
   | "birthDate"
   | "citizenship"
-  | "hasLoA";
+  | "hasLoA"
+  | "studyLocation"
+  | "scholarshipCriterion"
+  | "graduationYear";
 
 export interface InspectorUnknownRuleSummary {
   readonly schemeId: string;
@@ -363,18 +374,21 @@ function buildTestEntriesFromEnglishScore(englishScore: string | null | undefine
 
   const ielts = clean.match(/\bIELTS(?:\s+Academic)?[^\d]*([4-9](?:\.[05])?)/i);
   if (ielts) {
+    const minBandMatch = clean.match(
+      /\b(?:lowest\s+band|min(?:imum)?(?:\s+band)?|each\s+band)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i,
+    );
     return [
       {
         test: "IELTS",
         score: ielts[1],
         scale: "0-9",
-        lowestBand: ielts[1],
+        lowestBand: minBandMatch ? minBandMatch[1] : ielts[1],
         takenOn: "2026-03-15",
         issuedOn: "2026-03-28",
       },
     ];
   }
-  const toeflIbt = clean.match(/\bTOEFL\s*iBT[^\d]*(\d{1,3}(?:\.\d)?)/i);
+  const toeflIbt = clean.match(/\bTOEFL[\s_-]*iBT[^\d]*(\d{1,3}(?:\.\d)?)/i);
   if (toeflIbt) {
     const numeric = Number(toeflIbt[1]);
     return [
@@ -387,7 +401,7 @@ function buildTestEntriesFromEnglishScore(englishScore: string | null | undefine
       },
     ];
   }
-  const toeflItp = clean.match(/\bTOEFL\s*ITP[^\d]*([456]\d{2})\b/i);
+  const toeflItp = clean.match(/\bTOEFL[\s_-]*ITP[^\d]*([456]\d{2})\b/i);
   if (toeflItp) {
     return [
       {
@@ -481,7 +495,7 @@ function buildWorkEntriesFromYears(workYears: number | null | undefined): Dossie
  * Closed-loop Step 3 (`/api/cv-analyze`) <-> Step 4 (`Inspector` rules engine) gap calculator.
  * Runs the real `filterSchemesByAnswers` + `runCheck` + `inputsNeeded` from `@/lib/engine`
  * against matching schemes in `data/dataset/schemes.json` to discover exact missing inputs.
- * NEVER asks for fields already detected in the CV or prior answers.
+ * NEVER fabricates `completedOn` and NEVER asks for fields already detected in the CV or prior answers.
  */
 export function computeAgentRequiredGaps(
   profile: Partial<ExtractedCvProfile>,
@@ -494,6 +508,24 @@ export function computeAgentRequiredGaps(
     startYear: profile.startYear ?? 2027,
   };
 
+  const resolvedStudyLocation: "overseas" | "domestic" | undefined =
+    profile.studyLocation === "overseas" || profile.studyLocation === "domestic"
+      ? profile.studyLocation
+      : profile.destination && profile.destination !== "ANY"
+        ? profile.destination === "ID"
+          ? "domestic"
+          : "overseas"
+        : undefined;
+
+  const resolvedCompletedOn =
+    typeof profile.degreeCompletedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(profile.degreeCompletedOn)
+      ? profile.degreeCompletedOn
+      : typeof profile.graduationYear === "number" &&
+          profile.graduationYear >= 1995 &&
+          profile.graduationYear <= 2029
+        ? `${profile.graduationYear}-07-01`
+        : undefined;
+
   const prefillPatch: Partial<Dossier> = {};
   if (profile.citizenship) {
     prefillPatch.citizenship = profile.citizenship;
@@ -504,10 +536,10 @@ export function computeAgentRequiredGaps(
   if (profile.birthDate) {
     prefillPatch.birthDate = profile.birthDate;
   }
-  if (profile.gpa || profile.degreeLevel) {
+  if (profile.gpa || profile.degreeLevel || resolvedCompletedOn) {
     prefillPatch.degree = {
-      level: profile.degreeLevel ?? (profile.degree === "PhD" ? "S2" : "S1"),
-      completedOn: "2024-07-15",
+      ...(profile.degreeLevel ? { level: profile.degreeLevel } : {}),
+      ...(resolvedCompletedOn ? { completedOn: resolvedCompletedOn } : {}),
       ...(profile.gpa ? { gpa: { value: profile.gpa, scale: "4.0" } } : {}),
     };
   }
@@ -527,12 +559,21 @@ export function computeAgentRequiredGaps(
   if (profile.birthDate) {
     candidateDossier.birthDate = profile.birthDate;
   }
+  if (candidateDossier.plan) {
+    if (resolvedStudyLocation) {
+      candidateDossier.plan.studyLocation = resolvedStudyLocation;
+    }
+    if (profile.scholarshipCriterion) {
+      candidateDossier.plan.criterion = profile.scholarshipCriterion;
+    }
+  }
   const matchedSchemes = filterSchemesByAnswers(candidateAnswers);
   const topSchemes = matchedSchemes.slice(0, 5);
   const matchedSchemeNames = topSchemes.map((s) => s.shortName);
 
   const inspectorUnknownRules: InspectorUnknownRuleSummary[] = [];
   const neededFieldSet = new Set<string>();
+  const unknownFieldSet = new Set<string>();
 
   for (const scheme of topSchemes) {
     const check = runCheck(scheme.id, candidateDossier, { asOfDate: today });
@@ -547,6 +588,7 @@ export function computeAgentRequiredGaps(
       const inputs = verdict.inputsNeeded ?? [];
       for (const inp of inputs) {
         neededFieldSet.add(inp);
+        unknownFieldSet.add(inp);
       }
       inspectorUnknownRules.push({
         schemeId: scheme.id,
@@ -557,6 +599,11 @@ export function computeAgentRequiredGaps(
       });
     }
   }
+
+  const hasLpdpRelevant =
+    profile.destination === "ID" ||
+    profile.destination === "ANY" ||
+    topSchemes.some((s) => s.id.startsWith("lpdp-"));
 
   const missingFields: AgentRequiredField[] = [];
   if (!profile.destination) missingFields.push("destination");
@@ -569,19 +616,54 @@ export function computeAgentRequiredGaps(
   const inspectorNeedsBirthDate =
     !profile.birthDate &&
     Boolean(profile.destination) &&
-    (neededFieldSet.has("birthDate") ||
+    (unknownFieldSet.has("birthDate") ||
+      neededFieldSet.has("birthDate") ||
       inspectorUnknownRules.some((r) => r.area === "age"));
   if (inspectorNeedsBirthDate) {
     missingFields.push("birthDate");
   }
 
   const inspectorNeedsWork =
-    profile.workYears === null &&
-    profile.workYears !== undefined &&
-    (neededFieldSet.has("work") ||
+    (profile.workYears === null || profile.workYears === undefined) &&
+    Boolean(profile.destination) &&
+    (unknownFieldSet.has("work") ||
       inspectorUnknownRules.some((r) => r.area === "experience"));
   if (inspectorNeedsWork) {
     missingFields.push("workYears");
+  }
+
+  const inspectorNeedsGradYear =
+    !resolvedCompletedOn &&
+    Boolean(profile.destination) &&
+    (unknownFieldSet.has("degree.completedOn") ||
+      unknownFieldSet.has("degree.firstCompletedOn"));
+  if (inspectorNeedsGradYear) {
+    missingFields.push("graduationYear");
+  }
+
+  const inspectorNeedsLoa =
+    typeof profile.hasUnconditionalLoA !== "boolean" &&
+    Boolean(profile.destination) &&
+    unknownFieldSet.has("flags.hasUnconditionalLoA");
+  if (inspectorNeedsLoa) {
+    missingFields.push("hasLoA");
+  }
+
+  const inspectorNeedsStudyLocation =
+    !profile.studyLocation &&
+    (profile.destination === "ID" || profile.destination === "ANY") &&
+    (unknownFieldSet.has("plan.studyLocation") || neededFieldSet.has("plan.studyLocation"));
+  if (inspectorNeedsStudyLocation) {
+    missingFields.push("studyLocation");
+  }
+
+  const inspectorNeedsCriterion =
+    !profile.scholarshipCriterion &&
+    Boolean(profile.destination) &&
+    hasLpdpRelevant &&
+    (unknownFieldSet.has("plan.criterion") || neededFieldSet.has("plan.criterion"));
+  if (inspectorNeedsCriterion) {
+    missingFields.push("scholarshipCriterion");
   }
 
   const schemeHint =
@@ -590,6 +672,7 @@ export function computeAgentRequiredGaps(
       : "Chevening, LPDP, DAAD";
 
   const suggestedQuestions: CvFollowUpQuestion[] = [];
+  const MAX_QUESTIONS_PER_ROUND = 4;
 
   if (!profile.destination) {
     const q =
@@ -602,8 +685,8 @@ export function computeAgentRequiredGaps(
       label: q,
       placeholder:
         lang === "id"
-          ? "Contoh: UK, Jepang, Jerman, Australia, US, atau Bebas"
-          : "e.g., UK, Japan, Germany, Australia, US, or Any",
+          ? "Contoh: UK, Jepang, Jerman, Australia, US, Indonesia, atau Bebas"
+          : "e.g., UK, Japan, Germany, Australia, US, Indonesia, or Any",
     });
   }
 
@@ -633,7 +716,7 @@ export function computeAgentRequiredGaps(
     });
   }
 
-  if (!profile.gpa && suggestedQuestions.length < 3) {
+  if (!profile.gpa && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
     const q =
       lang === "id"
         ? `Berapa IPK / GPA terakhir kamu (skala 4.00) untuk cek aturan ${schemeHint}?`
@@ -646,7 +729,7 @@ export function computeAgentRequiredGaps(
     });
   }
 
-  if (!profile.englishScore && suggestedQuestions.length < 3) {
+  if (!profile.englishScore && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
     const q =
       lang === "id"
         ? "Berapa skor bahasa Inggris (IELTS / TOEFL) kamu saat ini?"
@@ -657,12 +740,12 @@ export function computeAgentRequiredGaps(
       label: q,
       placeholder:
         lang === "id"
-          ? "Contoh: IELTS 7.0, TOEFL 98, atau Belum tes"
-          : "e.g., IELTS 7.0, TOEFL 98, or Not taken yet",
+          ? "Contoh: IELTS 7.0 (min 6.5), TOEFL iBT 98, atau Belum tes"
+          : "e.g., IELTS 7.0 (min 6.5), TOEFL iBT 98, or Not taken yet",
     });
   }
 
-  if (!profile.citizenship && suggestedQuestions.length < 3) {
+  if (!profile.citizenship && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
     const q =
       lang === "id"
         ? "Apa kewarganegaraan kamu saat ini?"
@@ -675,7 +758,7 @@ export function computeAgentRequiredGaps(
     });
   }
 
-  if (inspectorNeedsBirthDate && suggestedQuestions.length < 3) {
+  if (inspectorNeedsBirthDate && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
     const q =
       lang === "id"
         ? `Berapa tanggal atau tahun lahir kamu untuk cek batas usia ${schemeHint}?`
@@ -686,8 +769,77 @@ export function computeAgentRequiredGaps(
       label: q,
       placeholder:
         lang === "id"
-          ? "Contoh: 2005-05-15 atau 2005"
-          : "e.g., 2005-05-15 or 2005",
+          ? "Contoh: 2002-05-15 atau 2002"
+          : "e.g., 2002-05-15 or 2002",
+    });
+  }
+
+  if (inspectorNeedsCriterion && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
+    const q =
+      lang === "id"
+        ? "Jalur pendaftar LPDP mana yang sesuai dengan profil kamu?"
+        : "Which LPDP applicant track fits your profile?";
+    suggestedQuestions.push({
+      id: "scholarshipCriterion",
+      question: q,
+      label: q,
+      placeholder:
+        lang === "id"
+          ? "Contoh: Umum, CPNS/PNS, Dosen, Afirmasi Daerah, atau Prasejahtera"
+          : "e.g., Umum (General), PNS/Civil Servant, Lecturer, or Affirmative",
+    });
+  }
+
+  if (inspectorNeedsStudyLocation && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
+    const q =
+      lang === "id"
+        ? "Apakah kamu menargetkan kampus luar negeri atau dalam negeri?"
+        : "Are you targeting an overseas or domestic university?";
+    suggestedQuestions.push({
+      id: "studyLocation",
+      question: q,
+      label: q,
+      placeholder:
+        lang === "id" ? "Contoh: Luar negeri atau Dalam negeri" : "e.g., Overseas or Domestic",
+    });
+  }
+
+  if (inspectorNeedsWork && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
+    const q =
+      lang === "id"
+        ? `Berapa tahun pengalaman kerja penuh waktu kamu untuk cek aturan ${schemeHint}?`
+        : `How many years of full-time work experience do you have for ${schemeHint}?`;
+    suggestedQuestions.push({
+      id: "workYears",
+      question: q,
+      label: q,
+      placeholder: lang === "id" ? "Contoh: 2 tahun atau 0 (fresh graduate)" : "e.g., 2 years or 0",
+    });
+  }
+
+  if (inspectorNeedsGradYear && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
+    const q =
+      lang === "id"
+        ? `Tahun berapa kamu lulus dari gelar terakhir untuk cek aturan ${schemeHint}?`
+        : `What year did you graduate from your latest degree for ${schemeHint}?`;
+    suggestedQuestions.push({
+      id: "graduationYear",
+      question: q,
+      label: q,
+      placeholder: lang === "id" ? "Contoh: 2024" : "e.g., 2024",
+    });
+  }
+
+  if (inspectorNeedsLoa && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
+    const q =
+      lang === "id"
+        ? "Apakah kamu sudah memiliki Unconditional LoA dari kampus tujuan?"
+        : "Do you already hold an Unconditional Letter of Acceptance (LoA)?";
+    suggestedQuestions.push({
+      id: "hasLoA",
+      question: q,
+      label: q,
+      placeholder: lang === "id" ? "Contoh: Ya atau Belum" : "e.g., Yes or No",
     });
   }
 
@@ -696,6 +848,6 @@ export function computeAgentRequiredGaps(
     inspectorUnknownRules,
     matchedSchemeNames,
     matchedSchemeCount: matchedSchemes.length,
-    suggestedQuestions: suggestedQuestions.slice(0, 3),
+    suggestedQuestions: suggestedQuestions.slice(0, MAX_QUESTIONS_PER_ROUND),
   };
 }

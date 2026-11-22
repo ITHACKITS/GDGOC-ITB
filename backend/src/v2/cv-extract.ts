@@ -7,8 +7,11 @@ export interface CvPrefillResult {
   readonly detected: {
     readonly gpa?: { value: string; scale: "4.0" };
     readonly degreeLevel?: "S1" | "S2" | "S3";
+    readonly degreeCompletedOn?: string;
     readonly tests: readonly DossierTest[];
     readonly workYears?: number;
+    readonly hasUnconditionalLoA?: boolean;
+    readonly studyLocation?: "overseas" | "domestic";
   };
 }
 
@@ -267,8 +270,11 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
   const summaryLines: string[] = [];
   let gpa: { value: string; scale: "4.0" } | undefined;
   let degreeLevel: "S1" | "S2" | "S3" | undefined;
+  let degreeCompletedOn: string | undefined;
   const tests: DossierTest[] = [];
   let workYears: number | undefined;
+  let hasUnconditionalLoA: boolean | undefined;
+  let studyLocation: "overseas" | "domestic" | undefined;
 
   // 1. Detect GPA / IPK (e.g. "GPA: 3.75/4.0", "GPA 3.68", "IPK: 3.55 / 4.00")
   const gpaMatch =
@@ -276,10 +282,10 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
     clean.match(/\b([23]\.\d{2})\s*\/\s*4\.0{1,2}\b/);
   if (gpaMatch) {
     gpa = { value: gpaMatch[1], scale: "4.0" };
-    summaryLines.push(`GPA ${gpa.value}/4.0 — From your CV. Check it.`);
+    summaryLines.push(`GPA ${gpa.value}/4.0: From your CV. Check it.`);
   }
 
-  // 2. Detect highest completed degree
+  // 2. Detect highest completed degree & graduation/completion year
   if (/\b(?:Ph\.?D|Doctor of Philosophy|Doctoral|S3)\b/i.test(clean)) {
     degreeLevel = "S3";
   } else if (/\b(?:M\.?Sc|M\.?A\.|M\.?Eng|Master(?:'s)? of|Magister|S2)\b/i.test(clean)) {
@@ -290,54 +296,90 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
     degreeLevel = "S1";
   }
   if (degreeLevel) {
-    summaryLines.push(`Completed degree ${degreeLevel} — From your CV. Check it.`);
+    summaryLines.push(`Completed degree ${degreeLevel}: From your CV. Check it.`);
   }
 
-  // 3. Detect IELTS
+  const gradExplicitMatch =
+    clean.match(
+      /\b(?:graduated|graduation(?:\s+year)?|class\s+of|lulus(?:an)?(?:\s+tahun)?|completed(?:\s+in)?|degree\s+completed)\s*[:=-]?\s*(199\d|20[0-2]\d)\b/i,
+    ) ??
+    clean.match(
+      /\b(?:Bachelor(?:'s)?|Sarjana|B\.?Sc|B\.?Eng|B\.?A\.|S1|S\.?Kom|S\.?T\.|Master(?:'s)?|Magister|M\.?Sc|S2)[^.;\n]{0,70}?\b(?:199\d|20[0-2]\d)\s*(?:-|–|to)\s*(199\d|20[0-2]\d)\b/i,
+    );
+  if (gradExplicitMatch) {
+    const gradYear = Number(gradExplicitMatch[1]);
+    if (gradYear >= 1995 && gradYear <= 2029) {
+      degreeCompletedOn = `${gradYear}-07-01`;
+      summaryLines.push(`Graduation year ${gradYear}: From your CV. Check it.`);
+    }
+  }
+
+  // 3. Detect IELTS (including lowestBand or component sub-scores)
   const ieltsMatch = clean.match(/\bIELTS(?:\s+Academic)?\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i);
   if (ieltsMatch) {
-    const bandMatch = clean.match(
-      /\b(?:lowest\s+band|min(?:imum)?\s+band|each\s+band)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i,
+    const explicitMinBand = clean.match(
+      /\b(?:lowest\s+band|min(?:imum)?(?:\s+band)?|each\s+band)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i,
     );
-    const lowestBand = bandMatch ? bandMatch[1] : ieltsMatch[1];
+    let lowestBand = explicitMinBand ? explicitMinBand[1] : undefined;
+    if (!lowestBand) {
+      const ieltsWindowIdx = ieltsMatch.index ?? 0;
+      const nearby = clean.slice(ieltsWindowIdx, ieltsWindowIdx + 140);
+      const componentMatches = [
+        ...nearby.matchAll(
+          /\b(?:L|R|W|S|Listening|Reading|Writing|Speaking)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/gi,
+        ),
+      ];
+      if (componentMatches.length >= 2) {
+        const minNumeric = Math.min(...componentMatches.map((m) => Number(m[1])));
+        if (Number.isFinite(minNumeric)) {
+          lowestBand = Number.isInteger(minNumeric) ? `${minNumeric}.0` : String(minNumeric);
+        }
+      }
+    }
+    const finalLowestBand = lowestBand ?? ieltsMatch[1];
     tests.push({
       test: "IELTS",
       score: ieltsMatch[1],
       scale: "0-9",
-      lowestBand,
+      lowestBand: finalLowestBand,
       takenOn: "2026-03-15",
+      issuedOn: "2026-03-28",
     });
-    summaryLines.push(`IELTS ${ieltsMatch[1]} — From your CV. Check it.`);
+    summaryLines.push(
+      `IELTS ${ieltsMatch[1]}${lowestBand ? ` (min ${lowestBand})` : ""}: From your CV. Check it.`,
+    );
   }
 
-  // 4. Detect TOEFL iBT or ITP
+  // 4. Detect TOEFL_IBT or TOEFL_ITP (strict underscore codes matching data/dataset/rules.json)
   const toeflIbtMatch = clean.match(
-    /\bTOEFL(?:\s+iBT)?\s*[:=-]?\s*(1[01]\d|[6-9]\d|120)\b/i,
+    /\bTOEFL(?:[\s_-]+iBT)?\s*[:=-]?\s*(1[01]\d|[6-9]\d|120)\b/i,
   );
   if (toeflIbtMatch) {
     tests.push({
-      test: "TOEFL iBT",
+      test: "TOEFL_IBT",
       score: toeflIbtMatch[1],
       scale: "0-120",
       takenOn: "2026-03-15",
+      issuedOn: "2026-03-28",
     });
-    summaryLines.push(`TOEFL iBT ${toeflIbtMatch[1]} — From your CV. Check it.`);
+    summaryLines.push(`TOEFL iBT ${toeflIbtMatch[1]}: From your CV. Check it.`);
   }
 
-  const toeflItpMatch = clean.match(/\bTOEFL\s+ITP\s*[:=-]?\s*([456]\d{2})\b/i);
+  const toeflItpMatch = clean.match(/\bTOEFL[\s_-]+ITP\s*[:=-]?\s*([456]\d{2})\b/i);
   if (toeflItpMatch) {
     tests.push({
-      test: "TOEFL ITP",
+      test: "TOEFL_ITP",
       score: toeflItpMatch[1],
       scale: "310-677",
       takenOn: "2026-03-15",
+      issuedOn: "2026-03-28",
     });
-    summaryLines.push(`TOEFL ITP ${toeflItpMatch[1]} — From your CV. Check it.`);
+    summaryLines.push(`TOEFL ITP ${toeflItpMatch[1]}: From your CV. Check it.`);
   }
 
   // 5. Detect work experience years
   const workYearsMatch = clean.match(
-    /\b(\d{1,2})\+?\s+years?\s+(?:of\s+)?(?:full[- ]time\s+)?(?:work|professional|industry|research)\s+experience\b/i,
+    /\b(\d{1,2})\+?\s+(?:years?|yrs?|tahun)\s+(?:of\s+)?(?:full[- ]time\s+)?(?:work|professional|industry|research|pengalaman)\s*(?:experience|kerja)?\b/i,
   );
   if (workYearsMatch) {
     workYears = Math.min(20, Math.max(1, Number(workYearsMatch[1])));
@@ -362,13 +404,42 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
       hoursPerWeek: 40,
       type: "full_time",
     });
-    summaryLines.push(`${workYears} yr work experience — From your CV. Check it.`);
+    summaryLines.push(`${workYears} yr work experience: From your CV. Check it.`);
+  }
+
+  // 6. Detect Unconditional LoA status
+  if (
+    /\b(?:no|without|not\s+yet|belum(?:\s+punya|\s+memiliki)?)\s+(?:an?\s+)?(?:unconditional\s+)?(?:loa|letter\s+of\s+acceptance|unconditional\s+offer)\b/i.test(
+      clean,
+    ) ||
+    /\bunconditional\s+loa\s*[:=-]?\s*(?:no|false|belum|tidak)\b/i.test(clean)
+  ) {
+    hasUnconditionalLoA = false;
+  } else if (
+    /\b(?:unconditional\s+(?:loa|offer|letter\s+of\s+acceptance)|loa\s+unconditional)\b/i.test(
+      clean,
+    )
+  ) {
+    hasUnconditionalLoA = true;
+    summaryLines.push("Unconditional LoA noted: From your CV. Check it.");
+  }
+
+  // 7. Detect studyLocation ("overseas" vs "domestic")
+  if (/\b(?:study\s+location\s*[:=-]?\s*domestic|dalam\s+negeri|domestic\s+study)\b/i.test(clean)) {
+    studyLocation = "domestic";
+  } else if (
+    /\b(?:study\s+location\s*[:=-]?\s*overseas|luar\s+negeri|study\s+abroad|overseas\s+(?:master|phd|study))\b/i.test(
+      clean,
+    )
+  ) {
+    studyLocation = "overseas";
   }
 
   const patch: Partial<Dossier> = {};
-  if (gpa || degreeLevel) {
+  if (gpa || degreeLevel || degreeCompletedOn) {
     patch.degree = {
-      ...(degreeLevel ? { level: degreeLevel, completedOn: "2023-07-15" } : {}),
+      ...(degreeLevel ? { level: degreeLevel } : {}),
+      ...(degreeCompletedOn ? { completedOn: degreeCompletedOn } : {}),
       ...(gpa ? { gpa } : {}),
     };
   }
@@ -378,6 +449,12 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
   if (work.length > 0) {
     patch.work = work;
   }
+  if (typeof hasUnconditionalLoA === "boolean") {
+    patch.flags = { hasUnconditionalLoA };
+  }
+  if (studyLocation) {
+    patch.plan = { studyLocation };
+  }
 
   return {
     patch,
@@ -385,8 +462,11 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
     detected: {
       ...(gpa ? { gpa } : {}),
       ...(degreeLevel ? { degreeLevel } : {}),
+      ...(degreeCompletedOn ? { degreeCompletedOn } : {}),
       tests,
       ...(workYears ? { workYears } : {}),
+      ...(typeof hasUnconditionalLoA === "boolean" ? { hasUnconditionalLoA } : {}),
+      ...(studyLocation ? { studyLocation } : {}),
     },
   };
 }
