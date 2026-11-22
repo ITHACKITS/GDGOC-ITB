@@ -125,8 +125,18 @@ export function LandingHero({ startCta }: LandingHeroProps) {
       data-time-theme={activeTheme}
     >
       <main id="main" tabIndex={-1} className="pc-meadow-main">
-        {/* Top-right bare EN / ID toggle + real-time digital clock + 4-state sky toggle */}
+        {/* Top-right About link + bare EN / ID toggle + real-time digital clock + 4-state sky toggle */}
         <div className="pc-sky-controls" data-pond-ui="true">
+          <Link
+            href="/about"
+            transitionTypes={["nav-forward"]}
+            className="pc-sky-about-link"
+            data-pond-ui="true"
+            data-testid="landing-about-link"
+          >
+            {lang === "id" ? "Tentang" : "About"}
+          </Link>
+
           <button
             type="button"
             className="pc-sky-lang-btn"

@@ -221,9 +221,17 @@ describe("Enterprise Security Controls (Auth, RBAC, CSRF, Rate Limiting, Redirec
     ).rejects.toBeInstanceOf(SsrfValidationError);
   });
 
-  it("removes /admin from the public landing footer", () => {
+  it("removes /admin from the public landing footer and keeps /login clean without demo credential buttons", () => {
     const footerSrc = readFileSync("frontend/components/LandingFooter.tsx", "utf-8");
     expect(footerSrc).not.toContain('href: "/admin"');
     expect(footerSrc).not.toContain("Admin Sources");
+
+    const loginSrc = readFileSync("frontend/app/login/page.tsx", "utf-8");
+    expect(loginSrc).not.toContain("Use Demo Scholar");
+    expect(loginSrc).not.toContain("login-demo-fill");
+
+    const aboutSrc = readFileSync("frontend/components/AboutMonographClient.tsx", "utf-8");
+    expect(aboutSrc).not.toContain("data/status.json");
+    expect(aboutSrc).not.toContain("SHA-256");
   });
 });

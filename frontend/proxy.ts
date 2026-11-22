@@ -18,8 +18,27 @@ export async function proxy(request: NextRequest) {
   ensureRootEnvLoaded();
   const { pathname, search } = request.nextUrl;
 
-  // Prevent search engines from ever indexing the admin route
+  const adminToken = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+  const userToken = request.cookies.get(USER_SESSION_COOKIE)?.value;
+
+  // Strict server-side RBAC on /admin: only signed admin sessions may enter.
+  // Unauthenticated visitors go to unified /login; regular users go to /start.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    const validAdmin = adminToken
+      ? await verifySessionToken(adminToken, "admin")
+      : null;
+
+    if (!validAdmin) {
+      const validUser = userToken
+        ? await verifySessionToken(userToken, "user")
+        : null;
+      const target = validUser ? new URL("/start", request.url) : new URL("/login", request.url);
+      const redirectRes = NextResponse.redirect(target, 307);
+      redirectRes.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+      redirectRes.headers.set("Cache-Control", "no-store, private");
+      return redirectRes;
+    }
+
     const res = NextResponse.next();
     res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
     res.headers.set("Cache-Control", "no-store, private");
@@ -27,9 +46,6 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isProtectedUserPath(pathname)) {
-    const adminToken = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
-    const userToken = request.cookies.get(USER_SESSION_COOKIE)?.value;
-
     const validAdmin = adminToken
       ? await verifySessionToken(adminToken, "admin")
       : null;

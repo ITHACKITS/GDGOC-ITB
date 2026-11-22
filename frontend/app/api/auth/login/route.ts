@@ -1,12 +1,18 @@
 import {
   NO_STORE_HEADERS,
   enforceRateLimit,
+  getClientIp,
   verifySameOrigin,
 } from "@/frontend/lib/api-security";
 import {
   authenticateUser,
+  clearCookieHeader,
+  createAdminSessionCookie,
   createUserSessionCookie,
+  verifyAdminCredentials,
 } from "@/frontend/lib/auth-server";
+import { resetRateLimitKey } from "@/frontend/lib/rate-limit";
+import { ADMIN_SESSION_COOKIE, USER_SESSION_COOKIE } from "@/frontend/lib/session-token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,9 +26,9 @@ export async function POST(request: Request): Promise<Response> {
   const rateErr = enforceRateLimit(
     request,
     "auth-login",
-    12,
+    10,
     15 * 60 * 1000,
-    5 * 60 * 1000,
+    10 * 60 * 1000,
   );
   if (rateErr) return rateErr;
 
@@ -63,6 +69,31 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  // Unified login: administrator credentials elevate to /admin directly
+  if (verifyAdminCredentials(email, password)) {
+    resetRateLimitKey(`auth-login:${getClientIp(request)}`);
+    const normalizedEmail = email.toLowerCase();
+    const adminCookie = await createAdminSessionCookie(normalizedEmail, request);
+    const headers = new Headers(NO_STORE_HEADERS);
+    headers.append("Set-Cookie", adminCookie);
+    headers.append("Set-Cookie", clearCookieHeader(USER_SESSION_COOKIE, "Lax", request));
+
+    return Response.json(
+      {
+        ok: true,
+        role: "admin",
+        redirectTo: "/admin",
+        user: {
+          id: "admin-primary",
+          email: normalizedEmail,
+          displayName: "Overseas Administrator",
+          role: "admin",
+        },
+      },
+      { status: 200, headers },
+    );
+  }
+
   const result = await authenticateUser(email, password);
   if (!result.ok) {
     return Response.json(
@@ -75,13 +106,17 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const cookie = await createUserSessionCookie(result.user, request);
+  resetRateLimitKey(`auth-login:${getClientIp(request)}`);
+  const userCookie = await createUserSessionCookie(result.user, request);
   const headers = new Headers(NO_STORE_HEADERS);
-  headers.append("Set-Cookie", cookie);
+  headers.append("Set-Cookie", userCookie);
+  headers.append("Set-Cookie", clearCookieHeader(ADMIN_SESSION_COOKIE, "Strict", request));
 
   return Response.json(
     {
       ok: true,
+      role: "user",
+      redirectTo: null,
       user: {
         id: result.user.id,
         email: result.user.email,

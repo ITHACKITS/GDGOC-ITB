@@ -1050,6 +1050,40 @@ code {
   text-shadow: 0 2px 10px rgba(7, 17, 31, 0.72);
 }
 
+.pc-sky-about-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 4px 10px;
+  margin: 0;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: #F4ECE0;
+  text-decoration: none;
+  text-shadow: 0 2px 10px rgba(7, 17, 31, 0.72);
+  -webkit-tap-highlight-color: transparent;
+  transition: color 160ms ease, opacity 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pc-sky-about-link:hover {
+    color: #FFFFFF;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+.pc-sky-about-link:focus-visible {
+  outline: 3px solid #FFFFFF;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 3px #090A0D;
+}
+
 .pc-sky-lang-btn {
   display: inline-flex;
   align-items: center;

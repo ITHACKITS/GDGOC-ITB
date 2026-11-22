@@ -225,11 +225,12 @@ export function AdminDashboardClient({
   const handleAdminSignOut = async () => {
     setSigningOut(true);
     try {
-      await fetch("/api/admin/auth/logout", {
+      await fetch("/api/auth/logout", {
         method: "POST",
         credentials: "same-origin",
       });
     } finally {
+      router.push("/login");
       router.refresh();
     }
   };

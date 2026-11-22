@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { AdminDashboardClient } from "@/components/AdminDashboardClient";
-import { AdminVaultLogin } from "@/components/AdminVaultLogin";
 import { PageTransition } from "@/components/PageTransition";
 import { getAdminCatalogSnapshot } from "@/frontend/lib/admin-sources";
 import { getAdminSessionFromCookieStore } from "@/frontend/lib/auth-server";
@@ -9,9 +9,9 @@ import { getAdminSessionFromCookieStore } from "@/frontend/lib/auth-server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Curator Vault - Overseas",
+  title: "Admin - Overseas",
   description:
-    "Restricted scholarship source verification desk, live HTTPS URL discovery, and human review tracking.",
+    "Restricted scholarship source verification desk and catalog management.",
   robots: {
     index: false,
     follow: false,
@@ -23,11 +23,7 @@ export default async function AdminPage() {
   const adminSession = await getAdminSessionFromCookieStore(cookieStore);
 
   if (!adminSession || adminSession.role !== "admin") {
-    return (
-      <PageTransition>
-        <AdminVaultLogin />
-      </PageTransition>
-    );
+    redirect("/login");
   }
 
   const initialSnapshot = await getAdminCatalogSnapshot();

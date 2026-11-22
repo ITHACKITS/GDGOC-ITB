@@ -2,6 +2,7 @@
 .env*
 !.env.example
 data/users.json
+data/admin-sources.json
 
 # agent, AI instructions, and internal working files (never publish; handbook rule 5)
 AGENTS.md

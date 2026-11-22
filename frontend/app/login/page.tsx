@@ -142,11 +142,10 @@ const LOGIN_COPY = {
     hidePassword: "Hide password",
     submit: "Log In",
     submitting: "Signing in...",
-    demoFill: "Use Demo Scholar (arya@overseas.id)",
     redirectNotice: "Sign in to access this workspace.",
     noAccount: "Don't have an account?",
     registerHere: "Register here",
-    privacy: "Protected with signed HttpOnly session cookies. CV text stays in your browser.",
+    privacy: "Your CV stays in your browser and is never shared without your consent.",
     errEmailRequired: "Enter your email address.",
     errEmailInvalid: "Enter a valid email address.",
     errPasswordMin: "Password must be at least 6 characters.",
@@ -167,11 +166,10 @@ const LOGIN_COPY = {
     hidePassword: "Sembunyikan kata sandi",
     submit: "Masuk",
     submitting: "Memverifikasi...",
-    demoFill: "Gunakan Akun Demo (arya@overseas.id)",
     redirectNotice: "Masuk terlebih dahulu untuk mengakses ruang kerja ini.",
     noAccount: "Belum punya akun?",
     registerHere: "Daftar di sini",
-    privacy: "Dilindungi cookie sesi HttpOnly bertanda tangan. Teks CV tetap di browser Anda.",
+    privacy: "CV kamu tetap di browser dan tidak pernah dibagikan tanpa persetujuanmu.",
     errEmailRequired: "Masukkan alamat email Anda.",
     errEmailInvalid: "Masukkan alamat email yang valid.",
     errPasswordMin: "Kata sandi minimal 6 karakter.",
@@ -262,6 +260,8 @@ export default function LoginPage() {
       });
       const data = (await res.json()) as {
         ok: boolean;
+        role?: "user" | "admin";
+        redirectTo?: string | null;
         message?: string;
         user?: { email: string; displayName: string; role: string };
       };
@@ -270,6 +270,12 @@ export default function LoginPage() {
         setErrorField("password");
         setErrorMessage(data.message ?? copy.errInvalidCreds);
         setSubmitting(false);
+        return;
+      }
+
+      if (data.role === "admin" || data.redirectTo === "/admin") {
+        router.push("/admin", { transitionTypes: ["nav-forward"] });
+        router.refresh();
         return;
       }
 
@@ -437,20 +443,6 @@ export default function LoginPage() {
                   data-testid="login-submit-button"
                 >
                   {submitting ? copy.submitting : copy.submit}
-                </button>
-
-                <button
-                  type="button"
-                  className="pc-auth-link"
-                  onClick={() => {
-                    setEmail(DEMO_ACCOUNT_EMAIL);
-                    setPassword("Overseas2026!");
-                    setErrorField(null);
-                    setErrorMessage(null);
-                  }}
-                  data-testid="login-demo-fill"
-                >
-                  {copy.demoFill}
                 </button>
               </form>
 
