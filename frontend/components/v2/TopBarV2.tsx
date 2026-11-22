@@ -7,7 +7,12 @@ import { useTimeTheme } from "@/lib/v2/time-theme";
 import { useLanguage } from "@/lib/i18n/use-language";
 import { OverseasCompassLogo } from "./OverseasLogo";
 import { LucideIcon } from "./PostcardArt";
-import { loadPrefs, saveMotionMode } from "./v2-runtime";
+import {
+  loadActiveRunSession,
+  loadPrefs,
+  saveMotionMode,
+  type TabAgentId,
+} from "./v2-runtime";
 
 export interface TopBarV2Props {
   contextLink?: {
@@ -25,6 +30,8 @@ export function TopBarV2({ contextLink, secondaryLink }: TopBarV2Props) {
   const activeTheme = useTimeTheme();
   const { lang, toggleLang } = useLanguage();
   const [motionMode, setMotionMode] = useState<"full" | "reduced">("full");
+  const [runStage, setRunStage] = useState<"none" | "office" | "summary">("none");
+  const [summaryTab, setSummaryTab] = useState<TabAgentId>("inspector");
 
   useEffect(() => {
     const prefs = loadPrefs();
@@ -33,6 +40,31 @@ export function TopBarV2({ contextLink, secondaryLink }: TopBarV2Props) {
       document.documentElement.setAttribute("data-motion", prefs.motionMode);
     }
   }, []);
+
+  useEffect(() => {
+    const syncRunStage = () => {
+      const session = loadActiveRunSession();
+      if (!session) {
+        setRunStage("none");
+        setSummaryTab("inspector");
+        return;
+      }
+      if (session.stage === "summary" || pathname.startsWith("/office/")) {
+        setRunStage("summary");
+        setSummaryTab(session.lastTab ?? "inspector");
+      } else {
+        setRunStage("office");
+        setSummaryTab(session.lastTab ?? "inspector");
+      }
+    };
+    syncRunStage();
+    window.addEventListener("storage", syncRunStage);
+    window.addEventListener("overseas-active-run-updated", syncRunStage);
+    return () => {
+      window.removeEventListener("storage", syncRunStage);
+      window.removeEventListener("overseas-active-run-updated", syncRunStage);
+    };
+  }, [pathname]);
 
   const toggleMotion = () => {
     const next = motionMode === "full" ? "reduced" : "full";
@@ -46,6 +78,7 @@ export function TopBarV2({ contextLink, secondaryLink }: TopBarV2Props) {
   const isStartActive = pathname === "/start";
   const isOfficeActive = pathname === "/office" || pathname.startsWith("/office/");
   const isPlansActive = pathname === "/plans" || pathname.startsWith("/plans/");
+  const isMapActive = pathname === "/map" || pathname.startsWith("/map/");
 
   return (
     <header
@@ -57,9 +90,8 @@ export function TopBarV2({ contextLink, secondaryLink }: TopBarV2Props) {
       {/* Standalone Overseas Compass Emblem anchored in the top-left corner */}
       <Link
         href="/"
-        transitionTypes={["nav-back"]}
         className="pc-global-logo-link"
-        aria-label="Overseas home"
+        aria-label={lang === "id" ? "Beranda Overseas" : "Overseas home"}
         title="Overseas"
         data-testid="global-overseas-logo"
       >
@@ -69,16 +101,15 @@ export function TopBarV2({ contextLink, secondaryLink }: TopBarV2Props) {
       {/* Semi-circular (border-radius: 999px) icon-only primary navigation capsule */}
       <nav
         className="pc-dark-pillbar pc-topbar__pill"
-        aria-label="Primary navigation"
+        aria-label={lang === "id" ? "Navigasi utama" : "Primary navigation"}
         data-testid="global-icon-navbar"
         data-time-theme={activeTheme}
       >
         <Link
           href="/"
-          transitionTypes={["nav-back"]}
           className="pc-nav-icon-btn"
-          aria-label="Home"
-          title="Home"
+          aria-label={lang === "id" ? "Beranda" : "Home"}
+          title={lang === "id" ? "Beranda" : "Home"}
           data-active={pathname === "/" ? "true" : "false"}
           data-testid="nav-icon-home"
         >
@@ -103,8 +134,8 @@ export function TopBarV2({ contextLink, secondaryLink }: TopBarV2Props) {
           href="/start"
           transitionTypes={["nav-forward"]}
           className="pc-nav-icon-btn"
-          aria-label="Upload CV"
-          title="Upload CV"
+          aria-label={lang === "id" ? "Unggah CV" : "Upload CV"}
+          title={lang === "id" ? "Unggah CV" : "Upload CV"}
           aria-current={isStartActive ? "page" : undefined}
           data-active={isStartActive ? "true" : "false"}
           data-testid="nav-icon-start"
@@ -128,13 +159,45 @@ export function TopBarV2({ contextLink, secondaryLink }: TopBarV2Props) {
         </Link>
 
         <Link
-          href="/office"
+          href={
+            runStage === "none"
+              ? "/start"
+              : runStage === "summary"
+                ? `/office/${summaryTab}`
+                : "/office"
+          }
           transitionTypes={["nav-forward"]}
           className="pc-nav-icon-btn"
-          aria-label="Agent Office"
-          title="Agent Office"
+          aria-label={
+            runStage === "none"
+              ? lang === "id"
+                ? "Agent Office (Selesaikan Tahap 1 dulu)"
+                : "Agent Office (Complete Stage 1 first)"
+              : runStage === "summary"
+                ? lang === "id"
+                  ? "Ringkasan Hasil Agen"
+                  : "Agent Summary"
+                : lang === "id"
+                  ? "Ruang Kerja Agen"
+                  : "Agent Office"
+          }
+          title={
+            runStage === "none"
+              ? lang === "id"
+                ? "Selesaikan Tahap 1 (Input CV) terlebih dahulu"
+                : "Complete Stage 1 (Upload CV) first"
+              : runStage === "summary"
+                ? lang === "id"
+                  ? "Ringkasan Hasil Agen (Proses Selesai)"
+                  : "Agent Summary (Office Run Complete)"
+                : lang === "id"
+                  ? "Ruang Kerja Agen"
+                  : "Agent Office"
+          }
           aria-current={isOfficeActive ? "page" : undefined}
           data-active={isOfficeActive ? "true" : "false"}
+          data-locked={runStage === "none" ? "true" : "false"}
+          data-stage={runStage}
           data-testid="nav-icon-office"
         >
           <svg
@@ -159,8 +222,8 @@ export function TopBarV2({ contextLink, secondaryLink }: TopBarV2Props) {
           href="/plans"
           transitionTypes={["nav-forward"]}
           className="pc-nav-icon-btn"
-          aria-label="Saved Plans"
-          title="Saved Plans"
+          aria-label={lang === "id" ? "Rencana Tersimpan" : "Saved Plans"}
+          title={lang === "id" ? "Rencana Tersimpan" : "Saved Plans"}
           aria-current={isPlansActive ? "page" : undefined}
           data-active={isPlansActive ? "true" : "false"}
           data-testid="nav-icon-plans"
@@ -180,6 +243,33 @@ export function TopBarV2({ contextLink, secondaryLink }: TopBarV2Props) {
           </svg>
           {contextLink && <span className="pc-sr-only">{contextLink.label}</span>}
           {secondaryLink && <span className="pc-sr-only">{secondaryLink.label}</span>}
+        </Link>
+
+        <Link
+          href="/map"
+          transitionTypes={["nav-forward"]}
+          className="pc-nav-icon-btn"
+          aria-label={lang === "id" ? "Peta & Biaya Hidup" : "Map & Living Costs"}
+          title={lang === "id" ? "Peta & Biaya Hidup" : "Map & Living Costs"}
+          aria-current={isMapActive ? "page" : undefined}
+          data-active={isMapActive ? "true" : "false"}
+          data-testid="nav-icon-map"
+        >
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M2.5 12h19" />
+            <path d="M12 2.5a14.5 14.5 0 0 1 3.6 9.5 14.5 14.5 0 0 1-3.6 9.5 14.5 14.5 0 0 1-3.6-9.5A14.5 14.5 0 0 1 12 2.5Z" />
+          </svg>
         </Link>
 
         <span className="pc-dark-pillbar__divider" aria-hidden="true" />

@@ -7,14 +7,21 @@ import "@/styles/auth.css";
 import { AsciiAuthCanvas } from "@/components/v2/AsciiAuthCanvas";
 import { OverseasCompassLogo } from "@/components/v2/OverseasLogo";
 import { PageTransition } from "@/components/v2/PageTransition";
-import { loadPrefs } from "@/components/v2/v2-runtime";
+import { useLanguage } from "@/lib/i18n/use-language";
+import {
+  ACCOUNT_STORAGE_KEY,
+  DEMO_ACCOUNT_EMAIL,
+  EXTRACTED_PROFILE_SESSION_KEY,
+  clearActiveRunSession,
+  loadActiveRunSession,
+  loadPrefs,
+} from "@/components/v2/v2-runtime";
 import {
   resolveActiveTheme,
   SKY_THEME_STORAGE_KEY,
   type TimeOfDayTheme,
 } from "@/lib/v2/time-theme";
 
-const ACCOUNT_STORAGE_KEY = "overseas.v2.account";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -81,8 +88,69 @@ function EyeIcon({ open }: { open: boolean }) {
 
 type RegisterErrorField = "fullName" | "email" | "password" | "confirmPassword" | null;
 
+const REGISTER_COPY = {
+  en: {
+    artLabel: "Interactive ASCII butterflies",
+    backHome: "Back to home",
+    homeTitle: "Home",
+    title: "Sign Up to Overseas",
+    subtitle: "Join today to unlock your future abroad.",
+    nameLabel: "Full Name",
+    namePlaceholder: "e.g. Maya Sari",
+    emailLabel: "Email",
+    emailPlaceholder: "you@example.com",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Create a password",
+    confirmLabel: "Confirm Password",
+    confirmPlaceholder: "Confirm your password",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    showConfirm: "Show confirm password",
+    hideConfirm: "Hide confirm password",
+    submit: "Register",
+    haveAccount: "Already have an account?",
+    loginHere: "Log in here",
+    privacy: "Local browser session only. Passwords never leave your device.",
+    errNameMin: "Enter your full name.",
+    errEmailRequired: "Enter your email address.",
+    errEmailInvalid: "Enter a valid email address.",
+    errPasswordMin: "Password must be at least 6 characters.",
+    errConfirmMismatch: "Passwords do not match.",
+  },
+  id: {
+    artLabel: "Kanvas ASCII kupu-kupu interaktif",
+    backHome: "Kembali ke beranda",
+    homeTitle: "Beranda",
+    title: "Daftar ke Overseas",
+    subtitle: "Bergabung hari ini untuk memulai langkah kuliah ke luar negeri.",
+    nameLabel: "Nama Lengkap",
+    namePlaceholder: "cth. Maya Sari",
+    emailLabel: "Email",
+    emailPlaceholder: "nama@contoh.com",
+    passwordLabel: "Kata Sandi",
+    passwordPlaceholder: "Buat kata sandi",
+    confirmLabel: "Konfirmasi Kata Sandi",
+    confirmPlaceholder: "Ulangi kata sandi Anda",
+    showPassword: "Tampilkan kata sandi",
+    hidePassword: "Sembunyikan kata sandi",
+    showConfirm: "Tampilkan konfirmasi kata sandi",
+    hideConfirm: "Sembunyikan konfirmasi kata sandi",
+    submit: "Daftar",
+    haveAccount: "Sudah punya akun?",
+    loginHere: "Masuk di sini",
+    privacy: "Sesi lokal di browser saja. Kata sandi tidak pernah dikirim keluar perangkat.",
+    errNameMin: "Masukkan nama lengkap Anda.",
+    errEmailRequired: "Masukkan alamat email Anda.",
+    errEmailInvalid: "Masukkan alamat email yang valid.",
+    errPasswordMin: "Kata sandi minimal 6 karakter.",
+    errConfirmMismatch: "Konfirmasi kata sandi tidak cocok.",
+  },
+} as const;
+
 export default function RegisterPage() {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const copy = REGISTER_COPY[lang];
   const fullNameRef = useRef<HTMLInputElement | null>(null);
   const emailRef = useRef<HTMLInputElement | null>(null);
   const passwordRef = useRef<HTMLInputElement | null>(null);
@@ -133,31 +201,31 @@ export default function RegisterPage() {
 
     if (trimmedName.length < 2) {
       setErrorField("fullName");
-      setErrorMessage("Enter your full name.");
+      setErrorMessage(copy.errNameMin);
       fullNameRef.current?.focus();
       return;
     }
     if (!trimmedEmail) {
       setErrorField("email");
-      setErrorMessage("Enter your email address.");
+      setErrorMessage(copy.errEmailRequired);
       emailRef.current?.focus();
       return;
     }
     if (!EMAIL_RE.test(trimmedEmail)) {
       setErrorField("email");
-      setErrorMessage("Enter a valid email address.");
+      setErrorMessage(copy.errEmailInvalid);
       emailRef.current?.focus();
       return;
     }
     if (password.length < 6) {
       setErrorField("password");
-      setErrorMessage("Password must be at least 6 characters.");
+      setErrorMessage(copy.errPasswordMin);
       passwordRef.current?.focus();
       return;
     }
     if (confirmPassword !== password) {
       setErrorField("confirmPassword");
-      setErrorMessage("Passwords do not match.");
+      setErrorMessage(copy.errConfirmMismatch);
       confirmRef.current?.focus();
       return;
     }
@@ -178,6 +246,17 @@ export default function RegisterPage() {
       // Continue navigation even if localStorage is unavailable
     }
 
+    if (trimmedEmail.toLowerCase() !== DEMO_ACCOUNT_EMAIL) {
+      if (loadActiveRunSession()?.dossier?.id?.startsWith("demo-arya-")) {
+        clearActiveRunSession();
+        try {
+          window.sessionStorage.removeItem(EXTRACTED_PROFILE_SESSION_KEY);
+        } catch {
+          // Ignore sessionStorage errors
+        }
+      }
+    }
+
     router.push("/start", { transitionTypes: ["nav-forward"] });
   };
 
@@ -188,7 +267,7 @@ export default function RegisterPage() {
         data-time-theme={activeTheme}
         data-testid="register-page"
       >
-        <aside className="pc-auth-art-pane" aria-label="Interactive ASCII butterflies">
+        <aside className="pc-auth-art-pane" aria-label={copy.artLabel}>
           <AsciiAuthCanvas mode="butterflies" theme={activeTheme} />
         </aside>
 
@@ -198,8 +277,8 @@ export default function RegisterPage() {
               href="/"
               transitionTypes={["nav-back"]}
               className="pc-auth-home-btn"
-              aria-label="Back to home"
-              title="Home"
+              aria-label={copy.backHome}
+              title={copy.homeTitle}
               data-pressed={isHomePressed ? "true" : undefined}
               onClick={() => setIsHomePressed(true)}
               data-testid="auth-home-link"
@@ -215,16 +294,16 @@ export default function RegisterPage() {
                   className="pc-auth-logo"
                   testId="auth-overseas-logo"
                 />
-                <h1 className="pc-auth-title">Sign Up to Overseas</h1>
+                <h1 className="pc-auth-title">{copy.title}</h1>
                 <p className="pc-auth-subtitle">
-                  Join today to unlock your future abroad.
+                  {copy.subtitle}
                 </p>
               </div>
 
               <form className="pc-auth-form" onSubmit={handleSubmit} noValidate>
                 <div className="pc-auth-field">
                   <label htmlFor="register-name" className="pc-auth-label">
-                    <span>Full Name</span>
+                    <span>{copy.nameLabel}</span>
                     <span className="pc-auth-req" aria-hidden="true">
                       *
                     </span>
@@ -237,7 +316,7 @@ export default function RegisterPage() {
                     autoComplete="name"
                     required
                     className="pc-auth-input"
-                    placeholder="e.g. Maya Sari"
+                    placeholder={copy.namePlaceholder}
                     value={fullName}
                     onChange={(e) => {
                       setFullName(e.target.value);
@@ -251,7 +330,7 @@ export default function RegisterPage() {
 
                 <div className="pc-auth-field">
                   <label htmlFor="register-email" className="pc-auth-label">
-                    <span>Email</span>
+                    <span>{copy.emailLabel}</span>
                     <span className="pc-auth-req" aria-hidden="true">
                       *
                     </span>
@@ -264,7 +343,7 @@ export default function RegisterPage() {
                     autoComplete="email"
                     required
                     className="pc-auth-input"
-                    placeholder="you@example.com"
+                    placeholder={copy.emailPlaceholder}
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
@@ -278,7 +357,7 @@ export default function RegisterPage() {
 
                 <div className="pc-auth-field">
                   <label htmlFor="register-password" className="pc-auth-label">
-                    <span>Password</span>
+                    <span>{copy.passwordLabel}</span>
                     <span className="pc-auth-req" aria-hidden="true">
                       *
                     </span>
@@ -292,7 +371,7 @@ export default function RegisterPage() {
                       autoComplete="new-password"
                       required
                       className="pc-auth-input pc-auth-input--with-action"
-                      placeholder="Create a password"
+                      placeholder={copy.passwordPlaceholder}
                       value={password}
                       onChange={(e) => {
                         setPassword(e.target.value);
@@ -306,7 +385,7 @@ export default function RegisterPage() {
                       type="button"
                       className="pc-auth-eye-btn"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={showPassword ? copy.hidePassword : copy.showPassword}
                       aria-pressed={showPassword}
                       data-testid="register-password-toggle"
                     >
@@ -317,7 +396,7 @@ export default function RegisterPage() {
 
                 <div className="pc-auth-field">
                   <label htmlFor="register-confirm" className="pc-auth-label">
-                    <span>Confirm Password</span>
+                    <span>{copy.confirmLabel}</span>
                     <span className="pc-auth-req" aria-hidden="true">
                       *
                     </span>
@@ -331,7 +410,7 @@ export default function RegisterPage() {
                       autoComplete="new-password"
                       required
                       className="pc-auth-input pc-auth-input--with-action"
-                      placeholder="Confirm your password"
+                      placeholder={copy.confirmPlaceholder}
                       value={confirmPassword}
                       onChange={(e) => {
                         setConfirmPassword(e.target.value);
@@ -345,7 +424,7 @@ export default function RegisterPage() {
                       type="button"
                       className="pc-auth-eye-btn"
                       onClick={() => setShowConfirm((prev) => !prev)}
-                      aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
+                      aria-label={showConfirm ? copy.hideConfirm : copy.showConfirm}
                       aria-pressed={showConfirm}
                       data-testid="register-confirm-toggle"
                     >
@@ -370,24 +449,24 @@ export default function RegisterPage() {
                   className="pc-auth-submit"
                   data-testid="register-submit-button"
                 >
-                  Register
+                  {copy.submit}
                 </button>
               </form>
 
               <p className="pc-auth-switch">
-                Already have an account?{" "}
+                {copy.haveAccount}{" "}
                 <Link
                   href="/login"
                   transitionTypes={["nav-back"]}
                   className="pc-auth-link"
                   data-testid="register-to-login-link"
                 >
-                  Log in here
+                  {copy.loginHere}
                 </Link>
               </p>
 
               <p className="pc-auth-privacy">
-                Local browser session only. Passwords never leave your device.
+                {copy.privacy}
               </p>
             </div>
           </main>
