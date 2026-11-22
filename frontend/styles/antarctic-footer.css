@@ -1,0 +1,487 @@
+/* ==========================================================================
+   Antarctic Polar Realm Footer ("Another World Beneath the Sea")
+   Exclusive stylesheet imported directly by LandingFooter.tsx
+   ========================================================================== */
+
+.pc-polar-footer {
+  position: relative;
+  z-index: 15;
+  width: 100%;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-x: clip;
+  overflow-y: hidden;
+  isolation: isolate;
+  color: var(--abyss-ink);
+  background: transparent;
+  /* Theme-calibrated portal mist and bottom vignette defaults (Night) */
+  --polar-portal-top: rgba(6, 13, 23, 0);
+  --polar-portal-mid: rgba(6, 13, 23, 0.14);
+  --polar-bottom-vignette: rgba(6, 13, 23, 0.88);
+  --polar-bottom-vignette-mid: rgba(7, 17, 31, 0.48);
+  --polar-pill-bg: rgba(7, 17, 31, 0.62);
+  --polar-pill-hover-bg: rgba(12, 34, 61, 0.84);
+  --polar-tooltip-bg: rgba(9, 10, 13, 0.92);
+}
+
+.pc-polar-footer[data-time-theme="morning"] {
+  --polar-portal-top: rgba(13, 29, 30, 0);
+  --polar-portal-mid: rgba(13, 29, 30, 0.12);
+  --polar-bottom-vignette: rgba(8, 24, 44, 0.86);
+  --polar-bottom-vignette-mid: rgba(8, 24, 44, 0.44);
+  --polar-pill-bg: rgba(8, 24, 44, 0.58);
+  --polar-pill-hover-bg: rgba(14, 34, 56, 0.82);
+}
+
+.pc-polar-footer[data-time-theme="afternoon"] {
+  --polar-portal-top: rgba(14, 34, 56, 0);
+  --polar-portal-mid: rgba(14, 34, 56, 0.12);
+  --polar-bottom-vignette: rgba(8, 24, 44, 0.86);
+  --polar-bottom-vignette-mid: rgba(8, 24, 44, 0.42);
+  --polar-pill-bg: rgba(8, 24, 44, 0.54);
+  --polar-pill-hover-bg: rgba(14, 34, 56, 0.82);
+}
+
+.pc-polar-footer[data-time-theme="evening"] {
+  --polar-portal-top: rgba(20, 14, 36, 0);
+  --polar-portal-mid: rgba(20, 14, 36, 0.14);
+  --polar-bottom-vignette: rgba(20, 14, 36, 0.88);
+  --polar-bottom-vignette-mid: rgba(33, 24, 56, 0.48);
+  --polar-pill-bg: rgba(20, 14, 36, 0.6);
+  --polar-pill-hover-bg: rgba(33, 24, 56, 0.84);
+}
+
+.pc-polar-footer[data-time-theme="night"] {
+  --polar-portal-top: rgba(6, 13, 23, 0);
+  --polar-portal-mid: rgba(6, 13, 23, 0.14);
+  --polar-bottom-vignette: rgba(6, 13, 23, 0.9);
+  --polar-bottom-vignette-mid: rgba(7, 17, 31, 0.5);
+  --polar-pill-bg: rgba(7, 17, 31, 0.64);
+  --polar-pill-hover-bg: rgba(12, 34, 61, 0.86);
+}
+
+/* Full-bleed animated photo-to-ASCII Antarctic backdrop with ultra-smooth top portal feather */
+.pc-polar-footer__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.06) 5%,
+    rgba(0, 0, 0, 0.34) 14%,
+    rgba(0, 0, 0, 0.74) 24%,
+    #000000 34%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.06) 5%,
+    rgba(0, 0, 0, 0.34) 14%,
+    rgba(0, 0, 0, 0.74) 24%,
+    #000000 34%
+  );
+}
+
+/* Whisper-soft depth portal veil with zero opaque zenith band */
+.pc-polar-footer__portal-veil {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: clamp(180px, 22svh, 240px);
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    to bottom,
+    var(--polar-portal-top) 0%,
+    var(--polar-portal-mid) 42%,
+    transparent 100%
+  );
+}
+
+/* Subtle bottom vignette anchoring quiet imprint legibility over sunlit snow */
+.pc-polar-footer__bottom-veil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 150px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    var(--polar-bottom-vignette) 0%,
+    var(--polar-bottom-vignette-mid) 54%,
+    transparent 100%
+  );
+}
+
+/* Upper polar sky content shell pushed cleanly below the fixed top-right HUD bar */
+.pc-polar-footer__sky-shell {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: max(96px, 13svh) clamp(20px, 4.5vw, 48px) 0;
+}
+
+.pc-polar-footer__upper-grid {
+  display: grid;
+  grid-template-columns: minmax(250px, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px clamp(32px, 5vw, 72px);
+}
+
+/* Top-left brand lockup, concise mission copy, and GitHub + Instagram icon symbols */
+.pc-polar-footer__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.pc-polar-footer__lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--abyss-ink);
+}
+
+.pc-polar-footer__lockup:focus-visible {
+  outline: 2px solid var(--abyss-accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.pc-polar-footer__logo {
+  width: 28px;
+  height: 28px;
+  color: var(--abyss-ink);
+  flex-shrink: 0;
+}
+
+.pc-polar-footer__wordmark {
+  font-family: var(--font-fell), var(--font-source-serif), Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--abyss-ink);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.36);
+}
+
+.pc-polar-footer__mission {
+  margin: 0;
+  max-width: 36ch;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: var(--abyss-muted);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.34);
+}
+
+/* GitHub & Instagram circular icon pills + subtle status tooltip */
+.pc-polar-footer__socials {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.pc-polar-footer__social-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--abyss-border-strong);
+  background: var(--polar-pill-bg);
+  color: var(--abyss-ink);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.pc-polar-footer__social-btn:hover {
+  background: var(--polar-pill-hover-bg);
+  border-color: var(--abyss-accent);
+  color: var(--abyss-accent);
+  transform: translateY(-1px);
+}
+
+.pc-polar-footer__social-btn:focus-visible {
+  outline: 2px solid var(--abyss-accent);
+  outline-offset: 3px;
+}
+
+.pc-polar-footer__social-btn[aria-expanded="true"] {
+  border-color: var(--abyss-accent);
+  color: var(--abyss-accent);
+  background: var(--polar-pill-hover-bg);
+}
+
+.pc-polar-footer__social-svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.pc-polar-footer__social-note {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--abyss-border-strong);
+  background: var(--polar-tooltip-bg);
+  color: var(--abyss-ink);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+}
+
+/* Top-right: 2 clean verified route columns */
+.pc-polar-footer__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.pc-polar-footer__nav {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pc-polar-footer__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(140px, 180px));
+  gap: 16px clamp(28px, 4.5vw, 64px);
+}
+
+.pc-polar-footer__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pc-polar-footer__col-heading {
+  margin: 0 0 6px;
+  font-family: var(--font-ui);
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #EEF6FF;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.32);
+}
+
+.pc-polar-footer__col-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pc-polar-footer__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 0;
+  color: rgba(238, 246, 255, 0.82);
+  text-decoration: none;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 300;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  text-shadow: 0 1px 10px rgba(6, 13, 23, 0.72);
+  transition: color 150ms ease;
+}
+
+.pc-polar-footer__link:hover {
+  color: #EEF6FF;
+  font-weight: 300;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--abyss-accent);
+}
+
+.pc-polar-footer__link:focus-visible {
+  outline: 2px solid var(--abyss-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Open polar sky breathing band letting glaciers, polar sea, and Emperor Penguins shine */
+.pc-polar-footer__horizon-buffer {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-height: clamp(140px, 24svh, 340px);
+  pointer-events: none;
+}
+
+/* Lower foreground quiet high-contrast imprint bar */
+.pc-polar-footer__floor {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4.5vw, 48px) clamp(20px, 3vh, 30px);
+  display: flex;
+  flex-direction: column;
+}
+
+.pc-polar-footer__imprint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid rgba(238, 246, 255, 0.22);
+}
+
+.pc-polar-footer__copy {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #EEF6FF;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.68);
+}
+
+.pc-polar-footer__imprint-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.pc-polar-footer__cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--abyss-accent);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.64);
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.pc-polar-footer__cta:hover {
+  color: var(--abyss-accent);
+}
+
+.pc-polar-footer__cta:focus-visible {
+  outline: 2px solid var(--abyss-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---- Responsive Breakpoints (960px / 768px / 640px / 390px) ---- */
+
+@media (max-width: 960px) {
+  .pc-polar-footer__upper-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .pc-polar-footer__right {
+    align-items: flex-start;
+  }
+
+  .pc-polar-footer__nav {
+    justify-content: flex-start;
+  }
+
+  .pc-polar-footer__columns {
+    grid-template-columns: repeat(2, minmax(130px, 200px));
+    gap: 16px 36px;
+  }
+
+  .pc-polar-footer__horizon-buffer {
+    min-height: clamp(250px, 34svh, 340px);
+  }
+}
+
+@media (max-width: 640px) {
+  .pc-polar-footer {
+    min-height: 760px;
+  }
+
+  .pc-polar-footer__sky-shell {
+    padding: clamp(92px, 12.5svh, 120px) 18px 0;
+  }
+
+  .pc-polar-footer__columns {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+  }
+
+  .pc-polar-footer__link {
+    min-height: 44px;
+    font-size: 0.92rem;
+  }
+
+  .pc-polar-footer__horizon-buffer {
+    min-height: 210px;
+  }
+
+  .pc-polar-footer__floor {
+    padding: 0 18px 22px;
+  }
+
+  .pc-polar-footer__imprint {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-polar-footer__social-btn,
+  .pc-polar-footer__link,
+  .pc-polar-footer__cta {
+    transition: none;
+  }
+}
+
+:root[data-motion="reduced"] .pc-polar-footer__social-btn,
+:root[data-motion="reduced"] .pc-polar-footer__link,
+:root[data-motion="reduced"] .pc-polar-footer__cta {
+  transition: none;
+}
