@@ -71,7 +71,7 @@ Overseas combines local CV extraction, an exact-arithmetic deterministic rules e
 - **One guided flow from CV to saved plan.** Upload your CV (`PDF`, `DOCX`, `IMG`, or `TXT`) after granting UU PDP consent, complete only genuinely missing profile fields, inspect matched scholarships in detail, and generate a 6-tab plan.
 - **Live 3D multi-agent office.** `Postmaster` coordinates `Inspector`, `Planner`, `Telegraphist`, `Cartographer`, `Examiner`, and `Consul` over a closed 7-event SSE protocol inside a transparent Three.js studio synced to 4 time-of-day themes (`Morning`, `Afternoon`, `Evening`, `Night`).
 - **Auditable honesty by design.** Every requirement runs through the deterministic engine (`Met`, `Partly met`, `Not met`, `Unknown`, `N/A`) with official source links — zero percent scores, zero fabricated eligibility promises.
-- **Local-first privacy.** Raw CV text lives in client memory only and is never written to `localStorage`, URLs, or server storage. Saved plans swim as interactive WebGL butterfly koi in your browser pond (`overseas.plans`, up to 20 plans).
+- **Local-first privacy.** Raw CV text lives in client memory only and is never written to persistent storage, URLs, or server storage. Saved plans swim as interactive WebGL butterfly koi in your browser pond (up to 20 plans).
 
 ## Features
 
@@ -99,12 +99,12 @@ Overseas combines local CV extraction, an exact-arithmetic deterministic rules e
 ### 6. Scholarship World Map & Living-Cost Atlas (`/map`)
 - Natural Earth 110m coastlines and 333 country borders rendered inside a smoked-glass Cartographic Atlas Studio over luminous ASCII jellyfish, complete with Indonesia (`ID`) flight arcs, city dossiers, and a 3-column living-cost comparison studio.
 
-### 7. Restricted Curator Vault & Visual Source Press Desk (`/admin`)
-- Isolated behind a dedicated server-side **Administrator Vault** (`HttpOnly`, `SameSite=Strict`, HMAC-SHA256 session cookies, salted `scrypt` verification, brute-force lockout, and `X-Robots-Tag: noindex`). Never linked in public navigation or the landing footer.
+### 7. Role-Based Source Management & Verification Desk (`/admin`)
+- Protected by server-side Role-Based Access Control (RBAC): signing in with administrator credentials through the unified `/login` screen routes directly to `/admin` with an isolated `HttpOnly`, `SameSite=Strict` session (`X-Robots-Tag: noindex`). Never linked in public navigation or the landing footer.
 - Features a **Visual Portal Registry** with live website captures of all 15 official scholarship portals, a sticky right-hand **Curator Inspector** with human verification toggles and reviewer notes, SSRF/DNS-safe HTTPS URL discovery, and a signed **Curator Audit Log**.
 
 ### 8. Public Field Almanac & Official Source Portal Atlas (`/about`)
-- Editorial transparency spread featuring an interactive **Official Scholarship Portal Atlas** with live browser captures and direct links to all 15 authoritative scholarship websites, strict Rules-vs-AI disclosure, the 33-row honest build status ledger (`data/status.json`), and one-click UU PDP local data removal.
+- Student-facing transparency spread accessible from the landing page header (`About`) and footer, featuring an interactive **Official Scholarship Portal Atlas** with live browser captures and direct links to all 15 authoritative scholarship websites, strict Rules-vs-AI disclosure, and one-click UU PDP local data removal.
 
 ## Screenshots
 
@@ -144,9 +144,9 @@ Overseas combines local CV extraction, an exact-arithmetic deterministic rules e
 | :---: | :---: |
 | <img src="docs/screenshots/12-world-map-atlas.png" width="440" alt="Natural Earth World Map Atlas, Indonesia Flight Arcs, Living Costs, and ASCII Jellyfish" /> | <img src="docs/screenshots/16-about-source-atlas.png" width="440" alt="Official Scholarship Portal Atlas with Live Website Screenshots of All 15 Sources" /> |
 
-| Restricted Curator Vault Sign-In (`/admin`) | Source Press & Verification Desk (`/admin` Authenticated) |
+| Unified Role-Based Sign In (`/login`) | Source Press & Verification Desk (`/admin`) |
 | :---: | :---: |
-| <img src="docs/screenshots/13-admin-vault-login.png" width="440" alt="Restricted Administrator Curator Vault Login Gate" /> | <img src="docs/screenshots/14-admin-dashboard.png" width="440" alt="Authenticated Visual Portal Registry, Sticky Curator Inspector, and Audit Trail" /> |
+| <img src="docs/screenshots/13-login-page.png" width="440" alt="Unified Overseas Sign-In Page with Role-Based Routing for Scholars and Administrators" /> | <img src="docs/screenshots/14-admin-dashboard.png" width="440" alt="Authenticated Visual Portal Registry, Sticky Curator Inspector, and Audit Trail" /> |
 
 ## Try It in Three Steps
 
@@ -189,15 +189,15 @@ flowchart LR
   R --> D[("15 Schemes & 68 Rules Dataset")]
   R --> G["Gemini Cascade / Deterministic Fallback"]
   O --> T["/office/[agent]: 6-Tab Plan & Document Review"]
-  T -->|overseas.plans localStorage| P["/plans: WebGL Butterfly Koi Pond"]
+  T -->|Browser-local plans| P["/plans: WebGL Butterfly Koi Pond"]
   U --> M["/map: World Map & Living-Cost Atlas"]
-  U --> A["/admin: Scholarship Source Dashboard"]
+  U --> A["/admin: Role-Gated Source Desk"]
 ```
 
 - **`pnpm-workspace.yaml` monorepo**: cleanly separates `frontend/` (Next.js 16 App Router), `backend/` (deterministic rules engine, catalogue loaders, and 7-agent logic), and `shared/` (Zod schemas and event contracts).
 - **Enterprise security boundary**:
-  - **Next.js 16 `frontend/proxy.ts`**: server-side route protection enforcing signed `HttpOnly` HMAC-SHA256 sessions on `/start`, `/office`, `/plans`, and `/map` (unauthenticated visitors redirect to `/login?next=<safe-path>` with Open Redirect sanitization).
-  - **Role-Based Access Control (RBAC)**: `/admin` and `/api/admin/*` require a separate `SameSite=Strict` admin session authenticated via salted `scrypt` + `crypto.timingSafeEqual` with brute-force lockout; regular user cookies can never escalate to admin.
+  - **Next.js 16 `frontend/proxy.ts`**: server-side route protection enforcing signed `HttpOnly` HMAC-SHA256 sessions on `/start`, `/office`, `/plans`, `/map`, and `/admin` (unauthenticated visitors redirect to `/login?next=<safe-path>` with Open Redirect sanitization).
+  - **Unified Role-Based Access Control (RBAC)**: `/login` authenticates both scholars and administrators using salted `scrypt` + `crypto.timingSafeEqual` with brute-force lockout. Regular accounts enter `/start` (or `?next=`), while administrator credentials issue an isolated `SameSite=Strict` admin session and route directly to `/admin`. Regular users are strictly blocked (`307`/`401`) from `/admin` and `/api/admin/*`.
   - **Defense-in-depth HTTP & API hardening**: Same-Origin CSRF checks on mutations, sliding-window rate limiting, DNS-rebinding SSRF prevention on all outbound fetches, prototype-pollution guards, and enterprise security headers (`CSP`, `X-Frame-Options: DENY`, `HSTS`, `COOP`, `CORP`, `nosniff`, `Permissions-Policy`).
 - **Stateless server**: every API route returns `Cache-Control: no-store`; plans persist exclusively in the user's browser.
 
@@ -211,7 +211,7 @@ flowchart LR
 
 ## Validation & Limitations
 
-- **Verification status**: `0 of 68 rules verified by a person` — all published criteria are sourced from official portals and transparently reported on `/about` (`data/status.json`).
+- **Verification status**: `0 of 68 rules verified by a person` — all published criteria are sourced from official portals and linked directly on `/about`.
 - **Cycle changes**: scholarship deadlines and criteria change each year; use the **Plan Reviewer** (`/plans/[id]`) and official portal links attached to every rule.
 - **Device-local storage**: clearing browser storage or clicking **Delete my data** permanently removes saved plans on that device.
 
@@ -220,7 +220,7 @@ flowchart LR
 | Category | Scope | Location |
 | :--- | :--- | :--- |
 | Scholarship catalogue & rules | 15 schemes (LPDP, Chevening, Fulbright, DAAD EPOS, MEXT, Australia Awards, GKS, Erasmus Mundus, Türkiye Bursları, Stipendium Hungaricum, Manaaki NZ, etc.) with 68 rules | `data/dataset/`, `data/research/` |
-| Source-change fixtures & status | Deterministic source-change detection for Plan Reviewer & transparency ledger | `data/changes.json`, `data/status.json` |
+| Source-change fixtures | Deterministic source-change detection for Plan Reviewer | `data/changes.json` |
 | World map & living costs | Natural Earth 110m coastlines/borders & city monthly cost breakdowns | `frontend/lib/world-coastlines.ts`, `frontend/lib/living-costs.ts` |
 | Document rubrics | Examiner criteria for essays, motivation letters, recommendation letters, and CVs | `backend/src/agents/document-rubrics.ts` |
 
@@ -230,9 +230,8 @@ All endpoints return `Cache-Control: no-store` and validate input payloads with 
 
 | Endpoint | Method | Access | Purpose |
 | :--- | :--- | :--- | :--- |
-| `/api/health` | `GET` | Public | Service status, dataset hash, and LLM availability |
-| `/api/auth/login`, `/register`, `/logout`, `/session` | `POST`, `GET` | Public / Session | Salted `scrypt` authentication and signed `HttpOnly` user session management |
-| `/api/admin/auth/login`, `/logout`, `/session` | `POST`, `GET` | Rate-limited / Admin | Isolated `SameSite=Strict` administrator vault authentication |
+| `/api/health` | `GET` | Public | Service status and LLM availability |
+| `/api/auth/login`, `/register`, `/logout`, `/session` | `POST`, `GET` | Public / Session | Unified salted `scrypt` authentication and signed `HttpOnly` session management (routes scholars to `/start` and admins to `/admin`) |
 | `/api/cv-analyze` | `POST` | User Session | Local-first CV extraction (`PDF`/`DOCX`/`IMG`/`TXT`) and adaptive follow-up gap detection |
 | `/api/run` | `POST` | User Session | 7-event SSE stream for Stage 1 (`screen`) and Stage 2 (`delegate`) |
 | `/api/chat` | `POST` | Session (Workspace) / Rate-limited (Companion) | Tab-grounded bilingual chatbot with PII scrubbing and `baseHash` diff proposals |
@@ -284,8 +283,6 @@ GDGOC-ITB/
 | :--- | :--- |
 | [docs/agent-skills.md](docs/agent-skills.md) | Seven specialist agents, local extraction cascade, and 2-wave SSE protocol |
 | [docs/credits.md](docs/credits.md) | Complete register of fonts, icons, landmark photography, 3D assets, and visual inspirations |
-| [docs/specs/desain.md](docs/specs/desain.md) | Visual design system, palette tokens, typography, and accessibility rules |
-| [docs/specs/overseas_enterprise_spec.md](docs/specs/overseas_enterprise_spec.md) | Engineering specification, deterministic rules engine contract, and verification ledger |
 
 ## Team
 
