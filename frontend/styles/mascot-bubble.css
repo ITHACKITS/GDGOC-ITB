@@ -1,0 +1,203 @@
+/* Contextual per-page mascot speech bubble (4-theme AAA contrast, R-19 compliant) */
+
+@keyframes pc-mascot-bubble-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pc-mascot-bubble {
+  --bubble-surface: #0D1B30;
+  --bubble-surface-hover: #132642;
+  --bubble-border: rgba(154, 200, 248, 0.34);
+  --bubble-ink: #F4ECE0;
+  --bubble-muted: #B9CEE8;
+  --bubble-accent: #9AC8F8;
+
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 4px;
+  width: max-content;
+  max-width: min(252px, calc(100vw - 32px));
+  min-width: 176px;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  border: 1px solid var(--bubble-border);
+  border-radius: 16px;
+  background-color: var(--bubble-surface);
+  color: var(--bubble-ink);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-sizing: border-box;
+  z-index: 2;
+  pointer-events: auto;
+  animation: pc-mascot-bubble-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) 450ms both;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.pc-mascot-bubble[data-time-theme="morning"] {
+  --bubble-surface: #102424;
+  --bubble-surface-hover: #173132;
+  --bubble-border: rgba(250, 216, 101, 0.36);
+  --bubble-ink: #FFFDF9;
+  --bubble-muted: #D5E3DC;
+  --bubble-accent: #FAD865;
+}
+
+.pc-mascot-bubble[data-time-theme="afternoon"] {
+  --bubble-surface: #0C223D;
+  --bubble-surface-hover: #133054;
+  --bubble-border: rgba(124, 224, 255, 0.36);
+  --bubble-ink: #FFFFFF;
+  --bubble-muted: #C6E0F5;
+  --bubble-accent: #7CE0FF;
+}
+
+.pc-mascot-bubble[data-time-theme="evening"] {
+  --bubble-surface: #161026;
+  --bubble-surface-hover: #211838;
+  --bubble-border: rgba(255, 123, 194, 0.38);
+  --bubble-ink: #FAF0E4;
+  --bubble-muted: #D9C4DB;
+  --bubble-accent: #FF7BC2;
+}
+
+.pc-mascot-bubble[data-time-theme="night"] {
+  --bubble-surface: #0D1B30;
+  --bubble-surface-hover: #132642;
+  --bubble-border: rgba(154, 200, 248, 0.34);
+  --bubble-ink: #F4ECE0;
+  --bubble-muted: #B9CEE8;
+  --bubble-accent: #9AC8F8;
+}
+
+.pc-mascot-bubble:has(.pc-mascot-bubble__action:hover) {
+  background-color: var(--bubble-surface-hover);
+  border-color: var(--bubble-accent);
+}
+
+.pc-mascot-bubble:has(.pc-mascot-bubble__action:hover)::after {
+  background-color: var(--bubble-surface-hover);
+  border-right-color: var(--bubble-accent);
+  border-bottom-color: var(--bubble-accent);
+}
+
+/* Crisp rotated square tail anchored toward Koi Scholar mascot */
+.pc-mascot-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  right: 36px;
+  width: 10px;
+  height: 10px;
+  background-color: var(--bubble-surface);
+  border-right: 1px solid var(--bubble-border);
+  border-bottom: 1px solid var(--bubble-border);
+  transform: rotate(45deg);
+  pointer-events: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.pc-mascot-bubble__action {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 4px 10px 13px;
+  border: 0;
+  border-radius: 15px 0 0 15px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-ui, inherit);
+  font-size: 0.8125rem;
+  line-height: 1.38;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  text-align: left;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.pc-mascot-bubble__action:focus-visible {
+  outline: 2px solid var(--bubble-accent);
+  outline-offset: -2px;
+}
+
+.pc-mascot-bubble__dismiss {
+  flex: 0 0 auto;
+  min-width: 28px;
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  margin: 4px 4px 4px 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bubble-muted);
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.pc-mascot-bubble__dismiss:hover {
+  color: var(--bubble-accent);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.pc-mascot-bubble__dismiss:focus-visible {
+  outline: 2px solid var(--bubble-accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 480px) {
+  .pc-mascot-bubble {
+    right: 0;
+    max-width: min(244px, calc(100vw - 32px));
+  }
+
+  .pc-mascot-bubble::after {
+    right: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-mascot-bubble {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .pc-mascot-bubble,
+  .pc-mascot-bubble::after,
+  .pc-mascot-bubble__dismiss {
+    transition: none;
+  }
+}
+
+:root[data-motion="reduced"] .pc-mascot-bubble {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+:root[data-motion="reduced"] .pc-mascot-bubble,
+:root[data-motion="reduced"] .pc-mascot-bubble::after,
+:root[data-motion="reduced"] .pc-mascot-bubble__dismiss {
+  transition: none;
+}

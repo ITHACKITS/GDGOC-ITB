@@ -5,10 +5,12 @@ import { usePathname } from "next/navigation";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
 import { useTimeTheme } from "@/lib/v2/time-theme";
 import { AsciiMascotCanvas } from "./AsciiMascotCanvas";
+import { MascotSpeechBubble } from "./MascotSpeechBubble";
 import { LucideIcon } from "./PostcardArt";
 import {
   guardAssistantText,
   loadActiveRunSession,
+  loadSavedPlans,
   scrubUserMessage,
 } from "./v2-runtime";
 
@@ -17,6 +19,7 @@ interface MascotMessage {
   role: "user" | "assistant";
   text: string;
   scrubbed?: boolean;
+  failed?: boolean;
 }
 
 const LIVE_OUTPUTS_SESSION_KEY = "overseas.v2.live_outputs";
@@ -45,9 +48,52 @@ interface StoredLiveOutputs {
   community?: { aiBriefing?: string };
 }
 
-function readMascotSessionContext(pathname: string): {
+function describeRouteContext(pathname: string, lang: AppLanguage): string {
+  const isId = lang === "id";
+  if (pathname === "/start") {
+    return isId
+      ? "Halaman /start: unggah CV secara lokal di browser atau isi jawaban singkat untuk memulai pemeriksaan beasiswa."
+      : "/start page: upload your CV locally in the browser or answer quick setup questions to start scholarship checks.";
+  }
+  if (pathname === "/map") {
+    return isId
+      ? "Halaman /map: peta dunia interaktif untuk membandingkan uang saku beasiswa terhadap estimasi biaya hidup bulanan."
+      : "/map page: interactive world map comparing scholarship stipends against estimated monthly living costs.";
+  }
+  if (pathname === "/plans") {
+    return isId
+      ? "Halaman /plans: daftar rencana beasiswa yang tersimpan lokal di browser untuk dibuka atau ditinjau ulang."
+      : "/plans page: locally saved scholarship plans ready to reopen or review.";
+  }
+  if (pathname === "/office") {
+    return isId
+      ? "Halaman /office: ruang kerja 7 agen spesialis (Inspector, Planner, Telegraphist, Cartographer, Examiner, Consul, Postmaster)."
+      : "/office page: workspace where 7 specialist agents check rules, tasks, timelines, living costs, and documents.";
+  }
+  if (pathname === "/about") {
+    return isId
+      ? "Halaman /about: penjelasan arsitektur, prinsip privasi lokal, dan batasan AI di Overseas."
+      : "/about page: architecture overview, local privacy guarantees, and AI honesty boundaries in Overseas.";
+  }
+  if (pathname === "/admin") {
+    return isId
+      ? "Halaman /admin: ringkasan sumber data, aturan skema, dan status dataset Overseas."
+      : "/admin page: dataset sources, encoded rules inventory, and source status overview.";
+  }
+  if (pathname === "/login" || pathname === "/register") {
+    return isId
+      ? "Halaman akun lokal: masuk atau buat profil demo di browser untuk menyimpan rencana beasiswa."
+      : "Local account page: sign in or create a browser profile to keep saved scholarship plans.";
+  }
+  return isId
+    ? "Beranda Overseas (/): pengantar platform pencocokan beasiswa berbasis CV lokal dan 7 agen spesialis."
+    : "Overseas home (/): introduction to local CV-based scholarship matching and 7 specialist agents.";
+}
+
+function readMascotSessionContext(pathname: string, lang: AppLanguage): {
   extractedProfile: StoredExtractedProfile | null;
   liveSummary: string;
+  routeContext: string;
   tabSummary: string;
 } {
   let extractedProfile: StoredExtractedProfile | null = null;
@@ -120,12 +166,13 @@ function readMascotSessionContext(pathname: string): {
     liveParts.push(`Examiner: ${liveOutputs.examiner.aiSummary}`);
   }
 
+  const routeContext = describeRouteContext(pathname, lang);
   const liveSummary = [...profileParts, ...liveParts].join(" | ").slice(0, 520);
   const tabSummary = liveSummary
-    ? `Route ${pathname} | ${liveSummary}`.slice(0, 600)
-    : `Route ${pathname}`;
+    ? `${routeContext} | ${liveSummary}`.slice(0, 600)
+    : routeContext;
 
-  return { extractedProfile, liveSummary, tabSummary };
+  return { extractedProfile, liveSummary, routeContext, tabSummary };
 }
 
 const CHAT_COPY: Record<
@@ -139,6 +186,9 @@ const CHAT_COPY: Record<
     openAria: string;
     panelAria: string;
     closeAria: string;
+    resetLabel: string;
+    resetAria: string;
+    retryLabel: string;
     inputAria: string;
     sendAria: string;
     historyAria: string;
@@ -159,6 +209,9 @@ const CHAT_COPY: Record<
     openAria: "Open Koi Scholar chat",
     panelAria: "Koi Scholar companion chat",
     closeAria: "Close chat",
+    resetLabel: "Reset",
+    resetAria: "Reset conversation",
+    retryLabel: "Retry",
     inputAria: "Message Koi",
     sendAria: "Send message",
     historyAria: "Conversation history",
@@ -179,6 +232,9 @@ const CHAT_COPY: Record<
     openAria: "Buka chat Koi Scholar",
     panelAria: "Chat pendamping Koi Scholar",
     closeAria: "Tutup chat",
+    resetLabel: "Ulangi",
+    resetAria: "Atur ulang percakapan",
+    retryLabel: "Coba lagi",
     inputAria: "Kirim pesan ke Koi",
     sendAria: "Kirim pesan",
     historyAria: "Riwayat percakapan",
@@ -216,6 +272,9 @@ function buildMascotFallbackReply(
     if (pathname === "/start") {
       return "Letakkan file CV kamu di kotak upload atau pilih 'Atau isi manual' untuk mulai.";
     }
+    if (pathname === "/map") {
+      return "Klik pin kota mana saja di peta untuk melihat perbandingan uang saku dan estimasi biaya hidup bulanan.";
+    }
     return CHAT_COPY.id.fallback;
   }
 
@@ -239,6 +298,9 @@ function buildMascotFallbackReply(
   if (pathname === "/start") {
     return "Drop your CV in the upload box or choose 'Or answer manually' to begin.";
   }
+  if (pathname === "/map") {
+    return "Click any city pin on the map to compare monthly stipends against estimated local living costs.";
+  }
   return CHAT_COPY.en.fallback;
 }
 
@@ -248,10 +310,12 @@ export function GlobalMascotChatbot() {
   const copy = CHAT_COPY[lang];
   const [open, setOpen] = useState(false);
   const activeTheme = useTimeTheme();
+  const [hasPlans, setHasPlans] = useState(false);
   const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
   const [scrubNotice, setScrubNotice] = useState(false);
+  const [lastFailedQuestion, setLastFailedQuestion] = useState<string | null>(null);
   const [messages, setMessages] = useState<MascotMessage[]>([
     {
       id: "mascot-welcome",
@@ -260,6 +324,8 @@ export function GlobalMascotChatbot() {
     },
   ]);
   const messagesBoxRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const wasThinkingRef = useRef(false);
 
   // Auto-hide ONLY on detail routes where AgentDetailView already mounts FlyingChatbot
   const hasLocalFlyingChatbot =
@@ -275,6 +341,23 @@ export function GlobalMascotChatbot() {
       return prev;
     });
   }, [lang]);
+
+  // Sync saved-plan presence on /plans so the speech bubble distinguishes empty vs populated ponds
+  useEffect(() => {
+    if (pathname !== "/plans" || typeof window === "undefined") return;
+    const syncPlans = () => {
+      setHasPlans(loadSavedPlans().length > 0);
+    };
+    syncPlans();
+    const timer = window.setTimeout(syncPlans, 150);
+    window.addEventListener("storage", syncPlans);
+    window.addEventListener("focus", syncPlans);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("storage", syncPlans);
+      window.removeEventListener("focus", syncPlans);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
@@ -294,6 +377,13 @@ export function GlobalMascotChatbot() {
       box.scrollTop = box.scrollHeight;
     }
   }, [messages, isThinking, open]);
+
+  useEffect(() => {
+    if (wasThinkingRef.current && !isThinking && open) {
+      inputRef.current?.focus();
+    }
+    wasThinkingRef.current = isThinking;
+  }, [isThinking, open]);
 
   if (hasLocalFlyingChatbot) {
     return null;
@@ -316,31 +406,41 @@ export function GlobalMascotChatbot() {
     }
   };
 
-  const sendQuestion = async (rawQuestion: string) => {
+  const sendQuestion = async (rawQuestion: string, isRetry = false) => {
     const raw = rawQuestion.trim();
     if (!raw || isThinking) return;
 
     const { text: cleanText, scrubbed } = scrubUserMessage(raw);
     setScrubNotice(scrubbed);
+    setLastFailedQuestion(null);
 
-    const userMsg: MascotMessage = {
-      id: `mascot-user-${Date.now()}`,
-      role: "user",
-      text: cleanText,
-      scrubbed,
-    };
-
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    let nextHistory: MascotMessage[];
+    if (isRetry) {
+      const trimmedPrev = messages.filter(
+        (m, idx) => !(idx === messages.length - 1 && m.role === "assistant" && m.failed),
+      );
+      nextHistory = trimmedPrev;
+      setMessages(trimmedPrev);
+    } else {
+      const userMsg: MascotMessage = {
+        id: `mascot-user-${Date.now()}`,
+        role: "user",
+        text: cleanText,
+        scrubbed,
+      };
+      nextHistory = [...messages, userMsg];
+      setMessages(nextHistory);
+    }
     setIsThinking(true);
 
-    const sessionCtx = readMascotSessionContext(pathname);
+    const sessionCtx = readMascotSessionContext(pathname, lang);
     let replyText = buildMascotFallbackReply(
       cleanText,
       pathname,
       lang,
       sessionCtx.extractedProfile,
     );
+    let requestFailed = false;
 
     try {
       const activeSession = loadActiveRunSession();
@@ -348,6 +448,9 @@ export function GlobalMascotChatbot() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          mode: "companion",
+          pathname,
+          routeContext: sessionCtx.routeContext,
           messages: nextHistory.map((m) => ({
             role: m.role,
             content: m.text,
@@ -373,9 +476,15 @@ export function GlobalMascotChatbot() {
         if (apiReply) {
           replyText = apiReply;
         }
+      } else {
+        requestFailed = true;
       }
     } catch {
-      // Fall back to context-aware reply on network failure
+      requestFailed = true;
+    }
+
+    if (requestFailed) {
+      setLastFailedQuestion(cleanText);
     }
 
     const guarded = guardAssistantText(replyText);
@@ -383,10 +492,24 @@ export function GlobalMascotChatbot() {
       id: `mascot-asst-${Date.now()}`,
       role: "assistant",
       text: guarded.text,
+      failed: requestFailed,
     };
 
     setIsThinking(false);
     setMessages((prev) => [...prev, assistantMsg]);
+  };
+
+  const handleResetChat = () => {
+    setMessages([
+      {
+        id: "mascot-welcome",
+        role: "assistant",
+        text: CHAT_COPY[lang].welcome,
+      },
+    ]);
+    setScrubNotice(false);
+    setLastFailedQuestion(null);
+    inputRef.current?.focus();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -406,6 +529,15 @@ export function GlobalMascotChatbot() {
           transform: `translate(${offset.x}px, ${offset.y}px)`,
         }}
       >
+        {!open && (
+          <MascotSpeechBubble
+            pathname={pathname}
+            hasPlans={hasPlans}
+            lang={lang}
+            theme={activeTheme}
+            onOpenChat={() => setOpen(true)}
+          />
+        )}
         <button
           type="button"
           className="pc-mascot-trigger-btn"
@@ -439,15 +571,29 @@ export function GlobalMascotChatbot() {
                 </span>
               </div>
             </div>
-            <button
-              type="button"
-              className="pc-mascot-chat-panel__close"
-              onClick={() => setOpen(false)}
-              aria-label={copy.closeAria}
-              data-testid="global-mascot-close"
-            >
-              <LucideIcon name="close" size={16} />
-            </button>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+              {messages.length > 1 && (
+                <button
+                  type="button"
+                  className="pc-mascot-starter-pill"
+                  style={{ padding: "3px 9px", fontSize: "11px" }}
+                  onClick={handleResetChat}
+                  aria-label={copy.resetAria}
+                  data-testid="global-mascot-reset"
+                >
+                  {copy.resetLabel}
+                </button>
+              )}
+              <button
+                type="button"
+                className="pc-mascot-chat-panel__close"
+                onClick={() => setOpen(false)}
+                aria-label={copy.closeAria}
+                data-testid="global-mascot-close"
+              >
+                <LucideIcon name="close" size={16} />
+              </button>
+            </div>
           </div>
 
           <div
@@ -467,6 +613,21 @@ export function GlobalMascotChatbot() {
                 <p className="pc-mascot-chat-turn__text">{msg.text}</p>
               </div>
             ))}
+
+            {lastFailedQuestion && !isThinking && (
+              <div style={{ display: "flex", justifyContent: "flex-start" }}>
+                <button
+                  type="button"
+                  className="pc-mascot-starter-pill"
+                  onClick={() => {
+                    void sendQuestion(lastFailedQuestion, true);
+                  }}
+                  data-testid="global-mascot-retry"
+                >
+                  {copy.retryLabel}
+                </button>
+              </div>
+            )}
 
             {isThinking && (
               <div
@@ -511,6 +672,7 @@ export function GlobalMascotChatbot() {
             className="pc-mascot-chat-panel__form"
           >
             <input
+              ref={inputRef}
               type="text"
               className="pc-mascot-chat-panel__input"
               placeholder={copy.placeholder}

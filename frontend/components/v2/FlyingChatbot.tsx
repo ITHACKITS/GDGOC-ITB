@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useLanguage } from "@/lib/i18n/use-language";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
+import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
 import { useTimeTheme } from "@/lib/v2/time-theme";
 import { LucideIcon, type SortingCrewRun } from "./PostcardArt";
 import { AsciiMascotCanvas } from "./AsciiMascotCanvas";
+import { MascotSpeechBubble } from "./MascotSpeechBubble";
 import {
   applyProposalToState,
   buildReplayChatTurn,
@@ -23,6 +26,85 @@ import {
 
 const LIVE_OUTPUTS_SESSION_KEY = "overseas.v2.live_outputs";
 const EXTRACTED_PROFILE_SESSION_KEY = "overseas.v2.extracted_profile";
+
+function getTabStarterPrompts(activeTab: TabAgentId, lang: AppLanguage): readonly string[] {
+  const isId = lang === "id";
+  switch (activeTab) {
+    case "inspector":
+      return isId
+        ? [
+            "Jelaskan ringkasan cek syarat tab ini",
+            "Ubah IPK saya ke 3.75",
+            "Catat skor IELTS 7.0",
+          ]
+        : [
+            "Explain this tab's requirement check",
+            "Update my GPA to 3.75",
+            "Set IELTS score to 7.0",
+          ];
+    case "planner":
+      return isId
+        ? [
+            "Dokumen apa yang perlu diprioritaskan?",
+            "Tambahkan langkah ke linimasa",
+            "Ubah IPK saya ke 3.70",
+          ]
+        : [
+            "Which to-do items should I prioritize?",
+            "Add a step to my timeline",
+            "Update my GPA to 3.70",
+          ];
+    case "telegraphist":
+      return isId
+        ? [
+            "Jelaskan urutan jadwal di tab ini",
+            "Geser tahap linimasa 45 hari",
+            "Tambahkan pengingat persiapan dokumen",
+          ]
+        : [
+            "Explain this timeline sequence",
+            "Move timeline stop to 45 days",
+            "Add a document prep milestone",
+          ];
+    case "cartographer":
+      return isId
+        ? [
+            "Bandingkan biaya hidup dan uang saku skema ini",
+            "Apa komponen biaya terbesar?",
+            "Ubah fokus skema ke LPDP",
+          ]
+        : [
+            "Explain stipend vs. living cost here",
+            "Which living expense is largest?",
+            "Focus plan on LPDP",
+          ];
+    case "examiner":
+      return isId
+        ? [
+            "Bagian CV mana yang sudah terbaca?",
+            "Catat skor IELTS 7.5",
+            "Ubah IPK saya ke 3.80",
+          ]
+        : [
+            "Which CV sections were detected?",
+            "Set IELTS score to 7.5",
+            "Update my GPA to 3.80",
+          ];
+    case "community":
+    default:
+      return isId
+        ? [
+            "Mengapa tab Komunitas belum dibuka?",
+            "Jelaskan temuan utama skema fokus",
+            "Catat skor IELTS 7.0",
+          ]
+        : [
+            "Why is Community not open yet?",
+            "Summarize key findings for this scheme",
+            "Set IELTS score to 7.0",
+          ];
+  }
+}
 
 function readFlyingLiveContext(activeTab: TabAgentId): {
   liveSummary: string;
@@ -143,6 +225,7 @@ export function FlyingChatbot({
   onApplyState,
   onTriggerCrew,
 }: FlyingChatbotProps) {
+  const pathname = usePathname() || "/office/inspector";
   const { lang } = useLanguage();
   const [open, setOpen] = useState(false);
   const activeTheme = useTimeTheme();
@@ -157,6 +240,14 @@ export function FlyingChatbot({
   const [scrubNotice, setScrubNotice] = useState(false);
   const [reviewResult, setReviewResult] = useState<PlanReviewResult | null>(null);
   const [simulatedMode, setSimulatedMode] = useState(false);
+  const messagesBoxRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const wasSendingRef = useRef(false);
+
+  const starterPrompts = useMemo(
+    () => getTabStarterPrompts(activeTab, lang),
+    [activeTab, lang],
+  );
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
@@ -168,6 +259,21 @@ export function FlyingChatbot({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const box = messagesBoxRef.current;
+    if (box) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }, [turns, isSending, reviewResult, open]);
+
+  useEffect(() => {
+    if (wasSendingRef.current && !isSending && open) {
+      inputRef.current?.focus();
+    }
+    wasSendingRef.current = isSending;
+  }, [isSending, open]);
 
   const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const step = 12;
@@ -186,11 +292,9 @@ export function FlyingChatbot({
     }
   };
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const raw = input.trim();
+  const sendMessage = async (rawText: string) => {
+    const raw = rawText.trim();
     if (!raw || isSending) return;
-    setInput("");
     setStaleMessage(null);
     setIsSending(true);
 
@@ -219,6 +323,7 @@ export function FlyingChatbot({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          mode: "workspace",
           messages: nextTurns.map((t) => ({ role: t.role, content: t.text })),
           tabId: activeTab,
           tabSummary: combinedTabSummary,
@@ -255,7 +360,10 @@ export function FlyingChatbot({
           assistantTurn = {
             id: `asst-${Date.now()}`,
             role: "assistant",
-            text: guarded.text,
+            text:
+              wasGuardReplaced && lang === "id"
+                ? "Saya tidak dapat menentukan kelayakan tanpa menjalankan Inspector."
+                : guarded.text,
             guardReplaced: wasGuardReplaced,
             simulated: isSim,
             proposals: Array.isArray(data.proposals)
@@ -280,6 +388,7 @@ export function FlyingChatbot({
         focusSchemeId,
         routeState,
         bundle,
+        lang,
       });
     }
 
@@ -287,10 +396,19 @@ export function FlyingChatbot({
     setTurns((prev) => [...prev, assistantTurn!]);
   };
 
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = input.trim();
+    if (!raw || isSending) return;
+    setInput("");
+    await sendMessage(raw);
+  };
+
   const handleRunReview = async () => {
     if (!planSnapshot) return;
     setStaleMessage(null);
     const liveCtx = readFlyingLiveContext(activeTab);
+    const isIdLang = lang === "id";
     let result: PlanReviewResult | null = null;
     try {
       const res = await fetch("/api/review", {
@@ -345,34 +463,50 @@ export function FlyingChatbot({
               const rawChanged = r.changed ?? [];
               const changedStrings =
                 rawChanged.length === 0
-                  ? ["Nothing changed."]
+                  ? [isIdLang ? "Tidak ada yang berubah." : "Nothing changed."]
                   : rawChanged.map((item) =>
                       typeof item === "string"
                         ? item
-                        : item.diffSummary || item.sourceId || "Source changed.",
+                        : item.diffSummary ||
+                          item.sourceId ||
+                          (isIdLang ? "Sumber berubah." : "Source changed."),
                     );
               const missingStrings = (r.missing ?? []).map((item) =>
-                typeof item === "string" ? item : item.label || "Missing requirement.",
+                typeof item === "string"
+                  ? item
+                  : item.label || (isIdLang ? "Syarat belum lengkap." : "Missing requirement."),
               );
               const nextStr =
                 typeof r.next === "string"
                   ? r.next
                   : r.next && typeof r.next === "object" && r.next.label
                     ? `${r.next.label}${r.next.date ? ` (${r.next.date})` : ""}`
-                    : "No confirmed upcoming deadline date.";
+                    : isIdLang
+                      ? "Belum ada tanggal tenggat resmi yang terkonfirmasi."
+                      : "No confirmed upcoming deadline date.";
               const snapHash = computeSnapshotHash(dossier, focusSchemeId, routeState);
-              const mappedProposals: ProposalCard[] = (r.proposals ?? []).map((p, idx) => ({
-                id: p.id ?? p.proposalId ?? `rev-prop-${idx}`,
-                op: p.op ?? "add_route_stop",
-                baseHash: snapHash,
-                beforeText: p.beforeText ?? "Timeline: Date not set",
-                afterText: p.afterText ?? p.label ?? "Timeline: 30 days before deadline (Your estimate)",
-                targetSwarmId: `row-check-${focusSchemeId}`,
-                payload: {
-                  actionId: p.target ?? "prepare-docs",
-                  to: p.to ?? 30,
-                },
-              }));
+              const mappedProposals: ProposalCard[] = (r.proposals ?? []).map((p, idx) => {
+                const stopTarget = p.target ?? "prepare-docs";
+                return {
+                  id: p.id ?? p.proposalId ?? `rev-prop-${idx}`,
+                  op: p.op ?? "add_route_stop",
+                  baseHash: snapHash,
+                  beforeText: isIdLang
+                    ? "Linimasa: Tanggal belum diatur"
+                    : (p.beforeText ?? "Timeline: Date not set"),
+                  afterText: isIdLang
+                    ? p.label ?? "Linimasa: 30 hari sebelum tenggat (Perkiraanmu)"
+                    : (p.afterText ??
+                        p.label ??
+                        "Timeline: 30 days before deadline (Your estimate)"),
+                  targetSwarmId: `row-check-${focusSchemeId}`,
+                  payload: {
+                    stopId: stopTarget,
+                    actionId: stopTarget,
+                    to: p.to ?? 30,
+                  },
+                };
+              });
               const isSimulated =
                 typeof r.simulated === "boolean"
                   ? r.simulated
@@ -408,12 +542,16 @@ export function FlyingChatbot({
       // Deterministic local reviewer fallback
     }
     if (!result) {
-      result = runDeterministicPlanReview({
-        ...planSnapshot,
-        dossier,
-        focusSchemeId,
-        routeState,
-      });
+      result = runDeterministicPlanReview(
+        {
+          ...planSnapshot,
+          dossier,
+          focusSchemeId,
+          routeState,
+        },
+        undefined,
+        lang,
+      );
     }
     setReviewResult(result);
   };
@@ -501,8 +639,13 @@ export function FlyingChatbot({
   const isId = lang === "id";
   const panelTitle = isId ? "Tanya atau ubah tab ini" : "Ask or change this tab";
   const reviewLabel = isId ? "Tinjau rencana ini" : "Review this plan";
+  const [portalReady, setPortalReady] = useState(false);
 
-  return (
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  const chatbotNode = (
     <>
       {!open && (
         <div
@@ -511,6 +654,13 @@ export function FlyingChatbot({
             transform: `translate(${offset.x}px, ${offset.y}px)`,
           }}
         >
+          <MascotSpeechBubble
+            pathname={pathname}
+            tabId={activeTab}
+            lang={lang}
+            theme={activeTheme}
+            onOpenChat={() => setOpen(true)}
+          />
           <button
             type="button"
             className="pc-chat-koi-btn"
@@ -576,163 +726,196 @@ export function FlyingChatbot({
             )}
           </div>
 
-          {reviewResult && (
-            <div
-              className="pc-proposal"
-              data-testid="plan-reviewer-output"
-              style={{ marginBottom: "12px" }}
-            >
-              <div style={{ marginBottom: "8px" }}>
-                <strong>{isId ? "1. Berubah:" : "1. Changed:"}</strong>{" "}
-                <span>{reviewResult.changed.join(" ")}</span>
-              </div>
-              <div style={{ marginBottom: "8px" }}>
-                <strong>{isId ? "2. Kurang:" : "2. Missing:"}</strong>{" "}
-                <span>
-                  {reviewResult.missing.length > 0
-                    ? reviewResult.missing.join("; ")
-                    : isId
-                      ? "Tidak ada."
-                      : "None."}
-                </span>
-              </div>
-              <div style={{ marginBottom: "8px" }}>
-                <strong>{isId ? "3. Berikutnya:" : "3. Next:"}</strong>{" "}
-                <span>{reviewResult.next}</span>
-              </div>
-
-              {reviewResult.aiRecommendation && (
-                <div
-                  style={{ marginBottom: "8px" }}
-                  data-testid="plan-reviewer-ai-rec"
-                >
-                  <strong>{isId ? "Rekomendasi:" : "Recommendation:"}</strong>{" "}
-                  <span>{reviewResult.aiRecommendation}</span>
+          <div
+            ref={messagesBoxRef}
+            style={{
+              maxHeight: "300px",
+              overflowY: "auto",
+              paddingRight: "2px",
+              marginBottom: "10px",
+            }}
+            data-testid="flying-chatbot-scroll"
+          >
+            {reviewResult && (
+              <div
+                className="pc-proposal"
+                data-testid="plan-reviewer-output"
+                style={{ marginBottom: "12px" }}
+              >
+                <div style={{ marginBottom: "8px" }}>
+                  <strong>{isId ? "1. Berubah:" : "1. Changed:"}</strong>{" "}
+                  <span>{reviewResult.changed.join(" ")}</span>
                 </div>
-              )}
+                <div style={{ marginBottom: "8px" }}>
+                  <strong>{isId ? "2. Kurang:" : "2. Missing:"}</strong>{" "}
+                  <span>
+                    {reviewResult.missing.length > 0
+                      ? reviewResult.missing.join("; ")
+                      : isId
+                        ? "Tidak ada."
+                        : "None."}
+                  </span>
+                </div>
+                <div style={{ marginBottom: "8px" }}>
+                  <strong>{isId ? "3. Berikutnya:" : "3. Next:"}</strong>{" "}
+                  <span>{reviewResult.next}</span>
+                </div>
 
-              {reviewResult.proposals.map((prop) => {
-                if (dismissedProposalIds.includes(prop.id)) return null;
-                const isApplied = appliedProposalIds.includes(prop.id);
-                return (
+                {reviewResult.aiRecommendation && (
                   <div
-                    key={prop.id}
-                    className="pc-proposal"
-                    data-testid="chat-proposal-card"
+                    style={{ marginBottom: "8px" }}
+                    data-testid="plan-reviewer-ai-rec"
                   >
-                    <p style={{ margin: "0 0 4px", fontSize: "var(--type-14)" }}>
-                      {isId ? "Sebelum:" : "Before:"} {prop.beforeText}
-                    </p>
-                    <p style={{ margin: "0 0 8px", fontSize: "var(--type-14)" }}>
-                      {isId ? "Sesudah:" : "After:"} <strong>{prop.afterText}</strong>
-                    </p>
-                    <div className="pc-button-row">
-                      {!isApplied && (
+                    <strong>{isId ? "Rekomendasi:" : "Recommendation:"}</strong>{" "}
+                    <span>{reviewResult.aiRecommendation}</span>
+                  </div>
+                )}
+
+                {reviewResult.proposals.map((prop) => {
+                  if (dismissedProposalIds.includes(prop.id)) return null;
+                  const isApplied = appliedProposalIds.includes(prop.id);
+                  return (
+                    <div
+                      key={prop.id}
+                      className="pc-proposal"
+                      data-testid="chat-proposal-card"
+                    >
+                      <p style={{ margin: "0 0 4px", fontSize: "var(--type-14)" }}>
+                        {isId ? "Sebelum:" : "Before:"} {prop.beforeText}
+                      </p>
+                      <p style={{ margin: "0 0 8px", fontSize: "var(--type-14)" }}>
+                        {isId ? "Sesudah:" : "After:"} <strong>{prop.afterText}</strong>
+                      </p>
+                      <div className="pc-button-row">
+                        {!isApplied && (
+                          <button
+                            type="button"
+                            className="btn btn--secondary"
+                            onClick={() => handleApplyProposal(prop)}
+                            data-testid="proposal-apply-btn"
+                          >
+                            {isId ? "Terapkan" : "Apply"}
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className="btn btn--secondary"
-                          onClick={() => handleApplyProposal(prop)}
-                          data-testid="proposal-apply-btn"
+                          className="btn btn--quiet"
+                          onClick={() =>
+                            setDismissedProposalIds((p) => [...p, prop.id])
+                          }
+                          data-testid="proposal-dismiss-btn"
                         >
-                          {isId ? "Terapkan" : "Apply"}
+                          {isId ? "Tutup" : "Dismiss"}
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn--quiet"
-                        onClick={() =>
-                          setDismissedProposalIds((p) => [...p, prop.id])
-                        }
-                        data-testid="proposal-dismiss-btn"
-                      >
-                        {isId ? "Tutup" : "Dismiss"}
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            )}
 
-          {turns.map((turn) => (
-            <div
-              key={turn.id}
-              style={{
-                marginBottom: "12px",
-                paddingBottom: "8px",
-                borderBottom: "1px solid var(--pc-border)",
-              }}
-              data-testid={`chat-turn-${turn.role}`}
-            >
-              <p style={{ margin: "0 0 4px", fontSize: "var(--type-16)" }}>
-                {turn.text}
-              </p>
-              {turn.guardReplaced && (
-                <p
-                  style={{ margin: "4px 0 0", fontSize: "var(--type-14)" }}
-                  data-testid="chat-guard-flag"
-                >
-                  {isId
-                    ? "Diganti: klaim kelayakan tidak didukung"
-                    : "Replaced: unsupported eligibility claim"}
+            {turns.length === 0 && !isSending && (
+              <div
+                className="pc-chip-row"
+                style={{ marginBottom: "10px" }}
+                data-testid="flying-chatbot-starters"
+              >
+                {starterPrompts.map((promptText) => (
+                  <button
+                    key={promptText}
+                    type="button"
+                    className="pc-chip pc-chip--choice"
+                    onClick={() => {
+                      void sendMessage(promptText);
+                    }}
+                    data-testid="flying-chatbot-starter-chip"
+                  >
+                    {promptText}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {turns.map((turn) => (
+              <div
+                key={turn.id}
+                style={{
+                  marginBottom: "12px",
+                  paddingBottom: "8px",
+                  borderBottom: "1px solid var(--pc-border)",
+                }}
+                data-testid={`chat-turn-${turn.role}`}
+              >
+                <p style={{ margin: "0 0 4px", fontSize: "var(--type-16)" }}>
+                  {turn.text}
                 </p>
-              )}
-              {turn.proposals?.map((prop) => {
-                if (dismissedProposalIds.includes(prop.id)) return null;
-                const isApplied = appliedProposalIds.includes(prop.id);
-                return (
-                  <div
-                    key={prop.id}
-                    className="pc-proposal"
-                    data-testid="chat-proposal-card"
+                {turn.guardReplaced && (
+                  <p
+                    style={{ margin: "4px 0 0", fontSize: "var(--type-14)" }}
+                    data-testid="chat-guard-flag"
                   >
-                    <p style={{ margin: "0 0 4px", fontSize: "var(--type-14)" }}>
-                      {isId ? "Sebelum:" : "Before:"} {prop.beforeText}
-                    </p>
-                    <p style={{ margin: "0 0 8px", fontSize: "var(--type-14)" }}>
-                      {isId ? "Sesudah:" : "After:"} <strong>{prop.afterText}</strong>
-                    </p>
-                    <div className="pc-button-row">
-                      {!isApplied && (
+                    {isId
+                      ? "Diganti: klaim kelayakan tidak didukung"
+                      : "Replaced: unsupported eligibility claim"}
+                  </p>
+                )}
+                {turn.proposals?.map((prop) => {
+                  if (dismissedProposalIds.includes(prop.id)) return null;
+                  const isApplied = appliedProposalIds.includes(prop.id);
+                  return (
+                    <div
+                      key={prop.id}
+                      className="pc-proposal"
+                      data-testid="chat-proposal-card"
+                    >
+                      <p style={{ margin: "0 0 4px", fontSize: "var(--type-14)" }}>
+                        {isId ? "Sebelum:" : "Before:"} {prop.beforeText}
+                      </p>
+                      <p style={{ margin: "0 0 8px", fontSize: "var(--type-14)" }}>
+                        {isId ? "Sesudah:" : "After:"} <strong>{prop.afterText}</strong>
+                      </p>
+                      <div className="pc-button-row">
+                        {!isApplied && (
+                          <button
+                            type="button"
+                            className="btn btn--secondary"
+                            onClick={() => handleApplyProposal(prop)}
+                            data-testid="proposal-apply-btn"
+                          >
+                            {isId ? "Terapkan" : "Apply"}
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className="btn btn--secondary"
-                          onClick={() => handleApplyProposal(prop)}
-                          data-testid="proposal-apply-btn"
+                          className="btn btn--quiet"
+                          onClick={() =>
+                            setDismissedProposalIds((p) => [...p, prop.id])
+                          }
+                          data-testid="proposal-dismiss-btn"
                         >
-                          {isId ? "Terapkan" : "Apply"}
+                          {isId ? "Tutup" : "Dismiss"}
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn--quiet"
-                        onClick={() =>
-                          setDismissedProposalIds((p) => [...p, prop.id])
-                        }
-                        data-testid="proposal-dismiss-btn"
-                      >
-                        {isId ? "Tutup" : "Dismiss"}
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
+                  );
+                })}
+              </div>
+            ))}
 
-          {isSending && (
-            <div
-              style={{
-                marginBottom: "12px",
-                paddingBottom: "8px",
-                borderBottom: "1px solid var(--pc-border)",
-              }}
-              aria-live="polite"
-              data-testid="flying-chatbot-typing"
-            >
-              <p style={{ margin: 0, fontSize: "var(--type-16)" }}>...</p>
-            </div>
-          )}
+            {isSending && (
+              <div
+                style={{
+                  marginBottom: "12px",
+                  paddingBottom: "8px",
+                  borderBottom: "1px solid var(--pc-border)",
+                }}
+                aria-live="polite"
+                data-testid="flying-chatbot-typing"
+              >
+                <p style={{ margin: 0, fontSize: "var(--type-16)" }}>...</p>
+              </div>
+            )}
+          </div>
 
           {undoStack.length > 0 && (
             <div style={{ marginBottom: "12px" }}>
@@ -770,6 +953,7 @@ export function FlyingChatbot({
 
           <form onSubmit={handleSend} style={{ display: "flex", gap: "8px", marginBottom: "10px" }}>
             <input
+              ref={inputRef}
               type="text"
               className="pc-input"
               style={{ flex: "1 1 auto" }}
@@ -807,4 +991,10 @@ export function FlyingChatbot({
       )}
     </>
   );
+
+  if (!portalReady || typeof document === "undefined") {
+    return null;
+  }
+
+  return createPortal(chatbotNode, document.body);
 }
