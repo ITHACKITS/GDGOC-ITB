@@ -6,8 +6,8 @@ import {
   handleChatTurn,
   reviewSavedPlan,
   runDeterministicAgents,
-} from "./v2/reducer";
-import { PlanSnapshotSchema, StartAnswersSchema } from "./v2/types";
+} from "./agents/reducer";
+import { PlanSnapshotSchema, StartAnswersSchema } from "./agents/types";
 
 export const ALLOWED_ORIGINS = new Set<string>([
   "http://localhost:3000",

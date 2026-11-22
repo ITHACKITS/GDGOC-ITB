@@ -1,8 +1,8 @@
 import { getRulesForScheme } from "@/lib/data/catalogue";
 import type { Dossier, DossierTest, DossierWorkPeriod } from "@/lib/data/schemas";
 import { inputsNeeded, runCheck } from "@/lib/engine";
-import { answersToDossier, filterSchemesByAnswers } from "@/lib/v2/reducer";
-import type { AgentId, StartAnswers } from "@/lib/v2/types";
+import { answersToDossier, filterSchemesByAnswers } from "@/lib/agents/reducer";
+import type { AgentId, StartAnswers } from "@/lib/agents/types";
 import type { AppLanguage } from "@/lib/i18n/use-language";
 
 export interface ExtractedCvProfile {

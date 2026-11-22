@@ -4,7 +4,7 @@ import { rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync, inflateSync } from "node:zlib";
-import { countWords, extractCvText } from "@/lib/v2/cv-extract";
+import { countWords, extractCvText } from "@/lib/agents/cv-extract";
 
 const MAX_INFLATE_OUTPUT_BYTES = 4 * 1024 * 1024;
 const MARKITDOWN_TIMEOUT_MS = 15_000;
