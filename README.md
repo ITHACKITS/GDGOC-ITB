@@ -13,8 +13,8 @@
     <img src="https://img.shields.io/badge/Backend-Node%2022%2B%20%7C%20SSE%20%7C%20Zod-009688?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Backend" />
     <img src="https://img.shields.io/badge/3D%20%26%20Graphics-Three.js%20%7C%20WebGL%20%7C%20Canvas%202D-379C95?style=for-the-badge" alt="3D and Graphics" />
     <img src="https://img.shields.io/badge/AI-Gemini%20Cascade%20%2B%20Rules%20Engine-7C3AED?style=for-the-badge" alt="AI" />
-    <img src="https://img.shields.io/badge/Tests-176%20passing-2EA44F?style=for-the-badge&logo=vitest&logoColor=white" alt="Tests" />
-    <img src="https://img.shields.io/badge/Privacy-UU%20PDP%20%7C%20Local--First-0B1C3A?style=for-the-badge" alt="Privacy UU PDP" />
+    <img src="https://img.shields.io/badge/Tests-184%20passing-2EA44F?style=for-the-badge&logo=vitest&logoColor=white" alt="Tests" />
+    <img src="https://img.shields.io/badge/Security-RBAC%20%7C%20HMAC--SHA256%20%7C%20UU%20PDP-0B1C3A?style=for-the-badge" alt="Enterprise Security and Privacy" />
   </p>
 
   <p>
@@ -99,8 +99,12 @@ Overseas combines local CV extraction, an exact-arithmetic deterministic rules e
 ### 6. Scholarship World Map & Living-Cost Atlas (`/map`)
 - Natural Earth 110m coastlines and 333 country borders rendered inside a smoked-glass Cartographic Atlas Studio over luminous ASCII jellyfish, complete with Indonesia (`ID`) flight arcs, city dossiers, and a 3-column living-cost comparison studio.
 
-### 7. Broadsheet Admin Source Dashboard (`/admin`)
-- Broadsheet-styled management panel for adding custom scholarship sources, checking official URL health, and managing verification overrides.
+### 7. Restricted Curator Vault & Visual Source Press Desk (`/admin`)
+- Isolated behind a dedicated server-side **Administrator Vault** (`HttpOnly`, `SameSite=Strict`, HMAC-SHA256 session cookies, salted `scrypt` verification, brute-force lockout, and `X-Robots-Tag: noindex`). Never linked in public navigation or the landing footer.
+- Features a **Visual Portal Registry** with live website captures of all 15 official scholarship portals, a sticky right-hand **Curator Inspector** with human verification toggles and reviewer notes, SSRF/DNS-safe HTTPS URL discovery, and a signed **Curator Audit Log**.
+
+### 8. Public Field Almanac & Official Source Portal Atlas (`/about`)
+- Editorial transparency spread featuring an interactive **Official Scholarship Portal Atlas** with live browser captures and direct links to all 15 authoritative scholarship websites, strict Rules-vs-AI disclosure, the 33-row honest build status ledger (`data/status.json`), and one-click UU PDP local data removal.
 
 ## Screenshots
 
@@ -108,11 +112,11 @@ Overseas combines local CV extraction, an exact-arithmetic deterministic rules e
 
 | Interactive Landing Horizon (`/`) | Pelagic Underwater Marine Life & Walkthrough (`/`) |
 | :---: | :---: |
-| <img src="docs/screenshots/01-landing-hero.png" width="440" alt="Landing Hero Horizon with Photo-ASCII Landmarks and Sailing Ship" /> | <img src="docs/screenshots/02-landing-underwater-creatures.png" width="440" alt="Underwater Pelagic Dive with 3D-to-ASCII Whale, Turtle, Manta Ray, Jellyfish, Clownfish, and Walkthrough" /> |
+| <img src="docs/screenshots/01-landing-hero.png" width="440" alt="Landing Hero Horizon with Photo-ASCII Landmarks and Sailing Ship" /> | <img src="docs/screenshots/02-landing-underwater-creatures.png" width="440" alt="Underwater Pelagic Dive with 3D-to-ASCII Marine Life and 4-Format CV Dropzone Walkthrough" /> |
 
-| Antarctic Aurora & Penguin Coast Footer (`/`) | About & Transparency Ledger (`/about`) |
+| Antarctic Aurora & Penguin Coast Footer (`/`) | Field Almanac & Provenance Opening (`/about`) |
 | :---: | :---: |
-| <img src="docs/screenshots/03-landing-antarctic-footer.png" width="440" alt="Antarctic Aurora Curtains, 6 Emperor Penguins, and Penguin-Masked Reflective Polar Sea" /> | <img src="docs/screenshots/14-about-transparency.png" width="440" alt="About Monograph and 33-Row Transparency Status Ledger" /> |
+| <img src="docs/screenshots/03-landing-antarctic-footer.png" width="440" alt="Antarctic Aurora Curtains, 6 Emperor Penguins, and Auth-Aware Polar Footer" /> | <img src="docs/screenshots/15-about-transparency.png" width="440" alt="About Field Almanac Opening Spread with Portal Preview Collage and Dataset Provenance" /> |
 
 ### Stage 1 & 2: CV Intake, Live 3D Agent Office & Scholarship Picker
 
@@ -134,11 +138,15 @@ Overseas combines local CV extraction, an exact-arithmetic deterministic rules e
 | :---: | :---: |
 | <img src="docs/screenshots/10-plans-koi-pond.png" width="440" alt="Interactive WebGL Butterfly Koi Pond with 6 Populated Saved Plans" /> | <img src="docs/screenshots/11-plans-folder-archive.png" width="440" alt="Photo-Folder Archive List View with Country Filter" /> |
 
-### Cartographic Atlas & Admin Management
+### Cartographic Atlas, Public Source Atlas & Hardened Admin Vault
 
-| Scholarship World Map & Living-Cost Atlas (`/map`) | Broadsheet Admin Source Dashboard (`/admin`) |
+| Scholarship World Map & Living-Cost Atlas (`/map`) | Official Scholarship Portal Atlas (`/about#source-atlas`) |
 | :---: | :---: |
-| <img src="docs/screenshots/12-world-map-atlas.png" width="440" alt="Natural Earth World Map Atlas, Indonesia Flight Arcs, Living Costs, and ASCII Jellyfish" /> | <img src="docs/screenshots/13-admin-dashboard.png" width="440" alt="Broadsheet Admin Dashboard for Custom Scholarship Sources" /> |
+| <img src="docs/screenshots/12-world-map-atlas.png" width="440" alt="Natural Earth World Map Atlas, Indonesia Flight Arcs, Living Costs, and ASCII Jellyfish" /> | <img src="docs/screenshots/16-about-source-atlas.png" width="440" alt="Official Scholarship Portal Atlas with Live Website Screenshots of All 15 Sources" /> |
+
+| Restricted Curator Vault Sign-In (`/admin`) | Source Press & Verification Desk (`/admin` Authenticated) |
+| :---: | :---: |
+| <img src="docs/screenshots/13-admin-vault-login.png" width="440" alt="Restricted Administrator Curator Vault Login Gate" /> | <img src="docs/screenshots/14-admin-dashboard.png" width="440" alt="Authenticated Visual Portal Registry, Sticky Curator Inspector, and Audit Trail" /> |
 
 ## Try It in Three Steps
 
@@ -187,6 +195,10 @@ flowchart LR
 ```
 
 - **`pnpm-workspace.yaml` monorepo**: cleanly separates `frontend/` (Next.js 16 App Router), `backend/` (deterministic rules engine, catalogue loaders, and 7-agent logic), and `shared/` (Zod schemas and event contracts).
+- **Enterprise security boundary**:
+  - **Next.js 16 `frontend/proxy.ts`**: server-side route protection enforcing signed `HttpOnly` HMAC-SHA256 sessions on `/start`, `/office`, `/plans`, and `/map` (unauthenticated visitors redirect to `/login?next=<safe-path>` with Open Redirect sanitization).
+  - **Role-Based Access Control (RBAC)**: `/admin` and `/api/admin/*` require a separate `SameSite=Strict` admin session authenticated via salted `scrypt` + `crypto.timingSafeEqual` with brute-force lockout; regular user cookies can never escalate to admin.
+  - **Defense-in-depth HTTP & API hardening**: Same-Origin CSRF checks on mutations, sliding-window rate limiting, DNS-rebinding SSRF prevention on all outbound fetches, prototype-pollution guards, and enterprise security headers (`CSP`, `X-Frame-Options: DENY`, `HSTS`, `COOP`, `CORP`, `nosniff`, `Permissions-Policy`).
 - **Stateless server**: every API route returns `Cache-Control: no-store`; plans persist exclusively in the user's browser.
 
 ## Rules Engine & Methodology
@@ -216,20 +228,22 @@ flowchart LR
 
 All endpoints return `Cache-Control: no-store` and validate input payloads with Zod.
 
-| Endpoint | Method | Purpose |
-| :--- | :--- | :--- |
-| `/api/health` | `GET` | Service status, dataset hash, and LLM availability |
-| `/api/cv-analyze` | `POST` | Local-first CV extraction (`PDF`/`DOCX`/`IMG`/`TXT`) and adaptive follow-up gap detection |
-| `/api/run` | `POST` | 7-event SSE stream for Stage 1 (`screen`) and Stage 2 (`delegate`) |
-| `/api/chat` | `POST` | Tab-grounded bilingual chatbot with PII scrubbing and `baseHash` diff proposals |
-| `/api/review` | `POST` | SSE stream for deterministic **Plan Reviewer** (`Changed`, `Missing`, `Next`) |
-| `/api/document-review` | `POST` | Examiner rubric evaluation for uploaded essays, recommendation letters, and CVs |
-| `/api/admin/sources` | `GET`, `POST`, `PATCH`, `DELETE` | Custom scholarship source registry and verification overrides |
+| Endpoint | Method | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| `/api/health` | `GET` | Public | Service status, dataset hash, and LLM availability |
+| `/api/auth/login`, `/register`, `/logout`, `/session` | `POST`, `GET` | Public / Session | Salted `scrypt` authentication and signed `HttpOnly` user session management |
+| `/api/admin/auth/login`, `/logout`, `/session` | `POST`, `GET` | Rate-limited / Admin | Isolated `SameSite=Strict` administrator vault authentication |
+| `/api/cv-analyze` | `POST` | User Session | Local-first CV extraction (`PDF`/`DOCX`/`IMG`/`TXT`) and adaptive follow-up gap detection |
+| `/api/run` | `POST` | User Session | 7-event SSE stream for Stage 1 (`screen`) and Stage 2 (`delegate`) |
+| `/api/chat` | `POST` | Session (Workspace) / Rate-limited (Companion) | Tab-grounded bilingual chatbot with PII scrubbing and `baseHash` diff proposals |
+| `/api/review` | `POST` | User Session | SSE stream for deterministic **Plan Reviewer** (`Changed`, `Missing`, `Next`) |
+| `/api/document-review` | `POST` | User Session | Examiner rubric evaluation for uploaded essays, recommendation letters, and CVs |
+| `/api/admin/sources` | `GET`, `POST`, `PATCH`, `DELETE` | **Admin Session (`401` otherwise)** | SSRF-safe custom scholarship source registry, verification overrides, and audit log |
 
 ## Testing
 
 ```bash
-pnpm test            # 176 Vitest tests: rules engine, fast-check properties, golden fixtures, architecture & UI
+pnpm test            # 184 Vitest tests: rules engine, fast-check properties, golden fixtures, security RBAC/CSRF & UI
 pnpm typecheck       # TypeScript checks (root & frontend)
 pnpm lint            # Viewport lint + ESLint (0 errors)
 pnpm palette-check   # Design-system color token validation
