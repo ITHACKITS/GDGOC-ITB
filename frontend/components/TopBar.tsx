@@ -1,241 +1,326 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { t } from "@/lib/i18n";
-import type { HallQueryState } from "./hall-helpers";
+import { usePathname } from "next/navigation";
+import { useTimeTheme } from "@/lib/time-theme";
+import { useLanguage } from "@/lib/i18n/use-language";
+import { OverseasCompassLogo } from "./OverseasLogo";
+import { LucideIcon } from "./PostcardArt";
+import {
+  loadActiveRunSession,
+  loadPrefs,
+  saveMotionMode,
+  type TabAgentId,
+} from "./workspace-runtime";
 
 export interface TopBarProps {
-  query: HallQueryState;
-  docketLine: string;
-  verifiedCount: number;
-  totalRulesCount: number;
-  dataVersion: string;
-  shortHash: string;
-  sourceChangeSummary?: string;
-  motionMode: "full" | "reduced";
-  osPrefersReduced: boolean;
-  dossierOpen: boolean;
-  albumCount: number;
-  onNavigate: (next: Partial<HallQueryState>, options?: { replace?: boolean }) => void;
-  onToggleMotion: () => void;
-  onToggleDossier: () => void;
-  onOpenDeleteDialog: () => void;
-  onLoadDemoD1: () => void;
-  onLoadDemoD2: () => void;
-  onClearDossier: () => void;
+  contextLink?: {
+    href: string;
+    label: string;
+  } | null;
+  secondaryLink?: {
+    href: string;
+    label: string;
+  } | null;
 }
 
-export function TopBar({
-  query,
-  docketLine,
-  verifiedCount,
-  totalRulesCount,
-  dataVersion,
-  shortHash,
-  sourceChangeSummary,
-  motionMode,
-  osPrefersReduced,
-  dossierOpen,
-  albumCount,
-  onNavigate,
-  onToggleMotion,
-  onToggleDossier,
-  onOpenDeleteDialog,
-  onLoadDemoD1,
-  onLoadDemoD2,
-  onClearDossier,
-}: TopBarProps) {
-  const isListView = query.view === "list";
+export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
+  const pathname = usePathname() || "/";
+  const activeTheme = useTimeTheme();
+  const { lang, toggleLang } = useLanguage();
+  const [motionMode, setMotionMode] = useState<"full" | "reduced">("full");
+  const [runStage, setRunStage] = useState<"none" | "office" | "summary">("none");
+  const [summaryTab, setSummaryTab] = useState<TabAgentId>("inspector");
+
+  useEffect(() => {
+    const prefs = loadPrefs();
+    setMotionMode(prefs.motionMode);
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-motion", prefs.motionMode);
+    }
+  }, []);
+
+  useEffect(() => {
+    const syncRunStage = () => {
+      const session = loadActiveRunSession();
+      if (!session) {
+        setRunStage("none");
+        setSummaryTab("inspector");
+        return;
+      }
+      if (session.stage === "summary" || pathname.startsWith("/office/")) {
+        setRunStage("summary");
+        setSummaryTab(session.lastTab ?? "inspector");
+      } else {
+        setRunStage("office");
+        setSummaryTab(session.lastTab ?? "inspector");
+      }
+    };
+    syncRunStage();
+    window.addEventListener("storage", syncRunStage);
+    window.addEventListener("overseas-active-run-updated", syncRunStage);
+    return () => {
+      window.removeEventListener("storage", syncRunStage);
+      window.removeEventListener("overseas-active-run-updated", syncRunStage);
+    };
+  }, [pathname]);
+
+  const toggleMotion = () => {
+    const next = motionMode === "full" ? "reduced" : "full";
+    setMotionMode(next);
+    saveMotionMode(next);
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-motion", next);
+    }
+  };
+
+  const isStartActive = pathname === "/start";
+  const isOfficeActive = pathname === "/office" || pathname.startsWith("/office/");
+  const isPlansActive = pathname === "/plans" || pathname.startsWith("/plans/");
+  const isMapActive = pathname === "/map" || pathname.startsWith("/map/");
 
   return (
-    <header className="hall-topbar">
-      <div className="hall-topbar__row">
-        <div className="hall-topbar__brand-group">
-          <Link href="/" className="hall-brand">
-            <span>{t("site.name")}</span>
-          </Link>
+    <header
+      className="pc-topbar"
+      role="banner"
+      data-pond-ui="true"
+      data-time-theme={activeTheme}
+    >
+      {/* Standalone Overseas Compass Emblem anchored in the top-left corner */}
+      <Link
+        href="/"
+        className="pc-global-logo-link"
+        aria-label={lang === "id" ? "Beranda Overseas" : "Overseas home"}
+        title="Overseas"
+        data-testid="global-overseas-logo"
+      >
+        <OverseasCompassLogo className="pc-global-logo-svg" />
+      </Link>
 
-          <nav aria-label="Hall navigation" className="hall-nav">
-            <button
-              type="button"
-              className={
-                !isListView && !query.place && !query.station
-                  ? "hall-nav__btn hall-nav__btn--active"
-                  : "hall-nav__btn"
-              }
-              aria-current={!isListView && !query.place && !query.station ? "page" : undefined}
-              onClick={() =>
-                onNavigate({
-                  view: "hall",
-                  place: undefined,
-                  station: undefined,
-                  step: undefined,
-                  why: undefined,
-                })
-              }
-            >
-              {t("nav.hall")}
-            </button>
-
-            <button
-              type="button"
-              className={isListView ? "hall-nav__btn hall-nav__btn--active" : "hall-nav__btn"}
-              aria-pressed={isListView}
-              onClick={() =>
-                onNavigate({
-                  view: isListView ? "hall" : "list",
-                })
-              }
-            >
-              {t("cta.listView")}
-            </button>
-
-            <button
-              type="button"
-              className={
-                query.place === "drawer" ? "hall-nav__btn hall-nav__btn--active" : "hall-nav__btn"
-              }
-              aria-current={query.place === "drawer" ? "page" : undefined}
-              onClick={() =>
-                onNavigate({
-                  place: "drawer",
-                  station: undefined,
-                  step: undefined,
-                  why: undefined,
-                })
-              }
-            >
-              {t("drawer.title")}
-            </button>
-
-            <button
-              type="button"
-              className={
-                query.place === "album" ? "hall-nav__btn hall-nav__btn--active" : "hall-nav__btn"
-              }
-              aria-current={query.place === "album" ? "page" : undefined}
-              onClick={() =>
-                onNavigate({
-                  place: "album",
-                  station: undefined,
-                  step: undefined,
-                  why: undefined,
-                })
-              }
-            >
-              {`${t("album.title")} (${albumCount})`}
-            </button>
-
-            <button
-              type="button"
-              className={
-                query.station === "telegraphist"
-                  ? "hall-nav__btn hall-nav__btn--active"
-                  : "hall-nav__btn"
-              }
-              aria-current={query.station === "telegraphist" ? "page" : undefined}
-              onClick={() =>
-                onNavigate({
-                  place: undefined,
-                  station: "telegraphist",
-                  step: undefined,
-                  why: undefined,
-                })
-              }
-            >
-              {t("route.title")}
-            </button>
-
-            <button
-              type="button"
-              className={dossierOpen ? "hall-nav__btn hall-nav__btn--active" : "hall-nav__btn"}
-              aria-expanded={dossierOpen}
-              aria-controls="dossier-drawer"
-              onClick={onToggleDossier}
-            >
-              Dossier
-            </button>
-
-            <Link href="/about" className="hall-nav__link">
-              {t("nav.about")}
-            </Link>
-          </nav>
-        </div>
-
-        <div className="hall-topbar__controls">
-          <button
-            type="button"
-            className="hall-nav__btn"
-            aria-pressed={motionMode === "reduced"}
-            disabled={osPrefersReduced}
-            onClick={onToggleMotion}
-            data-testid="motion-switch"
+      {/* Semi-circular (border-radius: 999px) icon-only primary navigation capsule */}
+      <nav
+        className="pc-dark-pillbar pc-topbar__pill"
+        aria-label={lang === "id" ? "Navigasi utama" : "Primary navigation"}
+        data-testid="global-icon-navbar"
+        data-time-theme={activeTheme}
+      >
+        <Link
+          href="/"
+          className="pc-nav-icon-btn"
+          aria-label={lang === "id" ? "Beranda" : "Home"}
+          title={lang === "id" ? "Beranda" : "Home"}
+          data-active={pathname === "/" ? "true" : "false"}
+          data-testid="nav-icon-home"
+        >
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
           >
-            {motionMode === "reduced" || osPrefersReduced
-              ? t("docket.motionReduced")
-              : t("docket.motionFull")}
-          </button>
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+            <path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6" />
+          </svg>
+        </Link>
 
-          <button
-            type="button"
-            className="hall-nav__btn hall-nav__btn--danger"
-            onClick={onOpenDeleteDialog}
-            data-testid="delete-data-trigger"
+        <Link
+          href="/start"
+          transitionTypes={["nav-forward"]}
+          className="pc-nav-icon-btn"
+          aria-label={lang === "id" ? "Unggah CV" : "Upload CV"}
+          title={lang === "id" ? "Unggah CV" : "Upload CV"}
+          aria-current={isStartActive ? "page" : undefined}
+          data-active={isStartActive ? "true" : "false"}
+          data-testid="nav-icon-start"
+        >
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
           >
-            {t("privacy.deleteMyData")}
-          </button>
-        </div>
-      </div>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <path d="M12 17v-6" />
+            <path d="m9.5 13.5 2.5-2.5 2.5 2.5" />
+          </svg>
+        </Link>
 
-      {/* Docket line (NOT a live region per spec §0.7!) & Data freshness */}
-      <div className="hall-docket-bar">
-        <div className="hall-docket-bar__inner">
-          <p className="hall-docket__line" data-testid="docket-line">
-            {docketLine}
-          </p>
-          <p className="hall-docket__freshness" data-testid="data-freshness">
-            {`${verifiedCount} of ${totalRulesCount} rules verified by a person · Data ${dataVersion} (${shortHash})`}
-          </p>
-          {sourceChangeSummary ? (
-            <p className="hall-docket__changes" data-testid="source-change-summary">
-              {sourceChangeSummary}
-            </p>
-          ) : null}
-        </div>
-      </div>
+        <Link
+          href={
+            runStage === "none"
+              ? "/start"
+              : runStage === "summary"
+                ? `/office/${summaryTab}`
+                : "/office"
+          }
+          transitionTypes={["nav-forward"]}
+          className="pc-nav-icon-btn"
+          aria-label={
+            runStage === "none"
+              ? lang === "id"
+                ? "Agent Office (Selesaikan Tahap 1 dulu)"
+                : "Agent Office (Complete Stage 1 first)"
+              : runStage === "summary"
+                ? lang === "id"
+                  ? "Ringkasan Hasil Agen"
+                  : "Agent Summary"
+                : lang === "id"
+                  ? "Ruang Kerja Agen"
+                  : "Agent Office"
+          }
+          title={
+            runStage === "none"
+              ? lang === "id"
+                ? "Selesaikan Tahap 1 (Input CV) terlebih dahulu"
+                : "Complete Stage 1 (Upload CV) first"
+              : runStage === "summary"
+                ? lang === "id"
+                  ? "Ringkasan Hasil Agen (Proses Selesai)"
+                  : "Agent Summary (Office Run Complete)"
+                : lang === "id"
+                  ? "Ruang Kerja Agen"
+                  : "Agent Office"
+          }
+          aria-current={isOfficeActive ? "page" : undefined}
+          data-active={isOfficeActive ? "true" : "false"}
+          data-locked={runStage === "none" ? "true" : "false"}
+          data-stage={runStage}
+          data-testid="nav-icon-office"
+        >
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        </Link>
 
-      {/* Always-visible Demo banner with synthetic-data notice & quick Demo D1/D2 loaders */}
-      <div className="hall-demo-banner" data-testid="demo-banner">
-        <div className="hall-demo-banner__inner">
-          <p className="hall-demo-banner__text">{t("banner.demo")}</p>
-          <div className="hall-demo-banner__actions">
-            <button
-              type="button"
-              className="btn btn--secondary"
-              onClick={onLoadDemoD1}
-              data-testid="load-demo-d1"
-            >
-              Load Demo D1
-            </button>
-            <button
-              type="button"
-              className="btn btn--secondary"
-              onClick={onLoadDemoD2}
-              data-testid="load-demo-d2"
-            >
-              Load Demo D2
-            </button>
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={onClearDossier}
-              data-testid="clear-dossier-btn"
-            >
-              Clear dossier
-            </button>
-          </div>
-        </div>
-      </div>
+        <Link
+          href="/plans"
+          transitionTypes={["nav-forward"]}
+          className="pc-nav-icon-btn"
+          aria-label={lang === "id" ? "Rencana Tersimpan" : "Saved Plans"}
+          title={lang === "id" ? "Rencana Tersimpan" : "Saved Plans"}
+          aria-current={isPlansActive ? "page" : undefined}
+          data-active={isPlansActive ? "true" : "false"}
+          data-testid="nav-icon-plans"
+        >
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+          {contextLink && <span className="pc-sr-only">{contextLink.label}</span>}
+          {secondaryLink && <span className="pc-sr-only">{secondaryLink.label}</span>}
+        </Link>
+
+        <Link
+          href="/map"
+          transitionTypes={["nav-forward"]}
+          className="pc-nav-icon-btn"
+          aria-label={lang === "id" ? "Peta & Biaya Hidup" : "Map & Living Costs"}
+          title={lang === "id" ? "Peta & Biaya Hidup" : "Map & Living Costs"}
+          aria-current={isMapActive ? "page" : undefined}
+          data-active={isMapActive ? "true" : "false"}
+          data-testid="nav-icon-map"
+        >
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M2.5 12h19" />
+            <path d="M12 2.5a14.5 14.5 0 0 1 3.6 9.5 14.5 14.5 0 0 1-3.6 9.5 14.5 14.5 0 0 1-3.6-9.5A14.5 14.5 0 0 1 12 2.5Z" />
+          </svg>
+        </Link>
+
+        <span className="pc-dark-pillbar__divider" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="pc-nav-icon-btn pc-dark-icon-btn"
+          onClick={toggleMotion}
+          aria-label={
+            motionMode === "reduced"
+              ? lang === "id"
+                ? "Aktifkan gerak"
+                : "Enable motion"
+              : lang === "id"
+                ? "Kurangi gerak"
+                : "Reduce motion"
+          }
+          aria-pressed={motionMode === "reduced"}
+          title={
+            motionMode === "reduced"
+              ? lang === "id"
+                ? "Aktifkan gerak"
+                : "Enable motion"
+              : lang === "id"
+                ? "Kurangi gerak"
+                : "Reduce motion"
+          }
+          data-testid="topbar-motion-toggle"
+        >
+          <LucideIcon name={motionMode === "reduced" ? "play" : "pause"} size={18} />
+        </button>
+
+        <button
+          type="button"
+          className="pc-nav-icon-btn pc-nav-lang-btn"
+          onClick={toggleLang}
+          data-testid="topbar-lang-toggle"
+          aria-label={
+            lang === "en"
+              ? "Switch language to Indonesian"
+              : "Switch language to English"
+          }
+          title={
+            lang === "en"
+              ? "Language: English (click for Indonesia)"
+              : "Bahasa: Indonesia (klik untuk English)"
+          }
+        >
+          {lang === "id" ? "ID" : "EN"}
+        </button>
+      </nav>
     </header>
   );
 }
