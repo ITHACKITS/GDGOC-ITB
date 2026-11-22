@@ -4,6 +4,12 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AsciiKoiLoadingSpinner } from "@/components/v2/AsciiKoiLoadingSpinner";
 import { AsciiKoiPondCanvas } from "@/components/v2/AsciiKoiPondCanvas";
+import { ConfirmDeleteModal } from "@/components/v2/ConfirmDeleteModal";
+import {
+  CvFilePreviewCard,
+  CvFolderDropzone,
+  type UploadedCvMeta,
+} from "@/components/v2/CvFolderDropzone";
 import { OverseasCompassLogo } from "@/components/v2/OverseasLogo";
 import { PageTransition } from "@/components/v2/PageTransition";
 import { TopBarV2 } from "@/components/v2/TopBarV2";
@@ -19,6 +25,7 @@ import {
   type StartAnswers,
 } from "@/components/v2/v2-runtime";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
+import { localizeCountryName, localizeDegree } from "@/lib/v2/living-costs";
 import {
   resolveActiveTheme,
   SKY_THEME_STORAGE_KEY,
@@ -27,6 +34,7 @@ import {
 
 const ACCOUNT_STORAGE_KEY = "overseas.v2.account";
 const EXTRACTED_PROFILE_SESSION_KEY = "overseas.v2.extracted_profile";
+const LIVE_OUTPUTS_SESSION_KEY = "overseas.v2.live_outputs";
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -55,7 +63,11 @@ type CvFollowUpQuestionId =
   | "englishScore"
   | "birthDate"
   | "citizenship"
-  | "hasLoA";
+  | "workYears"
+  | "hasLoA"
+  | "studyLocation"
+  | "scholarshipCriterion"
+  | "graduationYear";
 
 interface ExtractedCvProfile {
   destination: string | null;
@@ -70,9 +82,13 @@ interface ExtractedCvProfile {
   residenceCountry?: "ID" | "OTHER" | null;
   birthDate?: string | null;
   degreeLevel?: "S1" | "S2" | "S3" | null;
+  degreeCompletedOn?: string | null;
+  graduationYear?: number | null;
   university?: string | null;
   major?: string | null;
   hasUnconditionalLoA?: boolean | null;
+  studyLocation?: "overseas" | "domestic" | null;
+  scholarshipCriterion?: string | null;
   highlights?: string[];
 }
 
@@ -102,7 +118,7 @@ const QUESTION_I18N: Record<
   en: {
     destination: {
       label: "Where would you like to study?",
-      placeholder: "e.g., UK, Germany, Japan, Australia, or Any",
+      placeholder: "e.g., UK, Germany, Japan, Australia, Indonesia, or Any",
     },
     degreeAndYear: {
       label: "Target degree and start year?",
@@ -114,7 +130,7 @@ const QUESTION_I18N: Record<
     },
     englishScore: {
       label: "English test score (if available)?",
-      placeholder: "e.g., IELTS 7.5, TOEFL iBT 100, or Not yet",
+      placeholder: "e.g., IELTS 7.5 (min 6.5), TOEFL iBT 100, or Not yet",
     },
     birthDate: {
       label: "Date of birth (for age-limit rules)?",
@@ -124,19 +140,35 @@ const QUESTION_I18N: Record<
       label: "Citizenship / nationality?",
       placeholder: "e.g., Indonesia (ID) or Other",
     },
+    workYears: {
+      label: "Years of full-time work experience?",
+      placeholder: "e.g., 2 years or 0 (fresh graduate)",
+    },
     hasLoA: {
       label: "Do you already hold an Unconditional LoA?",
       placeholder: "e.g., Yes or No",
+    },
+    studyLocation: {
+      label: "Target study location (overseas or domestic)?",
+      placeholder: "e.g., Overseas or Domestic",
+    },
+    scholarshipCriterion: {
+      label: "LPDP applicant track / criterion?",
+      placeholder: "e.g., Umum (General), PNS, Lecturer, or Affirmative",
+    },
+    graduationYear: {
+      label: "Graduation year of your latest degree?",
+      placeholder: "e.g., 2024",
     },
   },
   id: {
     destination: {
       label: "Negara tujuan studi kamu?",
-      placeholder: "Contoh: UK, Jerman, Jepang, Australia, atau Bebas",
+      placeholder: "Contoh: UK, Jerman, Jepang, Australia, Indonesia, atau Bebas",
     },
     degreeAndYear: {
       label: "Jenjang studi dan tahun mulai?",
-      placeholder: "Contoh: Master 2027 atau PhD 2028",
+      placeholder: "Contoh: S2 (Magister) 2027 atau S3 (Doktor) 2028",
     },
     gpa: {
       label: "IPK terakhir (skala 4.00)?",
@@ -144,7 +176,7 @@ const QUESTION_I18N: Record<
     },
     englishScore: {
       label: "Skor tes bahasa Inggris (jika ada)?",
-      placeholder: "Contoh: IELTS 7.5, TOEFL iBT 100, atau Belum ada",
+      placeholder: "Contoh: IELTS 7.5 (min 6.5), TOEFL iBT 100, atau Belum ada",
     },
     birthDate: {
       label: "Tanggal lahir (untuk aturan batas usia)?",
@@ -154,9 +186,25 @@ const QUESTION_I18N: Record<
       label: "Kewarganegaraan?",
       placeholder: "Contoh: Indonesia (ID) atau Lainnya",
     },
+    workYears: {
+      label: "Pengalaman kerja penuh waktu (tahun)?",
+      placeholder: "Contoh: 2 tahun atau 0 (fresh graduate)",
+    },
     hasLoA: {
       label: "Apakah sudah memiliki LoA Unconditional?",
       placeholder: "Contoh: Ya atau Belum",
+    },
+    studyLocation: {
+      label: "Lokasi studi tujuan (luar negeri atau dalam negeri)?",
+      placeholder: "Contoh: Luar negeri atau Dalam negeri",
+    },
+    scholarshipCriterion: {
+      label: "Jalur pendaftar beasiswa LPDP?",
+      placeholder: "Contoh: Umum, CPNS/PNS, Dosen, atau Afirmasi Daerah",
+    },
+    graduationYear: {
+      label: "Tahun lulus gelar terakhir?",
+      placeholder: "Contoh: 2024",
     },
   },
 };
@@ -179,6 +227,10 @@ const COPY: Record<
     cvLoaded: string;
     manualMode: string;
     changeFile: string;
+    deleteCvModalTitle: string;
+    deleteCvModalDesc: string;
+    deleteCvModalConfirm: string;
+    deleteCvModalCancel: string;
     continueBtn: string;
     answerRequired: string;
     fallbackSummary: string;
@@ -196,7 +248,7 @@ const COPY: Record<
   en: {
     heading: (name) => `Ready to go abroad, ${name}?`,
     dropTitle: "Drop your CV here",
-    dropSub: "PDF, DOCX, or image",
+    dropSub: "PDF, DOCX, image, or TXT · Stays in your browser",
     chooseFile: "Choose file",
     answerManually: "Or answer manually",
     consent: "I agree to process my CV here only.",
@@ -205,6 +257,11 @@ const COPY: Record<
     cvLoaded: "CV ready",
     manualMode: "Quick details",
     changeFile: "Change file",
+    deleteCvModalTitle: "Remove current CV?",
+    deleteCvModalDesc:
+      "This clears your loaded CV text and follow-up answers so you can upload a different file.",
+    deleteCvModalConfirm: "Delete",
+    deleteCvModalCancel: "Cancel",
     continueBtn: "Continue",
     answerRequired: "Please fill in at least one answer to continue.",
     fallbackSummary: "A few quick details to match scholarships for you:",
@@ -240,8 +297,8 @@ const COPY: Record<
   },
   id: {
     heading: (name) => `Siap kuliah di luar negeri, ${name}?`,
-    dropTitle: "Letakkan CV kamu di sini",
-    dropSub: "PDF, DOCX, atau gambar",
+    dropTitle: "Taruh CV kamu di sini",
+    dropSub: "PDF, DOCX, gambar, atau TXT · Tetap di browser kamu",
     chooseFile: "Pilih file",
     answerManually: "Atau isi manual",
     consent: "Saya setuju CV ini hanya diproses di sini.",
@@ -250,6 +307,11 @@ const COPY: Record<
     cvLoaded: "CV siap",
     manualMode: "Detail singkat",
     changeFile: "Ganti file",
+    deleteCvModalTitle: "Hapus CV saat ini?",
+    deleteCvModalDesc:
+      "Teks CV dan jawaban lanjutan saat ini akan dihapus agar kamu bisa mengunggah file lain.",
+    deleteCvModalConfirm: "Hapus",
+    deleteCvModalCancel: "Batal",
     continueBtn: "Lanjut",
     answerRequired: "Isi minimal satu jawaban singkat untuk melanjutkan.",
     fallbackSummary: "Lengkapi beberapa detail singkat berikut:",
@@ -289,24 +351,44 @@ function parseEnglishScoreToDossierTest(rawScore: string): {
   test: string;
   score: string;
   scale?: string;
+  lowestBand?: string;
   takenOn: string;
   issuedOn: string;
 } | null {
   const cleaned = rawScore.trim();
-  if (!cleaned) return null;
+  if (!cleaned || /^(?:belum|not\s+taken|not\s+yet|none|n\/a)/i.test(cleaned)) return null;
 
   const ieltsMatch = /\bIELTS\b[^0-9]*([4-9](?:\.[05])?)/i.exec(cleaned);
   if (ieltsMatch) {
+    const minBandMatch =
+      /\b(?:lowest\s+band|min(?:imum)?(?:\s+band)?|each\s+band)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i.exec(
+        cleaned,
+      );
+    let lowestBand = minBandMatch ? minBandMatch[1] : undefined;
+    if (!lowestBand) {
+      const comps = [
+        ...cleaned.matchAll(
+          /\b(?:L|R|W|S|Listening|Reading|Writing|Speaking)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/gi,
+        ),
+      ];
+      if (comps.length >= 2) {
+        const minVal = Math.min(...comps.map((m) => Number(m[1])));
+        if (Number.isFinite(minVal)) {
+          lowestBand = Number.isInteger(minVal) ? `${minVal}.0` : String(minVal);
+        }
+      }
+    }
     return {
       test: "IELTS",
       score: ieltsMatch[1],
       scale: "0-9",
+      lowestBand: lowestBand ?? ieltsMatch[1],
       takenOn: "2026-03-15",
       issuedOn: "2026-03-28",
     };
   }
 
-  const toeflIbtMatch = /\bTOEFL\s*iBT\b[^0-9]*(\d{2,3}(?:\.\d)?)/i.exec(cleaned);
+  const toeflIbtMatch = /\bTOEFL[\s_-]*iBT\b[^0-9]*(\d{2,3}(?:\.\d)?)/i.exec(cleaned);
   if (toeflIbtMatch) {
     const numeric = Number(toeflIbtMatch[1]);
     return {
@@ -318,7 +400,7 @@ function parseEnglishScoreToDossierTest(rawScore: string): {
     };
   }
 
-  const toeflItpMatch = /\bTOEFL\s*ITP\b[^0-9]*(\d{3})/i.exec(cleaned);
+  const toeflItpMatch = /\bTOEFL[\s_-]*ITP\b[^0-9]*(\d{3})/i.exec(cleaned);
   if (toeflItpMatch) {
     return {
       test: "TOEFL_ITP",
@@ -384,6 +466,79 @@ function parseEnglishScoreToDossierTest(rawScore: string): {
   }
 
   return null;
+}
+
+function parseStudyLocationAnswer(raw: string): "overseas" | "domestic" | null {
+  const clean = raw.trim().toLowerCase();
+  if (!clean) return null;
+  if (/\b(?:domestic|dalam\s+negeri|domestik|indonesia|lokal)\b/.test(clean)) {
+    return "domestic";
+  }
+  if (/\b(?:overseas|abroad|luar\s+negeri|internasional|international)\b/.test(clean)) {
+    return "overseas";
+  }
+  return null;
+}
+
+function parseScholarshipCriterionAnswer(raw: string): string | null {
+  const clean = raw.trim().toLowerCase();
+  if (!clean) return null;
+  if (/\b(?:papua|afirmasi[\s_-]*papua)\b/.test(clean)) return "afirmasi_papua";
+  if (/\b(?:daerah|tertinggal|3t|afirmasi[\s_-]*daerah)\b/.test(clean)) return "afirmasi_daerah";
+  if (/\b(?:prasejahtera|pra[\s-]?sejahtera|kip|afirmasi[\s_-]*prasejahtera)\b/.test(clean)) {
+    return "afirmasi_prasejahtera";
+  }
+  if (/\b(?:disabilitas|difabel|disability|afirmasi[\s_-]*disabilitas)\b/.test(clean)) {
+    return "afirmasi_disabilitas";
+  }
+  if (/\b(?:tni|polri|militer|polisi)\b/.test(clean)) return "tni_polri";
+  if (/\b(?:fungsional|peneliti|medis|pns[\s_-]*fungsional)\b/.test(clean)) {
+    return "pns_fungsional";
+  }
+  if (/\b(?:cpns|pns|asn|civil\s+servant)\b/.test(clean)) return "cpns_pns";
+  if (/\b(?:dosen|lecturer|nidn|umum[\s_-]*dosen)\b/.test(clean)) return "umum_dosen";
+  if (/\b(?:afirmasi|affirmative)\b/.test(clean)) return "afirmasi_daerah";
+  if (/\b(?:umum|reguler|regular|general|public)\b/.test(clean)) return "umum";
+  return "umum";
+}
+
+function parseWorkYearsAnswer(raw: string): number | null {
+  const clean = raw.trim().toLowerCase();
+  if (!clean) return null;
+  if (/\b(?:0|zero|none|no|belum|fresh\s*grad(?:uate)?|tidak\s+ada)\b/.test(clean)) {
+    return 0;
+  }
+  const m = clean.match(/(\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const num = Number(m[1]);
+  if (!Number.isFinite(num)) return null;
+  return Math.max(0, Math.min(30, num));
+}
+
+function parseGraduationYearAnswer(raw: string): number | null {
+  const m = raw.match(/\b(199\d|20[0-2]\d)\b/);
+  if (!m) return null;
+  const yr = Number(m[1]);
+  return yr >= 1995 && yr <= 2029 ? yr : null;
+}
+
+function parseHasLoaAnswer(raw: string): boolean | null {
+  const clean = raw.trim().toLowerCase();
+  if (!clean) return null;
+  if (/\b(?:yes|ya|iya|sudah|punya|ada|true|hold|have)\b/.test(clean)) return true;
+  if (/\b(?:no|belum|tidak|none|false|not\s+yet)\b/.test(clean)) return false;
+  return null;
+}
+
+function inferStudyLocation(
+  destination: string | null | undefined,
+  explicitLocation: "overseas" | "domestic" | null | undefined,
+): "overseas" | "domestic" {
+  if (explicitLocation === "overseas" || explicitLocation === "domestic") {
+    return explicitLocation;
+  }
+  if (destination === "ID") return "domestic";
+  return "overseas";
 }
 
 function buildWorkPeriodFromYears(workYears: number): {
@@ -462,6 +617,8 @@ export default function StartPage() {
   const [stage, setStage] = useState<"upload" | "analyzing" | "followup">(
     initialCv.wordCount > 0 ? "followup" : "upload",
   );
+  const [uploadedRawFile, setUploadedRawFile] = useState<File | null>(null);
+  const [uploadedFileMeta, setUploadedFileMeta] = useState<UploadedCvMeta | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string>("");
   const [wordCount, setWordCount] = useState<number>(initialCv.wordCount);
   const [cvRawText, setCvRawText] = useState<string>(initialCv.text);
@@ -470,9 +627,11 @@ export default function StartPage() {
   const [round, setRound] = useState<number>(1);
   const [summaryLine, setSummaryLine] = useState<string>("");
   const [extractedProfile, setExtractedProfile] = useState<Partial<ExtractedCvProfile>>({});
+  const localExtraProfileRef = useRef<Partial<ExtractedCvProfile>>({});
   const [questions, setQuestions] = useState<CvFollowUpQuestion[]>(copy.defaultQuestions);
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [confirmDeleteCvOpen, setConfirmDeleteCvOpen] = useState<boolean>(false);
 
   useIsomorphicLayoutEffect(() => {
     const prefs = loadPrefs();
@@ -520,6 +679,33 @@ export default function StartPage() {
     }
   }, [lang, stage, uploadedFileName, round, summaryLine]);
 
+  // Manage blob object URL lifecycle strictly with cleanup on file change and unmount
+  useEffect(() => {
+    if (!uploadedRawFile) {
+      setUploadedFileMeta(null);
+      return;
+    }
+    const objectUrl =
+      typeof URL !== "undefined" && typeof URL.createObjectURL === "function"
+        ? URL.createObjectURL(uploadedRawFile)
+        : null;
+    setUploadedFileMeta({
+      name: uploadedRawFile.name,
+      size: uploadedRawFile.size,
+      type: uploadedRawFile.type,
+      objectUrl,
+    });
+    return () => {
+      if (
+        objectUrl &&
+        typeof URL !== "undefined" &&
+        typeof URL.revokeObjectURL === "function"
+      ) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [uploadedRawFile]);
+
   const handleToggleConsent = (checked: boolean) => {
     setConsent(checked);
     setInMemoryCv({ consent: checked });
@@ -531,59 +717,122 @@ export default function StartPage() {
     customCvText?: string,
     profileOverride?: Partial<ExtractedCvProfile>,
   ) => {
+    const mergedProfile: Partial<ExtractedCvProfile> = {
+      ...profileOverride,
+      ...localExtraProfileRef.current,
+      englishScore:
+        localExtraProfileRef.current.englishScore ?? profileOverride?.englishScore ?? null,
+    };
+    const resolvedStudyLocation = inferStudyLocation(
+      answers.destination,
+      mergedProfile.studyLocation,
+    );
+    const resolvedCompletedOn =
+      mergedProfile.degreeCompletedOn ??
+      (typeof mergedProfile.graduationYear === "number"
+        ? `${mergedProfile.graduationYear}-07-01`
+        : null);
+    const matching = filterSchemesForAnswers(answers);
+    const includesLpdp =
+      answers.destination === "ID" ||
+      answers.destination === "ANY" ||
+      matching.some((s) => s.id.startsWith("lpdp-"));
+    const resolvedCriterion =
+      mergedProfile.scholarshipCriterion ?? (includesLpdp ? "umum" : null);
+    const resolvedTrack =
+      answers.destination === "AU" || matching.some((s) => s.id === "australia-awards")
+        ? "non_targeted"
+        : null;
+
+    const enrichedAnswers: StartAnswers = {
+      ...answers,
+      studyLocation: resolvedStudyLocation,
+      ...(resolvedCriterion ? { scholarshipCriterion: resolvedCriterion } : {}),
+      ...(resolvedTrack ? { scholarshipTrack: resolvedTrack } : {}),
+      ...(typeof mergedProfile.graduationYear === "number"
+        ? { graduationYear: mergedProfile.graduationYear }
+        : {}),
+      ...(resolvedCompletedOn ? { degreeCompletedOn: resolvedCompletedOn } : {}),
+      ...(typeof mergedProfile.workYears === "number"
+        ? { workYears: mergedProfile.workYears }
+        : {}),
+      ...(typeof mergedProfile.hasUnconditionalLoA === "boolean"
+        ? { hasUnconditionalLoA: mergedProfile.hasUnconditionalLoA }
+        : {}),
+    };
+
     const cv = getInMemoryCv();
     const effectiveCvText = customCvText ?? cv.text;
-    const dossier = buildDossierFromStartAnswers(answers, null, effectiveCvText);
+    const dossier = buildDossierFromStartAnswers(enrichedAnswers, null, effectiveCvText);
     const wc = countWords(effectiveCvText);
 
     // Hydrate complete Dossier from extracted CV profile + follow-up answers
     dossier.citizenship =
-      profileOverride?.citizenship === "OTHER" ? "OTHER" : profileOverride?.citizenship ?? "ID";
+      mergedProfile.citizenship === "OTHER" ? "OTHER" : mergedProfile.citizenship ?? "ID";
     dossier.residenceCountry =
-      profileOverride?.residenceCountry ?? dossier.citizenship ?? "ID";
+      mergedProfile.residenceCountry ?? dossier.citizenship ?? "ID";
 
     if (
-      typeof profileOverride?.birthDate === "string" &&
-      /^\d{4}-\d{2}-\d{2}$/.test(profileOverride.birthDate.trim())
+      typeof mergedProfile.birthDate === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(mergedProfile.birthDate.trim())
     ) {
-      dossier.birthDate = profileOverride.birthDate.trim();
+      dossier.birthDate = mergedProfile.birthDate.trim();
     }
+
+    dossier.plan = {
+      ...(dossier.plan ?? {}),
+      level: enrichedAnswers.degree === "PhD" ? "S3" : "S2",
+      studyLocation: resolvedStudyLocation,
+      ...(resolvedCriterion ? { criterion: resolvedCriterion } : {}),
+      ...(resolvedTrack ? { track: resolvedTrack } : {}),
+      plannedSubmission:
+        dossier.plan?.plannedSubmission ?? `${enrichedAnswers.startYear - 1}-09-01`,
+    };
 
     dossier.degree = {
       ...(dossier.degree ?? {}),
       level:
-        profileOverride?.degreeLevel ??
+        mergedProfile.degreeLevel ??
         dossier.degree?.level ??
-        (answers.degree === "PhD" ? "S2" : "S1"),
-      gpa: profileOverride?.gpa
-        ? { value: profileOverride.gpa, scale: "4.0" }
+        (enrichedAnswers.degree === "PhD" ? "S2" : "S1"),
+      ...(resolvedCompletedOn
+        ? { completedOn: resolvedCompletedOn }
+        : dossier.degree?.completedOn
+          ? { completedOn: dossier.degree.completedOn }
+          : {}),
+      gpa: mergedProfile.gpa
+        ? { value: mergedProfile.gpa, scale: "4.0" }
         : dossier.degree?.gpa,
     };
 
-    if (profileOverride?.englishScore) {
-      const parsedTest = parseEnglishScoreToDossierTest(profileOverride.englishScore);
+    if (mergedProfile.englishScore) {
+      const parsedTest = parseEnglishScoreToDossierTest(mergedProfile.englishScore);
       if (parsedTest) {
-        const hasSameTest = dossier.tests.some(
+        const existingIdx = dossier.tests.findIndex(
           (t) => t.test.toUpperCase() === parsedTest.test.toUpperCase(),
         );
-        if (!hasSameTest) {
+        if (existingIdx >= 0) {
+          dossier.tests = dossier.tests.map((t, idx) =>
+            idx === existingIdx ? { ...t, ...parsedTest } : t,
+          );
+        } else {
           dossier.tests = [parsedTest, ...dossier.tests];
         }
       }
     }
 
     if (
-      typeof profileOverride?.workYears === "number" &&
-      profileOverride.workYears > 0 &&
+      typeof mergedProfile.workYears === "number" &&
+      mergedProfile.workYears > 0 &&
       (!dossier.work || dossier.work.length === 0)
     ) {
-      dossier.work = [buildWorkPeriodFromYears(profileOverride.workYears)];
+      dossier.work = [buildWorkPeriodFromYears(mergedProfile.workYears)];
     }
 
-    if (typeof profileOverride?.hasUnconditionalLoA === "boolean") {
+    if (typeof mergedProfile.hasUnconditionalLoA === "boolean") {
       dossier.flags = {
         ...(dossier.flags ?? {}),
-        hasUnconditionalLoA: profileOverride.hasUnconditionalLoA,
+        hasUnconditionalLoA: mergedProfile.hasUnconditionalLoA,
       };
     }
 
@@ -594,20 +843,20 @@ export default function StartPage() {
 
     if (typeof window !== "undefined" && window.sessionStorage) {
       try {
+        window.sessionStorage.removeItem(LIVE_OUTPUTS_SESSION_KEY);
         window.sessionStorage.setItem(
           EXTRACTED_PROFILE_SESSION_KEY,
-          JSON.stringify(profileOverride ?? {}),
+          JSON.stringify(mergedProfile),
         );
       } catch {
         // Ignore sessionStorage write errors
       }
     }
 
-    const matching = filterSchemesForAnswers(answers);
     const focusSchemeId = matching[0]?.id ?? "chevening";
 
     saveActiveRunSession({
-      answers,
+      answers: enrichedAnswers,
       dossier,
       focusSchemeId,
       routeState: { chosenActionIds: [], doneStopIds: [] },
@@ -617,6 +866,8 @@ export default function StartPage() {
         pageCount: Math.max(1, cv.pageCount || 1),
         hasCv: wc > 0,
       },
+      stage: "office",
+      lastTab: "inspector",
     });
 
     router.push("/office", { transitionTypes: ["nav-forward"] });
@@ -634,6 +885,62 @@ export default function StartPage() {
     setValidationError(null);
     setStage("analyzing");
 
+    // Parse client-tracked extended follow-up fields so they persist across API rounds
+    const extraUpdate: Partial<ExtractedCvProfile> = { ...localExtraProfileRef.current };
+    const ua = params.userAnswers ?? {};
+    if (typeof ua.studyLocation === "string" && ua.studyLocation.trim()) {
+      const parsedLoc = parseStudyLocationAnswer(ua.studyLocation);
+      if (parsedLoc) extraUpdate.studyLocation = parsedLoc;
+    }
+    if (typeof ua.scholarshipCriterion === "string" && ua.scholarshipCriterion.trim()) {
+      const parsedCrit = parseScholarshipCriterionAnswer(ua.scholarshipCriterion);
+      if (parsedCrit) extraUpdate.scholarshipCriterion = parsedCrit;
+    }
+    if (typeof ua.workYears === "string" && ua.workYears.trim()) {
+      const parsedWork = parseWorkYearsAnswer(ua.workYears);
+      if (parsedWork !== null) extraUpdate.workYears = parsedWork;
+    }
+    if (typeof ua.graduationYear === "string" && ua.graduationYear.trim()) {
+      const parsedGrad = parseGraduationYearAnswer(ua.graduationYear);
+      if (parsedGrad !== null) {
+        extraUpdate.graduationYear = parsedGrad;
+        extraUpdate.degreeCompletedOn = `${parsedGrad}-07-01`;
+      }
+    }
+    if (typeof ua.hasLoA === "string" && ua.hasLoA.trim()) {
+      const parsedLoa = parseHasLoaAnswer(ua.hasLoA);
+      if (parsedLoa !== null) extraUpdate.hasUnconditionalLoA = parsedLoa;
+    }
+    if (typeof ua.englishScore === "string" && ua.englishScore.trim()) {
+      extraUpdate.englishScore = ua.englishScore.trim();
+    }
+    localExtraProfileRef.current = extraUpdate;
+
+    const mergedCurrentProfile: Partial<ExtractedCvProfile> = {
+      ...(params.currentProfile ?? {}),
+      ...extraUpdate,
+    };
+
+    const extraNotes: string[] = [];
+    if (typeof extraUpdate.graduationYear === "number") {
+      extraNotes.push(`Graduation year: ${extraUpdate.graduationYear}.`);
+    }
+    if (typeof extraUpdate.workYears === "number" && extraUpdate.workYears > 0) {
+      extraNotes.push(`${extraUpdate.workYears} years full-time work experience.`);
+    }
+    if (extraUpdate.studyLocation) {
+      extraNotes.push(`Study location: ${extraUpdate.studyLocation}.`);
+    }
+    if (typeof extraUpdate.hasUnconditionalLoA === "boolean") {
+      extraNotes.push(
+        `Unconditional LoA: ${extraUpdate.hasUnconditionalLoA ? "Yes" : "No"}.`,
+      );
+    }
+    const effectiveRawText =
+      params.rawText !== undefined
+        ? [params.rawText, ...extraNotes].filter(Boolean).join("\n")
+        : undefined;
+
     const minSpinnerDelay = new Promise((r) => setTimeout(r, 750));
 
     try {
@@ -647,9 +954,9 @@ export default function StartPage() {
             fileName: params.fileName,
             mimeType: params.mimeType,
             fileBase64: params.fileBase64,
-            rawText: params.rawText,
-            extractedSoFar: params.currentProfile,
-            previousProfile: params.currentProfile,
+            rawText: effectiveRawText,
+            extractedSoFar: mergedCurrentProfile,
+            previousProfile: mergedCurrentProfile,
             userAnswers: params.userAnswers,
             round: params.nextRound,
           }),
@@ -666,6 +973,23 @@ export default function StartPage() {
         throw new Error("ANALYZE_FAILED");
       }
 
+      const combinedProfile: Partial<ExtractedCvProfile> = {
+        ...(data.extractedProfile ?? {}),
+        ...localExtraProfileRef.current,
+        englishScore:
+          localExtraProfileRef.current.englishScore ??
+          data.extractedProfile?.englishScore ??
+          null,
+      };
+      if (
+        !combinedProfile.studyLocation &&
+        combinedProfile.destination &&
+        combinedProfile.destination !== "ANY" &&
+        combinedProfile.destination !== "ID"
+      ) {
+        combinedProfile.studyLocation = "overseas";
+      }
+
       setInMemoryCv({
         text: data.extractedText,
         wordCount: data.wordCount,
@@ -674,14 +998,31 @@ export default function StartPage() {
       });
       setWordCount(data.wordCount);
       setCvRawText(data.extractedText);
-      setExtractedProfile(data.extractedProfile ?? {});
+      setExtractedProfile(combinedProfile);
       setSummaryLine((data.summary ?? data.ocrSummary ?? "").trim());
       setRound(data.round || params.nextRound);
 
-      if (data.status === "ready") {
-        const finalDestination = data.extractedProfile?.destination || "GB";
-        const finalDegree = data.extractedProfile?.degree || "Master";
-        const finalYear = data.extractedProfile?.startYear || 2027;
+      const remainingAfterLocal = (Array.isArray(data.questions) ? data.questions : []).filter(
+        (q) => {
+          if (q.id === "studyLocation" && combinedProfile.studyLocation) return false;
+          if (q.id === "scholarshipCriterion" && combinedProfile.scholarshipCriterion) return false;
+          if (q.id === "graduationYear" && (combinedProfile.graduationYear || combinedProfile.degreeCompletedOn)) return false;
+          if (q.id === "workYears" && typeof combinedProfile.workYears === "number") return false;
+          if (q.id === "hasLoA" && typeof combinedProfile.hasUnconditionalLoA === "boolean") return false;
+          return true;
+        },
+      );
+
+      const coreReady =
+        Boolean(combinedProfile.destination) &&
+        Boolean(combinedProfile.degree) &&
+        Boolean(combinedProfile.startYear) &&
+        Boolean(combinedProfile.gpa);
+
+      if (data.status === "ready" || (coreReady && remainingAfterLocal.length === 0)) {
+        const finalDestination = combinedProfile.destination || "GB";
+        const finalDegree = combinedProfile.degree || "Master";
+        const finalYear = combinedProfile.startYear || 2027;
         startRunAndNavigate(
           {
             destination: finalDestination,
@@ -690,14 +1031,14 @@ export default function StartPage() {
             demoDossierId: null,
           },
           data.extractedText,
-          data.extractedProfile,
+          combinedProfile,
         );
         return;
       }
 
       const normalizedQuestions: CvFollowUpQuestion[] =
-        Array.isArray(data.questions) && data.questions.length > 0
-          ? data.questions.map((q) => ({
+        remainingAfterLocal.length > 0
+          ? remainingAfterLocal.map((q) => ({
               id: q.id,
               label: q.label || q.question || q.id,
               placeholder: q.placeholder || "",
@@ -719,6 +1060,7 @@ export default function StartPage() {
       setValidationError(copy.consentRequired);
       return;
     }
+    setUploadedRawFile(file);
     setUploadedFileName(file.name);
 
     if (isPlainTextCvFile(file)) {
@@ -728,6 +1070,7 @@ export default function StartPage() {
       } catch {
         plainText = "";
       }
+      setCvRawText(plainText);
 
       await runCvAnalysisRequest({
         fileName: file.name,
@@ -788,8 +1131,11 @@ export default function StartPage() {
     }
     setWordCount(0);
     setCvRawText("");
+    setUploadedRawFile(null);
+    setUploadedFileMeta(null);
     setUploadedFileName("");
     setExtractedProfile({});
+    localExtraProfileRef.current = {};
     setSummaryLine("");
     setAnswerDrafts({});
     setQuestions(COPY[lang].defaultQuestions);
@@ -804,6 +1150,8 @@ export default function StartPage() {
   const handleAnswerManually = () => {
     setConsent(true);
     setInMemoryCv({ consent: true });
+    setUploadedRawFile(null);
+    setUploadedFileMeta(null);
     setUploadedFileName("");
     setSummaryLine(COPY[lang].manualSummary);
     setQuestions(COPY[lang].defaultQuestions);
@@ -856,18 +1204,49 @@ export default function StartPage() {
   if (typeof extractedProfile.workYears === "number" && extractedProfile.workYears > 0) {
     detectedChips.push(copy.workYearsChip(extractedProfile.workYears));
   }
-  if (extractedProfile.destination) detectedChips.push(extractedProfile.destination);
-  if (extractedProfile.degree) detectedChips.push(extractedProfile.degree);
+  if (extractedProfile.destination) {
+    detectedChips.push(localizeCountryName(extractedProfile.destination, lang));
+  }
+  if (extractedProfile.degree) {
+    detectedChips.push(localizeDegree(extractedProfile.degree, lang));
+  }
   if (extractedProfile.startYear) detectedChips.push(String(extractedProfile.startYear));
   if (extractedProfile.birthDate) detectedChips.push(extractedProfile.birthDate);
   if (extractedProfile.hasUnconditionalLoA === true) detectedChips.push(copy.loaChip);
 
-  const displayedSummary =
-    summaryLine === COPY.en.manualSummary || summaryLine === COPY.id.manualSummary
-      ? copy.manualSummary
-      : summaryLine === COPY.en.fallbackSummary || summaryLine === COPY.id.fallbackSummary
-        ? copy.fallbackSummary
-        : summaryLine;
+  const displayedSummary = (() => {
+    if (summaryLine === COPY.en.manualSummary || summaryLine === COPY.id.manualSummary) {
+      return copy.manualSummary;
+    }
+    if (summaryLine === COPY.en.fallbackSummary || summaryLine === COPY.id.fallbackSummary) {
+      return copy.fallbackSummary;
+    }
+    if (
+      lang === "id" &&
+      (/^Found in your CV:/i.test(summaryLine) || /^We read your CV\./i.test(summaryLine))
+    ) {
+      if (detectedChips.length > 0) {
+        return `Terdeteksi di CV kamu: ${detectedChips.join(" · ")}. Jawab ${questions.length} pertanyaan singkat berikut agar tim kami dapat memeriksa syarat beasiswa:`;
+      }
+      return "CV kamu sudah terbaca. Jawab beberapa detail singkat di bawah ini agar tim kami dapat mencocokkan dan memeriksa beasiswa:";
+    }
+    return summaryLine;
+  })();
+
+  const effectiveFileMeta: UploadedCvMeta | null =
+    uploadedFileMeta ??
+    (uploadedRawFile
+      ? {
+          name: uploadedRawFile.name,
+          size: uploadedRawFile.size,
+          type: uploadedRawFile.type,
+          objectUrl: null,
+        }
+      : uploadedFileName
+        ? { name: uploadedFileName, size: 0, type: "", objectUrl: null }
+        : null);
+
+  const hasLoadedCv = Boolean(effectiveFileMeta) || wordCount > 0;
 
   return (
     <PageTransition>
@@ -882,15 +1261,26 @@ export default function StartPage() {
 
         <main id="main" tabIndex={-1} className="pc-dark-pond__main">
           {stage === "analyzing" ? (
-            /* Pure, cardless, circleless, textless 3-koi spinner floating directly over the pond */
             <div
-              className="pc-koi-loading-bare"
+              className="pc-cv-analyzing-stack"
               role="status"
               aria-live="polite"
               data-testid="cv-analyzing-state"
             >
-              <AsciiKoiLoadingSpinner size={168} theme={activeTheme} />
-              <span className="pc-sr-only">{copy.analyzingSr}</span>
+              <div className="pc-koi-loading-bare">
+                <AsciiKoiLoadingSpinner size={168} theme={activeTheme} />
+                <span className="pc-sr-only">{copy.analyzingSr}</span>
+              </div>
+              {effectiveFileMeta && (
+                <CvFilePreviewCard
+                  file={effectiveFileMeta}
+                  extractedText={cvRawText}
+                  wordCount={wordCount}
+                  status="analyzing"
+                  lang={lang}
+                  defaultOpen
+                />
+              )}
             </div>
           ) : (
             <div className="pc-dark-prompt-wrap" data-pond-ui="true">
@@ -925,7 +1315,11 @@ export default function StartPage() {
                   e.preventDefault();
                   if (consent) setDragActive(true);
                 }}
-                onDragLeave={() => setDragActive(false)}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setDragActive(false);
+                  }
+                }}
                 onDrop={handleDrop}
                 data-testid="cv-dropzone"
               >
@@ -941,24 +1335,18 @@ export default function StartPage() {
 
                 {stage === "upload" && (
                   <>
-                    <div
-                      className={`pc-dark-dropzone ${
-                        dragActive ? "pc-dark-dropzone--active" : ""
-                      }`}
-                      onClick={() => {
+                    <CvFolderDropzone
+                      dragActive={dragActive}
+                      consent={consent}
+                      lang={lang}
+                      onActivate={() => {
                         if (consent) {
                           fileInputRef.current?.click();
                         } else {
                           setValidationError(copy.consentRequired);
                         }
                       }}
-                      style={{ cursor: consent ? "pointer" : "not-allowed" }}
-                    >
-                      <div className="pc-dark-drop-copy">
-                        <strong>{copy.dropTitle}</strong>
-                        <span>{copy.dropSub}</span>
-                      </div>
-                    </div>
+                    />
 
                     <label className="pc-dark-consent-row">
                       <input
@@ -1025,43 +1413,43 @@ export default function StartPage() {
                     }}
                     data-testid="cv-followup-form"
                   >
-                    <div className="pc-dark-cv-status">
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <strong data-testid="cv-word-count-status">
-                          {wordCount > 0 ? copy.cvLoaded : copy.manualMode}
-                        </strong>
-                        {uploadedFileName && (
-                          <span
-                            style={{
-                              fontSize: "0.78rem",
-                              color: "var(--pc-muted)",
-                              padding: "3px 10px",
-                              borderRadius: "999px",
-                              border: "1px solid rgba(244, 236, 224, 0.16)",
-                            }}
-                          >
-                            {uploadedFileName}
-                          </span>
-                        )}
-                      </div>
+                    {hasLoadedCv ? (
+                      <CvFilePreviewCard
+                        file={effectiveFileMeta}
+                        extractedText={cvRawText}
+                        wordCount={wordCount}
+                        status="ready"
+                        lang={lang}
+                        onRequestDelete={() => setConfirmDeleteCvOpen(true)}
+                        defaultOpen
+                        showWordCountTestId
+                      />
+                    ) : (
+                      <div className="pc-dark-cv-status">
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <strong data-testid="cv-word-count-status">
+                            {copy.manualMode}
+                          </strong>
+                        </div>
 
-                      <button
-                        type="button"
-                        className="btn btn--quiet pc-dark-quiet-btn"
-                        style={{ borderRadius: "999px" }}
-                        onClick={handleDeleteCv}
-                        data-testid="delete-cv-button"
-                      >
-                        {copy.changeFile}
-                      </button>
-                    </div>
+                        <button
+                          type="button"
+                          className="btn btn--quiet pc-dark-quiet-btn"
+                          style={{ borderRadius: "999px" }}
+                          onClick={() => setConfirmDeleteCvOpen(true)}
+                          data-testid="delete-cv-button"
+                        >
+                          {copy.changeFile}
+                        </button>
+                      </div>
+                    )}
 
                     {displayedSummary && (
                       <p
@@ -1182,7 +1570,6 @@ export default function StartPage() {
                         data-testid="start-continue-button"
                       >
                         <span>{copy.continueBtn}</span>
-                        <span aria-hidden="true">→</span>
                       </button>
                     </div>
                   </form>
@@ -1191,6 +1578,22 @@ export default function StartPage() {
             </div>
           )}
         </main>
+
+        <ConfirmDeleteModal
+          open={confirmDeleteCvOpen}
+          title={copy.deleteCvModalTitle}
+          description={copy.deleteCvModalDesc}
+          confirmLabel={copy.deleteCvModalConfirm}
+          cancelLabel={copy.deleteCvModalCancel}
+          onConfirm={() => {
+            setConfirmDeleteCvOpen(false);
+            handleDeleteCv();
+          }}
+          onCancel={() => setConfirmDeleteCvOpen(false)}
+          dialogTestId="confirm-delete-cv-dialog"
+          confirmTestId="confirm-delete-cv-btn"
+          cancelTestId="cancel-delete-cv-btn"
+        />
       </div>
     </PageTransition>
   );
