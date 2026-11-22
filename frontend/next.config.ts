@@ -3,7 +3,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const rootEnvLocal = path.resolve(__dirname, "../.env.local");
-if (!process.env.GEMINI_API_KEY && existsSync(rootEnvLocal) && typeof process.loadEnvFile === "function") {
+if (existsSync(rootEnvLocal) && typeof process.loadEnvFile === "function") {
   try {
     process.loadEnvFile(rootEnvLocal);
   } catch {
@@ -50,18 +50,27 @@ const nextConfig: NextConfig = {
         source: "/((?!agent-office/).*)",
         headers: [
           { key: "Content-Security-Policy", value: csp },
+          { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+          { key: "X-DNS-Prefetch-Control", value: "off" },
+          { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
         ],
       },
       {
         source: "/agent-office/:path*",
         headers: [
           { key: "Content-Security-Policy", value: officeFrameCsp },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
         ],
       },
     ];

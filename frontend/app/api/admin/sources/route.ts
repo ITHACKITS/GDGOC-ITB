@@ -1,4 +1,10 @@
 import {
+  NO_STORE_HEADERS,
+  enforceRateLimit,
+  requireAdminSession,
+  verifySameOrigin,
+} from "@/frontend/lib/api-security";
+import {
   SsrfValidationError,
   deleteCustomSource,
   discoverScholarshipFromUrl,
@@ -11,9 +17,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 32_000;
-const NO_STORE_HEADERS = {
-  "Cache-Control": "no-store",
-};
 
 async function readJsonBody(
   request: Request,
@@ -58,7 +61,13 @@ async function readJsonBody(
   }
 }
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
+  const auth = await requireAdminSession(request);
+  if (!auth.ok) return auth.response;
+
+  const rateErr = enforceRateLimit(request, "admin-sources-get", 60, 60_000);
+  if (rateErr) return rateErr;
+
   const snapshot = await getAdminCatalogSnapshot();
   return Response.json(
     { ok: true, snapshot },
@@ -67,6 +76,15 @@ export async function GET(): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const csrfErr = verifySameOrigin(request);
+  if (csrfErr) return csrfErr;
+
+  const auth = await requireAdminSession(request);
+  if (!auth.ok) return auth.response;
+
+  const rateErr = enforceRateLimit(request, "admin-sources-write", 30, 60_000);
+  if (rateErr) return rateErr;
+
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
 
@@ -139,6 +157,7 @@ export async function POST(request: Request): Promise<Response> {
           : previewFallback?.httpStatus ?? 200,
       humanVerified: body.humanVerified === true,
       note: typeof body.note === "string" ? body.note : undefined,
+      actor: auth.session.email,
     });
 
     const snapshot = await getAdminCatalogSnapshot();
@@ -167,6 +186,15 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
+  const csrfErr = verifySameOrigin(request);
+  if (csrfErr) return csrfErr;
+
+  const auth = await requireAdminSession(request);
+  if (!auth.ok) return auth.response;
+
+  const rateErr = enforceRateLimit(request, "admin-sources-write", 30, 60_000);
+  if (rateErr) return rateErr;
+
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
 
@@ -192,6 +220,7 @@ export async function PATCH(request: Request): Promise<Response> {
     summary: typeof body.summary === "string" ? body.summary : undefined,
     deadlineHint: typeof body.deadlineHint === "string" ? body.deadlineHint : undefined,
     fundingHint: typeof body.fundingHint === "string" ? body.fundingHint : undefined,
+    actor: auth.session.email,
   });
 
   const snapshot = await getAdminCatalogSnapshot();
@@ -202,6 +231,15 @@ export async function PATCH(request: Request): Promise<Response> {
 }
 
 export async function DELETE(request: Request): Promise<Response> {
+  const csrfErr = verifySameOrigin(request);
+  if (csrfErr) return csrfErr;
+
+  const auth = await requireAdminSession(request);
+  if (!auth.ok) return auth.response;
+
+  const rateErr = enforceRateLimit(request, "admin-sources-write", 30, 60_000);
+  if (rateErr) return rateErr;
+
   let id = "";
   try {
     const reqUrl = new URL(request.url);
@@ -224,7 +262,7 @@ export async function DELETE(request: Request): Promise<Response> {
     );
   }
 
-  const { deleted } = await deleteCustomSource(id);
+  const { deleted } = await deleteCustomSource(id, auth.session.email);
   const snapshot = await getAdminCatalogSnapshot();
   return Response.json(
     { ok: true, deleted, snapshot },

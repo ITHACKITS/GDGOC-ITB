@@ -1,3 +1,8 @@
+import {
+  enforceRateLimit,
+  requireUserSession,
+  verifySameOrigin,
+} from "@/frontend/lib/api-security";
 import type { AppLanguage } from "@/lib/i18n/use-language";
 import {
   computeAgentRequiredGaps,
@@ -775,6 +780,15 @@ function isQuestionAlreadyAnswered(
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const csrfErr = verifySameOrigin(request);
+  if (csrfErr) return csrfErr;
+
+  const auth = await requireUserSession(request);
+  if (!auth.ok) return auth.response;
+
+  const rateErr = enforceRateLimit(request, "api-cv-analyze", 30, 60_000);
+  if (rateErr) return rateErr;
+
   let rawBody = "";
   try {
     rawBody = await request.text();

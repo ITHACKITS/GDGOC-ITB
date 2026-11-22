@@ -1,3 +1,8 @@
+import {
+  enforceRateLimit,
+  requireUserSession,
+  verifySameOrigin,
+} from "@/frontend/lib/api-security";
 import { countWords } from "@/lib/agents/cv-extract";
 import {
   extractDocumentLocally,
@@ -459,6 +464,15 @@ async function tryLiveGeminiReview(params: {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const csrfErr = verifySameOrigin(request);
+  if (csrfErr) return csrfErr;
+
+  const auth = await requireUserSession(request);
+  if (!auth.ok) return auth.response;
+
+  const rateErr = enforceRateLimit(request, "api-doc-review", 25, 60_000);
+  if (rateErr) return rateErr;
+
   const contentType = (request.headers.get("content-type") ?? "").toLowerCase();
 
   let schemeId = "generic";

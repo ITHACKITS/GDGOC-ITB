@@ -1,3 +1,8 @@
+import {
+  enforceRateLimit,
+  requireUserSession,
+  verifySameOrigin,
+} from "@/frontend/lib/api-security";
 import { getSchemeById, getShippedSchemes } from "@/lib/data/catalogue";
 import { createEmptyDossier } from "@/lib/data/empty-dossier";
 import type { Dossier } from "@/lib/data/schemas";
@@ -236,6 +241,12 @@ function sanitizeOptionalContext(raw: unknown, maxChars: number): string | undef
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const csrfErr = verifySameOrigin(request);
+  if (csrfErr) return csrfErr;
+
+  const rateErr = enforceRateLimit(request, "api-chat", 40, 60_000);
+  if (rateErr) return rateErr;
+
   let rawText = "";
   try {
     rawText = await request.text();
@@ -290,6 +301,12 @@ export async function POST(request: Request): Promise<Response> {
   const lang = normalizeLang(body.lang);
   const chatMode: "companion" | "workspace" =
     body.mode === "companion" ? "companion" : "workspace";
+
+  // Workspace mode proposes dossier/plan state mutations -> strictly require authenticated session
+  if (chatMode === "workspace") {
+    const auth = await requireUserSession(request);
+    if (!auth.ok) return auth.response;
+  }
   const pathname =
     typeof body.pathname === "string"
       ? scrubChatPii(body.pathname.slice(0, 120)).cleaned

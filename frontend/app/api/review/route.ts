@@ -1,3 +1,8 @@
+import {
+  enforceRateLimit,
+  requireUserSession,
+  verifySameOrigin,
+} from "@/frontend/lib/api-security";
 import type { AppLanguage } from "@/lib/i18n/use-language";
 import { AGENT_SKILLS } from "@/lib/agents/agent-skills";
 import {
@@ -24,6 +29,15 @@ function sanitizeReviewNarrative(text: string): string {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const csrfErr = verifySameOrigin(request);
+  if (csrfErr) return csrfErr;
+
+  const auth = await requireUserSession(request);
+  if (!auth.ok) return auth.response;
+
+  const rateErr = enforceRateLimit(request, "api-review", 30, 60_000);
+  if (rateErr) return rateErr;
+
   let rawText = "";
   try {
     rawText = await request.text();

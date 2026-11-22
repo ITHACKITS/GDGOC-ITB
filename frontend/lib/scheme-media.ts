@@ -392,6 +392,19 @@ function extractImageCandidatesFromHtml(html: string, baseUrl: string): string[]
   return found;
 }
 
+async function isPublicDnsHost(hostname: string): Promise<boolean> {
+  if (isPrivateOrBlockedHostname(hostname)) return false;
+  if (typeof window !== "undefined") return false;
+  try {
+    const dnsMod = await import(/* webpackIgnore: true */ "node:dns/promises");
+    const records = await dnsMod.lookup(hostname, { all: true, verbatim: true });
+    if (!Array.isArray(records) || records.length === 0) return false;
+    return records.every((rec) => !isPrivateOrBlockedHostname(rec.address));
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchSchemeMediaImages(params: {
   officialUrl?: string;
   schemeId?: string;
@@ -420,6 +433,11 @@ export async function fetchSchemeMediaImages(params: {
     let finalResponse: Response | null = null;
 
     for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop++) {
+      const parsedHop = new URL(currentUrl);
+      if (!(await isPublicDnsHost(parsedHop.hostname))) {
+        finalResponse = null;
+        break;
+      }
       const res = await fetch(currentUrl, {
         method: "GET",
         redirect: "manual",

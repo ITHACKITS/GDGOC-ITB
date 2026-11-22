@@ -34,15 +34,26 @@ export interface CustomScholarshipSource {
 export interface VerificationOverride {
   humanVerified: boolean;
   verifiedAt: string;
+  verifiedBy?: string;
   note?: string;
   lastCheckedAt?: string;
   httpStatus?: number;
+}
+
+export interface AdminAuditEntry {
+  id: string;
+  at: string;
+  actor: string;
+  action: "add_source" | "verify_toggle" | "update_note" | "archive_toggle" | "delete_source";
+  targetId: string;
+  detail: string;
 }
 
 export interface AdminSourcesStore {
   updatedAt: string;
   customSources: CustomScholarshipSource[];
   verifiedOverrides: Record<string, VerificationOverride>;
+  auditLog: AdminAuditEntry[];
 }
 
 export interface AdminBuiltInSchemeRow {
@@ -56,6 +67,7 @@ export interface AdminBuiltInSchemeRow {
   tier: string;
   url: string;
   domain: string;
+  screenshotUrl: string;
   ruleCount: number;
   verifiedRuleCount: number;
   humanVerified: boolean;
@@ -87,6 +99,7 @@ export interface AdminCatalogSnapshot {
   builtInSchemes: AdminBuiltInSchemeRow[];
   customSources: CustomScholarshipSource[];
   verifiedOverrides: Record<string, VerificationOverride>;
+  auditLog: AdminAuditEntry[];
 }
 
 export interface DiscoveredScholarshipPreview {
@@ -134,11 +147,14 @@ function resolveAdminStorePath(): string {
   return path.join(cwd, "data", "admin-sources.json");
 }
 
+const FORBIDDEN_RECORD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 function createEmptyStore(): AdminSourcesStore {
   return {
     updatedAt: new Date().toISOString(),
     customSources: [],
     verifiedOverrides: {},
+    auditLog: [],
   };
 }
 
@@ -157,11 +173,12 @@ function sanitizeStoreShape(raw: unknown): AdminSourcesStore {
       ) as CustomScholarshipSource[])
     : [];
 
-  const verifiedOverrides: Record<string, VerificationOverride> = {};
+  const verifiedOverrides: Record<string, VerificationOverride> = Object.create(null);
   if (obj.verifiedOverrides && typeof obj.verifiedOverrides === "object") {
     for (const [key, value] of Object.entries(
       obj.verifiedOverrides as Record<string, unknown>,
     )) {
+      if (FORBIDDEN_RECORD_KEYS.has(key)) continue;
       if (
         value &&
         typeof value === "object" &&
@@ -174,6 +191,9 @@ function sanitizeStoreShape(raw: unknown): AdminSourcesStore {
             typeof rec.verifiedAt === "string"
               ? rec.verifiedAt
               : new Date().toISOString(),
+          ...(typeof rec.verifiedBy === "string" && rec.verifiedBy.trim()
+            ? { verifiedBy: rec.verifiedBy.trim().slice(0, 100) }
+            : {}),
           ...(typeof rec.note === "string" && rec.note.trim()
             ? { note: rec.note.trim().slice(0, 300) }
             : {}),
@@ -188,12 +208,39 @@ function sanitizeStoreShape(raw: unknown): AdminSourcesStore {
     }
   }
 
+  const auditLog = Array.isArray(obj.auditLog)
+    ? (obj.auditLog
+        .filter(
+          (entry) =>
+            entry &&
+            typeof entry === "object" &&
+            typeof (entry as Record<string, unknown>).id === "string" &&
+            typeof (entry as Record<string, unknown>).action === "string",
+        )
+        .slice(0, 50) as AdminAuditEntry[])
+    : [];
+
   return {
     updatedAt:
       typeof obj.updatedAt === "string" ? obj.updatedAt : new Date().toISOString(),
     customSources,
-    verifiedOverrides,
+    verifiedOverrides: { ...verifiedOverrides },
+    auditLog,
   };
+}
+
+function pushAudit(
+  store: AdminSourcesStore,
+  entry: Omit<AdminAuditEntry, "id" | "at">,
+): void {
+  store.auditLog = [
+    {
+      id: `aud-${crypto.randomBytes(5).toString("hex")}`,
+      at: new Date().toISOString(),
+      ...entry,
+    },
+    ...(store.auditLog ?? []),
+  ].slice(0, 50);
 }
 
 export async function readAdminSourcesStore(): Promise<AdminSourcesStore> {
@@ -805,6 +852,7 @@ export async function getAdminCatalogSnapshot(): Promise<AdminCatalogSnapshot> {
       tier: scheme.tier,
       url,
       domain,
+      screenshotUrl: `/images/sources/${scheme.id}.png`,
       ruleCount: rules.length,
       verifiedRuleCount: effectiveVerifiedRules,
       humanVerified,
@@ -840,6 +888,7 @@ export async function getAdminCatalogSnapshot(): Promise<AdminCatalogSnapshot> {
     builtInSchemes,
     customSources: store.customSources,
     verifiedOverrides: store.verifiedOverrides,
+    auditLog: store.auditLog ?? [],
   };
 }
 
@@ -856,6 +905,7 @@ export async function upsertCustomSource(input: {
   httpStatus?: number;
   humanVerified?: boolean;
   note?: string;
+  actor?: string;
 }): Promise<CustomScholarshipSource> {
   const safeUrl = validateSafePublicUrl(input.url);
   const store = await readAdminSourcesStore();
@@ -914,6 +964,13 @@ export async function upsertCustomSource(input: {
     store.customSources.unshift(record);
   }
 
+  pushAudit(store, {
+    actor: input.actor ?? "admin",
+    action: "add_source",
+    targetId: record.id,
+    detail: `Published ${record.name} (${safeUrl.hostname})`,
+  });
+
   await writeAdminSourcesStore(store);
   return record;
 }
@@ -929,7 +986,11 @@ export async function updateSourceVerificationOrStatus(input: {
   summary?: string;
   deadlineHint?: string;
   fundingHint?: string;
+  actor?: string;
 }): Promise<AdminSourcesStore> {
+  if (FORBIDDEN_RECORD_KEYS.has(input.id)) {
+    throw new SsrfValidationError("INVALID_ID", "Invalid source identifier.");
+  }
   const store = await readAdminSourcesStore();
   const now = new Date().toISOString();
   const customIdx = store.customSources.findIndex((s) => s.id === input.id);
@@ -978,10 +1039,28 @@ export async function updateSourceVerificationOrStatus(input: {
       ...(prev ?? {}),
       humanVerified: nextVerified,
       verifiedAt: now,
+      verifiedBy: input.actor ?? "admin",
       lastCheckedAt: now,
       ...(typeof input.note === "string" ? { note: input.note.trim().slice(0, 300) } : {}),
     };
   }
+
+  pushAudit(store, {
+    actor: input.actor ?? "admin",
+    action:
+      typeof input.humanVerified === "boolean"
+        ? "verify_toggle"
+        : input.status
+          ? "archive_toggle"
+          : "update_note",
+    targetId: input.id,
+    detail:
+      typeof input.humanVerified === "boolean"
+        ? `Marked ${input.id} as ${input.humanVerified ? "verified" : "unverified"}`
+        : input.status
+          ? `Set ${input.id} status to ${input.status}`
+          : `Updated reviewer note for ${input.id}`,
+  });
 
   await writeAdminSourcesStore(store);
   return store;
@@ -989,12 +1068,19 @@ export async function updateSourceVerificationOrStatus(input: {
 
 export async function deleteCustomSource(
   id: string,
+  actor = "admin",
 ): Promise<{ deleted: boolean; store: AdminSourcesStore }> {
   const store = await readAdminSourcesStore();
   const before = store.customSources.length;
   store.customSources = store.customSources.filter((s) => s.id !== id);
   const deleted = store.customSources.length < before;
   if (deleted) {
+    pushAudit(store, {
+      actor,
+      action: "delete_source",
+      targetId: id,
+      detail: `Removed custom source ${id}`,
+    });
     await writeAdminSourcesStore(store);
   }
   return { deleted, store };

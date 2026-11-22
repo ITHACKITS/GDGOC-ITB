@@ -1,6 +1,7 @@
-# secrets
+# secrets and runtime user stores
 .env*
 !.env.example
+data/users.json
 
 # agent, AI instructions, and internal working files (never publish; handbook rule 5)
 AGENTS.md
