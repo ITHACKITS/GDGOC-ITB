@@ -262,7 +262,7 @@ Product implication: store each scheme's threshold on the scale the provider use
 
 | Destination | Datum | Type / scope | Source | Read | Conf. |
 |---|---|---|---|---|---|
-| London | GBP 1,529 per month for up to 9 months (maintenance funds for a UK student visa, London) | government_minimum, city (London = City + 32 boroughs) | https://www.gov.uk/student-visa/money (Open Government Licence v3.0, stated on the site) | summary | high |
+| London | GBP 1,529 per month for up to 9 months (maintenance funds for a UK student visa, London) | government_minimum, city (London = City + 32 boroughs) | https://www.gov.uk/student-visa/money (Open Government Licence current.0, stated on the site) | summary | high |
 | UK outside London | GBP 1,171 per month up to 9 months | government_minimum, region (not city-specific) | same | summary | high |
 | Japan | JPY 105,000 average monthly expenditure; housing 41,000 national, **57,000 Tokyo**; 2023 JASSO Lifestyle Survey of Privately Financed International Students | national average; Tokyo housing only | https://studyinjapan.go.jp/en/life/cost-of-living/ | summary | medium-high |
 | Japan | MEXT stipend about JPY 143,000 / 144,000 / 145,000 per month (research / master's / doctoral) | stipend | embassy page M1 | rendered | high |
@@ -273,7 +273,7 @@ Product implication: store each scheme's threshold on the scale the provider use
 
 **Licence / ToS checks**
 - Numbeo (ToS page, summary read): automated collection ("scraping or crawling") is strictly prohibited without written permission; commercial use only with a paid Data License / API plan; republishing through other feeds needs consent; personal/academic/media use allowed with credit. Verdict: **excluded**; use only with a paid licence. https://www.numbeo.com/common/terms_of_use.jsp (high-medium)
-- gov.uk: Open Government Licence v3.0 stated on the page (permits reuse with attribution). high
+- gov.uk: Open Government Licence current.0 stated on the page (permits reuse with attribution). high
 - JASSO / Study in Japan, DAAD, Home Affairs, TETO, other official sites: reuse terms **not checked** `[VERIFY]` before bulk copying. Rule for the prototype: hand-enter a few figures with a source link and an "as of" date; do not bulk-scrape.
 - OECD / World Bank open indices: licence not checked `[VERIFY]`.
 
@@ -445,7 +445,7 @@ Tier B/C schemes
 - https://indbeasiswa.com/beasiswa-taiwan-icdf/ and https://leapscholar.com/blog/?p=81584 (snippet)
 
 Costs and licences
-- https://www.gov.uk/student-visa/money (summary; OGL v3.0 stated)
+- https://www.gov.uk/student-visa/money (summary; OGL current.0 stated)
 - https://studyinjapan.go.jp/en/life/cost-of-living/ (summary)
 - https://www.daad.de/de/in-deutschland-studieren/leben-in-deutschland/finanzen/ and https://www.auswaertiges-amt.de/de/service/visa-und-aufenthalt/nationale-visa/visa-schule-studium-sprachkurs/sperrkonto (snippet)
 - https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500 (403) and https://www.idp.com/australia/international-student-services/student-visa-500/ (third-party snippet for AUD 29,710)

@@ -1,4 +1,4 @@
-# Overseas v3 — Enterprise Hybrid Multi-Agent Skills & Zero-Token Extraction Architecture
+# Overseas — Hybrid Multi-Agent Skills & Local Extraction Architecture
 
 This document defines the production architecture behind the Overseas scholarship multi-agent platform: a **four-layer, rules-first hybrid system** combining zero-token local document extraction (Microsoft MarkItDown CLI + native JS fallback), deterministic scholarship engines, and **3-wave real-time All-7 Google Gemini 2.5 Flash** (`gemini-2.5-flash`) synthesis.
 

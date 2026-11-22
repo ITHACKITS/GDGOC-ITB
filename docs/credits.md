@@ -6,11 +6,11 @@ Single source of truth for all third-party fonts, icons, in-house SVG artwork, a
 
 | Asset / Reference | Source | License | Attribution & Compliance | Usage in Overseas |
 |---|---|---|---|---|
-| **Fraunces** | Google Fonts / Undercase Type (`github.com/undercasetype/Fraunces`) | **SIL Open Font License 1.1 (OFL-1.1)** | Copyright Fraunces Project Authors. Retained with OFL-1.1 license notice. | v2 Display headings and Overseas wordmark (`--font-display`) |
-| **Nunito** | Google Fonts / Vernon Adams, Cyreal (`github.com/googlefonts/nunito`) | **SIL Open Font License 1.1 (OFL-1.1)** | Copyright Nunito Project Authors. Retained with OFL-1.1 license notice. | v2 UI text, buttons, tabs, chips, and body copy (`--font-sans`) |
-| **Source Serif 4** | Adobe Originals (`github.com/adobe-fonts/source-serif`, `app/fonts/source-serif-4-latin-wght-normal.woff2`) | **SIL Open Font License 1.1 (OFL-1.1)** | Copyright 2014–2021 Adobe (`app/fonts/LICENSE-source-serif-4.txt`). | Self-hosted serif font fallback and `/dev/components` baseline |
+| **Fraunces** | Google Fonts / Undercase Type (`github.com/undercasetype/Fraunces`) | **SIL Open Font License 1.1 (OFL-1.1)** | Copyright Fraunces Project Authors. Retained with OFL-1.1 license notice. | Display headings and Overseas wordmark (`--font-display`) |
+| **Nunito** | Google Fonts / Vernon Adams, Cyreal (`github.com/googlefonts/nunito`) | **SIL Open Font License 1.1 (OFL-1.1)** | Copyright Nunito Project Authors. Retained with OFL-1.1 license notice. | UI text, buttons, tabs, chips, and body copy (`--font-sans`) |
+| **Source Serif 4** | Adobe Originals (`github.com/adobe-fonts/source-serif`, `app/fonts/source-serif-4-latin-wght-normal.woff2`) | **SIL Open Font License 1.1 (OFL-1.1)** | Copyright 2014–2021 Adobe (`app/fonts/LICENSE-source-serif-4.txt`). | Self-hosted serif font fallback |
 | **Lucide Icons** | Lucide Contributors (`https://lucide.dev`) | **ISC License** | Copyright (c) Lucide Contributors. Permission to use, copy, modify, and/or distribute under ISC terms. | Single `24x24` (`2px` stroke) icon family across Overseas |
-| **Koi fish, Agent Office characters, manicule Runners, postmarks & stamp shapes** | In-house original inline SVG & CSS (`components/`, `components/`) | **Team digendongtitut (Original Work)** | Created in-house from flat geometric primitives (circles, half-circles, rectangles, bezier curves). | Hero koi (`/`), pond koi (`/plans`), 7 agent characters (`/office`), Sorting Crew Runners (`SwarmLayer`), and `/dev/components` |
+| **Koi fish, Agent Office characters, manicule Runners, postmarks & stamp shapes** | In-house original inline SVG & CSS (`components/`) | **Team digendongtitut (Original Work)** | Created in-house from flat geometric primitives (circles, half-circles, rectangles, bezier curves). | Hero koi (`/`), pond koi (`/plans`), 7 agent characters (`/office`), and Sorting Crew Runners |
 | **agentic-office** (`niklan1110`) | Local plugin / open-source agent office model | **MIT License** | Credited as conceptual inspiration only. **Zero code or artwork reused.** | Inspiration for the closed 7-event Agent Office SSE model (`task`, `spawn`, `tool`, `think`, `message`, `done`, `error`) |
 | **Swarm Rebuild** (`github.com/DhvanilPatel/swarm-cursors`, crediting Joel Califa's Swarm) | Public GitHub repository (inspected via README summary on 2026-11-20) | **No license stated (All Rights Reserved by author)** | Credited as visual mood inspiration only. **Zero code, zero cursor art, zero layout, and zero sound reused.** | Inspiration for the **Sorting Crew** (`desain.md` §7.1) deterministic post-Apply replay using original manicule Runners |
 | **Moonlit ASCII Meadow & Atmospheric Nature Reels** (`@dwcminh.ascii`, `liminal_space_field.py` & `aurora.py`) | Public Instagram reels by `@dwcminh.ascii` | **All Rights Reserved by creator** | Credited as conceptual and visual inspiration only. **Zero code, zero assets, and zero shaders reused;** implemented from scratch in original TypeScript + HTML5 Canvas 2D (`components/MeadowLakeWorldCanvas.tsx`, `lib/time-theme.ts`). | Visual inspiration for the landing page (`/`) full-width painterly perspective rippling ocean reflection, Fresnel wave patches, drifting noise clouds, full-frame colored monospace ASCII character overlay, and real-life time-of-day themes (Morning, Afternoon, Evening, Night) |
@@ -44,33 +44,25 @@ Single source of truth for all third-party fonts, icons, in-house SVG artwork, a
 | **Overseas 3D Agent Office Bridge (`overseas-office.html`, `overseas-office.js`)** | In-house original integration (`public/agent-office/overseas-office.html`, `public/agent-office/overseas-office.js`) | **Team digendongtitut (Original Work)** | Built in-house to render the 3D Agent Office with transparent WebGL background (`alpha: true`) over hopping pixel-ASCII frogs, map the 7 Overseas agents, sync live SSE state & 4 themes, and route click-to-inspect events. | Full-viewport interactive 3D Agent Office iframe mounted by `components/AgentOffice3DFrame.tsx` on `/office` |
 | **Watercolor Butterfly Koi Sprites (`koi.png`, `koi-white.png`, `koi-black.png`, `koi-asagi.png`, `koi-gold.png`)** | Marina Budarina — Create Daily (`https://budarina-koi.runable.site/images/`, vendored in `frontend/public/images/koi/`) | **Reference & Educational Study Asset** | High-resolution top-down watercolor butterfly koi sprites (`koi.png`, `koi-white.png`, `koi-black.png`, `koi-asagi.png`, `koi-gold.png`) deformed in real time by a 72×28 WebGL mesh with 3-lobe silk veil tail physics and 6-sample soft drop shadows. | Interactive WebGL Butterfly Koi Plans Pond (`components/FlagKoiPondCanvas.tsx`) on `/plans` |
 | **Overseas Product Walkthrough Screenshots (`step-1-start-cv.png`, `step-2-agent-office.png`, `step-3-summary-tabs.png`, `step-4-plans-pond.png`, `step-5-plans-folders.png`)** | In-house live application captures (`frontend/public/images/walkthrough/`) | **Team digendongtitut (Original Work)** | High-DPI live Playwright screenshots of Overseas screens (`/start`, `/office`, `/office/inspector`, `/plans` Pond View & Folder List View). | Poster fallbacks & stills for the video walkthrough (`components/LandingWalkthrough.tsx`) on `/` |
-| **Overseas Short Walkthrough Videos (`step-1-start-cv.mp4`, `step-2-agent-office.mp4`, `step-3-summary-tabs.mp4`, `step-4-plans.mp4`, `step-4-plans-pond.mp4`, `step-4-plans-folders.mp4`)** | In-house live Playwright + FFmpeg captures (`frontend/public/videos/walkthrough/`) | **Team digendongtitut (Original Work)** | Short looping 30fps H.264 MP4 real-user demo captures recorded directly from the running Overseas app (`/start` CV drag-and-drop, `/office` 3D briefing & delegation, `/office/inspector` 6 tabs, `/plans` Butterfly Koi Pond & Photo Folder Archive). | Floating live-ocean video walkthrough (`components/LandingWalkthrough.tsx`) on `/` |
+| **Overseas Short Walkthrough Videos (`step-1-start-cv.mp4`, `step-2-agent-office.mp4`, `step-3-summary-tabs.mp4`, `step-4-plans-pond.mp4`, `step-4-plans-folders.mp4`)** | In-house live Playwright + FFmpeg captures (`frontend/public/videos/walkthrough/`) | **Team digendongtitut (Original Work)** | Short looping 30fps H.264 MP4 real-user demo captures recorded directly from the running Overseas app (`/start` CV drag-and-drop, `/office` 3D briefing & delegation, `/office/inspector` 6 tabs, `/plans` Butterfly Koi Pond & Photo Folder Archive). | Floating live-ocean video walkthrough (`components/LandingWalkthrough.tsx`) on `/` |
 
 ---
 
-## 2. Historical v1 Self-Hosted Font Files (`app/fonts/`)
+## 2. Self-Hosted Font Files (`frontend/app/fonts/`)
 
-Retained in `app/fonts/` alongside their full SIL OFL 1.1 license texts for the `/dev/components` historical stamp card verification suite (superseded on v2 app screens by Fraunces and Nunito):
+Self-hosted font files bundled alongside their full SIL OFL 1.1 license texts:
 
 | File in `app/fonts/` | Family | License File | License |
 |---|---|---|---|
 | `source-serif-4-latin-wght-normal.woff2` | Source Serif 4 | `app/fonts/LICENSE-source-serif-4.txt` | SIL OFL 1.1 |
-| `im-fell-english-latin-400-normal.woff2` | IM Fell English (v1 historical) | `app/fonts/LICENSE-im-fell-english.txt` | SIL OFL 1.1 |
-| `pixelify-sans-latin-wght-normal.woff2` | Pixelify Sans (v1 historical) | `app/fonts/LICENSE-pixelify-sans.txt` | SIL OFL 1.1 |
+| `im-fell-english-latin-400-normal.woff2` | IM Fell English | `app/fonts/LICENSE-im-fell-english.txt` | SIL OFL 1.1 |
+| `pixelify-sans-latin-wght-normal.woff2` | Pixelify Sans | `app/fonts/LICENSE-pixelify-sans.txt` | SIL OFL 1.1 |
 
 ---
 
-## 2b. Active Public-Domain & Wikimedia Commons Assets
-
-### Public-Domain Cartographic Data
-- **Natural Earth 110m Cultural & Physical Vectors** (`ne_110m_land.geojson`, `ne_110m_admin_0_boundary_lines_land.geojson`) - Public Domain (CC0), bundled as pre-projected SVG paths in `frontend/lib/world-coastlines.ts` (`https://www.naturalearthdata.com/`).
-
-### Wikimedia Commons Antarctic Photo-Derived ASCII Sprites (`frontend/lib/antarctic-sprites-data.ts`)
-- **Emperor Penguins** (`File:Aptenodytes forsteri -Snow Hill Island, Antarctica -adults and juvenile-8.jpg`) - CC BY 2.0 via Wikimedia Commons (quantized into `penguin_left`, `penguin_right`, `penguin_chick`).
-- **Delchev Peak Glacier** (`File:Delchev-Peak.jpg`) - CC BY-SA 4.0 via Wikimedia Commons (`glacier_delchev`).
-- **Scotia Sea Iceberg** (`File:Scotia Sea Iceberg (16144163456).jpg`) - CC BY 2.0 via Wikimedia Commons (`iceberg_scotia`).
-- **Tabular Iceberg in Antarctic Waters** (`File:Tabular Iceberg in Antarctic Waters.jpg`) - CC BY-SA 4.0 via Wikimedia Commons (`iceberg_tabular`).
-- **Very Large Iceberg and Antarctic Sea 2** (`File:Very Large Iceberg and Antarctic Sea 2.jpg`) - CC BY 4.0 via Wikimedia Commons (`iceberg_large`).
+## 2b. Active Public-Domain & Cartographic Data
+- **Natural Earth 110m Cultural & Physical Vectors** (`ne_110m_land.geojson`, `ne_110m_admin_0_boundary_lines_land.geojson`) — Public Domain (CC0), bundled as pre-projected SVG paths in `frontend/lib/world-coastlines.ts` (`https://www.naturalearthdata.com/`).
+- **Antarctic Coast Photo-ASCII Panorama** (`frontend/lib/antarctic-ascii-data.ts`, `frontend/lib/antarctic-sea-mask.ts`) — Quantized 360×104 true-color ASCII grid with feathered sea-reflection mask and `aurora.py`-inspired procedural ribbons on `/`.
 
 ---
 

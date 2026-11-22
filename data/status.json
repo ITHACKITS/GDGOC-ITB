@@ -10,7 +10,7 @@
     {
       "capability": "This specification and desain.md",
       "status": "Done",
-      "note": "Updated for Overseas v2 redesign (my critic.md, Section 0.0 and desain.md Section 0); human team review Planned"
+      "note": "Updated for Overseas redesign (my critic.md, Section 0.0 and desain.md Section 0); human team review Planned"
     },
     {
       "capability": "Survey of 54 students",
@@ -30,32 +30,32 @@
     {
       "capability": "Declaration slip, Verdicts, Explain",
       "status": "Done",
-      "note": "Redesigned in v2 as /start (UU PDP consent, in-browser PDF CV extraction, 3 chip questions) and /office/inspector Check tab with Explain drawer"
+      "note": "Redesigned as /start (UU PDP consent, in-browser PDF CV extraction, 3 chip questions) and /office/inspector Check tab with Explain drawer"
     },
     {
       "capability": "Packing list, Postal route",
       "status": "Done",
-      "note": "Redesigned in v2 as /office/planner (To do tab) and /office/telegraphist (Timeline tab)"
+      "note": "Redesigned as /office/planner (To do tab) and /office/telegraphist (Timeline tab)"
     },
     {
       "capability": "Stamp Drawer, Stamp album",
       "status": "Done",
-      "note": "Redesigned in v2 as Check tab scheme focus selector, Save plan (overseas.v2.plans, max 20, zero CV text), and /plans Koi Fish Pond"
+      "note": "Redesigned as Check tab scheme focus selector, Save plan (overseas.plans, max 20, zero CV text), and /plans Koi Fish Pond"
     },
     {
       "capability": "Hall scene, hotspots, roster, shutters",
       "status": "Done",
-      "note": "Redesigned in v2 as /office 2D top-down Agent Office (Postmaster leader room + 6 agent desks, SSE event reducer, meeting and postcard report animations)"
+      "note": "Redesigned as /office 2D top-down Agent Office (Postmaster leader room + 6 agent desks, SSE event reducer, meeting and postcard report animations)"
     },
     {
       "capability": "Tube travel and postmark animation",
       "status": "Done",
-      "note": "Replaced in v2 by Agent Office briefing meeting animation on task and flying postcard report animation on done with Skip animation"
+      "note": "Replaced by Agent Office briefing meeting animation on task and flying postcard report animation on done with Skip animation"
     },
     {
       "capability": "Landing: static hero (A2), scroll-linked parallax (B), reduced-motion and mobile versions",
       "status": "Done",
-      "note": "Redesigned in v2 as / Digital Postcard Koi Hero with cursor-following SVG koi, 48px Start CTA, and static reduced-motion mode"
+      "note": "Redesigned as / Digital Postcard Koi Hero with cursor-following SVG koi, 48px Start CTA, and static reduced-motion mode"
     },
     {
       "capability": "List view",
@@ -65,17 +65,17 @@
     {
       "capability": "Stamp theme (stamps, postmarks, stamp generator)",
       "status": "Done",
-      "note": "Evolved in v2 into Digital Postcard + Koi Pond theme (#EAE2D6 warm paper, 6 flat colours, SVG koi and postmark badges); v1 stamp components retained on /dev/components"
+      "note": "Evolved into Digital Postcard + Koi Pond theme (#EAE2D6 warm paper, 6 flat colours, SVG koi and postmark badges); legacy stamp components retained on /dev/components"
     },
     {
       "capability": "Design system: tokens, type, Postmark field and component states (desain.md §8, §9)",
       "status": "Done",
-      "note": "v2 Postcard palette tokens, ONE 48px button system (Primary, Secondary, Quiet), Fraunces + Nunito + Lucide 24x24 icons on /dev/components"
+      "note": "Postcard palette tokens, ONE 48px button system (Primary, Secondary, Quiet), Fraunces + Nunito + Lucide 24x24 icons on /dev/components"
     },
     {
       "capability": "Stamp card (four conditions, procedural vignette, postmark field)",
       "status": "Done",
-      "note": "Built and verified on /dev/components; v2 screens use flat Postcard cards (max 3 per screen) and SVG koi buttons"
+      "note": "Built and verified on /dev/components; screens use flat Postcard cards (max 3 per screen) and SVG koi buttons"
     },
     {
       "capability": "Explain panel (Inspector's notes)",
@@ -85,7 +85,7 @@
     {
       "capability": "Message catalogue and English UI",
       "status": "Done",
-      "note": "English message catalogue with strict v2 per-screen visible word budgets enforced by automated tests"
+      "note": "English message catalogue with strict per-screen visible word budgets enforced by automated tests"
     },
     {
       "capability": "Indonesian translation and ID / EN switch",
@@ -95,7 +95,7 @@
     {
       "capability": "Demo banner, Delete my data",
       "status": "Done",
-      "note": "UU PDP CV consent gate, Delete CV (in-memory only), and Delete my data wiping overseas.v2.plans and overseas.v1"
+      "note": "UU PDP CV consent gate, Delete CV (in-memory only), and Delete my data wiping overseas.plans and overseas.personal"
     },
     {
       "capability": "Accessibility audit",
