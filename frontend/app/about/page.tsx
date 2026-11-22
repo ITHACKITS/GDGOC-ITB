@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import statusData from "@/data/status.json";
 import {
   AboutMonographClient,
   type AboutSourceAtlasItem,
-  type AboutStatusRow,
 } from "@/components/AboutMonographClient";
 import { PageTransition } from "@/components/PageTransition";
 import { getDatasetMeta } from "@/lib/data";
@@ -18,7 +16,7 @@ import { t } from "@/lib/i18n";
 export const metadata: Metadata = {
   title: "About - Overseas",
   description:
-    "Public source atlas, honest build status, dataset version, verification counts, AI disclosure, and privacy statement for Overseas.",
+    "How Overseas works, official scholarship portals, AI transparency, and browser-first privacy.",
 };
 
 const VERIFICATION_LITERAL = "0 Verified";
@@ -44,7 +42,6 @@ function formatLevel(level: string): string {
 
 export default function AboutPage() {
   const meta = getDatasetMeta();
-  const rows = statusData.rows as readonly AboutStatusRow[];
   const catalogue = getCatalogue();
 
   const sources: AboutSourceAtlasItem[] = catalogue.schemes.map((scheme) => {
@@ -73,7 +70,6 @@ export default function AboutPage() {
       officialUrl,
       domain,
       screenshotUrl: `/images/sources/${scheme.id}.png`,
-      summaryNote: scheme.listingNotes[0]?.replace(/^\[VERIFY\]\s*/i, "") ?? "",
     };
   });
 
@@ -81,9 +77,6 @@ export default function AboutPage() {
     <PageTransition>
       <AboutMonographClient
         meta={meta}
-        statusSource={statusData.source}
-        statusAsOf={statusData.asOf}
-        rows={rows}
         sources={sources}
         disclaimerLongEn={t("disclaimer.long")}
         nonAffiliationEn={t("about.nonAffiliation")}

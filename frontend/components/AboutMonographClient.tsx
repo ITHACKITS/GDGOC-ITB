@@ -9,12 +9,6 @@ import { TopBar } from "./TopBar";
 import { useLanguage } from "@/lib/i18n/use-language";
 import { useTimeTheme } from "@/lib/time-theme";
 
-export interface AboutStatusRow {
-  readonly capability: string;
-  readonly status: string;
-  readonly note: string;
-}
-
 export interface AboutDatasetMeta {
   readonly dataVersion: string;
   readonly shortHash: string;
@@ -37,14 +31,10 @@ export interface AboutSourceAtlasItem {
   readonly officialUrl: string;
   readonly domain: string;
   readonly screenshotUrl: string;
-  readonly summaryNote: string;
 }
 
 export interface AboutMonographClientProps {
   readonly meta: AboutDatasetMeta;
-  readonly statusSource: string;
-  readonly statusAsOf: string;
-  readonly rows: readonly AboutStatusRow[];
   readonly sources: readonly AboutSourceAtlasItem[];
   readonly disclaimerLongEn: string;
   readonly nonAffiliationEn: string;
@@ -52,83 +42,19 @@ export interface AboutMonographClientProps {
   readonly swarmDisclosureEn: string;
 }
 
-type StatusCategory = "done" | "simulated" | "shuttered" | "planned";
-type StatusFilter = "all" | StatusCategory;
 type AtlasFilter = "all" | "tier-a" | "listings";
 
-function classifyStatus(status: string): StatusCategory {
-  if (/planned/i.test(status)) return "planned";
-  if (/shuttered/i.test(status)) return "shuttered";
-  if (/simulated/i.test(status)) return "simulated";
-  return "done";
-}
-
-function statusGlyph(category: StatusCategory): string {
-  if (category === "done") return "●";
-  if (category === "simulated") return "◐";
-  return "○";
-}
-
-function localizeStatusLabel(status: string, isId: boolean): string {
-  if (!isId) return status;
-  return status
-    .replace(/\bDone, Simulated \(without API key\)/gi, "Selesai, Simulasi (tanpa kunci API)")
-    .replace(/\bDone, Simulated \(decorative Runners\)/gi, "Selesai, Simulasi (Pelari dekoratif)")
-    .replace(/\bDone, Simulated in the trial\)/gi, "Selesai, Simulasi pada uji coba")
-    .replace(/\bDone, Simulated in the trial\b/gi, "Selesai, Simulasi pada uji coba")
-    .replace(/\bDone, Simulated\b/gi, "Selesai, Simulasi")
-    .replace(/\bDone \(automated axe \+ keyboard\)/gi, "Selesai (axe otomatis + keyboard)")
-    .replace(/\bDone \(shuttered placeholder\)/gi, "Selesai (placeholder tertutup)")
-    .replace(/\bPlanned \(full product only\)/gi, "Direncanakan (produk penuh saja)")
-    .replace(/\bVerified\b/g, "Terverifikasi")
-    .replace(/\bUnverified\b/g, "Belum diverifikasi")
-    .replace(/\bLocal-only\b/g, "Lokal saja")
-    .replace(/\bSimulated\b/g, "Simulasi")
-    .replace(/\bShuttered\b/g, "Tertutup")
-    .replace(/\bPlanned\b/g, "Direncanakan")
-    .replace(/\bDone\b/g, "Selesai");
-}
-
-function localizeStatusNote(note: string, isId: boolean): string {
-  if (!isId) return note;
-  if (!note) return "Tidak ada catatan.";
-  return note
-    .replace(
-      /\bResearch only; read by AI agents; no person has re-read the rules yet; 0 of 68 rules human-verified\b/i,
-      "Khusus riset; dibaca agen AI; belum ada peninjauan manusia; 0 dari 68 aturan terverifikasi manusia",
-    )
-    .replace(/\bUpdated for Overseas redesign/gi, "Diperbarui untuk desain Overseas")
-    .replace(/\bhuman team review Planned\b/gi, "tinjauan tim manusia direncanakan")
-    .replace(/\bConvenience sample\b/gi, "Sampel konveniens")
-    .replace(/\b15 shipped schemes, 68 rules \(0 Verified\)/gi, "15 skema aktif, 68 aturan (0 Terverifikasi)")
-    .replace(
-      /\bDeterministic TypeScript engine in backend and lib\/engine; all golden and invariant suites passing\b/gi,
-      "Mesin TypeScript deterministik di backend dan lib/engine; seluruh uji golden dan invarian lolos",
-    )
-    .replace(
-      /\bNot in the prototype; all plans stay in browser localStorage\b/gi,
-      "Tidak ada di prototipe; semua rencana tersimpan di localStorage browser",
-    )
-    .replace(/\bVerified by\b/gi, "Diverifikasi oleh")
-    .replace(/\b0 Verified\b/g, "0 Terverifikasi")
-    .replace(/\bPlanned\b/g, "Direncanakan")
-    .replace(/\bSimulated\b/g, "Simulasi");
-}
-
 const DISCLAIMER_LONG_ID =
-  "Hasil pemeriksaan berasal dari mesin aturan yang menerapkan persyaratan resmi. Setiap syarat menampilkan sumber dan status peninjauan oleh manusia. AI membantu menjelaskan, menyusun rencana, dan menjawab pertanyaan. AI tidak mengambil keputusan, dan penyelenggara beasiswa selalu memegang keputusan akhir.";
+  "Hasil pemeriksaan berasal dari mesin aturan yang menerapkan persyaratan resmi. Setiap syarat menampilkan tautan ke sumber resmi penyelenggara. AI membantu menjelaskan, menyusun rencana, dan menjawab pertanyaan. AI tidak mengambil keputusan, dan penyelenggara beasiswa selalu memegang keputusan akhir.";
 
 const SWARM_DISCLOSURE_ID =
   "Penunjuk animasi hanyalah dekorasi. Aplikasi baru menyimpan perubahan setelah kamu menekan tombol Apply.";
 
 const NON_AFFILIATION_ID =
-  "Overseas adalah proyek mahasiswa independen. Proyek ini tidak berafiliasi, didukung, maupun disponsori oleh penyelenggara beasiswa, pemerintah, atau universitas mana pun yang disebutkan. Nama program hanya dipakai untuk identifikasi. Ringkasan aturan ditulis ulang beserta tautan ke halaman resmi; selalu pastikan ulang di situs resmi.";
+  "Overseas adalah proyek mahasiswa independen. Proyek ini tidak berafiliasi, didukung, maupun disponsori oleh penyelenggara beasiswa, pemerintah, atau universitas mana pun yang disebutkan. Nama program hanya dipakai untuk identifikasi; selalu pastikan syarat terbaru di situs resmi.";
 
 export function AboutMonographClient({
   meta,
-  statusSource,
-  statusAsOf,
-  rows,
   sources,
   disclaimerLongEn,
   nonAffiliationEn,
@@ -138,33 +64,7 @@ export function AboutMonographClient({
   const activeTheme = useTimeTheme();
   const { lang } = useLanguage();
   const isId = lang === "id";
-  const [activeFilter, setActiveFilter] = useState<StatusFilter>("all");
   const [atlasFilter, setAtlasFilter] = useState<AtlasFilter>("all");
-  const [expandedSourceId, setExpandedSourceId] = useState<string | null>(null);
-
-  const classifiedRows = useMemo(
-    () => rows.map((row) => ({ row, category: classifyStatus(row.status) })),
-    [rows],
-  );
-
-  const counts = useMemo(() => {
-    const tally = {
-      all: classifiedRows.length,
-      done: 0,
-      simulated: 0,
-      shuttered: 0,
-      planned: 0,
-    };
-    for (const item of classifiedRows) {
-      tally[item.category] += 1;
-    }
-    return tally;
-  }, [classifiedRows]);
-
-  const visibleRows = useMemo(() => {
-    if (activeFilter === "all") return classifiedRows;
-    return classifiedRows.filter((item) => item.category === activeFilter);
-  }, [activeFilter, classifiedRows]);
 
   const visibleSources = useMemo(() => {
     if (atlasFilter === "tier-a") return sources.filter((s) => s.tier === "A");
@@ -188,18 +88,6 @@ export function AboutMonographClient({
       : isId
         ? `${meta.verifiedRuleCount} Terverifikasi`
         : `${meta.verifiedRuleCount} Verified`;
-
-  const filterItems: readonly {
-    readonly id: StatusFilter;
-    readonly label: string;
-    readonly count: number;
-  }[] = [
-    { id: "all", label: isId ? "Semua" : "All", count: counts.all },
-    { id: "done", label: isId ? "Selesai" : "Done", count: counts.done },
-    { id: "simulated", label: isId ? "Simulasi" : "Simulated", count: counts.simulated },
-    { id: "shuttered", label: isId ? "Tertutup" : "Shuttered", count: counts.shuttered },
-    { id: "planned", label: isId ? "Rencana" : "Planned", count: counts.planned },
-  ];
 
   const tierACount = sources.filter((s) => s.tier === "A").length;
   const listingsCount = sources.length - tierACount;
@@ -256,28 +144,28 @@ export function AboutMonographClient({
 
             <dl className="almanac-stamp-ledger">
               <div>
-                <dt>{isId ? "Versi Dataset" : "Dataset Edition"}</dt>
-                <dd className="about-tabular">{meta.dataVersion}</dd>
+                <dt>{isId ? "Portal Beasiswa" : "Scholarship Portals"}</dt>
+                <dd className="about-tabular">
+                  {meta.shippedSchemeCount} {isId ? "program resmi" : "official programmes"}
+                </dd>
               </div>
               <div>
-                <dt>SHA-256</dt>
-                <dd className="about-tabular">{meta.shortHash}</dd>
+                <dt>{isId ? "Persyaratan Terbaca" : "Published Criteria"}</dt>
+                <dd className="about-tabular">
+                  {meta.ruleCount} {isId ? "aturan tercatat" : "published rules"}
+                </dd>
               </div>
               <div>
-                <dt>{isId ? "Status Verifikasi" : "Human Review"}</dt>
+                <dt>{isId ? "Tinjauan Sumber" : "Independent Review"}</dt>
                 <dd data-testid="about-verified-count">
                   <span className="almanac-caution-mark">{verificationBadgeText}</span>
                   {" · "}
-                  {isId
-                    ? `${meta.verifiedRuleCount} dari ${meta.ruleCount} aturan diverifikasi manusia`
-                    : `${meta.verifiedRuleCount} of ${meta.ruleCount} rules verified by a person`}
+                  {isId ? "Selalu cek portal resmi" : "Always confirm at source"}
                 </dd>
               </div>
               <div>
-                <dt>{isId ? "Portal Terindeks" : "Indexed Portals"}</dt>
-                <dd className="about-tabular">
-                  {meta.shippedSchemeCount} ({meta.asOf})
-                </dd>
+                <dt>{isId ? "Pembaruan Katalog" : "Catalogue Updated"}</dt>
+                <dd className="about-tabular">{meta.asOf}</dd>
               </div>
             </dl>
           </div>
@@ -297,8 +185,8 @@ export function AboutMonographClient({
               </h2>
               <p className="almanac-section__lead">
                 {isId
-                  ? "Setiap skema di Overseas tertaut langsung ke situs resmi penyelenggara. Pratinjau tangkapan layar di bawah membantu memverifikasi sumber sebelum melamar."
-                  : "Every scheme in Overseas links directly to its official provider page. Inspect live captures of all 15 source portals below and verify guidelines directly at the source."}
+                  ? "Setiap program di Overseas tertaut langsung ke situs resmi penyelenggara. Pratinjau halaman di bawah memudahkan kamu memeriksa pedoman langsung dari sumbernya."
+                  : "Every scholarship in Overseas links directly to its official provider website. Browse live previews of all 15 portals below and confirm requirements directly at the source."}
               </p>
             </div>
 
@@ -316,7 +204,7 @@ export function AboutMonographClient({
                 className={`about-filter-pill${atlasFilter === "tier-a" ? " is-active" : ""}`}
                 onClick={() => setAtlasFilter("tier-a")}
               >
-                <span>{isId ? "Aturan Penuh (Tier A)" : "Full Rules (Tier A)"}</span>
+                <span>{isId ? "Aturan Lengkap" : "Full Rule Checks"}</span>
                 <span className="about-filter-pill__count">{tierACount}</span>
               </button>
               <button
@@ -324,94 +212,71 @@ export function AboutMonographClient({
                 className={`about-filter-pill${atlasFilter === "listings" ? " is-active" : ""}`}
                 onClick={() => setAtlasFilter("listings")}
               >
-                <span>{isId ? "Daftar Resmi (Tier B/C)" : "Listings (Tier B/C)"}</span>
+                <span>{isId ? "Direktori Portal" : "Portal Directory"}</span>
                 <span className="about-filter-pill__count">{listingsCount}</span>
               </button>
             </div>
           </div>
 
           <div className="almanac-atlas-grid">
-            {visibleSources.map((src) => {
-              const isOpen = expandedSourceId === src.id;
-              return (
-                <article key={src.id} className="almanac-source-card" data-testid={`about-source-${src.id}`}>
-                  <a
-                    href={src.officialUrl || "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="almanac-source-card__frame"
-                    aria-label={`Open official ${src.name} website`}
-                  >
-                    <div className="almanac-source-card__bar">
-                      <span className="about-tabular almanac-source-card__domain">{src.domain}</span>
-                      <span className="about-tabular almanac-source-card__tier">
-                        Tier {src.tier}
-                      </span>
-                    </div>
-                    <img
-                      src={src.screenshotUrl}
-                      alt={`${src.name} official website preview`}
-                      loading="lazy"
-                      className="almanac-source-card__img"
-                    />
-                  </a>
-
-                  <div className="almanac-source-card__body">
-                    <div className="almanac-source-card__top">
-                      <h3 className="almanac-source-card__name">{src.name}</h3>
-                      <span className="about-tabular almanac-source-card__country">
-                        {src.country}
-                      </span>
-                    </div>
-                    <p className="almanac-source-card__meta">
-                      {src.providerName} · {src.degree}
-                      {src.ruleCount > 0
-                        ? ` · ${src.ruleCount} ${isId ? "aturan terkode" : "encoded rules"}`
-                        : isId
-                          ? " · Daftar referensi"
-                          : " · Reference listing"}
-                    </p>
-
-                    {isOpen && src.summaryNote && (
-                      <p className="almanac-source-card__note">{src.summaryNote}</p>
-                    )}
-
-                    <div className="almanac-source-card__actions">
-                      {src.officialUrl && (
-                        <a
-                          href={src.officialUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="almanac-link"
-                        >
-                          {isId ? "Kunjungi portal resmi" : "Visit official portal"}
-                        </a>
-                      )}
-                      {src.summaryNote && (
-                        <button
-                          type="button"
-                          className="almanac-note-toggle"
-                          onClick={() => setExpandedSourceId(isOpen ? null : src.id)}
-                          aria-expanded={isOpen}
-                        >
-                          {isOpen
-                            ? isId
-                              ? "Tutup catatan"
-                              : "Hide note"
-                            : isId
-                              ? "Catatan verifikasi"
-                              : "Audit note"}
-                        </button>
-                      )}
-                    </div>
+            {visibleSources.map((src) => (
+              <article key={src.id} className="almanac-source-card" data-testid={`about-source-${src.id}`}>
+                <a
+                  href={src.officialUrl || "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="almanac-source-card__frame"
+                  aria-label={`Open official ${src.name} website`}
+                >
+                  <div className="almanac-source-card__bar">
+                    <span className="about-tabular almanac-source-card__domain">{src.domain}</span>
+                    <span className="about-tabular almanac-source-card__tier">
+                      {src.countryText}
+                    </span>
                   </div>
-                </article>
-              );
-            })}
+                  <img
+                    src={src.screenshotUrl}
+                    alt={`${src.name} official website preview`}
+                    loading="lazy"
+                    className="almanac-source-card__img"
+                  />
+                </a>
+
+                <div className="almanac-source-card__body">
+                  <div className="almanac-source-card__top">
+                    <h3 className="almanac-source-card__name">{src.name}</h3>
+                    <span className="about-tabular almanac-source-card__country">
+                      {src.country}
+                    </span>
+                  </div>
+                  <p className="almanac-source-card__meta">
+                    {src.providerName} · {src.degree}
+                    {src.ruleCount > 0
+                      ? ` · ${src.ruleCount} ${isId ? "syarat tercatat" : "published criteria"}`
+                      : isId
+                        ? " · Tautan resmi"
+                        : " · Official directory"}
+                  </p>
+
+                  <div className="almanac-source-card__actions">
+                    {src.officialUrl && (
+                      <a
+                        href={src.officialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="almanac-link"
+                      >
+                        {isId ? "Kunjungi situs resmi" : "Visit official site"}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 
-        {/* Architecture & AI Boundary Split */}
+        {/* How Rules & AI Work Together */}
         <section
           id="ai-disclosure"
           className="almanac-section almanac-boundary-section"
@@ -421,8 +286,8 @@ export function AboutMonographClient({
             <div className="almanac-boundary-quote-col">
               <h2 id="about-ai-heading" className="almanac-section__title">
                 {isId
-                  ? "Batas tegas antara mesin aturan dan AI"
-                  : "A strict line between rules and AI"}
+                  ? "Cara kerja pemeriksaan aturan dan AI"
+                  : "How rule checks and AI work together"}
               </h2>
               <blockquote className="about-pullquote">
                 <p data-testid="about-swarm-disclosure">
@@ -436,113 +301,22 @@ export function AboutMonographClient({
 
             <div className="almanac-boundary-pillars">
               <div className="almanac-pillar">
-                <h3>{isId ? "Mesin aturan deterministik" : "Deterministic rules engine"}</h3>
+                <h3>{isId ? "Pemeriksaan berbasis syarat resmi" : "Published criteria checking"}</h3>
                 <p>
                   {isId
-                    ? "Persyaratan beasiswa yang dipublikasikan dievaluasi oleh kode TypeScript berdasarkan jawabanmu. Setiap syarat mencantumkan tautan sumber resmi serta status apakah manusia sudah meninjaunya ulang."
-                    : "Published scholarship criteria are evaluated in deterministic TypeScript against your answers. Every requirement links to its official source URL and displays whether a human has re-read it."}
+                    ? "Setiap persyaratan beasiswa dicocokkan langsung dengan profil studimu dan disertai tautan ke halaman resmi penyelenggara agar mudah kamu verifikasi ulang."
+                    : "Published scholarship criteria are checked consistently against your study profile, with every requirement linked back to its official provider page for direct verification."}
                 </p>
               </div>
               <div className="almanac-pillar">
-                <h3>{isId ? "Bantuan AI opsional" : "Optional AI assistance"}</h3>
+                <h3>{isId ? "Pendampingan AI yang transparan" : "Transparent AI assistance"}</h3>
                 <p>
                   {isId
-                    ? "AI menyusun penjelasan sederhana, tinjauan dokumen, dan usulan perubahan lewat chat. Usulan tidak pernah mengubah rencanamu secara diam-diam, dan tidak ada keluaran Overseas yang merupakan keputusan kelayakan."
-                    : "AI drafts plain-language explanations, document checks, and chat edit proposals. Proposals never mutate your plan silently, and nothing on Overseas is an eligibility decision."}
+                    ? "AI membantu merangkum langkah persiapan, memberi masukan esai, dan mengusulkan pembaruan rencana. Perubahan hanya disimpan jika kamu sendiri yang menekan Apply."
+                    : "AI drafts plain-language explanations, document feedback, and suggested updates. Nothing changes your plan automatically, and Overseas never outputs percentage admission odds."}
                 </p>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* Honest Build Status Ledger */}
-        <section
-          id="build-status"
-          className="almanac-section"
-          aria-labelledby="about-status-heading"
-        >
-          <div className="almanac-section__head">
-            <div>
-              <h2 id="about-status-heading" className="almanac-section__title">
-                {isId ? "Status pengembangan terbuka" : "Honest build status"}
-              </h2>
-              <p className="almanac-section__lead">
-                {isId
-                  ? `Ditampilkan langsung dari data/status.json (${statusSource}, per ${statusAsOf}). ${counts.done} Selesai, ${counts.simulated} Simulasi, ${counts.shuttered} Tertutup, ${counts.planned} Direncanakan.`
-                  : `Rendered verbatim from data/status.json (${statusSource}, as of ${statusAsOf}). ${counts.done} Done, ${counts.simulated} Simulated, ${counts.shuttered} Shuttered, ${counts.planned} Planned.`}
-              </p>
-            </div>
-
-            <div
-              className="about-filter-bar"
-              role="group"
-              aria-label={isId ? "Filter status kapabilitas" : "Filter capability status"}
-            >
-              {filterItems.map((item) => {
-                const isSelected = activeFilter === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`about-filter-pill${isSelected ? " is-active" : ""}`}
-                    aria-pressed={isSelected}
-                    onClick={() => setActiveFilter(item.id)}
-                    data-testid={`about-status-filter-${item.id}`}
-                  >
-                    <span>{item.label}</span>
-                    <span className="about-filter-pill__count">{item.count}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="about-ledger-wrap">
-            <table className="about-ledger-table" data-testid="about-status-table">
-              <caption>
-                {isId
-                  ? `Status kapabilitas Overseas (${visibleRows.length} dari ${rows.length} baris, per ${statusAsOf})`
-                  : `Overseas capability status (${visibleRows.length} of ${rows.length} rows, as of ${statusAsOf})`}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{isId ? "Kapabilitas" : "Capability"}</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">{isId ? "Catatan" : "Note"}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={3} className="about-ledger-empty">
-                      {isId
-                        ? "Tidak ada kapabilitas yang cocok dengan filter ini."
-                        : "No capabilities match this filter."}
-                    </td>
-                  </tr>
-                ) : (
-                  visibleRows.map(({ row, category }) => (
-                    <tr key={row.capability}>
-                      <td className="about-ledger-cap" data-label={isId ? "Kapabilitas" : "Capability"}>
-                        {row.capability}
-                      </td>
-                      <td
-                        className={`about-ledger-status about-ledger-status--${category}`}
-                        data-label="Status"
-                      >
-                        <span className="about-ledger-status__glyph" aria-hidden="true">
-                          {statusGlyph(category)}
-                        </span>
-                        <span>{localizeStatusLabel(row.status, isId)}</span>
-                      </td>
-                      <td className="about-ledger-note" data-label={isId ? "Catatan" : "Note"}>
-                        {localizeStatusNote(row.note, isId)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
           </div>
         </section>
 
@@ -554,46 +328,26 @@ export function AboutMonographClient({
         >
           <h2 id="about-privacy-heading" className="almanac-section__title">
             {isId
-              ? "Privasi dan data (UU PDP No. 27 Tahun 2022)"
-              : "Privacy and data (UU PDP Law 27/2022)"}
+              ? "Privasi dan kendali data (UU PDP No. 27 Tahun 2022)"
+              : "Privacy and your data (UU PDP Law 27/2022)"}
           </h2>
 
           <dl className="almanac-privacy-grid">
             <div className="almanac-privacy-item">
-              <dt>{isId ? "File CV dan memori browser" : "CV files and browser memory"}</dt>
+              <dt>{isId ? "Dokumen CV tetap di perangkatmu" : "Your CV stays on your device"}</dt>
               <dd>
-                {isId ? (
-                  <>
-                    File CV tetap berada di dalam browser. Teks hasil ekstraksi hanya disimpan di
-                    memori halaman dan tidak pernah ditulis ke <code>localStorage</code> maupun
-                    parameter URL. Jika layanan AI aktif, teks hanya dikirim setelah kotak
-                    persetujuan dicentang secara sadar.
-                  </>
-                ) : (
-                  <>
-                    Your CV stays inside your browser. Extracted text lives in page memory only and
-                    is never written to <code>localStorage</code> or URL parameters. When a live AI
-                    key is configured, text leaves your browser only after you tick explicit consent.
-                  </>
-                )}
+                {isId
+                  ? "Berkas CV diproses di browser kamu. Teks CV tidak pernah disimpan permanen di penyimpanan perangkat atau dibagikan tanpa kotak persetujuan yang kamu centang sendiri."
+                  : "Your CV is processed in your browser. Raw CV text is never saved permanently on your device or shared externally without your explicit consent."}
               </dd>
             </div>
 
             <div className="almanac-privacy-item">
-              <dt>{isId ? "Rencana tersimpan di localStorage" : "Saved plans in localStorage"}</dt>
+              <dt>{isId ? "Rencana tersimpan di browser" : "Saved plans stay in your browser"}</dt>
               <dd>
-                {isId ? (
-                  <>
-                    Rencana beasiswa tersimpan lokal pada perangkatmu di bawah kunci{" "}
-                    <code>overseas.plans</code> (maksimal 20 rencana), hanya memuat jawaban turunan
-                    tanpa teks CV mentah.
-                  </>
-                ) : (
-                  <>
-                    Saved plans stay locally on your device under <code>overseas.plans</code>,
-                    capped at 20 plans, containing derived answers only with zero raw CV text.
-                  </>
-                )}
+                {isId
+                  ? "Kamu bisa menyimpan hingga 20 rencana beasiswa langsung di browser perangkat ini, hanya memuat ringkasan jawaban studimu tanpa menyimpan teks CV mentah."
+                  : "You can save up to 20 scholarship plans directly on this browser, keeping only your study answers and milestones with zero raw CV text."}
               </dd>
             </div>
 
@@ -606,8 +360,8 @@ export function AboutMonographClient({
           <div className="about-data-control">
             <p className="about-data-control__note">
               {isId
-                ? "Hapus semua rencana lokal, sesi kantor agen aktif, dan preferensi dari browser ini."
-                : "Remove all locally saved plans, active office runs, and preferences from this browser."}
+                ? "Hapus semua rencana tersimpan dan preferensi pribadi dari browser ini kapan saja."
+                : "Remove all saved plans and personal preferences from this browser anytime."}
             </p>
             <DeleteMyDataButton />
           </div>
