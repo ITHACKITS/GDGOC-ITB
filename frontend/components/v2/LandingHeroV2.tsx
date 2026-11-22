@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/use-language";
 import { MeadowLakeWorldCanvas } from "./MeadowLakeWorldCanvas";
 import { OverseasCompassLogo } from "./OverseasLogo";
+import { LandingWalkthrough } from "./LandingWalkthrough";
+import { LandingFooter } from "./LandingFooter";
 import { loadPrefs } from "./v2-runtime";
 import {
   TIME_THEME_META,
@@ -27,10 +29,10 @@ export interface LandingHeroV2Props {
 
 /**
  * Split-Surface True-Color World Skyline & Underwater Dive Parallax landing:
- * - 290svh scroll track with sticky 100svh viewport transitioning from surface sky & ocean
- *   through a backlit translucent wave meniscus into a deep luminous underwater world
+ * - Persistent fixed 100svh ocean viewport with a 112svh scroll driver transitioning from
+ *   surface sky and ocean through a backlit wave meniscus into a living underwater world
  * - Floating top-right tactile 3D 4-state sky toggle (Morning, Afternoon, Evening, Night)
- * - Dead-center Overseas compass-book emblem + architectural OVERSEAS wordmark + minimalist pill Start CTA
+ * - Dead-center Overseas compass-book emblem, OVERSEAS wordmark, and pill Start CTA
  */
 export function LandingHeroV2({ startCta }: LandingHeroV2Props) {
   const { lang, toggleLang } = useLanguage();
@@ -42,7 +44,7 @@ export function LandingHeroV2({ startCta }: LandingHeroV2Props) {
   const heroStageRef = useRef<HTMLDivElement | null>(null);
   const heroCtaRef = useRef<HTMLDivElement | null>(null);
   const scrollCueRef = useRef<HTMLDivElement | null>(null);
-  const diveCtaRef = useRef<HTMLDivElement | null>(null);
+  const diveTrackRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const updateClock = () => {
@@ -83,11 +85,17 @@ export function LandingHeroV2({ startCta }: LandingHeroV2Props) {
 
   const activeTheme: TimeOfDayTheme = themePref === "auto" ? liveTheme : themePref;
   const activeMeta = TIME_THEME_META[activeTheme];
+  const themeLabelId: Record<TimeOfDayTheme, string> = {
+    morning: "Pagi",
+    afternoon: "Siang",
+    evening: "Sore",
+    night: "Malam",
+  };
   const themeButtonLabel =
     lang === "id"
       ? themePref === "auto"
-        ? `Tema langit: ${activeMeta.label} (jam lokal, ${activeMeta.timeRange}). Klik untuk pratinjau.`
-        : `Tema langit: pratinjau ${activeMeta.label} (${activeMeta.timeRange}). Klik untuk ganti.`
+        ? `Tema langit: ${themeLabelId[activeTheme]} (jam lokal, ${activeMeta.timeRange}). Klik untuk pratinjau.`
+        : `Tema langit: pratinjau ${themeLabelId[activeTheme]} (${activeMeta.timeRange}). Klik untuk ganti.`
       : themePref === "auto"
         ? `Sky theme: ${activeMeta.label} (live clock, ${activeMeta.timeRange}). Click to preview.`
         : `Sky theme: ${activeMeta.label} preview (${activeMeta.timeRange}). Click to cycle.`;
@@ -99,6 +107,12 @@ export function LandingHeroV2({ startCta }: LandingHeroV2Props) {
 
   const cycleTheme = () => {
     const next = nextThemePreference(themePref, liveTheme);
+    setHasUserCycledTheme(true);
+    setThemePref(next);
+    saveThemePreference(next);
+  };
+
+  const selectTheme = (next: TimeOfDayTheme) => {
     setHasUserCycledTheme(true);
     setThemePref(next);
     saveThemePreference(next);
@@ -222,7 +236,7 @@ export function LandingHeroV2({ startCta }: LandingHeroV2Props) {
           </button>
         </div>
 
-        {/* Sticky 100svh dive stage spanning the 290svh scroll track */}
+        {/* Persistent fixed full-viewport living ocean backdrop (z-index: 0) */}
         <div className="pc-dive-viewport">
           {/* Layer 1 (z-index: 0) Surface sky/ocean + Layer 3 (z-index: 12) Foreground 3D ship/branches/petals + Layer 5 (z-index: 15) Procedural underwater world */}
           <MeadowLakeWorldCanvas
@@ -231,7 +245,7 @@ export function LandingHeroV2({ startCta }: LandingHeroV2Props) {
             heroStageRef={heroStageRef}
             heroCtaRef={heroCtaRef}
             scrollCueRef={scrollCueRef}
-            diveCtaRef={diveCtaRef}
+            diveTrackRef={diveTrackRef}
           />
 
           {/* Layer 2 (z-index: 10): Sinking Hero Stage positioned behind Foreground 3D ship/foliage for 3D parallax depth */}
@@ -289,24 +303,20 @@ export function LandingHeroV2({ startCta }: LandingHeroV2Props) {
               <path d="M4 3 L12 11 L20 3" />
             </svg>
           </div>
+        </div>
 
-          {/* Layer 6 (z-index: 20): Minimalist smoked-glass deep-sea Start CTA */}
-          <div
-            className="pc-dive-bottom-cta"
-            ref={diveCtaRef}
-            aria-hidden="true"
-            data-pond-ui="true"
-          >
-            <Link
-              href="/login"
-              transitionTypes={["nav-forward"]}
-              tabIndex={-1}
-              className="btn btn--primary pc-dive-bottom-cta__btn"
-              data-testid="landing-dive-start-cta"
-            >
-              {lang === "id" ? "Mulai" : "Start"}
-            </Link>
-          </div>
+        {/* Scroll driver for surface-to-underwater diveProgress (0..1); pointer-events: none passes surface clicks through */}
+        <div className="pc-dive-track" ref={diveTrackRef} aria-hidden="true" />
+
+        {/* Transparent overlay floating over the persistent live underwater ocean */}
+        <div className="pc-ocean-overlay">
+          <LandingWalkthrough lang={lang} />
+          <LandingFooter
+            lang={lang}
+            toggleLang={toggleLang}
+            activeTheme={activeTheme}
+            onSelectTheme={selectTheme}
+          />
         </div>
       </main>
     </div>

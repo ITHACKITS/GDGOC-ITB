@@ -31,6 +31,7 @@ export interface MeadowLakeWorldCanvasProps {
   heroCtaRef?: React.RefObject<HTMLDivElement | null>;
   scrollCueRef?: React.RefObject<HTMLDivElement | null>;
   diveCtaRef?: React.RefObject<HTMLDivElement | null>;
+  diveTrackRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 interface StarSpec {
@@ -1850,6 +1851,7 @@ export function MeadowLakeWorldCanvas({
   heroCtaRef,
   scrollCueRef,
   diveCtaRef,
+  diveTrackRef,
 }: MeadowLakeWorldCanvasProps) {
   const reducedMotion = useIsReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1863,11 +1865,12 @@ export function MeadowLakeWorldCanvas({
     heroCtaRef,
     scrollCueRef,
     diveCtaRef,
+    diveTrackRef,
   });
 
   useEffect(() => {
-    domRefsRef.current = { heroStageRef, heroCtaRef, scrollCueRef, diveCtaRef };
-  }, [heroStageRef, heroCtaRef, scrollCueRef, diveCtaRef]);
+    domRefsRef.current = { heroStageRef, heroCtaRef, scrollCueRef, diveCtaRef, diveTrackRef };
+  }, [heroStageRef, heroCtaRef, scrollCueRef, diveCtaRef, diveTrackRef]);
 
   useEffect(() => {
     targetThemeRef.current = theme;
@@ -2137,13 +2140,15 @@ export function MeadowLakeWorldCanvas({
       };
     };
 
+    const readTrackMaxScroll = (): number => {
+      return Math.max(1, window.innerHeight * 0.72);
+    };
+
     const readTargetScroll = (): number => {
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      return clamp01(window.scrollY / maxScroll);
+      return clamp01(window.scrollY / readTrackMaxScroll());
     };
     let smoothScroll = readTargetScroll();
     let prevHeroSubmerged: boolean | null = null;
-    let prevDiveCtaVisible: boolean | null = null;
 
     const applyResize = (): boolean => {
       const nextW = Math.max(0, window.innerWidth);
@@ -3373,7 +3378,6 @@ export function MeadowLakeWorldCanvas({
           heroStageRef: hStageRef,
           heroCtaRef: hCtaRef,
           scrollCueRef: sCueRef,
-          diveCtaRef: dCtaRef,
         } = domRefsRef.current;
 
         const sinkProgress = smoothstep(0.0, 0.52, smoothScroll);
@@ -3410,28 +3414,6 @@ export function MeadowLakeWorldCanvas({
           const cueOpacity = clamp01(1 - smoothScroll / 0.09);
           sCueRef.current.style.opacity = cueOpacity.toFixed(3);
           sCueRef.current.style.visibility = cueOpacity <= 0.01 ? "hidden" : "visible";
-        }
-        if (dCtaRef?.current) {
-          const diveCtaAlpha = smoothstep(0.76, 0.92, smoothScroll);
-          const diveCtaVisible = smoothScroll > 0.78;
-          dCtaRef.current.style.opacity = diveCtaAlpha.toFixed(3);
-          dCtaRef.current.style.pointerEvents = diveCtaVisible ? "auto" : "none";
-          dCtaRef.current.style.visibility = diveCtaAlpha <= 0.01 ? "hidden" : "visible";
-          if (prevDiveCtaVisible !== diveCtaVisible) {
-            prevDiveCtaVisible = diveCtaVisible;
-            if (diveCtaVisible) {
-              dCtaRef.current.removeAttribute("aria-hidden");
-            } else {
-              dCtaRef.current.setAttribute("aria-hidden", "true");
-            }
-            const link = dCtaRef.current.querySelector("a, button") as HTMLElement | null;
-            if (link) {
-              link.tabIndex = diveCtaVisible ? 0 : -1;
-              if (!diveCtaVisible && document.activeElement === link) {
-                link.blur();
-              }
-            }
-          }
         }
 
         // Smooth upward camera lift on BOTH surface & foreground-3D canvases as the user dives

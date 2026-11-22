@@ -7,11 +7,11 @@ import { resolveActiveTheme, type Rgb, type TimeOfDayTheme } from "@/lib/v2/time
 
 const CELL_PX = 16;
 const HOLD_MS = 0;
-const OPEN_MS = 740;
-const TOTAL_DURATION_MS = HOLD_MS + OPEN_MS; // 740ms instant radial wave
-const INITIAL_IRIS_RADIUS = 0.20;
+const OPEN_MS = 820;
+const TOTAL_DURATION_MS = HOLD_MS + OPEN_MS; // 820ms center-to-outward radial wave
+const INITIAL_IRIS_RADIUS = 0.04;
 const MAX_IRIS_RADIUS = 1.42;
-const DISSOLVE_BAND = 0.30;
+const DISSOLVE_BAND = 0.34;
 const OUTER_EDGE_PAD = 0.08;
 const ATLAS_GLYPHS = "@#%WM+=*:.";
 
@@ -122,8 +122,8 @@ function getOrBuildTransitionAtlas(
  * Instant center-outward dissolving ASCII/pixel radial wave on client route changes.
  * - Never fires on initial page load (keeps LCP instant).
  * - Triggers solely once on `usePathname()` change with ZERO solid hold (`HOLD_MS = 0`).
- * - Opens immediately from `INITIAL_IRIS_RADIUS = 0.20` at frame 0 to `MAX_IRIS_RADIUS = 1.42`
- *   over 740ms using clamped frame deltas (`dt <= 32ms`) so route remounts never skip frames.
+ * - Opens immediately from `INITIAL_IRIS_RADIUS = 0.04` at frame 0 to `MAX_IRIS_RADIUS = 1.42`
+ *   over 820ms using clamped accumulated frame deltas (`dt <= 32ms`) so heavy route mounts like `/` never skip frames.
  * - Automatically unmounts canvas and cancels RAF after completion (zero idle overhead).
  * - Skips animation entirely when prefers-reduced-motion or data-motion="reduced" is active.
  */
@@ -204,7 +204,7 @@ export function AsciiPageTransition() {
       const innerCut = irisRadius - DISSOLVE_BAND;
       const outerCut = irisRadius + OUTER_EDGE_PAD;
       const shimmerTick = Math.floor(elapsedMs / 70);
-      const outerAlpha = Math.max(0, 0.76 * (1 - rawP * 0.55));
+      const outerAlpha = Math.max(0, 0.90 * (1 - rawP * 0.45));
       const outerBaseFill = rgbaStr(palette.baseTile, outerAlpha);
       const outerAltFill = rgbaStr(palette.altTile, outerAlpha);
 
@@ -305,21 +305,23 @@ export function AsciiPageTransition() {
     };
 
     let rafId = 0;
-    let startTime = performance.now();
+    let elapsedMs = 0;
+    let lastNow = performance.now();
     let isFirstTick = true;
 
-    // Paint initial frame synchronously with center already opening (irisRadius = 0.20)
+    // Paint initial frame synchronously from the center (irisRadius = 0.04)
     drawFrame(0);
 
     const tick = (now: number) => {
       if (isFirstTick) {
         isFirstTick = false;
-        // Clamp only the initial route-mount gap so frame 1 never jumps past 16ms
-        if (now - startTime > 20) {
-          startTime = now - 16;
-        }
+        lastNow = now;
+        elapsedMs = 16;
+      } else {
+        const dt = Math.min(32, Math.max(0, now - lastNow));
+        lastNow = now;
+        elapsedMs += dt;
       }
-      const elapsedMs = Math.max(0, now - startTime);
       if (elapsedMs >= TOTAL_DURATION_MS) {
         ctx.clearRect(0, 0, width, height);
         setActive(false);
