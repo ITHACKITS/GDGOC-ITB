@@ -87,9 +87,9 @@ describe("Overseas v2 Postcard Design System, Screen Budgets, Honesty Gates & Ru
     expect(landingSrc).toContain("AI-made");
     expect(landingSrc).toContain("No percent scores");
 
-    // Screen 2 CTA: identical "Start" on landing and empty pond
+    // Screen 2 CTA: "Start" on landing; empty pond renders bare dragonflies empty state
     expect(landingSrc).toContain(">\n              Start\n            </Link>");
-    expect(pondSrc).toContain(">\n              Start\n            </Link>");
+    expect(pondSrc).toContain("No saved plans yet.");
 
     // Screen 3 (/start): UU PDP consent, drop zone, paste fallback, delete actions
     expect(startSrc).toContain("I agree to process my CV here only. Delete anytime.");
@@ -143,7 +143,7 @@ describe("Overseas v2 Postcard Design System, Screen Budgets, Honesty Gates & Ru
     expect(pondSrc).toContain("Your plans");
     expect(pondSrc).toContain("New plan");
     expect(pondSrc).toContain("List view");
-    expect(pondSrc).toContain("No plans yet.");
+    expect(pondSrc).toContain("No saved plans yet.");
     expect(planViewSrc).toContain("Back to pond");
     expect(chatSrc).toContain("Review this plan");
 

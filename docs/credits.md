@@ -42,6 +42,9 @@ Single source of truth for all third-party fonts, icons, in-house SVG artwork, a
 | **Three.js 3D Engine & OrbitControls (`three.module.min.js`, `three.core.min.js`, `OrbitControls.js`, `LICENSE`)** | Three.js Authors (`https://threejs.org`, vendored in `public/agent-office/vendor/three/`) | **MIT License** | Copyright 2010–2026 Three.js Authors. Full license notice retained in `public/agent-office/vendor/three/LICENSE`. | Self-hosted WebGL 3D renderer and interactive camera orbit controls for the `/office` 3D Agent Office scene |
 | **Agent Office 3D Scene Engine (`agents.js`, `nav.js`, `office-map.js`, `office-props.js`, `office-v3.js`, `themes.js`)** | `agent-office` / `agentic-office` (`niklan1110`, local workspace setup in `C:\Users\arya4\claude-code-setup`, vendored in `public/agent-office/js/`) | **MIT License** | Retains MIT attribution to the Agent Office authors. Exact Private Offices (`offices`) 3D floorplan, classic characters, corridor pathfinding, and theme lighting rig. | Transparent floating 3D Agent Office building and classic 3D character models on `/office` |
 | **Overseas 3D Agent Office Bridge (`overseas-office.html`, `overseas-office.js`)** | In-house original integration (`public/agent-office/overseas-office.html`, `public/agent-office/overseas-office.js`) | **Team digendongtitut (Original Work)** | Built in-house to render the 3D Agent Office with transparent WebGL background (`alpha: true`) over hopping pixel-ASCII frogs, map the 7 Overseas agents, sync live SSE state & 4 themes, and route click-to-inspect events. | Full-viewport interactive 3D Agent Office iframe mounted by `components/v2/AgentOffice3DFrame.tsx` on `/office` |
+| **Watercolor Butterfly Koi Sprites (`koi.png`, `koi-white.png`, `koi-black.png`, `koi-asagi.png`, `koi-gold.png`)** | Marina Budarina — Create Daily (`https://budarina-koi.runable.site/images/`, vendored in `frontend/public/images/koi/`) | **Reference & Educational Study Asset** | High-resolution top-down watercolor butterfly koi sprites (`koi.png`, `koi-white.png`, `koi-black.png`, `koi-asagi.png`, `koi-gold.png`) deformed in real time by a 72×28 WebGL mesh with 3-lobe silk veil tail physics and 6-sample soft drop shadows. | Interactive WebGL Butterfly Koi Plans Pond (`components/v2/FlagKoiPondCanvas.tsx`) on `/plans` |
+| **Overseas Product Walkthrough Screenshots (`step-1-start-cv.png`, `step-2-agent-office.png`, `step-3-summary-tabs.png`, `step-4-plans-pond.png`, `step-5-plans-folders.png`)** | In-house live application captures (`frontend/public/images/walkthrough/`) | **Team digendongtitut (Original Work)** | High-DPI live Playwright screenshots of Overseas v2 screens (`/start`, `/office`, `/office/inspector`, `/plans` Pond View & Folder List View). | Poster fallbacks & stills for the video walkthrough (`components/v2/LandingWalkthrough.tsx`) on `/` |
+| **Overseas Short Walkthrough Videos (`step-1-start-cv.mp4`, `step-2-agent-office.mp4`, `step-3-summary-tabs.mp4`, `step-4-plans.mp4`, `step-4-plans-pond.mp4`, `step-4-plans-folders.mp4`)** | In-house live Playwright + FFmpeg captures (`frontend/public/videos/walkthrough/`) | **Team digendongtitut (Original Work)** | Short looping 30fps H.264 MP4 real-user demo captures recorded directly from the running Overseas v2 app (`/start` CV drag-and-drop, `/office` 3D briefing & delegation, `/office/inspector` 6 tabs, `/plans` Butterfly Koi Pond & Photo Folder Archive). | Floating live-ocean video walkthrough (`components/v2/LandingWalkthrough.tsx`) on `/` |
 
 ---
 
@@ -54,6 +57,20 @@ Retained in `app/fonts/` alongside their full SIL OFL 1.1 license texts for the 
 | `source-serif-4-latin-wght-normal.woff2` | Source Serif 4 | `app/fonts/LICENSE-source-serif-4.txt` | SIL OFL 1.1 |
 | `im-fell-english-latin-400-normal.woff2` | IM Fell English (v1 historical) | `app/fonts/LICENSE-im-fell-english.txt` | SIL OFL 1.1 |
 | `pixelify-sans-latin-wght-normal.woff2` | Pixelify Sans (v1 historical) | `app/fonts/LICENSE-pixelify-sans.txt` | SIL OFL 1.1 |
+
+---
+
+## 2b. Active Public-Domain & Wikimedia Commons Assets
+
+### Public-Domain Cartographic Data
+- **Natural Earth 110m Cultural & Physical Vectors** (`ne_110m_land.geojson`, `ne_110m_admin_0_boundary_lines_land.geojson`) - Public Domain (CC0), bundled as pre-projected SVG paths in `frontend/lib/v2/world-coastlines.ts` (`https://www.naturalearthdata.com/`).
+
+### Wikimedia Commons Antarctic Photo-Derived ASCII Sprites (`frontend/lib/v2/antarctic-sprites-data.ts`)
+- **Emperor Penguins** (`File:Aptenodytes forsteri -Snow Hill Island, Antarctica -adults and juvenile-8.jpg`) - CC BY 2.0 via Wikimedia Commons (quantized into `penguin_left`, `penguin_right`, `penguin_chick`).
+- **Delchev Peak Glacier** (`File:Delchev-Peak.jpg`) - CC BY-SA 4.0 via Wikimedia Commons (`glacier_delchev`).
+- **Scotia Sea Iceberg** (`File:Scotia Sea Iceberg (16144163456).jpg`) - CC BY 2.0 via Wikimedia Commons (`iceberg_scotia`).
+- **Tabular Iceberg in Antarctic Waters** (`File:Tabular Iceberg in Antarctic Waters.jpg`) - CC BY-SA 4.0 via Wikimedia Commons (`iceberg_tabular`).
+- **Very Large Iceberg and Antarctic Sea 2** (`File:Very Large Iceberg and Antarctic Sea 2.jpg`) - CC BY 4.0 via Wikimedia Commons (`iceberg_large`).
 
 ---
 
