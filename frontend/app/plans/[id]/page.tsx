@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AgentDetailView } from "@/components/AgentDetailView";
 import { AsciiCreatureBackdropCanvas } from "@/components/AsciiCreatureBackdropCanvas";
@@ -50,28 +49,20 @@ export default function PlanDetailPage() {
           }}
         />
 
-        <main id="main" tabIndex={-1} className="pc-main">
+        <main
+          id="main"
+          tabIndex={-1}
+          className={!plan && mounted ? "pc-flag-pond-main" : "pc-main"}
+        >
           {!mounted ? null : !plan ? (
-            <section
-              className="pc-card"
-              style={{
-                maxWidth: "28rem",
-                margin: "48px auto",
-                textAlign: "center",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "16px",
-              }}
+            <div
+              className="pc-flag-pond-empty-bare"
               data-testid="plan-not-found"
             >
-              <h1 style={{ fontSize: "var(--type-28)" }}>
+              <h1 className="pc-flag-pond-empty-bare__text">
                 {isId ? "Belum ada rencana." : "No plans yet."}
               </h1>
-              <Link href="/plans" transitionTypes={["nav-back"]} className="btn btn--secondary">
-                {isId ? "Kembali ke rencana" : "Back to pond"}
-              </Link>
-            </section>
+            </div>
           ) : (
             <AgentDetailView
               mode="plan"
