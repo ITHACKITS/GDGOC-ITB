@@ -8,8 +8,8 @@
 **Repository:** [https://github.com/ITHACKITS/GDGOC-ITB](https://github.com/ITHACKITS/GDGOC-ITB)
 
 > **Document Structure Compliance (STACK 2026 Handbook, p. 12):**  
-> This document renders onto **14 A4 pages** (`210 mm x 297 mm`, Google Sans typography, 1.15 to 1.22 line spacing) on official GDGoC ITB STACK 2026 stationery:
-> - **Page 1:** Cover Page *(excluded from the 10-page content limit)*
+> This document renders onto **14 A4 pages** (`210 mm x 297 mm`, embedded `Google Sans` typography, 1.25 to 1.32 academic line spacing) in a bespoke Overseas maritime academic layout with layered ocean-wave header and footer ribbons and 4 custom vector architecture/workflow diagrams:
+> - **Page 1:** Bespoke Overseas Cover Page *(excluded from the 10-page content limit)*
 > - **Pages 2 to 11 (Content Pages 1 to 10 of 10):** Core Proposal Sections 1 through 6 *(strictly within the maximum 10 content pages limit)*
 > - **Pages 12 to 13:** Section 7: Third-Party Resources, Material AI Assistance Disclosure, and 38 Numbered IEEE/ACM References `[1]` to `[38]` *(excluded from the 10-page content limit)*
 > - **Page 14:** Appendix: Signed Declaration of Originality *(excluded from the 10-page content limit)*
@@ -27,7 +27,7 @@
 | **Submission phase** | Semifinal Phase Proposal, 30 November 2026 (GDGoC ITB STACK 2026) |
 | **Repository** | `https://github.com/ITHACKITS/GDGOC-ITB` (`dataVersion: 2026.11.20-seed`, SHA-256 prefix `9084f564`) |
 
-- **Cover Preview Figure:** `docs/screenshots/01-landing-hero.png` (*Overseas Interactive 4-Theme Photo-ASCII Horizon and Ocean Reflection Landing World*).
+- **Cover Visual Medallions:** Dual overlapping circular focal medallions showcasing the **Overseas 3D Isometric Agent Office** (`docs/screenshots/06-agent-office-3d.png`) and **Interactive 4-Theme Photo-ASCII Horizon Landing World** (`docs/screenshots/01-landing-hero.png`), paired with the inline Overseas Maritime Compass Emblem (`frontend/app/icon.svg`).
 
 ---
 
@@ -80,6 +80,8 @@ In Overseas, we decompose every scholarship into **seven readiness areas** that 
 
 ### 2.3 Primary Empirical Evidence: Online Survey of $N = 54$ Indonesian Students (7 to 9 Nov 2026) [1]
 
+- **Figure 2.1 (`.claude/handoff/stack-2026-proposal/diagrams/fig1-survey-readiness.svg`):** *Primary Student Survey Findings ($N = 54$, 7 to 9 Nov 2026) [1] and the 7 Coupled Scholarship Readiness Areas Audited in Overseas (Source: Author's Illustration).*
+
 | Reported Student Challenge ($N = 54$ Indonesian Respondents, 7–9 Nov 2026) [1] | Respondent Count | Share (%) | Product Capability Built in Overseas to Address Challenge |
 | :--- | :---: | :---: | :--- |
 | **1. Scholarship information is scattered across dozens of websites, PDFs, and social media** | `37 / 54` | **69%** *(68.5%)* | Unified 15-scheme catalog (`data/dataset/`) and 7-area `Check` tab with direct official portal links [6]–[20]. |
@@ -128,7 +130,13 @@ Large language models suffer from **intrinsic hallucination** (misinterpreting i
 2. **No Fabricated Match Percentages:** Overseas never claims a student is *"87% eligible"* or *"guaranteed admission"*. Every rule resolves to a 4-state verdict (`Met`, `Partly met`, `Not met`, `Unknown`, plus `N/A`), linked directly to its official portal [6]–[20] and badged `0 Verified` in our seed dataset.
 3. **Neural Multi-Agent Synthesis Second:** Only after the deterministic verdicts are locked do our 7 specialized Gemini 2.5 Flash agents synthesize plain-language gap explanations, prioritized preparation tasks, document rubric critiques, and propose-only timeline edits under a strict output regex filter (`FORBIDDEN_WORD_RE = /eligible|qualify|guarantee|chance|%/i`).
 
-### 3.2 Illustrated Core User Journey: Stages 1 to 3 (Live Prototype Captures)
+### 3.2 Illustrated Core User Journey: End-to-End Workflow and Live Prototype Walkthrough
+
+- **Figure 3.1 (`.claude/handoff/stack-2026-proposal/diagrams/fig2-overseas-workflow.svg`):** *Overseas End-to-End Neuro-Symbolic Workflow: "Rules First, AI Second" from Browser-Local CV Intake and UU PDP Consent Gate to the 6+1 Multi-Agent Office and 6-Tab Readiness Plan (Source: Author's Illustration).*
+- **Figure 3.2 (`docs/screenshots/01-landing-hero.png` & `04-start-cv-folder.png`):** *Stage 1 Interactive 4-Theme Horizon Landing World (`/`) and Stage 2 UU PDP Art. 20 Consent Gate with 4-Format Local CV Dropzone (`/start`) (Source: Author's Documentation).*
+- **Figure 3.3 (`docs/screenshots/06-agent-office-3d.png` & `07-agent-office-picker.png`):** *Stage 3 Live Three.js 3D Isometric Agent Office (`/office`) and 42/58 Master-Detail Scholarship Picker Modal (Source: Author's Documentation).*
+- **Figure 3.4 (`docs/screenshots/08-scholarship-detail-tabs.png` & `09-document-review-workbench.png`):** *Stage 4 Six-Tab Scholarship Readiness Workspace (`/plans/[id]`) and Stage 5 AI Examiner Document Rubric Workbench (`/office/examiner`) (Source: Author's Documentation).*
+- **Figure 3.5 (`docs/screenshots/12-world-map-atlas.png` & `10-plans-koi-pond.png`):** *Stage 5 Natural Earth 110m Cartographic Living-Cost Studio (`/map`) and Stage 6 Saved Plans Exterior WebGL Butterfly Koi Pond (`/plans`) (Source: Author's Documentation).*
 
 #### Stage 1: Interactive Horizon Landing World, Pelagic Walkthrough, and Antarctic Footer (`/`)
 - **Implementation *(Arya Bisma Putra Refman, `main` & Ni'mah Fauziyyah Atok, `branch: ninim`, 24 Nov 2026)*:** Visitors arrive at a full-bleed Canvas 2D ocean horizon featuring true-color photo-ASCII landmarks of global study destinations (Mount Fuji, Eiffel Tower, Statue of Liberty, Big Ben, Sydney Opera House), a sailing tall ship, our maritime compass emblem logo, and 4 real-time sky themes (`Morning`, `Afternoon`, `Evening`, `Night`). Scrolling dives underwater into a 5-step interactive video walkthrough reel (`LandingWalkthrough.tsx`) and an Antarctic aurora footer, accompanied by our upfront honesty notice that Overseas is a preparation workspace rather than an official selection authority.
@@ -183,6 +191,8 @@ Large language models suffer from **intrinsic hallucination** (misinterpreting i
 
 ### 4.1 Four-Layer Monorepo Architecture and Data-Flow Topology
 
+- **Figure 4.1 (`.claude/handoff/stack-2026-proposal/diagrams/fig3-architecture-sse.svg`):** *Overseas 4-Layer Monorepo System Architecture (`frontend`, `backend`, `shared`, `data`) and 2-Wave Batched Google Gemini 2.5 Flash SSE Orchestration Pipeline (Source: Author's Illustration).*
+
 Overseas is organized as a strictly typed `pnpm` workspace monorepo (`frontend/`, `backend/`, `shared/`, `data/`, `scripts/`, `tests/`) running on **Node.js 22+** and **TypeScript 5.8**:
 
 | Architectural Layer & Package | Core Modules & Runtime Engines | Input / Output Contract & Performance Budget |
@@ -216,6 +226,8 @@ In accordance with **STACK 2026 Handbook General Rules 4 to 7 (p. 9)**, we docum
 ## Page 8 (Content Page 7 of 10): Section 4B. Technical Design: Rules Engine, Multi-Agent SSE, and Security
 
 ### 4.4 Exact-Arithmetic Deterministic Rules Engine and the §0.5 Effective Severity Cap
+
+- **Figure 4.2 (`.claude/handoff/stack-2026-proposal/diagrams/fig4-governance-loop.svg`):** *Closed-Loop Official Source Governance, RBAC `/admin` Curator Verification Desk, and §0.5 Effective Severity Cap Invariant (`0 Verified` Seed Protection) (Source: Author's Illustration).*
 
 The deterministic rules engine (`backend/src/engine/`) implements the symbolic half of our neuro-symbolic architecture [32]:
 - **13 Typed Predicates (`predicates.ts`):** `citizenship_in`, `age_max`, `age_max_by_degree`, `gpa_min`, `test_score_min`, `work_hours_min`, `work_months_min`, `degree_held_in`, `field_alignment`, `loa_status`, `return_commitment`, `document_checklist`, and `self_check`.

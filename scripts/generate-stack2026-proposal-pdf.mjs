@@ -16,6 +16,19 @@ function imgDataUri(relPath) {
   return `data:${ext};base64,${buf.toString("base64")}`;
 }
 
+function readInlineSvg(relPath, extraAttrs = "") {
+  const abs = resolve(ROOT, relPath);
+  if (!existsSync(abs)) {
+    throw new Error(`Missing required SVG asset: ${relPath}`);
+  }
+  let svg = readFileSync(abs, "utf8").trim();
+  svg = svg.replace(/^<\?xml[^>]*\?>\s*/i, "");
+  if (extraAttrs) {
+    svg = svg.replace("<svg ", `<svg ${extraAttrs} `);
+  }
+  return svg;
+}
+
 async function loadGoogleSansInlineCss() {
   const cachePath = resolve(
     ROOT,
@@ -58,11 +71,8 @@ async function loadGoogleSansInlineCss() {
 }
 
 const IMG = {
-  stationeryInterior: imgDataUri(".claude/handoff/stack-2026-proposal/stationery/handbook-1.png"),
-  stationeryCover: imgDataUri(".claude/handoff/stack-2026-proposal/stationery/handbook-2.png"),
   hero: imgDataUri("docs/screenshots/01-landing-hero.png"),
   cvDrop: imgDataUri("docs/screenshots/04-start-cv-folder.png"),
-  cvFollowup: imgDataUri("docs/screenshots/05-start-followup-preview.png"),
   office3d: imgDataUri("docs/screenshots/06-agent-office-3d.png"),
   officePicker: imgDataUri("docs/screenshots/07-agent-office-picker.png"),
   tabsCheck: imgDataUri("docs/screenshots/08-scholarship-detail-tabs.png"),
@@ -73,13 +83,121 @@ const IMG = {
   sourceAtlas: imgDataUri("docs/screenshots/16-about-source-atlas.png"),
 };
 
-function runningHeader(leftTitle, rightStatus) {
+const ICON_SVG_RAW = readInlineSvg("frontend/app/icon.svg");
+
+function compassIcon(px) {
+  return ICON_SVG_RAW.replace(
+    "<svg ",
+    `<svg width="${px}" height="${px}" style="display:block; flex:0 0 auto;" `,
+  );
+}
+
+const DIAGRAMS = {
+  fig1: readInlineSvg(
+    ".claude/handoff/stack-2026-proposal/diagrams/fig1-survey-readiness.svg",
+    'class="diagram-svg"',
+  ),
+  fig2: readInlineSvg(
+    ".claude/handoff/stack-2026-proposal/diagrams/fig2-overseas-workflow.svg",
+    'class="diagram-svg"',
+  ),
+  fig3: readInlineSvg(
+    ".claude/handoff/stack-2026-proposal/diagrams/fig3-architecture-sse.svg",
+    'class="diagram-svg"',
+  ),
+  fig4: readInlineSvg(
+    ".claude/handoff/stack-2026-proposal/diagrams/fig4-governance-loop.svg",
+    'class="diagram-svg"',
+  ),
+};
+
+function coverWavesSvg() {
   return `
-    <div class="running-header">
-      <span>Overseas · Team <strong>digendongtitut</strong> · ${leftTitle}</span>
-      <span><strong>${rightStatus}</strong></span>
+  <svg class="cover-bg-svg" viewBox="0 0 794 1123" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <!-- Soft sky-blue outer translucent sweep across top & right -->
+    <path d="M0,0 L794,0 L794,760 C720,695 660,590 648,445 C636,295 572,188 455,112 C345,42 195,28 0,58 Z" fill="#C8DFF4" fill-opacity="0.34" />
+    <!-- Mid ocean-blue sweeping curve top-right into lower-right -->
+    <path d="M185,0 L794,0 L794,685 C730,615 690,505 678,370 C665,228 602,132 480,68 C395,24 295,10 185,0 Z" fill="#6BA8DC" fill-opacity="0.40" />
+    <!-- Primary pelagic blue ribbon arc -->
+    <path d="M340,0 L794,0 L794,560 C742,485 712,382 698,275 C684,165 620,86 508,34 C455,10 398,2 340,0 Z" fill="#1B6CA8" fill-opacity="0.88" />
+    <!-- Seafoam teal accent ribbon gliding along the inner curve -->
+    <path d="M435,0 L794,0 L794,455 C754,395 732,310 720,225 C706,128 648,58 552,18 C515,4 475,0 435,0 Z" fill="#147A6F" fill-opacity="0.72" />
+    <!-- Deep harbour-navy crowning sweep top-right -->
+    <path d="M510,0 L794,0 L794,340 C764,282 746,214 734,148 C722,82 678,34 602,8 C572,-1 540,0 510,0 Z" fill="#07111F" fill-opacity="0.96" />
+    <!-- Lower-right soft translucent wave anchor behind bottom badge -->
+    <path d="M794,720 C735,792 676,888 612,965 C558,1030 492,1084 415,1123 L794,1123 Z" fill="#C8DFF4" fill-opacity="0.42" />
+    <path d="M794,812 C742,882 692,956 626,1022 C580,1068 532,1102 480,1123 L794,1123 Z" fill="#6BA8DC" fill-opacity="0.34" />
+    <path d="M794,915 C750,972 706,1024 646,1072 C614,1096 582,1112 552,1123 L794,1123 Z" fill="#1B6CA8" fill-opacity="0.22" />
+    <!-- Subtle top-left horizon hairline accent -->
+    <path d="M0,48 C145,22 295,28 430,86" fill="none" stroke="#6BA8DC" stroke-width="1.6" stroke-opacity="0.55" />
+    <path d="M0,62 C152,36 305,46 445,108" fill="none" stroke="#147A6F" stroke-width="1.1" stroke-opacity="0.35" />
+  </svg>`;
+}
+
+function interiorHeader(statusLabel) {
+  return `
+  <header class="page-wave-header">
+    <svg class="wave-svg-top" viewBox="0 0 794 84" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M0,0 L794,0 L794,54 C670,78 525,36 392,58 C258,80 124,42 0,66 Z" fill="#C8DFF4" fill-opacity="0.44" />
+      <path d="M0,0 L794,0 L794,42 C664,62 532,24 388,46 C246,68 118,30 0,52 Z" fill="#8AB8E6" fill-opacity="0.40" />
+      <path d="M0,0 L794,0 L794,28 C668,46 538,14 396,34 C252,54 126,18 0,38 Z" fill="#5A98D6" fill-opacity="0.36" />
+    </svg>
+    <div class="hdr-brand">
+      ${compassIcon(32)}
+      <span class="hdr-wordmark">OVERSEAS</span>
     </div>
-  `;
+    <div class="hdr-pill">
+      <span class="hdr-pill-kicker">STACK 2026 · Case 1</span>
+      <span class="hdr-pill-sep">|</span>
+      <strong class="hdr-pill-page">${statusLabel}</strong>
+    </div>
+  </header>`;
+}
+
+function interiorFooter(pageNum) {
+  return `
+  <footer class="page-wave-footer">
+    <svg class="wave-svg-bottom" viewBox="0 0 794 58" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M0,58 L794,58 L794,14 C664,-2 536,34 398,16 C260,-2 132,32 0,14 Z" fill="#C8DFF4" fill-opacity="0.44" />
+      <path d="M0,58 L794,58 L794,24 C662,10 532,42 396,26 C258,10 130,42 0,24 Z" fill="#8AB8E6" fill-opacity="0.40" />
+      <path d="M0,58 L794,58 L794,35 C664,24 536,50 398,36 C262,22 134,48 0,34 Z" fill="#5A98D6" fill-opacity="0.34" />
+    </svg>
+    <div class="ftr-page-num">${pageNum}</div>
+  </footer>`;
+}
+
+function twinMockupPair({
+  leftImg,
+  leftRoute,
+  leftAlt,
+  leftPos = "top center",
+  rightImg,
+  rightRoute,
+  rightAlt,
+  rightPos = "top center",
+  heightMm,
+  captionHtml,
+}) {
+  return `
+  <figure class="mockup-block">
+    <div class="mockup-pair">
+      <div class="device-bezel">
+        <div class="bezel-bar">
+          <span class="bezel-dots"><i></i><i></i><i></i></span>
+          <span class="bezel-url">${leftRoute}</span>
+        </div>
+        <img src="${leftImg}" alt="${leftAlt}" style="height:${heightMm}mm; object-position:${leftPos};" />
+      </div>
+      <div class="device-bezel">
+        <div class="bezel-bar">
+          <span class="bezel-dots"><i></i><i></i><i></i></span>
+          <span class="bezel-url">${rightRoute}</span>
+        </div>
+        <img src="${rightImg}" alt="${rightAlt}" style="height:${heightMm}mm; object-position:${rightPos};" />
+      </div>
+    </div>
+    <figcaption class="fig-caption">${captionHtml}</figcaption>
+  </figure>`;
 }
 
 function buildHtml(googleSansCss) {
@@ -107,10 +225,10 @@ function buildHtml(googleSansCss) {
   html, body {
     width: 210mm;
     background: #FFFFFF;
-    color: #1F1F1F;
+    color: #1E293B;
     font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 9.3pt;
-    line-height: 1.18;
+    font-size: 9.6pt;
+    line-height: 1.30;
   }
 
   .page {
@@ -118,11 +236,9 @@ function buildHtml(googleSansCss) {
     height: 297mm;
     position: relative;
     overflow: hidden;
+    background: #FFFFFF;
     page-break-after: always;
     break-after: page;
-    background-image: url("${IMG.stationeryInterior}");
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
   }
 
   .page:last-of-type {
@@ -130,288 +246,684 @@ function buildHtml(googleSansCss) {
     break-after: auto;
   }
 
-  .page-cover {
-    background-image: url("${IMG.stationeryCover}");
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
+  /* ===================================================================== */
+  /* COVER PAGE (PAGE 1): MLAKU-INSPIRED OVERSEAS MARITIME COVER           */
+  /* ===================================================================== */
+  .cover-bg-svg {
+    position: absolute;
+    inset: 0;
+    width: 210mm;
+    height: 297mm;
+    display: block;
+    z-index: 1;
+    pointer-events: none;
   }
 
-  .cover-card {
+  .cover-left {
     position: absolute;
-    top: 171mm;
-    bottom: 39mm;
+    top: 20mm;
     left: 20mm;
-    right: 20mm;
-    background: #FFFFFF;
-    border-radius: 16px;
-    padding: 13px 18px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
-    border: 1px solid #CBD5E1;
+    width: 112mm;
+    z-index: 4;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+  }
+
+  .cover-kicker {
+    font-size: 10.2pt;
+    font-weight: 700;
+    color: #0D253F;
+    letter-spacing: 0.01em;
+    line-height: 1.25;
+    width: 132mm;
+    white-space: nowrap;
+    margin-bottom: 13mm;
+  }
+
+  .cover-brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 6.5mm;
+  }
+
+  .cover-logo-wrap {
+    filter: drop-shadow(0 6px 14px rgba(7, 17, 31, 0.16));
+  }
+
+  .cover-brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .cover-brand-name {
+    font-size: 13pt;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: #0D253F;
+    line-height: 1.1;
+  }
+
+  .cover-brand-sub {
+    font-size: 8.2pt;
+    font-weight: 500;
+    color: #1B6CA8;
+    letter-spacing: 0.03em;
+  }
+
+  .cover-title {
+    font-size: 20.5pt;
+    font-weight: 700;
+    line-height: 1.18;
+    color: #0D253F;
+    max-width: 112mm;
+    margin-bottom: 7mm;
+  }
+
+  .cover-divider {
+    width: 34mm;
+    height: 2.6px;
+    background: linear-gradient(90deg, #1B6CA8 0%, #147A6F 100%);
+    border-radius: 2px;
+    margin-bottom: 8mm;
+  }
+
+  .cover-team-block {
+    max-width: 90mm;
+    display: flex;
+    flex-direction: column;
+    gap: 1.6mm;
+  }
+
+  .cover-team-heading {
+    font-size: 10.6pt;
+    font-weight: 700;
+    color: #0D253F;
+    margin-bottom: 1mm;
+  }
+
+  .cover-member-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1.4mm;
+    font-size: 10pt;
+    line-height: 1.32;
+    color: #1E293B;
+    margin-bottom: 4.5mm;
+  }
+
+  .cover-member-leader {
+    font-style: italic;
+    color: #1B6CA8;
+    font-weight: 500;
+  }
+
+  .cover-meta-line {
+    font-size: 8.9pt;
+    line-height: 1.42;
+    color: #334155;
+  }
+
+  .cover-meta-line strong {
+    color: #0D253F;
+  }
+
+  .cover-meta-line code {
+    font-family: "Google Sans Mono", Consolas, monospace;
+    font-size: 8.2pt;
+    background: #EFF6FC;
+    color: #0D253F;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  .cover-org-line {
+    margin-top: 4.5mm;
+    font-size: 9.6pt;
+    font-weight: 700;
+    color: #0D253F;
+    letter-spacing: 0.02em;
+  }
+
+  .cover-medallion-upper {
+    position: absolute;
+    width: 76mm;
+    height: 76mm;
+    top: 66mm;
+    right: -4mm;
+    border-radius: 50%;
     overflow: hidden;
+    border: 4px solid #FFFFFF;
+    box-shadow: 0 10px 26px rgba(7, 17, 31, 0.16);
+    background: #07111F;
+    z-index: 3;
+  }
+
+  .cover-medallion-lower {
+    position: absolute;
+    width: 108mm;
+    height: 108mm;
+    top: 132mm;
+    right: -10mm;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 5px solid #FFFFFF;
+    box-shadow: 0 14px 32px rgba(7, 17, 31, 0.20);
+    background: #07111F;
+    z-index: 2;
+  }
+
+  .cover-medallion-upper img,
+  .cover-medallion-lower img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    display: block;
+  }
+
+  .cover-year-quarter {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 52mm;
+    height: 52mm;
+    z-index: 5;
+    line-height: 0;
+  }
+
+  .cover-year-quarter svg {
+    display: block;
+  }
+
+  .cover-bottom-pill {
+    position: absolute;
+    bottom: 11mm;
+    right: 14mm;
+    z-index: 5;
+    background: #FFFFFF;
+    border: 1px solid #D5E4F3;
+    border-radius: 999px;
+    padding: 5px 15px 5px 8px;
+    box-shadow: 0 6px 18px rgba(7, 17, 31, 0.12);
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .cover-pill-brand {
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    color: #0D253F;
+  }
+
+  .cover-pill-div {
+    width: 1px;
+    height: 16px;
+    background: #CBD5E1;
+  }
+
+  .cover-pill-event {
+    font-size: 8.4pt;
+    font-weight: 700;
+    color: #1B6CA8;
+  }
+
+  /* ===================================================================== */
+  /* INTERIOR PAGES (PAGES 2-14): LAYERED OCEAN-WAVE HEADER & FOOTER       */
+  /* ===================================================================== */
+  .page-wave-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 210mm;
+    height: 22mm;
+    z-index: 2;
+  }
+
+  .wave-svg-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 210mm;
+    height: 22mm;
+    display: block;
+  }
+
+  .hdr-brand {
+    position: absolute;
+    left: 14mm;
+    top: 3.5mm;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    z-index: 3;
+  }
+
+  .hdr-wordmark {
+    font-size: 9.6pt;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: #0D253F;
+  }
+
+  .hdr-pill {
+    position: absolute;
+    right: 14mm;
+    top: 4.5mm;
+    z-index: 3;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #C8DFF4;
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-size: 7.5pt;
+    line-height: 1.2;
+    color: #0D253F;
+    box-shadow: 0 2px 6px rgba(13, 37, 63, 0.06);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hdr-pill-kicker {
+    color: #475569;
+    font-weight: 500;
+  }
+
+  .hdr-pill-sep {
+    color: #CBD5E1;
+  }
+
+  .hdr-pill-page {
+    color: #0D253F;
+    font-weight: 700;
+  }
+
+  .page-wave-footer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 210mm;
+    height: 15mm;
+    z-index: 2;
+  }
+
+  .wave-svg-bottom {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 210mm;
+    height: 15mm;
+    display: block;
+  }
+
+  .ftr-page-num {
+    position: absolute;
+    bottom: 3.8mm;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: "Google Sans", sans-serif;
+    font-size: 9.8pt;
+    font-weight: 700;
+    color: #0D253F;
+    z-index: 3;
   }
 
   .sheet-inner {
     position: absolute;
-    top: 29.5mm;
-    bottom: 25.5mm;
-    left: 20.5mm;
-    right: 20.5mm;
+    top: 24.5mm;
+    bottom: 18.5mm;
+    left: 21mm;
+    right: 21mm;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 3.8px;
+    gap: 4.5px;
+    z-index: 3;
   }
 
-  .petal-page-num {
-    position: absolute;
-    bottom: 11mm;
-    right: 13.5mm;
-    width: 13mm;
-    text-align: center;
-    color: #FFFFFF;
-    font-family: "Google Sans", sans-serif;
-    font-weight: 700;
-    font-size: 12.5pt;
-    line-height: 1;
-  }
-
-  .running-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 7.8pt;
-    color: #64748B;
-    border-bottom: 1px solid #E2E8F0;
-    padding-bottom: 3px;
-    margin-bottom: 2px;
-    flex: 0 0 auto;
-  }
-
+  /* ===================================================================== */
+  /* ACADEMIC TYPOGRAPHY, MLAKU OCEAN TABLES, DIAGRAMS & MOCKUPS           */
+  /* ===================================================================== */
   h1.sec-title {
     font-family: "Google Sans", sans-serif;
-    font-size: 12.6pt;
+    font-size: 13pt;
     font-weight: 700;
-    color: #1F1F1F;
-    line-height: 1.15;
+    color: #0D253F;
+    line-height: 1.18;
+    padding-bottom: 2.5px;
+    border-bottom: 1.2px solid #D7E8F9;
     margin-bottom: 1px;
   }
 
   h2.sub-title {
     font-family: "Google Sans", sans-serif;
-    font-size: 9.4pt;
+    font-size: 10pt;
     font-weight: 700;
-    color: #1A73E8;
-    line-height: 1.15;
+    color: #1B6CA8;
+    line-height: 1.2;
     margin-top: 2px;
   }
 
   p.prose {
-    font-size: 8.85pt;
-    line-height: 1.18;
-    color: #1F1F1F;
+    font-size: 9.05pt;
+    line-height: 1.26;
+    color: #1E293B;
     text-align: justify;
   }
 
   p.prose-sm {
-    font-size: 8.3pt;
-    line-height: 1.16;
-    color: #1F1F1F;
+    font-size: 8.6pt;
+    line-height: 1.24;
+    color: #1E293B;
     text-align: justify;
   }
 
-  table.gdoc-tbl {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 7.55pt;
-    line-height: 1.14;
-    color: #1F1F1F;
+  p.prose-xs {
+    font-size: 7.95pt;
+    line-height: 1.20;
+    color: #1E293B;
+    text-align: justify;
   }
 
-  table.gdoc-tbl th,
-  table.gdoc-tbl td {
+  table.mlaku-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.75pt;
+    line-height: 1.18;
+    color: #1E293B;
+  }
+
+  table.mlaku-tbl th,
+  table.mlaku-tbl td {
     border: 1px solid #94A3B8;
-    padding: 3px 5.5px;
+    padding: 3.2px 5.5px;
     vertical-align: top;
     text-align: left;
   }
 
-  table.gdoc-tbl th {
+  table.mlaku-tbl th {
+    background: #D7E8F9;
+    color: #0D253F;
     font-weight: 700;
-    color: #1F1F1F;
   }
 
-  table.tbl-dense {
-    font-size: 7.05pt;
-    line-height: 1.09;
+  table.mlaku-tbl.tbl-soft th {
+    background: #E8F1FB;
   }
 
-  table.tbl-dense th,
-  table.tbl-dense td {
+  table.mlaku-tbl.tbl-dense {
+    font-size: 7.25pt;
+    line-height: 1.14;
+  }
+
+  table.mlaku-tbl.tbl-dense th,
+  table.mlaku-tbl.tbl-dense td {
+    padding: 2.3px 4.8px;
+  }
+
+  table.mlaku-tbl.tbl-compact {
+    font-size: 6.95pt;
+    line-height: 1.10;
+  }
+
+  table.mlaku-tbl.tbl-compact th,
+  table.mlaku-tbl.tbl-compact td {
     padding: 2.0px 4.2px;
   }
 
-  table.tbl-green th { background: #D9EAD3; }
-  table.tbl-blue th { background: #C9DAF8; }
-  table.tbl-yellow th { background: #FFF2CC; }
-  table.tbl-rose th { background: #F4CCCC; }
-  table.tbl-slate th { background: #F4F7FB; }
   td.key-col {
-    background: #F4F7FB;
+    background: #F4F8FD;
     font-weight: 700;
-    color: #1F1F1F;
+    color: #0D253F;
   }
 
   .note-box {
-    background: #F8FAFC;
-    border: 1px solid #CBD5E1;
+    background: #F5F9FE;
+    border: 1px solid #BFD7F0;
     border-radius: 6px;
-    padding: 4.5px 7px;
-    font-size: 7.85pt;
-    line-height: 1.15;
-    color: #1F1F1F;
+    padding: 5px 8px;
+    font-size: 8.0pt;
+    line-height: 1.22;
+    color: #1E293B;
+    text-align: justify;
   }
 
   .two-col {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    gap: 7px;
   }
 
   .three-col {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
+    gap: 6px;
+  }
+
+  .three-col p.prose-xs {
+    text-align: left;
   }
 
   .panel-box {
     border: 1px solid #CBD5E1;
     border-radius: 6px;
-    padding: 4.5px 6.5px;
+    padding: 4.5px 7px;
     background: #FFFFFF;
   }
 
+  .panel-box.panel-tint {
+    background: #F8FBFF;
+    border-color: #C8DFF4;
+  }
+
+  .panel-box.panel-warm {
+    background: #FDFBF5;
+    border-color: #E2D5B5;
+  }
+
   .panel-title {
-    font-size: 8.1pt;
+    font-size: 8.3pt;
     font-weight: 700;
-    color: #1A73E8;
+    color: #0D253F;
     margin-bottom: 2px;
   }
 
-  .shot-grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
+  /* Inline SVG Diagram Figure Wrapper */
+  .diagram-figure {
+    border: 1px solid #D5E4F3;
+    border-radius: 8px;
+    background: #FFFFFF;
+    padding: 4px 6px 3.5px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
 
-  .shot-grid-2 {
+  .diagram-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .fig-caption {
+    font-size: 7.45pt;
+    line-height: 1.18;
+    color: #334155;
+    text-align: center;
+    margin-top: 3px;
+  }
+
+  /* MLAKU-Style Dark-Bezel Twin Tablet/Browser Mockups */
+  .mockup-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5px;
+  }
+
+  .mockup-pair {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    gap: 8px;
   }
 
-  .shot-box {
-    border: 1px solid #CBD5E1;
-    border-radius: 5px;
-    overflow: hidden;
-    background: #F8FAFC;
+  .device-bezel {
+    background: #0D1B2A;
+    border-radius: 7px;
+    padding: 3.5px 4px 4px 4px;
+    box-shadow: 0 4px 10px rgba(7, 17, 31, 0.14);
     display: flex;
     flex-direction: column;
   }
 
-  .shot-box img {
+  .bezel-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 3px 2.5px 3px;
+  }
+
+  .bezel-dots {
+    display: inline-flex;
+    gap: 2.5px;
+  }
+
+  .bezel-dots i {
+    display: block;
+    width: 3.8px;
+    height: 3.8px;
+    border-radius: 50%;
+    background: #475569;
+  }
+
+  .bezel-url {
+    font-family: "Google Sans Mono", Consolas, monospace;
+    font-size: 6.1pt;
+    color: #94A3B8;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .device-bezel img {
     width: 100%;
-    height: 25.5mm;
     object-fit: cover;
     object-position: top center;
     display: block;
-    border-bottom: 1px solid #CBD5E1;
-  }
-
-  .shot-cap {
-    padding: 2.5px 5px;
-    font-size: 6.95pt;
-    line-height: 1.1;
-    color: #334155;
+    border-radius: 3.5px;
+    background: #07111F;
   }
 
   code {
     font-family: "Google Sans Mono", Consolas, monospace;
-    font-size: 0.91em;
-    background: #F1F5F9;
+    font-size: 0.89em;
+    background: #EFF5FB;
     padding: 0.5px 2.5px;
     border-radius: 2px;
-    color: #0F172A;
+    color: #0D253F;
   }
 
   ul.clean-list {
     padding-left: 13px;
-    font-size: 7.45pt;
-    line-height: 1.12;
-    color: #1F1F1F;
+    font-size: 7.55pt;
+    line-height: 1.16;
+    color: #1E293B;
   }
 
   ul.clean-list li {
-    margin-bottom: 1.5px;
+    margin-bottom: 1.8px;
+  }
+
+  .formula-strip {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+    padding: 3px 6px;
+    font-family: "Google Sans Mono", Consolas, monospace;
+    font-size: 7.0pt;
+    color: #0D253F;
+    margin: 2.5px 0;
   }
 
   .ref-list {
     display: flex;
     flex-direction: column;
-    gap: 2.4px;
-    font-size: 7.25pt;
-    line-height: 1.13;
-    color: #1F1F1F;
-    text-align: justify;
+    gap: 2.6px;
+    font-size: 7.3pt;
+    line-height: 1.15;
+    color: #1E293B;
+    text-align: left;
   }
 </style>
 </head>
 <body>
 
 <!-- ===================================================================== -->
-<!-- PAGE 1: COVER PAGE (EXCLUDED FROM 10-PAGE CONTENT LIMIT)              -->
+<!-- PAGE 1: BESPOKE OVERSEAS COVER PAGE (EXCLUDED FROM 10-PAGE LIMIT)     -->
 <!-- ===================================================================== -->
 <section class="page page-cover" id="page-01" data-page="1">
-  <div class="cover-card">
-    <div>
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:8pt; color:#475569; margin-bottom:3px;">
-        <span><strong>Semifinal Phase Project Proposal</strong> · 30 November 2026</span>
-        <span>Theme: “Agent of the Ocean: Vibing Beyond the Code”</span>
+  ${coverWavesSvg()}
+
+  <div class="cover-left">
+    <div class="cover-kicker">STACK 2026 Semifinal Proposal · Case 1: Smarter Campus and Learning</div>
+
+    <div class="cover-brand-lockup">
+      <div class="cover-logo-wrap">${compassIcon(68)}</div>
+      <div class="cover-brand-text">
+        <span class="cover-brand-name">OVERSEAS</span>
+        <span class="cover-brand-sub">Rules First, AI Second · Scholarship Readiness</span>
       </div>
-      <div style="font-size:12.4pt; font-weight:700; color:#1F1F1F; line-height:1.16; margin-bottom:6px;">
-        Overseas: Multi-Agent Scholarship Readiness Assessment and Personalized Study-Abroad Planner
-      </div>
-      <table class="gdoc-tbl tbl-slate" style="font-size:8.0pt; line-height:1.16;">
-        <tbody>
-          <tr>
-            <td class="key-col" style="width:24%;">Team name</td>
-            <td><strong>digendongtitut</strong></td>
-          </tr>
-          <tr>
-            <td class="key-col">Project title</td>
-            <td>Overseas: Multi-Agent Scholarship Readiness Assessment and Personalized Study-Abroad Planner</td>
-          </tr>
-          <tr>
-            <td class="key-col">Selected case</td>
-            <td><strong>Case 1: Smarter Campus and Learning</strong> (Fragmented scholarship and opportunity information)</td>
-          </tr>
-          <tr>
-            <td class="key-col">Members</td>
-            <td>Arya Bisma Putra Refman (leader), Ica Zika Hamizah, Ni'mah Fauziyyah Atok, Aditya Reza Daffansyah</td>
-          </tr>
-          <tr>
-            <td class="key-col">Repository</td>
-            <td><code>https://github.com/ITHACKITS/GDGOC-ITB</code> (Dataset <code>2026.11.20-seed</code> · SHA-256 <code>9084f564</code> · 184/184 tests passing)</td>
-          </tr>
-        </tbody>
-      </table>
     </div>
-    <div style="font-size:7.35pt; color:#475569; display:flex; justify-content:space-between; border-top:1px solid #E2E8F0; padding-top:4px;">
-      <span>Cover Page (Excluded from 10-Page Content Limit per STACK 2026 Handbook, p. 12)</span>
-      <span>Content Pages: pp. 2–11 (10 Pages) · References: pp. 12–13 · Declaration: p. 14</span>
+
+    <h1 class="cover-title">Overseas: Multi-Agent Scholarship Readiness Assessment and Personalized Study-Abroad Planner</h1>
+    <div class="cover-divider"></div>
+
+    <div class="cover-team-block">
+      <div class="cover-team-heading">Team <code>digendongtitut</code>:</div>
+      <ul class="cover-member-list">
+        <li>Arya Bisma Putra Refman <span class="cover-member-leader">(Leader)</span></li>
+        <li>Ica Zika Hamizah</li>
+        <li>Ni'mah Fauziyyah Atok</li>
+        <li>Aditya Reza Daffansyah</li>
+      </ul>
+
+      <div class="cover-meta-line"><strong>Repository:</strong> <code>https://github.com/ITHACKITS/GDGOC-ITB</code></div>
+      <div class="cover-meta-line"><strong>Theme:</strong> <em>"Agent of the Ocean: Vibing Beyond the Code"</em></div>
+      <div class="cover-meta-line"><strong>Snapshot:</strong> <code>2026.11.20-seed</code> · 184/184 Tests</div>
+      <div class="cover-org-line">GDGoC ITB · STACK 2026 · Bandung, 2026</div>
     </div>
+  </div>
+
+  <!-- Dual Overlapping Circular Visual Medallions -->
+  <div class="cover-medallion-upper">
+    <img src="${IMG.office3d}" alt="Overseas 3D Isometric Agent Office" />
+  </div>
+  <div class="cover-medallion-lower">
+    <img src="${IMG.hero}" alt="Overseas Moonlit Horizon Hero" />
+  </div>
+
+  <!-- Bottom-Left Deep Harbour Navy Quarter-Circle -->
+  <div class="cover-year-quarter">
+    <svg viewBox="0 0 196 196" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" aria-label="Year 2026">
+      <path d="M0,196 L0,10 A186,186 0 0,1 186,196 Z" fill="#07111F" />
+      <path d="M0,196 L0,24 A172,172 0 0,1 172,196" fill="none" stroke="#1B6CA8" stroke-width="1.8" stroke-opacity="0.45" />
+      <text x="26" y="128" transform="rotate(-90 26 128)" fill="#93C5FD" font-family="Google Sans, sans-serif" font-size="11.5" font-weight="700" letter-spacing="4.2">YEAR</text>
+      <text x="50" y="122" fill="#5BB5E5" font-family="Google Sans, sans-serif" font-size="48" font-weight="700" letter-spacing="-1">20</text>
+      <text x="50" y="168" fill="#38BDF8" font-family="Google Sans, sans-serif" font-size="48" font-weight="700" letter-spacing="-1">26</text>
+    </svg>
+  </div>
+
+  <!-- Bottom-Right Clean White Rounded Pill Badge -->
+  <div class="cover-bottom-pill">
+    ${compassIcon(28)}
+    <span class="cover-pill-brand">OVERSEAS</span>
+    <span class="cover-pill-div"></span>
+    <span class="cover-pill-event">STACK 2026 · GDGoC ITB</span>
   </div>
 </section>
 
@@ -419,12 +931,12 @@ function buildHtml(googleSansCss) {
 <!-- PAGE 2 (CONTENT PAGE 1 OF 10): SECTION 1. PROJECT & TEAM IDENTITY     -->
 <!-- ===================================================================== -->
 <section class="page" id="page-02" data-page="2">
+  ${interiorHeader("Content Page 1 of 10")}
   <div class="sheet-inner">
-    ${runningHeader("Section 1. Project and Team Identity", "Content Page 1 of 10")}
     <h1 class="sec-title">1. Project and Team Identity</h1>
 
     <h2 class="sub-title">1.1 Project, Case, and Registered Team Responsibilities</h2>
-    <table class="gdoc-tbl tbl-green tbl-dense">
+    <table class="mlaku-tbl tbl-dense">
       <thead>
         <tr>
           <th style="width:24%;">Identity Attribute</th>
@@ -438,7 +950,7 @@ function buildHtml(googleSansCss) {
         </tr>
         <tr>
           <td class="key-col">Team Name &amp; Case</td>
-          <td><code>digendongtitut</code> · <strong>Case 1: Smarter Campus and Learning</strong> (Addressing the first problem listed under Case 1 on Handbook p. 4: <em>“Fragmented scholarship and opportunity information”</em>)</td>
+          <td><code>digendongtitut</code> · <strong>Case 1: Smarter Campus and Learning</strong> (Addressing the first challenge problem on Handbook p. 4: <em>"Fragmented scholarship and opportunity information"</em>)</td>
         </tr>
         <tr>
           <td class="key-col">Arya Bisma Putra Refman<br/>(Team Leader · <code>main</code>)</td>
@@ -464,44 +976,46 @@ function buildHtml(googleSansCss) {
     </table>
 
     <h2 class="sub-title">1.2 Executive Summary and Direct Alignment with Case 1 (Handbook p. 4)</h2>
-    <p class="prose-sm">
-      Page 4 of the STACK 2026 Handbook defines <strong>Case 1: Smarter Campus and Learning</strong> around digital solutions that reduce barriers in the student journey and names <strong>“Fragmented scholarship and opportunity information”</strong> as its first example problem for students, peer mentors, and campus organizations. UNESCO UIS and IIE Open Doors record roughly 59,000 to 62,828 Indonesian tertiary students enrolled abroad annually [21], [22], while Kemdiktisaintek PDDikti tracks over 9.3 to 10.7 million domestic university students [23] competing for selective postgraduate awards such as LPDP, which has funded 54,149 to 58,360 cumulative degree awardees since 2013 against tens of thousands of annual applicants [24].
+    <p class="prose">
+      Page 4 of the STACK 2026 Handbook defines <strong>Case 1: Smarter Campus and Learning</strong> around digital solutions that reduce barriers in the student journey and names <strong>"Fragmented scholarship and opportunity information"</strong> as its first example problem for students, peer mentors, and campus organizations. UNESCO UIS and IIE Open Doors record roughly 59,000 to 62,828 Indonesian tertiary students enrolled abroad annually [21], [22], while Kemdiktisaintek PDDikti tracks over 9.3 to 10.7 million domestic university students [23] competing for selective postgraduate awards such as LPDP, which has funded 54,149 to 58,360 cumulative degree awardees since 2013 against tens of thousands of annual applicants [24].
     </p>
-    <p class="prose-sm">
-      Applying for scholarships such as <strong>LPDP SHARE and STEM Industri Strategis</strong> [6], [7], <strong>Chevening</strong> [8], <strong>Fulbright Master’s</strong> [9], <strong>Australia Awards</strong> [10], <strong>MEXT Research</strong> [11], and <strong>DAAD EPOS</strong> [12] requires an applicant to satisfy interacting rules across <strong>seven readiness areas</strong>: <em>eligibility, academic standing, standardized tests, work experience, application documents, post-study commitments, and selection stages</em> [1]. In our online survey of <strong><em>N</em> = 54 Indonesian students (7–9 November 2026) [1]</strong>, <strong>69% (37/54)</strong> stated that requirements are scattered across dozens of websites, PDFs, and social media threads, <strong>65% (35/54)</strong> lacked reliable destination living-cost data, and <strong>48% (26/54)</strong> were confused by requirement conversions such as GPA scales [19], 2-year language score validity windows [2], and Chevening’s 2,800-hour work threshold [3]. Passive announcement blogs such as INDBeasiswa [4] and Mastersportal [5] leave students to check readiness manually, commercial agencies charge Rp 5 million to Rp 25 million, and generic LLM chatbots frequently hallucinate policy thresholds or fabricated match percentages [31].
+    <p class="prose">
+      Applying for scholarships such as <strong>LPDP SHARE and STEM Industri Strategis</strong> [6], [7], <strong>Chevening</strong> [8], <strong>Fulbright Master's</strong> [9], <strong>Australia Awards</strong> [10], <strong>MEXT Research</strong> [11], and <strong>DAAD EPOS</strong> [12] requires satisfying coupled rules across <strong>seven readiness areas</strong>: <em>eligibility, academic standing, standardized tests, work experience, application documents, post-study commitments, and selection stages</em> [1]. In our online survey of <strong><em>N</em> = 54 Indonesian students (7–9 November 2026) [1]</strong>, <strong>69% (37/54)</strong> stated that requirements are scattered across websites, PDFs, and social media, <strong>65% (35/54)</strong> lacked reliable living-cost data, and <strong>48% (26/54)</strong> were confused by conversions such as GPA scales [19], 2-year language validity windows [2], and Chevening's 2,800-hour work threshold [3]. Passive blogs such as INDBeasiswa [4] and Mastersportal [5] leave applicants to self-audit manually, commercial consultancies charge Rp 5 million to Rp 25 million, and generic LLM chatbots frequently hallucinate policy thresholds or fabricated match percentages [31].
     </p>
-    <p class="prose-sm">
-      <strong>Overseas</strong> converts fragmented scholarship rules into one personalized readiness workspace using a neuro-symbolic <strong>“Rules First, AI Second”</strong> architecture [31], [32]. On <code>/start</code>, after granting explicit consent under <strong>Indonesian UU PDP (Law No. 27/2022, Art. 20)</strong> [36], a student drops a CV (<code>PDF</code>, <code>DOCX</code>, <code>PNG/JPG/WEBP</code>, or <code>TXT</code>) or loads one of 7 synthetic demo dossiers. Our 3-tier local extraction cascade parses academic, language, and work facts at zero LLM token cost and prompts only for missing profile fields. Next, our exact-decimal deterministic rules engine evaluates <strong>68 encoded rules</strong> across <strong>13 predicate types</strong> for <strong>15 shipped scholarship schemes</strong> [6]–[20], returning auditable verdicts (<code>Met</code>, <code>Partly met</code>, <code>Not met</code>, <code>Unknown</code>) with official portal links and truthful verification badges (<code>0 Verified</code> in seed mode). Inside our Three.js <strong>3D Agent Office (<code>/office</code>)</strong>, <code>Postmaster</code> coordinates 6 domain specialists over a 2-wave batched Gemini 2.5 Flash SSE stream to populate a <strong>6-tab workspace</strong> (<em>Check, To do, Timeline, Costs, Documents, Community</em>), review essays against scheme rubrics, compare stipends against government living-cost benchmarks (UKVI, JASSO, DAAD) on a <strong>Natural Earth World Map (<code>/map</code>)</strong> [33]–[35], and store saved plans locally in a <strong>WebGL Butterfly Koi Pond (<code>/plans</code>)</strong>.
+    <p class="prose">
+      <strong>Overseas</strong> turns fragmented scholarship rules into one auditable readiness workspace using a neuro-symbolic <strong>"Rules First, AI Second"</strong> architecture [31], [32]. On <code>/start</code>, after explicit consent under <strong>Indonesian UU PDP (Law No. 27/2022, Art. 20)</strong> [36], a student drops a CV (<code>PDF</code>, <code>DOCX</code>, <code>PNG/JPG/WEBP</code>, or <code>TXT</code>) or selects one of 7 synthetic demo dossiers. Our 3-tier local extraction cascade parses academic, language, and work facts at zero LLM token cost and asks only missing profile fields. Next, our exact-decimal deterministic rules engine evaluates <strong>68 encoded rules</strong> across <strong>13 predicate types</strong> for <strong>15 shipped scholarship schemes</strong> [6]–[20], returning 4-state verdicts (<code>Met</code>, <code>Partly met</code>, <code>Not met</code>, <code>Unknown</code>) with official portal links and transparent verification badges (<code>0 Verified</code> in seed mode). Inside our Three.js <strong>3D Agent Office (<code>/office</code>)</strong>, <code>Postmaster</code> orchestrates 6 domain specialists over a 2-wave batched Gemini 2.5 Flash SSE stream to populate a <strong>6-tab workspace</strong> (<em>Check, To do, Timeline, Costs, Documents, Community</em>), audit essays against rubrics, compare stipends against government living-cost benchmarks (UKVI, JASSO, DAAD) on a <strong>Natural Earth World Map (<code>/map</code>)</strong> [33]–[35], and archive saved plans locally in a <strong>WebGL Butterfly Koi Pond (<code>/plans</code>)</strong>.
     </p>
 
     <div class="note-box">
-      <strong>Honesty and Verification Commitment (Handbook p. 4 &amp; p. 9 Rules 5–7):</strong> Overseas is a preparation workspace, not an official selection authority, and never outputs percentage match scores [31]. All 68 rules in our seed dataset are transparently badged <code>0 Verified</code> and governed by our <strong>§0.5 Effective Severity Cap</strong> so no unverified rule can issue a false hard rejection. We verify our system with <strong>184/184 passing automated tests</strong> today and a counterbalanced <strong>20-student synthetic-CV trial (9–14 Dec 2026)</strong> measuring <strong>&ge;50% shorter preparation time</strong>, <strong>&ge;90% verdict agreement</strong>, and <strong>&lt;1 hour source-change flagging</strong>.
+      <strong>Honesty and Verification Commitment (Handbook p. 4 &amp; p. 9 Rules 5–7):</strong> Overseas is a preparation workspace, not an official selection authority, and never outputs percentage match scores [31]. All 68 rules in our seed dataset are visibly badged <code>0 Verified</code> and governed by our <strong>§0.5 Effective Severity Cap</strong> so no unverified rule can issue a false hard rejection. We verify Overseas with <strong>184/184 passing automated tests</strong> today and a counterbalanced <strong>20-student synthetic-CV trial (9–14 Dec 2026)</strong> targeting <strong>&ge;50% shorter prep time</strong>, <strong>&ge;90% verdict agreement</strong>, and <strong>&lt;1 hour source-change flagging</strong>.
     </div>
   </div>
-  <div class="petal-page-num">1</div>
+  ${interiorFooter(1)}
 </section>
 
 <!-- ===================================================================== -->
 <!-- PAGE 3 (CONTENT PAGE 2 OF 10): SECTION 2A. PROBLEM & SURVEY (N=54)    -->
 <!-- ===================================================================== -->
 <section class="page" id="page-03" data-page="3">
+  ${interiorHeader("Content Page 2 of 10")}
   <div class="sheet-inner">
-    ${runningHeader("Section 2A. Problem Context and Empirical Evidence", "Content Page 2 of 10")}
     <h1 class="sec-title">2. Problem and User Analysis: Domain Complexity and Empirical Evidence</h1>
 
-    <h2 class="sub-title">2.1 Macro Mobility Gap, Administrative Burden, and the Seven Readiness Areas</h2>
+    <h2 class="sub-title">2.1 Macro Mobility Gap, Administrative Burden, and Primary Student Survey (N = 54) [1]</h2>
     <p class="prose-sm">
-      In public administration and education policy, Herd and Moynihan [25] classify the barriers facing benefit and scholarship applicants into three components of <strong>administrative burden</strong>: <em>learning costs</em> (discovering eligibility rules and cycle dates across scattered agencies), <em>compliance costs</em> (converting GPA scales, aggregating work hours, and gathering legalizations), and <em>psychological costs</em> (cognitive overload and anxiety under ambiguous criteria). Sweller’s <strong>Cognitive Load Theory</strong> [26] shows that unguided cross-referencing across dozens of constraint tables saturates human working memory with extraneous cognitive load. Empirical studies of student financial aid by Dynarski and Scott-Clayton [27] and Hoxby and Avery [29] further demonstrate that multi-attribute eligibility complexity acts as a regressive filter, causing qualified candidates, particularly first-generation and outer-province students outside major urban campuses [23], to abandon applications prematurely.
-    </p>
-    <p class="prose-sm">
-      To make scholarship readiness computable without losing policy nuance, Overseas models every scheme across <strong>seven interdependent readiness areas</strong>: (1) <strong>Eligibility</strong> (citizenship, Indonesia residency, dual-citizenship exclusions, and age cut-offs anchored to Dec 31 or April 1), (2) <strong>Academic Standing</strong> (minimum GPA on 4.00 or 100-point/4.30 scales [19] and field alignment), (3) <strong>Standardized Tests</strong> (IELTS, TOEFL iBT, TOEFL ITP, PTE, Duolingo, or JLPT minimums plus strict 2-year certificate validity windows), (4) <strong>Work Experience</strong> (post-graduation cumulative hours vs. calendar months), (5) <strong>Application Documents</strong> (conditional vs. unconditional LoA tracks, referee quotas, essay word caps, and health certificates), (6) <strong>Post-Study Commitments</strong> (mandatory return service in Indonesia vs. bond-free grants), and (7) <strong>Selection Stages</strong> (administrative, written exam, and interview gates).
+      In education policy, Herd and Moynihan [25] divide barriers facing scholarship applicants into three dimensions of <strong>administrative burden</strong>: <em>learning costs</em> (finding scattered ministerial and embassy eligibility clauses), <em>compliance costs</em> (converting GPA scales, aggregating work hours, and legalizing documents), and <em>psychological costs</em> (anxiety and self-disqualification under ambiguous rules). Sweller's <strong>Cognitive Load Theory</strong> [26] shows that cross-checking dozens of constraint tables saturates working memory with extraneous load, while Dynarski and Scott-Clayton [27] and Hoxby and Avery [29] demonstrate that eligibility complexity disproportionately deters qualified outer-province and first-generation candidates [23]. To make readiness computable without losing policy nuance, Overseas decomposes every scheme into <strong>seven coupled readiness areas</strong>, grounded in our <strong><em>N</em> = 54 Indonesian student survey (7–9 Nov 2026) [1]</strong> summarized in <strong>Figure 2.1</strong>.
     </p>
 
-    <h2 class="sub-title">2.2 Multi-Constraint Complexity Across Our 15 Curated Official Portals ([6] to [20])</h2>
-    <table class="gdoc-tbl tbl-blue tbl-dense">
+    <figure class="diagram-figure">
+      ${DIAGRAMS.fig1}
+      <figcaption class="fig-caption"><strong>Figure 2.1.</strong> Primary Student Survey Findings (<em>N</em> = 54, 7–9 Nov 2026) [1] and the 7 Coupled Scholarship Readiness Areas Audited in Overseas <em>(Source: Author's Illustration)</em>.</figcaption>
+    </figure>
+
+    <h2 class="sub-title">2.2 Multi-Constraint Scholarship Complexity Across Our 15 Official Portals ([6] to [20])</h2>
+    <table class="mlaku-tbl tbl-dense">
       <thead>
         <tr>
-          <th style="width:20%;">Scholarship Scheme</th>
+          <th style="width:21%;">Scholarship Scheme</th>
           <th style="width:11%;">Rules &amp; Tier</th>
           <th>Interacting Official Constraints and Edge Cases Audited in Overseas</th>
           <th style="width:15%;">Official Source</th>
@@ -511,17 +1025,17 @@ function buildHtml(googleSansCss) {
         <tr>
           <td class="key-col">LPDP SHARE &amp; LPDP STEM Industri Strategis</td>
           <td><code>12 + 12 = 24</code><br/>Tier A</td>
-          <td>WNI only; 9 tracks (<code>umum</code>, <code>umum_dosen</code>, <code>cpns_pns</code>, <code>pns_fungsional</code>, <code>tni_polri</code>, <code>afirmasi_papua</code>, <code>afirmasi_daerah</code>, <code>afirmasi_prasejahtera</code>, <code>afirmasi_disabilitas</code>); Umum age caps <strong>35</strong> (S2) / <strong>40</strong> (S3) on Dec 31 (up to <strong>42–50</strong> for affirmation/lecturers); Umum GPA <strong>3.00</strong> (S2) / <strong>3.25</strong> (S3) (<strong>2.50/3.00</strong> affirmation); Overseas IELTS <strong>6.5/7.0</strong> or iBT <strong>80/94</strong> valid &le;2 years from <code>2026-09-22</code> (waived by Unconditional LoA); return service in Indonesia [2], [6], [7], [24].</td>
+          <td>WNI only; 9 tracks (<code>umum</code>, <code>umum_dosen</code>, <code>cpns_pns</code>, <code>pns_fungsional</code>, <code>tni_polri</code>, <code>afirmasi_papua</code>, <code>afirmasi_daerah</code>, <code>afirmasi_prasejahtera</code>, <code>afirmasi_disabilitas</code>); Umum age caps <strong>35</strong> (S2) / <strong>40</strong> (S3) on Dec 31 (up to <strong>42–50</strong> for affirmation/lecturers); Umum GPA <strong>3.00</strong> (S2) / <strong>3.25</strong> (S3) (<strong>2.50/3.00</strong> affirmation); Overseas IELTS <strong>6.5/7.0</strong> or iBT <strong>80/94</strong> valid &le;2 years from <code>2026-09-22</code> (waived by Unconditional LoA); Indonesia return service [2], [6], [7], [24].</td>
           <td>LPDP Kemenkeu RI [6], [7]</td>
         </tr>
         <tr>
           <td class="key-col">Chevening Scholarships (UK FCDO)</td>
           <td><code>10 rules</code><br/>Tier A</td>
-          <td>Indonesian citizen residing in ODA country; no dual British citizenship or UK government employment link; S1 completed &ge;2 years before <code>2026-10-06</code> close; <strong>&ge;2,800 hours</strong> post-graduation work experience across &ge;24 months (up to 15 periods across full-time, part-time, voluntary, or internship roles); 3 eligible UK master’s courses; unconditional offer by <code>2027-07-08</code>; 2-year return commitment [3], [8].</td>
+          <td>Indonesian citizen residing in ODA country; no dual British citizenship or UK government employment link; S1 completed &ge;2 years before <code>2026-10-06</code> close; <strong>&ge;2,800 hours</strong> post-graduation work experience across &ge;24 months (up to 15 periods across full-time, part-time, voluntary, or internship roles); 3 UK master's choices; unconditional offer by <code>2027-07-08</code>; 2-year return commitment [3], [8].</td>
           <td>Chevening Portal [3], [8]</td>
         </tr>
         <tr>
-          <td class="key-col">Fulbright Master’s (AMINEF)</td>
+          <td class="key-col">Fulbright Master's (AMINEF)</td>
           <td><code>10 rules</code><br/>Tier A</td>
           <td>Indonesian citizen residing in Indonesia (not US PR/citizen); S1 GPA <strong>&ge;3.00/4.00</strong>; baseline English <strong>TOEFL ITP 550, TOEFL iBT 80, IELTS 6.5, or Duolingo 125</strong> dated &lt;2 years before submission; 3 reference letters; J-1 two-year home-country residency commitment; active cycle deadline <code>2027-02-15 23:59 WIB</code> [9].</td>
           <td>AMINEF Indonesia [9]</td>
@@ -547,57 +1061,26 @@ function buildHtml(googleSansCss) {
       </tbody>
     </table>
 
-    <h2 class="sub-title">2.3 Primary Empirical Evidence: Online Survey of N = 54 Indonesian Students (7–9 Nov 2026) [1]</h2>
-    <table class="gdoc-tbl tbl-yellow tbl-dense">
-      <thead>
-        <tr>
-          <th style="width:45%;">Reported Scholarship Preparation Bottleneck (7–9 Nov 2026, <em>N</em> = 54) [1]</th>
-          <th style="width:13%;">Count</th>
-          <th style="width:12%;">Share</th>
-          <th>Implemented Capability in Overseas</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>1. Scholarship requirements are scattered across dozens of websites, PDFs, and social media</strong></td>
-          <td><code>37 / 54</code></td>
-          <td><strong>69%</strong> (68.5%)</td>
-          <td>Unified 15-scheme catalog (<code>data/dataset/</code>) and 7-area <code>Check</code> tab with official URLs [6]–[20].</td>
-        </tr>
-        <tr>
-          <td><strong>2. Lacked reliable destination living-cost information to compare against stipends</strong></td>
-          <td><code>35 / 54</code></td>
-          <td><strong>65%</strong> (64.8%)</td>
-          <td><code>Cartographer</code> <code>Costs</code> tab and <code>/map</code> studio grounded in UKVI, JASSO, and DAAD benchmarks [33]–[35].</td>
-        </tr>
-        <tr>
-          <td><strong>3. Confused by requirement conversions (GPA scales, test validity windows, work hours)</strong></td>
-          <td><code>26 / 54</code></td>
-          <td><strong>48%</strong> (48.1%)</td>
-          <td>Exact-decimal GPA converter (<code>gpa.ts</code>), 2-year test validity date math (<code>dates.ts</code>), and 2,800-hour aggregator [2], [3].</td>
-        </tr>
-      </tbody>
-    </table>
     <div class="note-box">
-      <strong>Methodological Honesty Disclosure (Handbook p. 9 Rule 5):</strong> As reported in our Preliminary Abstract [1], the <em>N</em> = 54 survey is a <strong>non-random convenience sample with self-reported online responses</strong> collected across Indonesian student networks. Exact fractions (<code>37/54</code>, <code>35/54</code>, <code>26/54</code>) are reported transparently as directional design evidence.
+      <strong>Methodological Honesty Disclosure (Handbook p. 9 Rule 5):</strong> As reported in our Preliminary Abstract [1], the <em>N</em> = 54 online survey (7–9 Nov 2026) is a <strong>non-random convenience sample with self-reported responses</strong> across Indonesian student networks. Exact fractions (<code>37/54</code> = 69%, <code>35/54</code> = 65%, <code>26/54</code> = 48%) are reported transparently as directional problem validation rather than a national census.
     </div>
   </div>
-  <div class="petal-page-num">2</div>
+  ${interiorFooter(2)}
 </section>
 
 <!-- ===================================================================== -->
 <!-- PAGE 4 (CONTENT PAGE 3 OF 10): SECTION 2B. PERSONAS & ALTERNATIVES    -->
 <!-- ===================================================================== -->
 <section class="page" id="page-04" data-page="4">
+  ${interiorHeader("Content Page 3 of 10")}
   <div class="sheet-inner">
-    ${runningHeader("Section 2B. Target Users and Analysis of Existing Alternatives", "Content Page 3 of 10")}
     <h1 class="sec-title">2. Problem and User Analysis: Target Users and Competitive Landscape</h1>
 
-    <h2 class="sub-title">2.4 Target User Personas Across the Case 1 Student Journey</h2>
+    <h2 class="sub-title">2.3 Target User Personas Across the Case 1 Student Journey</h2>
     <p class="prose-sm">
-      In alignment with <strong>Case 1: Smarter Campus and Learning</strong> (which identifies students, student organizations, peer mentors, and campus service users as target beneficiaries), Overseas supports three primary Indonesian applicant personas (all represented among our 7 synthetic demo dossiers on <code>/start</code>):
+      In direct alignment with <strong>Case 1: Smarter Campus and Learning</strong> (serving students, student organizations, peer mentors, and campus service users), Overseas supports three primary Indonesian applicant personas, each represented in our 7 synthetic demo dossiers on <code>/start</code>:
     </p>
-    <table class="gdoc-tbl tbl-green tbl-dense">
+    <table class="mlaku-tbl tbl-dense">
       <thead>
         <tr>
           <th style="width:22%;">Target User Persona</th>
@@ -610,14 +1093,14 @@ function buildHtml(googleSansCss) {
         <tr>
           <td class="key-col">Persona 1: High School Graduate / S1 Applicant</td>
           <td>18-year-old SMA graduate (mean report score 86/100, preparing first English exam) targeting <strong>GKS-U Korea</strong> [19], <strong>Stipendium Hungaricum</strong> [16], or <strong>Türkiye Bursları</strong> [17].</td>
-          <td>Cannot tell how an 86/100 high school grade maps to GKS-U’s <code>80/100</code> or <code>2.64/4.0</code> CGPA equivalence table [19] or when bilateral ministry routes open.</td>
+          <td>Cannot tell how an 86/100 high school grade maps to GKS-U's <code>80/100</code> or <code>2.64/4.0</code> CGPA equivalence table [19] or when bilateral ministry routes open.</td>
           <td>Normalizes 100-point and 4.00 scales, distinguishes Tier C listing-only schemes from Tier A rule-encoded schemes, and builds a 12-month backward-scheduled prep timeline [30].</td>
         </tr>
         <tr>
           <td class="key-col">Persona 2: Final-Year University Undergraduate</td>
           <td>22-year-old S1 Informatics senior (GPA 3.48/4.00, TOEFL ITP 560, 8 months part-time internship) targeting <strong>LPDP SHARE/STEM</strong> [6], [7], <strong>Chevening</strong> [8], or <strong>Erasmus Mundus</strong> [18].</td>
-          <td>Unsure whether TOEFL ITP 560 qualifies for overseas LPDP tracks and how part-time internship hours accumulate toward Chevening’s 2,800-hour threshold [3], [8].</td>
-          <td>Flags TOEFL ITP 560 as <code>Met</code> for domestic LPDP but <code>Not met</code> for overseas Master’s (needs IELTS &ge;6.5 or iBT &ge;80); computes exact remaining work-hour deficit for Chevening; compares UKVI London (<code>GBP 1,529/mo</code>) vs. outer-UK (<code>GBP 1,171/mo</code>) costs [33].</td>
+          <td>Unsure whether TOEFL ITP 560 qualifies for overseas LPDP tracks and how part-time internship hours accumulate toward Chevening's 2,800-hour threshold [3], [8].</td>
+          <td>Flags TOEFL ITP 560 as <code>Met</code> for domestic LPDP but <code>Not met</code> for overseas Master's (needs IELTS &ge;6.5 or iBT &ge;80); computes exact remaining work-hour deficit for Chevening; compares UKVI London (<code>GBP 1,529/mo</code>) vs. outer-UK (<code>GBP 1,171/mo</code>) costs [33].</td>
         </tr>
         <tr>
           <td class="key-col">Persona 3: Young Professional, Equity Applicant &amp; Peer Mentor</td>
@@ -628,11 +1111,11 @@ function buildHtml(googleSansCss) {
       </tbody>
     </table>
 
-    <h2 class="sub-title">2.5 Empirical Failure of Passive Directories and 8-Dimension Competitive Matrix</h2>
+    <h2 class="sub-title">2.4 Empirical Failure of Passive Directories and 8-Dimension Competitive Matrix</h2>
     <p class="prose-sm">
-      In a landmark randomized field experiment published in <em>The Quarterly Journal of Economics</em>, Bettinger et al. [28] proved that giving families <strong>passive financial-aid information directories alone produced zero statistically significant increase</strong> in aid submission, whereas combining <strong>personalized eligibility calculation with guided filing assistance</strong> increased application submission and enrollment by 8 percentage points (~29% relative gain). Castleman and Page [30] similarly demonstrated that deadline-anchored task breakdowns reduce multi-stage application attrition. Existing tools leave a wide gap between passive directories and expensive consultancies:
+      In a randomized field experiment in <em>The Quarterly Journal of Economics</em>, Bettinger et al. [28] proved that providing students with <strong>passive financial-aid information directories alone produced zero statistically significant increase</strong> in application submission, whereas combining <strong>personalized eligibility calculation with guided filing assistance</strong> lifted submission and enrollment by 8 percentage points (~29% relative gain). Castleman and Page [30] similarly demonstrated that concrete, deadline-anchored task breakdowns reduce multi-stage application attrition. Existing tools fail to unify deterministic profile verification with actionable planning:
     </p>
-    <table class="gdoc-tbl tbl-rose tbl-dense">
+    <table class="mlaku-tbl tbl-soft tbl-dense">
       <thead>
         <tr>
           <th style="width:22%;">Capability Dimension</th>
@@ -711,128 +1194,99 @@ function buildHtml(googleSansCss) {
       </tbody>
     </table>
   </div>
-  <div class="petal-page-num">3</div>
+  ${interiorFooter(3)}
 </section>
 
 <!-- ===================================================================== -->
-<!-- PAGE 5 (CONTENT PAGE 4 OF 10): SECTION 3A. SOLUTION & JOURNEY (1-3)   -->
+<!-- PAGE 5 (CONTENT PAGE 4 OF 10): SECTION 3A. SOLUTION & WORKFLOW        -->
 <!-- ===================================================================== -->
 <section class="page" id="page-05" data-page="5">
+  ${interiorHeader("Content Page 4 of 10")}
   <div class="sheet-inner">
-    ${runningHeader("Section 3A. Proposed Solution and Core User Journey (Stages 1 to 3)", "Content Page 4 of 10")}
-    <h1 class="sec-title">3. Proposed Solution: Value Proposition and Core User Journey (Stages 1 to 3)</h1>
+    <h1 class="sec-title">3. Proposed Solution: Neuro-Symbolic Workflow and Core Journey</h1>
 
-    <h2 class="sub-title">3.1 Neuro-Symbolic Value Proposition: “Rules First, AI Second”</h2>
+    <h2 class="sub-title">3.1 Neuro-Symbolic Value Proposition: "Rules First, AI Second"</h2>
     <p class="prose-sm">
-      Transformer language models exhibit both <em>intrinsic hallucination</em> (misreading candidate numbers or negations) and <em>extrinsic hallucination</em> (inventing unverified policy thresholds or admission odds), as formalized by Ji et al. [31]. To eliminate both risks, Overseas adopts a <strong>neuro-symbolic architecture</strong> [32] under the rule <strong>“Rules First, AI Second”</strong>: (1) our deterministic TypeScript engine evaluates all 68 rules across 13 predicates in under 20 ms at zero token cost, producing 4-state verdicts (<code>Met</code>, <code>Partly met</code>, <code>Not met</code>, <code>Unknown</code>) with official URLs [6]–[20] and never outputting percentage match scores; (2) student CVs are parsed locally after explicit <strong>UU PDP Art. 20</strong> consent [36] with zero raw CV persistence; and (3) our 7 Gemini 2.5 Flash agents synthesize gap actions, timelines, budget comparisons, and document rubric feedback strictly bounded by the deterministic verdicts.
+      Large language models suffer from <em>intrinsic hallucination</em> (misreading candidate numbers or negations) and <em>extrinsic hallucination</em> (inventing unverified thresholds or admission odds), as documented by Ji et al. [31]. Overseas eliminates both failure modes with a <strong>neuro-symbolic architecture</strong> [32] governed by <strong>"Rules First, AI Second"</strong> (<strong>Figure 3.1</strong>): (1) our deterministic TypeScript engine evaluates all 68 rules across 13 predicates in &lt;20 ms at zero token cost, returning 4-state verdicts (<code>Met</code>, <code>Partly met</code>, <code>Not met</code>, <code>Unknown</code>) linked to official portals [6]–[20] without percentage match scores; (2) student CVs are extracted locally after <strong>UU PDP Art. 20</strong> consent [36] with zero raw CV persistence; and (3) 7 Gemini 2.5 Flash agents synthesize gap actions, timelines, living-cost comparisons, and rubric feedback bounded strictly by deterministic verdicts under server regex guard <code>FORBIDDEN_WORD_RE</code>.
     </p>
 
-    <h2 class="sub-title">3.2 Illustrated Core User Journey: Stages 1 to 3 (Live Prototype Captures)</h2>
+    <figure class="diagram-figure">
+      ${DIAGRAMS.fig2}
+      <figcaption class="fig-caption"><strong>Figure 3.1.</strong> Overseas End-to-End Neuro-Symbolic Workflow: "Rules First, AI Second" from Local CV Intake &amp; UU PDP Consent Gate to the 6+1 Multi-Agent Office and 6-Tab Readiness Plan <em>(Source: Author's Illustration)</em>.</figcaption>
+    </figure>
 
-    <div class="panel-box" style="display:grid; grid-template-columns: 58mm 1fr; gap:7px; align-items:center;">
-      <div class="shot-box">
-        <img src="${IMG.hero}" alt="Stage 1 Landing Horizon" style="height:24mm;" />
-        <div class="shot-cap"><strong>Fig 3.1 (<code>/</code>):</strong> 4-Theme Photo-ASCII Horizon &amp; Walkthrough</div>
-      </div>
-      <div>
-        <div class="panel-title">Stage 1: Interactive Horizon Landing World, Pelagic Walkthrough &amp; Antarctic Footer (<code>/</code>)</div>
-        <p class="prose-sm">
-          Built by <strong>Arya Bisma Putra Refman (<code>main</code>)</strong> and <strong>Ni'mah Fauziyyah Atok (<code>branch: ninim</code>)</strong> (24 Nov 2026). Visitors arrive at an interactive Canvas 2D ocean horizon featuring photo-ASCII study-abroad landmarks (Mount Fuji, Eiffel Tower, Statue of Liberty, Big Ben, Sydney Opera House), our maritime compass emblem logo, and 4 real-time sky themes (<code>Morning</code>, <code>Afternoon</code>, <code>Evening</code>, <code>Night</code>). Scrolling dives into a 5-step pelagic video walkthrough reel and Antarctic coast footer with our upfront honesty notice (<code>0 Verified</code> seed status).
-        </p>
-      </div>
-    </div>
+    <h2 class="sub-title">3.2 Interactive Prototype Walkthrough: Stage 1 (Horizon Landing) &amp; Stage 2 (Local CV Intake)</h2>
+    <p class="prose-sm">
+      <strong>Stage 1 (<code>/</code>, Arya Bisma Putra Refman <code>main</code> &amp; Ni'mah Fauziyyah Atok <code>ninim</code>, 24 Nov 2026):</strong> Visitors enter a Canvas 2D ocean horizon featuring true-color photo-ASCII landmarks (Mount Fuji, Eiffel Tower, Statue of Liberty, Big Ben, Sydney Opera House), our maritime compass emblem, 4 real-time sky themes (<code>Morning</code>, <code>Afternoon</code>, <code>Evening</code>, <code>Night</code>), a 5-step pelagic video walkthrough, and an upfront honesty notice (<code>0 Verified</code> seed status). <strong>Stage 2 (<code>/login</code> &rarr; <code>/start</code>):</strong> Signing in issues a signed <code>HttpOnly</code> HMAC-SHA256 session [38]. Per <strong>UU PDP Art. 20</strong> [36], the frosted folder dropzone stays locked until the student checks informed consent (or loads 1 of 7 synthetic demos). Dropping a <code>PDF</code>, <code>DOCX</code>, <code>PNG/JPG/WEBP</code>, or <code>TXT</code> CV runs our 3-tier local extraction cascade and queries <code>Inspector</code> (<code>computeAgentRequiredGaps</code>) so the applicant answers only genuinely missing fields (<strong>Figure 3.2</strong>).
+    </p>
 
-    <div class="panel-box">
-      <div class="panel-title">Stage 2: Role-Based Sign-In, UU PDP Art. 20 Consent Gate &amp; 4-Format Local CV Dropzone (<code>/login</code> to <code>/start</code>)</div>
-      <p class="prose-sm" style="margin-bottom:3px;">
-        Authenticating at <code>/login</code> issues a signed <code>HttpOnly</code> HMAC-SHA256 session [38] and routes scholars to <code>/start</code>. Per <strong>Indonesian UU PDP Law No. 27/2022 (Art. 20)</strong> [36], file upload stays locked until the student ticks the informed consent checkbox (or clicks <strong>Try a demo</strong> to inspect 7 synthetic candidate dossiers). Dropping a <strong><code>PDF</code>, <code>DOCX</code>, <code>PNG/JPG/WEBP</code>, or <code>TXT</code></strong> CV runs our 3-tier local extraction cascade, displays a live document preview with extracted profile chips, and queries the real <code>Inspector</code> engine (<code>computeAgentRequiredGaps</code>) so the student answers <strong>only genuinely missing fields</strong>.
-      </p>
-      <div class="shot-grid-2">
-        <div class="shot-box">
-          <img src="${IMG.cvDrop}" alt="Stage 2 Frosted CV Dropzone" />
-          <div class="shot-cap"><strong>Fig 3.2 (<code>/start</code>):</strong> UU PDP Art. 20 Consent Gate &amp; 4-Format Frosted Folder Dropzone (<code>PDF</code>/<code>DOCX</code>/<code>IMG</code>/<code>TXT</code>)</div>
-        </div>
-        <div class="shot-box">
-          <img src="${IMG.cvFollowup}" alt="Stage 2 Live CV Preview and Adaptive Followup" />
-          <div class="shot-cap"><strong>Fig 3.3 (<code>/start</code>):</strong> Live Document Preview Card, Extracted Profile Chips &amp; Closed-Loop Missing Input Prompts</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel-box">
-      <div class="panel-title">Stage 3: Live 3D Isometric Agent Office Screening &amp; 42/58 Master-Detail Scholarship Picker (<code>/office</code>)</div>
-      <p class="prose-sm" style="margin-bottom:3px;">
-        Engineered by <strong>Ica Zika Hamizah (<code>branch: icaz</code>, 25 Nov 2026)</strong>. Clicking <strong>Continue to Agent Office</strong> mounts our self-hosted Three.js 3D isometric Agent Office (<code>overseas-office.js</code>) over a closed 7-event SSE stream (<code>POST /api/run</code>). In <strong>Stage 1 (Screening)</strong>, <code>Postmaster</code> briefs <code>Inspector</code> to screen all 15 schemes [6]–[20] and opens the <strong>42/58 Master-Detail Scholarship Picker modal</strong> comparing country banners, coverage summaries, cycle status, met vs. to-confirm rule counts, and official portal links before the user clicks <strong>Assign to team</strong>.
-      </p>
-      <div class="shot-grid-2">
-        <div class="shot-box">
-          <img src="${IMG.office3d}" alt="Stage 3 Live 3D Agent Office" />
-          <div class="shot-cap"><strong>Fig 3.4 (<code>/office</code>):</strong> Three.js 3D Isometric Agent Office Spatial Environment, Floorplan Props &amp; Camera Bridge</div>
-        </div>
-        <div class="shot-box">
-          <img src="${IMG.officePicker}" alt="Stage 3 Inspector 42/58 Scholarship Picker" />
-          <div class="shot-cap"><strong>Fig 3.5 (<code>/office</code>):</strong> Inspector 42/58 Master-Detail Scholarship Picker Modal Showing Rule Checks &amp; Official Portal Link</div>
-        </div>
-      </div>
-    </div>
+    ${twinMockupPair({
+      leftImg: IMG.hero,
+      leftRoute: "overseas.app/ · Stage 1 Horizon Landing",
+      leftAlt: "Stage 1 Interactive 4-Theme Photo-ASCII Horizon Landing World",
+      rightImg: IMG.cvDrop,
+      rightRoute: "overseas.app/start · Stage 2 Local CV Dropzone",
+      rightAlt: "Stage 2 UU PDP Art. 20 Consent Gate and 4-Format Local CV Dropzone",
+      heightMm: 43,
+      captionHtml:
+        "<strong>Figure 3.2.</strong> Live Prototype Captures: Stage 1 Interactive 4-Theme Horizon Landing World (<code>/</code>, left) and Stage 2 UU PDP Art. 20 Consent Gate with 4-Format Local CV Dropzone (<code>/start</code>, right) <em>(Source: Author's Documentation)</em>.",
+    })}
   </div>
-  <div class="petal-page-num">4</div>
+  ${interiorFooter(4)}
 </section>
 
 <!-- ===================================================================== -->
-<!-- PAGE 6 (CONTENT PAGE 5 OF 10): SECTION 3B. JOURNEY (4-6) & FEATURES   -->
+<!-- PAGE 6 (CONTENT PAGE 5 OF 10): SECTION 3B. WALKTHROUGH (3-6) & SCOPE  -->
 <!-- ===================================================================== -->
 <section class="page" id="page-06" data-page="6">
-  <div class="sheet-inner">
-    ${runningHeader("Section 3B. Core User Journey (Stages 4 to 6) and Distinguishing Features", "Content Page 5 of 10")}
-    <h1 class="sec-title">3. Proposed Solution: Core User Journey (Stages 4 to 6) and Scope</h1>
+  ${interiorHeader("Content Page 5 of 10")}
+  <div class="sheet-inner" style="gap:3.6px;">
+    <h1 class="sec-title">3. Proposed Solution: Interactive Prototype Walkthrough and Scope</h1>
 
-    <h2 class="sub-title">3.3 Illustrated Core User Journey: Stages 4 to 6 (Live Prototype Captures)</h2>
+    <h2 class="sub-title">3.3 Stages 3 to 6: 3D Agent Office, Six-Tab Workspace, World Map &amp; Koi Pond Archive</h2>
+    <p class="prose-xs">
+      Clicking <strong>Continue to Agent Office</strong> mounts our Three.js 3D isometric <strong>Agent Office (<code>/office</code>, Ica Zika Hamizah <code>icaz</code>, 25 Nov 2026)</strong> synced to a 7-event SSE stream where <code>Postmaster</code> briefs <code>Inspector</code> to open the <strong>42/58 Master-Detail Scholarship Picker</strong> (<strong>Figure 3.3</strong>). Pressing <strong>Assign to team</strong> dispatches tasks across six specialist workstations (<code>/office/[agent]</code>, <strong>Aditya Reza Daffansyah <code>dappen</code>, 26 Nov 2026</strong>) into the <strong>6-tab workspace (<code>/plans/[id]</code>)</strong> and <strong>Examiner</strong> rubric workbench (<strong>Figure 3.4</strong>), backed by our bilingual <strong>Koi Mascot Swarm Chatbot</strong> (<code>icaz</code>, 26 Nov), the <strong>Natural Earth <code>/map</code> studio</strong> (citing UKVI [33], JASSO [34], DAAD [35]), the <strong>WebGL Butterfly Koi Pond (<code>/plans</code>)</strong>, and the RBAC/SSRF-guarded <strong><code>/admin</code></strong> desk (<strong>Arya Bisma Putra Refman <code>main</code>, 24 Nov 2026</strong>; <strong>Figure 3.5</strong>).
+    </p>
 
-    <div class="panel-box">
-      <div class="panel-title">Stage 4 &amp; 5: Six Specialist Agent Workstations, 6-Tab Plan Workspace, Document Examiner &amp; Living-Cost Map (<code>/office/[agent]</code>, <code>/plans/[id]</code>, <code>/map</code>)</div>
-      <p class="prose-sm" style="margin-bottom:3px;">
-        Engineered by <strong>Aditya Reza Daffansyah (<code>branch: dappen</code>, 26 Nov 2026)</strong> and <strong>Ica Zika Hamizah (<code>branch: icaz</code>, 26 Nov 2026)</strong>. Pressing <strong>Assign to team</strong> dispatches tasks across the six specialist workstations (<code>/office/inspector</code>, <code>/office/planner</code>, <code>/office/telegraphist</code>, <code>/office/cartographer</code>, <code>/office/examiner</code>, <code>/office/community</code>) to populate the <strong>6-tab readiness workspace</strong>: (1) <code>Check</code> (rule-by-rule audit across 7 areas with expandable <em>Inspector’s Notes</em> citing rule ID, official URL [6]–[20], retrieval date, and <code>0 Verified</code> badge), (2) <code>To do</code> (deduplicated gap actions sorted <code>blocking &rarr; required &rarr; recommended</code> [28]), (3) <code>Timeline</code> (backward-scheduled ISO-8601 cycle stages [30]), (4) <code>Costs</code> and <code>/map</code> (comparing stipends against cited <strong>UKVI</strong> <code>GBP 1,529/1,171</code> [33], <strong>JASSO</strong> <code>JPY 105,000</code> [34], and <strong>DAAD</strong> <code>EUR 992</code> [35] monthly benchmarks), (5) <code>Documents</code> (<code>Examiner</code> rubric workbench checking word bounds, referee counts, and verbatim quotes labeled <code>Checked</code> vs. <code>Cannot verify</code>), and (6) <code>Community</code> plus our sculpted graduate <strong>Koi Mascot Swarm Chatbot</strong> (<code>FlyingChatbot</code>, <code>GlobalMascotChatbot</code>).
-      </p>
-      <div class="shot-grid-3">
-        <div class="shot-box">
-          <img src="${IMG.tabsCheck}" alt="Stage 4 Six-Tab Workspace" />
-          <div class="shot-cap"><strong>Fig 3.6 (<code>/plans/[id]</code>):</strong> 6-Tab Workspace (<code>Check</code>, <code>To do</code>, <code>Timeline</code>, <code>Costs</code>, <code>Documents</code>, <code>Community</code>)</div>
-        </div>
-        <div class="shot-box">
-          <img src="${IMG.docReview}" alt="Stage 5 Examiner Document Review" />
-          <div class="shot-cap"><strong>Fig 3.7 (<code>/office/examiner</code>):</strong> AI Examiner Rubric &amp; Verbatim Quote Verification Workbench</div>
-        </div>
-        <div class="shot-box">
-          <img src="${IMG.worldMap}" alt="Stage 5 World Map and Living Costs" />
-          <div class="shot-cap"><strong>Fig 3.8 (<code>/map</code>):</strong> Natural Earth 110m World Map, Flight Arcs &amp; UKVI/JASSO/DAAD Living-Cost Studio</div>
-        </div>
-      </div>
-    </div>
+    ${twinMockupPair({
+      leftImg: IMG.office3d,
+      leftRoute: "overseas.app/office · 3D Isometric Agent Office",
+      leftAlt: "Stage 3 Live Three.js 3D Isometric Agent Office",
+      rightImg: IMG.officePicker,
+      rightRoute: "overseas.app/office · 42/58 Scholarship Picker",
+      rightAlt: "Stage 3 Inspector 42/58 Master-Detail Scholarship Picker Modal",
+      heightMm: 27.5,
+      captionHtml:
+        "<strong>Figure 3.3.</strong> Stage 3 Live Three.js 3D Isometric Agent Office (<code>/office</code>, left) and 42/58 Master-Detail Scholarship Picker Modal (right) <em>(Source: Author's Documentation)</em>.",
+    })}
 
-    <div class="panel-box">
-      <div class="panel-title">Stage 6: Saved Plans Exterior WebGL Butterfly Koi Pond, Public Source Atlas &amp; Admin Verification Console (<code>/plans</code>, <code>/about</code>, <code>/admin</code>)</div>
-      <p class="prose-sm" style="margin-bottom:3px;">
-        Engineered by <strong>Arya Bisma Putra Refman (<code>main</code>, 24 Nov 2026)</strong>. Saved plans persist in browser <code>localStorage["overseas.plans"]</code> (max 20 plans, zero raw CV text per UU PDP Art. 16 [36]) and swim as 6-continent <strong>WebGL Butterfly Koi</strong> on <code>/plans</code> alongside an accessible <strong>Photo-Folder List View</strong> and deterministic <strong>Plan Reviewer</strong> (<code>Changed</code>, <code>Missing</code>, <code>Next</code>). Public visitors inspect live captures of all 15 official portals on <code>/about#source-atlas</code>, while administrators sign in via <code>/login</code> to access the RBAC-protected <strong>Admin Verification Console (<code>/admin</code>)</strong> with SSRF-guarded URL discovery [38] and signed curator audit logs.
-      </p>
-      <div class="shot-grid-3">
-        <div class="shot-box">
-          <img src="${IMG.koiPond}" alt="Stage 6 Butterfly Koi Plans Pond" />
-          <div class="shot-cap"><strong>Fig 3.9 (<code>/plans</code>):</strong> Saved Plans Exterior Collection &amp; Interactive WebGL 6-Continent Butterfly Koi Pond</div>
-        </div>
-        <div class="shot-box">
-          <img src="${IMG.sourceAtlas}" alt="Stage 6 Official Portal Atlas" />
-          <div class="shot-cap"><strong>Fig 3.10 (<code>/about</code>):</strong> Student-Facing Official Scholarship Portal Atlas (15 Provider Captures)</div>
-        </div>
-        <div class="shot-box">
-          <img src="${IMG.adminDesk}" alt="Stage 6 RBAC Admin Source Desk" />
-          <div class="shot-cap"><strong>Fig 3.11 (<code>/admin</code>):</strong> RBAC-Gated Admin Verification Console, Source Inspector Modal &amp; Audit Log</div>
-        </div>
-      </div>
-    </div>
+    ${twinMockupPair({
+      leftImg: IMG.tabsCheck,
+      leftRoute: "overseas.app/plans/[id] · 6-Tab Workspace",
+      leftAlt: "Stage 4 Six-Tab Scholarship Readiness Workspace",
+      rightImg: IMG.docReview,
+      rightRoute: "overseas.app/office/examiner · Rubric Workbench",
+      rightAlt: "Stage 5 AI Examiner Document Rubric Workbench",
+      rightPos: "center 86%",
+      heightMm: 27.5,
+      captionHtml:
+        "<strong>Figure 3.4.</strong> Stage 4 Six-Tab Scholarship Readiness Workspace (<code>/plans/[id]</code>, left) and Stage 5 AI Examiner Verbatim Quote &amp; Rubric Workbench (<code>/office/examiner</code>, right) <em>(Source: Author's Documentation)</em>.",
+    })}
+
+    ${twinMockupPair({
+      leftImg: IMG.worldMap,
+      leftRoute: "overseas.app/map · Natural Earth Cost Studio",
+      leftAlt: "Stage 5 Natural Earth 110m Cartographic Living-Cost Studio",
+      rightImg: IMG.koiPond,
+      rightRoute: "overseas.app/plans · WebGL Butterfly Koi Pond",
+      rightAlt: "Stage 6 Saved Plans Exterior WebGL Butterfly Koi Pond",
+      heightMm: 27.5,
+      captionHtml:
+        "<strong>Figure 3.5.</strong> Stage 5 Natural Earth 110m Living-Cost Studio (<code>/map</code>, left) and Stage 6 Saved Plans WebGL Butterfly Koi Pond (<code>/plans</code>, right; plus <code>/about</code> &amp; <code>/admin</code>) <em>(Source: Author's Documentation)</em>.",
+    })}
 
     <h2 class="sub-title">3.4 Distinguishing Features and Explicit Prototype Scope Boundaries</h2>
-    <table class="gdoc-tbl tbl-blue tbl-dense">
+    <table class="mlaku-tbl tbl-compact">
       <thead>
         <tr>
           <th style="width:23%;">Distinguishing Feature</th>
@@ -874,58 +1328,29 @@ function buildHtml(googleSansCss) {
       </tbody>
     </table>
   </div>
-  <div class="petal-page-num">5</div>
+  ${interiorFooter(5)}
 </section>
 
 <!-- ===================================================================== -->
 <!-- PAGE 7 (CONTENT PAGE 6 OF 10): SECTION 4A. ARCHITECTURE & EVOLUTION   -->
 <!-- ===================================================================== -->
 <section class="page" id="page-07" data-page="7">
+  ${interiorHeader("Content Page 6 of 10")}
   <div class="sheet-inner">
-    ${runningHeader("Section 4A. Technical Design: System Architecture, Stack, and Evolution", "Content Page 6 of 10")}
-    <h1 class="sec-title">4. Technical Design: System Architecture, Stack, and Evolution from Abstract</h1>
+    <h1 class="sec-title">4. Technical Design: System Architecture, Evolution, and Dataset</h1>
 
-    <h2 class="sub-title">4.1 Four-Layer Monorepo Architecture and End-to-End Data Flow</h2>
+    <h2 class="sub-title">4.1 Four-Layer Monorepo Architecture and 2-Wave Batched SSE Pipeline</h2>
     <p class="prose-sm">
-      Authored and architected by <strong>Arya Bisma Putra Refman (<code>main</code>, 24–26 Nov 2026)</strong>. Overseas is built as a modular <code>pnpm</code> workspace monorepo separating <code>frontend/</code> (Next.js 16.4.6 App Router, React 19.2.3, Three.js/WebGL canvases, and API routes), <code>backend/</code> (pure TypeScript deterministic rules engine, dataset loaders, and 7-agent reducer), <code>shared/</code> (Zod v4 schemas and SSE event contracts), and <code>data/</code> (compiled 15-scheme, 68-rule dataset):
+      Architected by <strong>Arya Bisma Putra Refman (<code>main</code>, 24–26 Nov 2026)</strong>, Overseas is organized as a strictly typed <code>pnpm</code> monorepo (<code>frontend/</code>, <code>backend/</code>, <code>shared/</code>, <code>data/</code>) running on Next.js 16.4.6, React 19.2.3, TypeScript 5.8, and Zod v4. <strong>Figure 4.1</strong> illustrates how browser-local CV extraction (<code>MarkItDown</code> CLI &rarr; native <code>node:zlib</code> &rarr; Vision OCR + <code>scrubPii</code> [36]) feeds our zero-token deterministic rules engine (&lt;20 ms) before 2-wave batched Gemini 2.5 Flash synthesis cuts live LLM HTTP calls by <strong>~70%</strong> (2 waves vs. 7 serial calls) with 60s <code>429/503</code> cooldowns and offline fallback.
     </p>
-    <table class="gdoc-tbl tbl-blue tbl-dense">
-      <thead>
-        <tr>
-          <th style="width:23%;">Architectural Layer &amp; Package</th>
-          <th style="width:42%;">Core Modules &amp; Runtime Engines</th>
-          <th>Data Contract, Privacy Boundary &amp; Latency Budget</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td class="key-col">Layer 1: Client Workspace &amp; Privacy Boundary<br/>(<code>frontend/app/*</code> · Next.js 16.4.6 · React 19.2.3)</td>
-          <td>8 core routes (<code>/</code>, <code>/login</code>, <code>/start</code>, <code>/office</code>, <code>/plans</code>, <code>/map</code>, <code>/about</code>, <code>/admin</code>) + 6 agent workstations (<code>/office/[agent]</code>), Canvas 2D horizon, Three.js 3D Agent Office (<code>overseas-office.js</code>), WebGL Koi Pond (<code>FlagKoiPondCanvas.tsx</code>), Natural Earth SVG World Map.</td>
-          <td>Enforces UU PDP Art. 20 consent gate on <code>/start</code> and Art. 44 erasure (<code>Delete My Data</code>) [36]; caps <code>localStorage["overseas.plans"]</code> at 20 structured dossiers with <strong>zero raw CV text</strong>.</td>
-        </tr>
-        <tr>
-          <td class="key-col">Layer 2: 3-Tier Zero-Token CV Extractor &amp; Gap Discovery<br/>(<code>cv-local-extractor.ts</code> · <code>/api/cv-analyze</code>)</td>
-          <td><strong>Tier 1:</strong> Microsoft <code>MarkItDown</code> CLI via sandboxed <code>execFile</code> (0 tokens, &lt;450 ms). <strong>Tier 2:</strong> Native <code>node:zlib</code> DOCX XML &amp; PDF <code>/FlateDecode</code> fallback (&lt;35 ms). <strong>Tier 3:</strong> Gemini Vision OCR (only for images or &lt;30 words) + <code>scrubPii</code> + <code>computeAgentRequiredGaps</code>.</td>
-          <td>Redacts 16-digit Indonesian NIKs, phone numbers, and emails before any LLM call [36]; queries <code>Inspector</code> engine so known CV facts are never re-asked on <code>/start</code>.</td>
-        </tr>
-        <tr>
-          <td class="key-col">Layer 3: Deterministic Rules Engine &amp; 2-Wave Gemini SSE<br/>(<code>@overseas/backend</code> · <code>/api/run</code>)</td>
-          <td><strong>Symbolic Baseline:</strong> 13 predicates, integer-scaled decimal GPA/date math, §0.5 severity cap (&lt;20 ms, 0 tokens) [32]. <strong>Neural Synthesis:</strong> 2-wave batched SSE across <code>gemini-2.5-flash &rarr; 3.5-lite &rarr; 3.1-lite &rarr; gemma-4</code> with 60s <code>429/503</code> cooldowns + deterministic offline fallback.</td>
-          <td>Cuts live LLM HTTP calls by <strong>~70%</strong> (2 batched waves vs. 7 serial calls); filters every output string through <code>guardLiveAgentText</code> to prevent extrinsic hallucinations [31].</td>
-        </tr>
-        <tr>
-          <td class="key-col">Layer 4: Shared Zod v4 Contracts &amp; Compiled Dataset<br/>(<code>@overseas/shared</code> · <code>data/dataset/</code>)</td>
-          <td>Shared Zod v4 schemas (<code>DatasetManifestSchema</code>, <code>RuleSchema</code>, <code>ChatProposalDiffSchema</code>) and compiled dataset snapshot <code>2026.11.20-seed</code> (SHA-256 prefix <code>9084f564</code>).</td>
-          <td>Verified at build time by 14 dataset integrity checks (<code>D-1..D-14</code>) and 8 cycle boundary checks (<code>G-CYC-1..G-CYC-8</code>) in <code>scripts/validate-data.ts</code>.</td>
-        </tr>
-      </tbody>
-    </table>
+
+    <figure class="diagram-figure">
+      ${DIAGRAMS.fig3}
+      <figcaption class="fig-caption"><strong>Figure 4.1.</strong> Overseas 4-Layer Monorepo System Architecture (<code>frontend</code>, <code>backend</code>, <code>shared</code>, <code>data</code>) and 2-Wave Batched Google Gemini 2.5 Flash SSE Pipeline <em>(Source: Author's Illustration)</em>.</figcaption>
+    </figure>
 
     <h2 class="sub-title">4.2 Transparent Architectural Evolution (Preliminary Abstract vs. Semifinal Prototype)</h2>
-    <p class="prose-sm">
-      Our Preliminary Abstract (10 November 2026) outlined a planned stack of <em>Next.js, Firebase, Leaflet, and the Claude API across 6 agents</em>. During Sprint 1 and Sprint 2 (18–28 November 2026), we preserved <strong>every user capability and agent domain</strong> promised in the abstract while upgrading four technical layers for stronger privacy, lower latency, and offline resilience:
-    </p>
-    <table class="gdoc-tbl tbl-yellow tbl-dense">
+    <table class="mlaku-tbl tbl-soft tbl-dense">
       <thead>
         <tr>
           <th style="width:18%;">Subsystem</th>
@@ -939,35 +1364,35 @@ function buildHtml(googleSansCss) {
           <td class="key-col">1. Web &amp; Rules Stack</td>
           <td>Next.js web app; requirements stored as editable data, not code.</td>
           <td><strong>Next.js 16.4.6 + React 19.2.3 + TypeScript 5.8 + Zod v4</strong> monorepo; rules in <code>data/dataset/rules.json</code>.</td>
-          <td>Enforces compile-time and runtime contract safety (<code>D-1..D-14</code>) while keeping all 68 rules as pure editable JSON data outside UI code.</td>
+          <td>Enforces compile-time and runtime contract safety (<code>D-1..D-14</code>, <code>G-CYC-1..8</code>) while keeping all 68 rules as pure editable JSON data outside UI code.</td>
         </tr>
         <tr>
           <td class="key-col">2. Storage &amp; Privacy</td>
           <td>Firebase cloud backend for user profiles and saved plans.</td>
           <td><strong>Stateless Server (<code>Cache-Control: no-store</code>) + Browser <code>localStorage</code> (<code>overseas.plans</code>) + Signed HMAC-SHA256 Auth.</strong></td>
-          <td>Avoids storing sensitive student CVs, transcripts, and 16-digit NIKs on external cloud databases, enforcing strict <strong>UU PDP Law 27/2022 (Art. 16 &amp; 20)</strong> data minimization [36] and instant offline loading.</td>
+          <td>Eliminates third-party cloud retention of student CVs and 16-digit NIKs, achieving strict <strong>UU PDP Law 27/2022 (Art. 16 &amp; 20)</strong> data minimization [36] and instant offline loading.</td>
         </tr>
         <tr>
           <td class="key-col">3. Map &amp; Visual Studio</td>
           <td>Leaflet 2D tile map for destination locations and living costs.</td>
-          <td><strong>Natural Earth 110m SVG Cartographic Studio (<code>/map</code>) + Self-Hosted Three.js 3D Agent Office (<code>/office</code>) + WebGL Koi Pond.</strong></td>
-          <td>Eliminates third-party raster tile latency, renders curved Indonesia (<code>ID</code>) flight arcs with a 3-column UKVI/JASSO/DAAD cost comparator [33]–[35], and visualizes multi-agent delegation in 3D.</td>
+          <td><strong>Natural Earth 110m SVG Studio (<code>/map</code>) + Self-Hosted Three.js 3D Agent Office (<code>/office</code>) + WebGL Koi Pond.</strong></td>
+          <td>Removes third-party raster tile dependencies, renders curved Indonesia (<code>ID</code>) flight arcs with a UKVI/JASSO/DAAD cost comparator [33]–[35], and visualizes multi-agent delegation in 3D.</td>
         </tr>
         <tr>
           <td class="key-col">4. Multi-Agent LLM API</td>
           <td>Claude API coordinating 6 agents via chatbot tool calling.</td>
-          <td><strong>2-Wave Batched Google Gemini 2.5 Flash Cascade (<code>2.5-flash &rarr; 3.5-lite &rarr; 3.1-lite &rarr; gemma-4</code>) across 6+1 Agents + Deterministic Fallback.</strong></td>
-          <td>Aligns with the Google Developer ecosystem, cuts live HTTP calls by <strong>~70%</strong> (2 batched waves vs. 7 serial calls), survives <code>429/503</code> quota limits via 60s model cooldowns, and works 100% offline without an API key.</td>
+          <td><strong>2-Wave Batched Google Gemini 2.5 Flash Cascade (<code>2.5-flash &rarr; 3.5-lite &rarr; 3.1-lite &rarr; gemma-4</code>) + Deterministic Fallback.</strong></td>
+          <td>Aligns with the Google Developer ecosystem, cuts live HTTP calls by <strong>~70%</strong>, survives <code>429/503</code> quota limits via 60s cooldowns, and runs 100% offline without an API key.</td>
         </tr>
       </tbody>
     </table>
 
-    <h2 class="sub-title">4.3 Curated Dataset Breakdown (15 Shipped Schemes, 68 Rules, 21 Official Sources)</h2>
-    <table class="gdoc-tbl tbl-green tbl-dense">
+    <h2 class="sub-title">4.3 Curated Dataset Architecture (15 Shipped Schemes, 68 Rules, Version 2026.11.20-seed)</h2>
+    <table class="mlaku-tbl tbl-dense">
       <thead>
         <tr>
           <th style="width:16%;">Dataset Tier</th>
-          <th style="width:48%;">Shipped Schemes in Client Bundle (<code>data/dataset/schemes.json</code>)</th>
+          <th style="width:48%;">Shipped Schemes in Client Bundle (<code>data/dataset/schemes.json</code>; 3 Held Excluded by <code>D-4</code>)</th>
           <th style="width:13%;">Rule Count</th>
           <th>Verification &amp; Provenance Policy</th>
         </tr>
@@ -976,14 +1401,14 @@ function buildHtml(googleSansCss) {
         <tr>
           <td class="key-col">Tier A (7 Schemes)</td>
           <td><code>lpdp-share</code> (12) [6], <code>lpdp-stem</code> (12) [7], <code>chevening</code> (10) [8], <code>fulbright-masters</code> (10) [9], <code>mext-research</code> (10) [11], <code>australia-awards</code> (7) [10], <code>daad-epos</code> (4) [12]</td>
-          <td><strong>65 encoded rules</strong></td>
+          <td><strong>65 rules</strong></td>
           <td>Full 7-area predicates; all badged <code>0 Verified</code> in seed until human curator sign-off on <code>/admin</code>.</td>
         </tr>
         <tr>
           <td class="key-col">Tier B (1 Scheme)</td>
           <td><code>lpdp-australia-awards</code> (LPDP–Australia Awards Joint Scholarship: 3 core rules) [13]</td>
-          <td><strong>3 encoded rules</strong></td>
-          <td>Core age/GPA/IELTS sub-band rules encoded; badged <code>0 Verified</code>; full expansion scheduled for Final Day Task FD-2.</td>
+          <td><strong>3 rules</strong></td>
+          <td>Core age/GPA/IELTS sub-band rules encoded; badged <code>0 Verified</code>; full expansion reserved for Final Day FD-2.</td>
         </tr>
         <tr>
           <td class="key-col">Tier C (7 Schemes)</td>
@@ -994,135 +1419,135 @@ function buildHtml(googleSansCss) {
       </tbody>
     </table>
   </div>
-  <div class="petal-page-num">6</div>
+  ${interiorFooter(6)}
 </section>
 
 <!-- ===================================================================== -->
-<!-- PAGE 8 (CONTENT PAGE 7 OF 10): SECTION 4B. ENGINE, SSE & SECURITY     -->
+<!-- PAGE 8 (CONTENT PAGE 7 OF 10): SECTION 4B. ENGINE, GOVERNANCE & SEC   -->
 <!-- ===================================================================== -->
 <section class="page" id="page-08" data-page="8">
-  <div class="sheet-inner">
-    ${runningHeader("Section 4B. Technical Design: Rules Engine, Multi-Agent SSE, and Security", "Content Page 7 of 10")}
-    <h1 class="sec-title">4. Technical Design: Deterministic Rules Engine, Multi-Agent SSE, and Security</h1>
+  ${interiorHeader("Content Page 7 of 10")}
+  <div class="sheet-inner" style="gap:3.6px;">
+    <h1 class="sec-title">4. Technical Design: Rules Engine, Source Governance, and Security</h1>
 
-    <h2 class="sub-title">4.4 Exact-Arithmetic Deterministic Rules Engine and the §0.5 Effective Severity Cap</h2>
-    <p class="prose-sm">
-      Located in <code>backend/src/engine/</code>, our symbolic rule evaluator executes all 68 rules across 15 schemes in <strong>&lt; 20 ms</strong> with zero floating-point rounding drift and zero LLM dependency [32]:
-    </p>
+    <h2 class="sub-title">4.4 Exact-Decimal 68-Rule Engine, §0.5 Severity Cap, and Governance Loop</h2>
     <div class="two-col">
-      <div class="panel-box">
-        <div class="panel-title">13 Typed Predicates &amp; 4-State Verdict Lattice</div>
-        <ul class="clean-list">
+      <div class="panel-box panel-tint">
+        <div class="panel-title">13 Typed Predicates &amp; Exact Decimal Arithmetic (&lt;20 ms) [32]</div>
+        <ul class="clean-list" style="font-size:7.15pt; line-height:1.12;">
           <li><strong>Predicates (<code>predicates.ts</code>):</strong> <code>citizenship_in</code>, <code>age_max</code>, <code>age_max_by_degree</code>, <code>gpa_min</code>, <code>test_score_min</code>, <code>work_hours_min</code>, <code>work_months_min</code>, <code>degree_held_in</code>, <code>field_alignment</code>, <code>loa_status</code>, <code>return_commitment</code>, <code>document_checklist</code>, and <code>self_check</code>.</li>
-          <li><strong>Exact Decimal &amp; Date Math (<code>gpa.ts</code>, <code>dates.ts</code>):</strong> Scales decimal GPAs to integer ten-thousandths (<code>Math.round(v * 10000)</code>) and evaluates age/test-validity cut-offs against explicit ISO-8601 anchor dates (<code>2026-12-31</code>, <code>1992-04-02</code>, <code>2024-09-22</code>) [6], [11].</li>
-          <li><strong>Verdict Lattice:</strong> Every applicable rule resolves to <code>met</code>, <code>partly_met</code>, <code>missing</code> (UI: <code>Not met</code>), or <code>unknown</code> (UI: <code>Confirm</code>), plus <code>not_applicable</code> for non-matching degree tracks.</li>
+          <li><strong>Zero Drift Math (<code>gpa.ts</code>, <code>dates.ts</code>):</strong> Scales GPAs to integer ten-thousandths (<code>Math.round(v * 10000)</code>) and checks age/test-validity floors against explicit ISO-8601 anchors (<code>2026-12-31</code>, <code>1992-04-02</code>, <code>2024-09-22</code>) [6], [11].</li>
+          <li><strong>4-State Verdict Lattice:</strong> Resolves applicable rules to <code>met</code>, <code>partly_met</code>, <code>missing</code> (<code>Not met</code>), or <code>unknown</code> (<code>Confirm</code>), plus <code>not_applicable</code> for other tracks.</li>
         </ul>
       </div>
-      <div class="panel-box" style="background:#FFFBEB;">
-        <div class="panel-title" style="color:#B45309;">§0.5 Effective Severity Cap Safety Invariant (<code>stamp.ts</code>)</div>
-        <p class="prose-sm" style="margin-bottom:3px;">
-          In our seed dataset (<code>verifiedRuleCount = 0 / 68</code>), rules declare <strong><code>46 blocker</code>, <code>16 required</code>, and <code>6 advisory</code></strong> severities. To prevent an unverified seed rule from ever issuing a false hard rejection against a student, Specification §0.5 enforces:
+      <div class="panel-box panel-warm">
+        <div class="panel-title">§0.5 Effective Severity Cap Safety Invariant (<code>stamp.ts</code>)</div>
+        <p class="prose-xs" style="font-size:7.2pt; line-height:1.13;">
+          In seed mode (<code>verifiedRuleCount = 0 / 68</code>), rules declare <strong><code>46 blocker</code>, <code>16 required</code>, and <code>6 advisory</code></strong> severities. Specification §0.5 prevents any unverified seed rule from issuing a false hard rejection:
         </p>
-        <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:4px; padding:3px 5px; font-family:'Google Sans Mono',Consolas,monospace; font-size:7.1pt; color:#0F172A; margin-bottom:3px;">
-          effectiveSeverity(r) = (r.severity === "blocker" &amp;&amp; !isRuleHumanVerified(r)) ? "required" : r.severity
-        </div>
-        <p class="prose-sm">
-          <strong>Runtime Result:</strong> While <code>verifiedRuleCount === 0</code>, effective severity across all 68 rules is strictly capped at <strong><code>0 blocker</code>, <code>62 required</code>, and <code>6 advisory</code></strong>. Only after a human curator verifies a rule against its official source in <code>/admin</code> does its <code>blocker</code> severity unlock.
+        <div class="formula-strip">effectiveSeverity(r) = (r.severity === "blocker" &amp;&amp; !isRuleHumanVerified(r)) ? "required" : r.severity</div>
+        <p class="prose-xs" style="font-size:7.2pt; line-height:1.13;">
+          <strong>Runtime Guarantee:</strong> While <code>verifiedRuleCount === 0</code>, effective severity is capped at <strong><code>0 blocker</code>, <code>62 required</code>, and <code>6 advisory</code></strong> until human curator sign-off in <code>/admin</code> unlocks <code>blocker</code> severity.
         </p>
       </div>
     </div>
 
-    <h2 class="sub-title">4.5 Seven-Agent Architecture, 2-Wave Batched SSE Protocol, and Closed 6-Op Chat Diffs</h2>
-    <table class="gdoc-tbl tbl-blue tbl-dense">
+    <figure class="diagram-figure">
+      ${DIAGRAMS.fig4}
+      <figcaption class="fig-caption"><strong>Figure 4.2.</strong> Closed-Loop Official Source Governance, RBAC <code>/admin</code> Curator Verification Desk, and §0.5 Effective Severity Cap Invariant (<code>0 Verified</code> Seed Protection) <em>(Source: Author's Illustration)</em>.</figcaption>
+    </figure>
+
+    <h2 class="sub-title">4.5 Seven-Agent Execution Topology &amp; Least-Privilege Privacy Boundaries</h2>
+    <table class="mlaku-tbl tbl-compact">
       <thead>
         <tr>
-          <th style="width:18%;">Specialist Agent &amp; Route</th>
-          <th style="width:14%;">Execution Wave</th>
-          <th style="width:33%;">Deterministic Baseline Responsibility (0 Tokens)</th>
-          <th>Live Gemini 2.5 Flash Synthesis &amp; Privacy Scope</th>
+          <th style="width:19%;">Agent &amp; Route</th>
+          <th style="width:14%;">Wave / API</th>
+          <th style="width:33%;">Deterministic Baseline (0 LLM Tokens)</th>
+          <th>Live Gemini Synthesis &amp; Privacy Guard</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td class="key-col">1. <code>Inspector</code><br/>(<code>/office/inspector</code>)</td>
-          <td>Wave 1 Batch<br/>(<code>/api/run</code>)</td>
-          <td>Evaluates 68 rules across 7 readiness areas; attaches rule IDs, official URLs [6]–[20], <code>asOf</code> dates &amp; <code>0 Verified</code> badges.</td>
-          <td>Synthesizes <code>aiSummary</code> &amp; per-scheme <code>aiHighlights</code> (<code>statusNote</code>, <code>nextStep</code>) from PII-scrubbed profile summary.</td>
+          <td class="key-col">1. <code>Inspector</code> (<code>/office/inspector</code>)</td>
+          <td>Wave 1 (<code>/api/run</code>)</td>
+          <td>Evaluates 68 rules across 7 areas; attaches rule IDs, URLs [6]–[20] &amp; <code>0 Verified</code> badges.</td>
+          <td>Synthesizes <code>aiSummary</code> &amp; <code>aiHighlights</code> from PII-scrubbed profile summary.</td>
         </tr>
         <tr>
-          <td class="key-col">2. <code>Planner</code><br/>(<code>/office/planner</code>)</td>
-          <td>Wave 1 Batch<br/>(<code>/api/run</code>)</td>
-          <td>Extracts &amp; deduplicates <code>gapAction</code> objects by ID; sorts deterministically (<code>blocking &rarr; required &rarr; recommended</code>) [28].</td>
-          <td>Generates context-aware <code>aiActions</code> (<code>title</code>, <code>priority</code>, <code>timeframe</code>, <code>reason</code>) sequenced for target intake year.</td>
+          <td class="key-col">2. <code>Planner</code> (<code>/office/planner</code>)</td>
+          <td>Wave 1 (<code>/api/run</code>)</td>
+          <td>Deduplicates <code>gapAction</code> items by ID; sorts <code>blocking &rarr; required &rarr; recommended</code> [28].</td>
+          <td>Produces sequenced <code>aiActions</code> (<code>title</code>, <code>priority</code>, <code>timeframe</code>, <code>reason</code>).</td>
         </tr>
         <tr>
-          <td class="key-col">3. <code>Telegraphist</code><br/>(<code>/office/telegraphist</code>)</td>
-          <td>Wave 1 Batch<br/>(<code>/api/run</code>)</td>
-          <td>Constructs backward-scheduled cycle stages &amp; prep milestones tagged <code>confirmed</code>, <code>reference_cycle</code>, or <code>prep_milestone</code> [30].</td>
-          <td>Produces milestone preparation notes while strictly prohibited from inventing unannounced provider deadline dates [31].</td>
+          <td class="key-col">3. <code>Telegraphist</code> (<code>/office/telegraphist</code>)</td>
+          <td>Wave 1 (<code>/api/run</code>)</td>
+          <td>Builds ISO-8601 cycle stages (<code>confirmed</code>, <code>reference_cycle</code>, <code>prep_milestone</code>) [30].</td>
+          <td>Adds milestone prep guidance; strictly blocked from inventing unannounced dates [31].</td>
         </tr>
         <tr>
-          <td class="key-col">4. <code>Cartographer</code><br/>(<code>/office/cartographer</code>)</td>
-          <td>Wave 1 Batch<br/>(<code>/api/run</code>)</td>
-          <td>Joins scholarship funding entitlements with cited UKVI, JASSO, and DAAD city monthly expense rows [33]–[35].</td>
-          <td>Synthesizes <code>aiBudgetItems</code> comparing stipend coverage against city rent, food, transport, and insurance.</td>
+          <td class="key-col">4. <code>Cartographer</code> (<code>/office/cartographer</code>)</td>
+          <td>Wave 1 (<code>/api/run</code>)</td>
+          <td>Joins scheme stipends with cited UKVI, JASSO, and DAAD monthly city cost rows [33]–[35].</td>
+          <td>Synthesizes <code>aiBudgetItems</code> comparing stipends against rent, food, and insurance.</td>
         </tr>
         <tr>
-          <td class="key-col">5. <code>Examiner</code><br/>(<code>/office/examiner</code>)</td>
-          <td>Wave 2 Batch &amp;<br/><code>/api/document-review</code></td>
-          <td>Runs word/page limit checks, referee count validation, and verbatim substring quote verification (<code>Checked</code> / <code>Cannot verify</code>).</td>
-          <td>Critiques uploaded essays, LoRs, and CVs against scheme rubrics (<code>aiStrengths</code>, <code>aiImprovements</code>, <code>aiChecklist</code>).</td>
+          <td class="key-col">5. <code>Examiner</code> (<code>/office/examiner</code>)</td>
+          <td>Wave 2 &amp; <code>/api/document-review</code></td>
+          <td>Checks essay word/page caps, referee counts &amp; verbatim quotes (<code>Checked</code>/<code>Cannot verify</code>).</td>
+          <td>Critiques uploaded drafts against rubrics (<code>aiStrengths</code>, <code>aiImprovements</code>).</td>
         </tr>
         <tr>
-          <td class="key-col">6. <code>Consul</code><br/>(<code>/office/community</code>)</td>
-          <td>Wave 2 Batch<br/>(<code>/api/run</code>)</td>
-          <td>Provides destination country visa, arrival, and PPI student association reference cards (shuttered where unverified).</td>
-          <td><strong>Least-Privilege Isolation:</strong> receives <em>only</em> target country, degree, intake year &amp; scheme names (<strong>zero raw CV access</strong> [36]).</td>
+          <td class="key-col">6. <code>Consul</code> (<code>/office/community</code>)</td>
+          <td>Wave 2 (<code>/api/run</code>)</td>
+          <td>Surfaces destination visa, arrival &amp; PPI student association reference cards.</td>
+          <td><strong>Least-Privilege:</strong> receives only country, degree, intake &amp; scheme names (<strong>0 CV access</strong> [36]).</td>
         </tr>
         <tr>
-          <td class="key-col">7. <code>Postmaster</code><br/>(Lead / <code>FlyingChatbot</code>)</td>
-          <td>Wave 2 Batch &amp;<br/><code>/api/chat</code></td>
-          <td>Emits closed 7-event SSE stream (<code>task, spawn, tool, think, message, done, error</code>) &amp; validates 6-op <code>ChatProposalDiff</code>.</td>
-          <td>Authors 2–3 sentence executive briefing &amp; bilingual chat replies filtered through <code>guardLiveAgentText</code> / <code>guardLiveChatText</code> [31].</td>
+          <td class="key-col">7. <code>Postmaster</code> (Lead / <code>FlyingChatbot</code>)</td>
+          <td>Wave 2 &amp; <code>/api/chat</code></td>
+          <td>Streams 7-event SSE &amp; validates closed 6-op <code>ChatProposalDiff</code> (<code>baseHash</code> + Undo).</td>
+          <td>Writes executive brief &amp; bilingual replies guarded by <code>guardLiveAgentText</code> [31].</td>
         </tr>
       </tbody>
     </table>
 
-    <h2 class="sub-title">4.6 Defense-in-Depth Enterprise Security Architecture (OWASP ASVS &amp; SSRF Prevention) [38]</h2>
+    <h2 class="sub-title">4.6 Defense-in-Depth Enterprise Security Controls (OWASP ASVS &amp; SSRF Prevention) [38]</h2>
     <div class="three-col">
-      <div class="panel-box">
-        <div class="panel-title">1. Salted <code>scrypt</code> &amp; HMAC-SHA256 Sessions</div>
-        <p class="prose-sm" style="font-size:7.45pt;">
-          <code>frontend/lib/auth-server.ts</code> hashes passwords with per-user 16-byte salts via <code>crypto.scryptSync</code> (<code>N=16384, r=8, p=1</code>) and constant-time <code>timingSafeEqual</code>. Sessions use signed <code>HttpOnly</code> HMAC-SHA256 cookies with Open-Redirect sanitization on <code>?next=</code> [38].
+      <div class="panel-box panel-tint">
+        <div class="panel-title">1. Salted <code>scrypt</code> &amp; HMAC-SHA256</div>
+        <p class="prose-xs" style="font-size:7.05pt; line-height:1.13;">
+          <code>auth-server.ts</code> hashes passwords with 16-byte random salts via <code>crypto.scryptSync</code> (<code>N=16384, r=8, p=1</code>) and <code>timingSafeEqual</code>. Sessions use signed <code>HttpOnly</code> HMAC-SHA256 cookies with Open-Redirect sanitization on <code>?next=</code> [38].
         </p>
       </div>
-      <div class="panel-box">
-        <div class="panel-title">2. Strict Scholar vs. Admin RBAC &amp; CSRF</div>
-        <p class="prose-sm" style="font-size:7.45pt;">
-          Next.js 16 <code>frontend/proxy.ts</code> gates <code>/start</code>, <code>/office</code>, <code>/plans</code>, and <code>/map</code> for authenticated sessions, while isolating <code>/admin</code> and <code>/api/admin/*</code> behind a dedicated <code>SameSite=Strict</code> administrator cookie (blocking scholar sessions with <code>307</code>/<code>401</code>) plus Same-Origin CSRF checks.
+      <div class="panel-box panel-tint">
+        <div class="panel-title">2. Scholar vs. Admin RBAC &amp; CSRF</div>
+        <p class="prose-xs" style="font-size:7.05pt; line-height:1.13;">
+          Next.js 16 <code>proxy.ts</code> gates <code>/start</code>, <code>/office</code>, <code>/plans</code>, and <code>/map</code>, while isolating <code>/admin</code> and <code>/api/admin/*</code> behind a dedicated <code>SameSite=Strict</code> admin cookie (<code>307</code>/<code>401</code> scholar block) plus Same-Origin CSRF checks.
         </p>
       </div>
-      <div class="panel-box">
-        <div class="panel-title">3. Public-DNS SSRF &amp; Rate-Limit Guards</div>
-        <p class="prose-sm" style="font-size:7.45pt;">
-          Following <strong>OWASP SSRF Prevention guidelines</strong> [38], <code>frontend/lib/admin-sources.ts</code> enforces HTTPS-only URLs, resolves all A/AAAA DNS records, and blocks RFC 1918 private IPv4 (<code>10/8</code>, <code>172.16/12</code>, <code>192.168/16</code>), loopback (<code>127/8</code>, <code>::1</code>), cloud metadata (<code>169.254.0.0/16</code>), CGNAT, and IPv6 ULA ranges.
+      <div class="panel-box panel-tint">
+        <div class="panel-title">3. Public-DNS SSRF &amp; Rate Limits</div>
+        <p class="prose-xs" style="font-size:7.05pt; line-height:1.13;">
+          Per <strong>OWASP SSRF guidelines</strong> [38], <code>admin-sources.ts</code> enforces HTTPS-only URLs, resolves all A/AAAA DNS records, and blocks RFC 1918 (<code>10/8</code>, <code>172.16/12</code>, <code>192.168/16</code>), loopback (<code>127/8</code>, <code>::1</code>), cloud metadata (<code>169.254.0.0/16</code>), CGNAT, and IPv6 ULA ranges.
         </p>
       </div>
     </div>
   </div>
-  <div class="petal-page-num">7</div>
+  ${interiorFooter(7)}
 </section>
 
 <!-- ===================================================================== -->
 <!-- PAGE 9 (CONTENT PAGE 8 OF 10): SECTION 5. DEVELOPMENT PLAN & LEDGER   -->
 <!-- ===================================================================== -->
 <section class="page" id="page-09" data-page="9">
-  <div class="sheet-inner" style="gap:2.8px;">
-    ${runningHeader("Section 5. Development Plan, Member Branches, and Final Day Tasks", "Content Page 8 of 10")}
+  ${interiorHeader("Content Page 8 of 10")}
+  <div class="sheet-inner" style="gap:3.6px;">
     <h1 class="sec-title">5. Development Plan: Milestones, Branch Topology, and Final Day Plan</h1>
 
     <h2 class="sub-title">5.1 Competition Milestone Schedule (20 October to 16 December 2026)</h2>
-    <table class="gdoc-tbl tbl-blue tbl-dense" style="font-size:6.85pt; line-height:1.06;">
+    <table class="mlaku-tbl tbl-compact">
       <thead>
         <tr>
           <th style="width:17%;">Date Window</th>
@@ -1167,9 +1592,9 @@ function buildHtml(googleSansCss) {
 
     <h2 class="sub-title">5.2 Honest Progress Ledger: Completed vs. Simulated / Unverified Elements (Handbook p. 9 Rules 5–7)</h2>
     <div class="two-col">
-      <div class="panel-box" style="background:#F0FDF4; padding:3.5px 5.5px;">
-        <div class="panel-title" style="color:#166534;">Completed and Automated-Test Verified Today</div>
-        <ul class="clean-list" style="font-size:6.95pt; line-height:1.07;">
+      <div class="panel-box panel-tint">
+        <div class="panel-title">Completed and Automated-Test Verified Today</div>
+        <ul class="clean-list" style="font-size:7.15pt; line-height:1.12;">
           <li><strong>All 8 Core Routes &amp; 6 Workstations Live:</strong> <code>/</code>, <code>/login</code>, <code>/start</code>, <code>/office</code>, <code>/office/[agent]</code>, <code>/plans</code>, <code>/map</code>, <code>/about</code>, and <code>/admin</code> build with 0 errors.</li>
           <li><strong>Deterministic Engine &amp; Dataset:</strong> 15 shipped schemes, 68 encoded rules across 13 predicates [6]–[20], §0.5 cap, and <code>pnpm validate-data</code> (<code>D-1..D-14</code>) passing.</li>
           <li><strong>Local CV Intake, 3D Office &amp; Workstations:</strong> 4-format CV parsing, UU PDP Art. 20 consent [36], Three.js 3D Agent Office, 42/58 Picker, and 6-tab workspace.</li>
@@ -1177,20 +1602,20 @@ function buildHtml(googleSansCss) {
           <li><strong>184/184 Passing Tests:</strong> 16 Vitest suites + 48/48 WCAG 2.2 contrast checks [37].</li>
         </ul>
       </div>
-      <div class="panel-box" style="background:#FFFBEB; padding:3.5px 5.5px;">
-        <div class="panel-title" style="color:#B45309;">Explicitly Identified Simulated / Unverified Features</div>
-        <ul class="clean-list" style="font-size:6.95pt; line-height:1.07;">
+      <div class="panel-box panel-warm">
+        <div class="panel-title">Explicitly Identified Simulated / Unverified Features</div>
+        <ul class="clean-list" style="font-size:7.15pt; line-height:1.12;">
           <li><strong>1. Seed Rule Verification (<code>0 / 68 Verified</code>):</strong> All 68 rules carry <code>verifiedRuleCount: 0</code> in <code>data/dataset/manifest.json</code>. Every UI surface (<code>/about</code>, <code>/admin</code>, <code>Check</code> tab) visibly badges rules as <code>0 Verified</code> / <code>Unverified</code>.</li>
           <li><strong>2. Source-Change Check (<code>simulated: true</code>):</strong> <code>scripts/check-sources.ts</code> and <code>docs/evidence/source-check-latency.json</code> compare against local snapshot fixtures (<code>data/changes.json</code>), not live external cron polling.</li>
           <li><strong>3. No-API-Key Replay Mode (<code>Simulated</code> Badge):</strong> When <code>GEMINI_API_KEY</code> is unset, <code>/api/run</code>, <code>/api/chat</code>, and <code>/api/document-review</code> stream deterministic data-grounded fallbacks badged <code>Simulated</code>.</li>
-          <li><strong>4. Decorative Sorting Crew &amp; Consul Scope:</strong> Manicule cursor replay on chat <code>Apply</code>/<code>Undo</code> is disclosed on <code>/about</code> as decorative replay; <code>Consul</code> displays scoped visa/PPI notes while verified mentor contacts remain planned.</li>
+          <li><strong>4. Decorative Sorting Crew &amp; Consul Scope:</strong> Manicule cursor replay on chat <code>Apply</code>/<code>Undo</code> is disclosed on <code>/about</code> as visual replay; <code>Consul</code> shows scoped visa/PPI notes while verified mentor directories remain planned.</li>
           <li><strong>5. Synthetic Demo Dossiers:</strong> <code>Try a demo</code> on <code>/start</code> loads 7 synthetic profiles (<code>simulated: true</code>).</li>
         </ul>
       </div>
     </div>
 
-    <h2 class="sub-title">5.3 Individual Member Contributions, Git Branches, and November 2026 Sprint Completion Ledger</h2>
-    <table class="gdoc-tbl tbl-green tbl-dense" style="font-size:6.85pt; line-height:1.06;">
+    <h2 class="sub-title">5.3 Individual Member Contributions, Git Branches, and November 22–28 Completion Schedule</h2>
+    <table class="mlaku-tbl tbl-soft tbl-compact">
       <thead>
         <tr>
           <th style="width:21%;">Team Member &amp; Branch</th>
@@ -1224,42 +1649,42 @@ function buildHtml(googleSansCss) {
 
     <h2 class="sub-title">5.4 Three Substantive Tasks Reserved for Final Day Build Session (16 Dec 2026) (Handbook p. 13 Rule 4)</h2>
     <div class="three-col">
-      <div class="panel-box" style="padding:3.5px 5.5px;">
-        <div class="panel-title">Task FD-1: Live Tier A Verification &amp; §0.5 Unlock</div>
-        <p class="prose-sm" style="font-size:6.95pt; line-height:1.08;">
-          Promote core Tier A rules (LPDP SHARE/STEM, Chevening, Fulbright Master’s) [6]–[9] from <code>0 Verified</code> seed status to human-verified status via side-by-side clause diffing in <code>/admin</code>, persisting curator audit signatures and demonstrating live §0.5 cap unlocking.
+      <div class="panel-box panel-tint">
+        <div class="panel-title">Task FD-1: Live Tier A Audit &amp; §0.5 Unlock</div>
+        <p class="prose-xs" style="font-size:7.1pt; line-height:1.13;">
+          Promote core Tier A rules (LPDP SHARE/STEM, Chevening, Fulbright Master's) [6]–[9] from <code>0 Verified</code> seed status to human-verified status via side-by-side clause diffing in <code>/admin</code>, persisting curator audit signatures and unlocking §0.5 cap live.
         </p>
       </div>
-      <div class="panel-box" style="padding:3.5px 5.5px;">
-        <div class="panel-title">Task FD-2: Score Converter &amp; Tier B/C Encoding</div>
-        <p class="prose-sm" style="font-size:6.95pt; line-height:1.08;">
-          Build an interactive <em>“What-If”</em> GPA (4.00/4.30/100) and IELTS/TOEFL sub-band sensitivity workbench inside the <code>Check</code> tab, and expand full 7-area rule predicates for <code>lpdp-australia-awards</code> [13] and <code>gks-undergraduate</code> [19].
+      <div class="panel-box panel-tint">
+        <div class="panel-title">Task FD-2: Score Converter &amp; Tier B/C Rules</div>
+        <p class="prose-xs" style="font-size:7.1pt; line-height:1.13;">
+          Build an interactive <em>"What-If"</em> GPA (4.00/4.30/100) and IELTS/TOEFL sub-band sensitivity workbench inside the <code>Check</code> tab, and expand full 7-area rule predicates for <code>lpdp-australia-awards</code> [13] and <code>gks-undergraduate</code> [19].
         </p>
       </div>
-      <div class="panel-box" style="padding:3.5px 5.5px;">
-        <div class="panel-title">Task FD-3: 20-Student Trial Fixes &amp; Offline Bundle</div>
-        <p class="prose-sm" style="font-size:6.95pt; line-height:1.08;">
-          Integrate CV parser edge-case fixes and UX refinements measured during the 9–14 Dec 20-student trial, and finalize a zero-network-dependency local demonstration fallback for live Final Day judging in Bandung.
+      <div class="panel-box panel-tint">
+        <div class="panel-title">Task FD-3: Trial Fixes &amp; Offline Bundle</div>
+        <p class="prose-xs" style="font-size:7.1pt; line-height:1.13;">
+          Integrate CV parser edge-case fixes and UX refinements measured during the 9–14 Dec 20-student trial, and package a zero-network-dependency local demonstration bundle for live Final Day judging in Bandung.
         </p>
       </div>
     </div>
   </div>
-  <div class="petal-page-num">8</div>
+  ${interiorFooter(8)}
 </section>
 
 <!-- ===================================================================== -->
 <!-- PAGE 10 (CONTENT PAGE 9 OF 10): SECTION 6A. VALIDATION & 20-STUDENT   -->
 <!-- ===================================================================== -->
 <section class="page" id="page-10" data-page="10">
+  ${interiorHeader("Content Page 9 of 10")}
   <div class="sheet-inner">
-    ${runningHeader("Section 6A. Validation and Impact: Automated Verification and 20-Student Trial", "Content Page 9 of 10")}
-    <h1 class="sec-title">6. Validation and Impact: Early Automated Verification and 20-Student Trial</h1>
+    <h1 class="sec-title">6. Validation and Impact: Automated Verification and 20-Student Trial</h1>
 
     <h2 class="sub-title">6.1 Actual Early Verification Results: 184/184 Automated Tests and Pipeline Benchmarks</h2>
     <p class="prose-sm">
-      Authored and verified by <strong>Aditya Reza Daffansyah (<code>branch: dappen</code>, 24–26 Nov 2026)</strong>. In accordance with Semifinal Evaluation Criterion 4 (<strong>Execution and Validation, 20%</strong>, Handbook p. 17) and General Rule 5, Overseas is backed by an executable automated verification suite across unit, golden, property-based, security, accessibility, and latency benchmarks:
+      Authored and verified by <strong>Aditya Reza Daffansyah (<code>branch: dappen</code>, 24–26 Nov 2026)</strong>. In accordance with Semifinal Evaluation Criterion 4 (<strong>Execution and Validation, 20%</strong>, Handbook p. 17) and General Rule 5, Overseas is backed by an executable verification suite spanning unit, golden, property-based, security, accessibility, and latency benchmarks:
     </p>
-    <table class="gdoc-tbl tbl-yellow tbl-dense">
+    <table class="mlaku-tbl tbl-dense">
       <thead>
         <tr>
           <th style="width:24%;">Verification Suite &amp; Command</th>
@@ -1271,7 +1696,7 @@ function buildHtml(googleSansCss) {
         <tr>
           <td class="key-col">1. Golden Rules Engine Suite<br/><code>tests/unit/engine.golden.test.ts</code></td>
           <td>Evaluates 111 hand-audited candidate-rule scenarios across all 13 predicates, age anchor cut-offs (<code>2026-12-31</code>, <code>1992-04-02</code>), 2-year test validity floors, GPA scale conversions, and §0.5 severity capping (<code>0</code> effective blockers while <code>0 Verified</code>) [6]–[13], [32].</td>
-          <td><strong>111 / 111 Golden Tests Passing</strong><br/>(&lt; 25 ms engine execution)</td>
+          <td><strong>111 / 111 Golden Tests Passing</strong><br/>(&lt;25 ms engine execution)</td>
         </tr>
         <tr>
           <td class="key-col">2. Property-Based Invariants<br/><code>tests/unit/engine.property.test.ts</code></td>
@@ -1303,28 +1728,28 @@ function buildHtml(googleSansCss) {
 
     <h2 class="sub-title">6.2 Counterbalanced 20-Student Synthetic-CV Trial Protocol (9 to 14 December 2026)</h2>
     <p class="prose-sm">
-      In our Preliminary Abstract (10 November 2026), we committed to running an empirical validation trial with <strong>20 Indonesian students using synthetic CVs</strong> during <strong>9 to 14 December 2026</strong> against three quantitative acceptance targets grounded in Cognitive Load Theory [26] and financial-aid assistance benchmarks [28]:
+      In our Preliminary Abstract (10 November 2026), we committed to running an empirical validation trial with <strong>20 Indonesian students using synthetic CVs</strong> during <strong>9 to 14 December 2026</strong> against three quantitative acceptance targets grounded in Cognitive Load Theory [26] and financial-aid assistance research [28]:
     </p>
     <div class="two-col">
-      <div class="panel-box">
+      <div class="panel-box panel-tint">
         <div class="panel-title">Experimental Design &amp; Synthetic-CV Privacy Safety</div>
         <ul class="clean-list">
           <li><strong>Cohort (<em>N</em> = 20):</strong> 20 Indonesian students and recent graduates (undergraduate seniors, fresh graduates, and young professionals across STEM and social sciences).</li>
-          <li><strong>Synthetic Dossiers (Handbook p. 10 Rule 8 &amp; UU PDP [36]):</strong> Every participant is assigned standardized synthetic CV files (<code>PDF</code>/<code>DOCX</code> matching Indonesian GPA, TOEFL/IELTS, and internship patterns) so <strong>zero personal participant PII is collected or exposed</strong>.</li>
-          <li><strong>2&times;2 Counterbalanced Crossover:</strong> Participants are randomized into Group AB (<em>Manual Baseline &rarr; Overseas Assisted</em>) and Group BA (<em>Overseas Assisted &rarr; Manual Baseline</em>) across two balanced 3-scheme task sets (Set 1: <em>LPDP SHARE [6], Chevening [8], MEXT [11]</em>; Set 2: <em>LPDP STEM [7], Fulbright Master’s [9], Australia Awards [10]</em>) to eliminate learning-order bias.</li>
+          <li><strong>Synthetic Dossiers (Handbook p. 10 Rule 8 &amp; UU PDP [36]):</strong> Every participant receives standardized synthetic CV files (<code>PDF</code>/<code>DOCX</code> mirroring Indonesian GPA, TOEFL/IELTS, and internship patterns) so <strong>zero personal participant PII is collected or exposed</strong>.</li>
+          <li><strong>2&times;2 Counterbalanced Crossover:</strong> Participants are randomized into Group AB (<em>Manual &rarr; Overseas</em>) and Group BA (<em>Overseas &rarr; Manual</em>) across two balanced 3-scheme task sets (Set 1: <em>LPDP SHARE [6], Chevening [8], MEXT [11]</em>; Set 2: <em>LPDP STEM [7], Fulbright Master's [9], Australia Awards [10]</em>) to eliminate order effects.</li>
         </ul>
       </div>
-      <div class="panel-box">
+      <div class="panel-box panel-tint">
         <div class="panel-title">Task Protocol per Condition</div>
         <ul class="clean-list">
-          <li><strong>Condition M (Manual Baseline):</strong> Using standard web search, official scholarship portals, and a structured worksheet, the participant checks eligibility across all 7 areas for 3 schemes, lists missing documents/tests, and estimates monthly stipend vs. city living cost.</li>
+          <li><strong>Condition M (Manual Baseline):</strong> Using standard web search, official scholarship portals, and a structured worksheet, the participant checks eligibility across all 7 areas for 3 schemes, lists missing documents/tests, and compares stipend vs. city living costs.</li>
           <li><strong>Condition O (Overseas Assisted):</strong> The participant drops the assigned synthetic CV on <code>/start</code>, completes adaptive follow-up chips, reviews the <code>/office</code> 3D screening and 6-tab workspace (<code>Check</code>, <code>To do</code>, <code>Timeline</code>, <code>Costs</code>, <code>Documents</code>), and checks <code>/map</code>.</li>
           <li><strong>Recorded Telemetry:</strong> Task completion time (stopwatch seconds), cell-by-cell rule verdict matrix (21 area judgments per participant), and System Usability Scale (SUS) + trust questionnaire.</li>
         </ul>
       </div>
     </div>
 
-    <table class="gdoc-tbl tbl-green tbl-dense">
+    <table class="mlaku-tbl tbl-soft tbl-dense">
       <thead>
         <tr>
           <th style="width:25%;">Quantitative Target (From Abstract)</th>
@@ -1351,41 +1776,41 @@ function buildHtml(googleSansCss) {
       </tbody>
     </table>
   </div>
-  <div class="petal-page-num">9</div>
+  ${interiorFooter(9)}
 </section>
 
 <!-- ===================================================================== -->
 <!-- PAGE 11 (CONTENT PAGE 10 OF 10): SECTION 6B. IMPACT, RISKS & UU PDP   -->
 <!-- ===================================================================== -->
 <section class="page" id="page-11" data-page="11">
+  ${interiorHeader("Content Page 10 of 10")}
   <div class="sheet-inner">
-    ${runningHeader("Section 6B. Expected Benefit, Risk Matrix, Privacy (UU PDP), and Sustainability", "Content Page 10 of 10")}
     <h1 class="sec-title">6. Validation and Impact: Benefit, Risks, Privacy (UU PDP), and Sustainability</h1>
 
     <h2 class="sub-title">6.3 Expected Benefit for Indonesian Students and Campus Ecosystems (Case 1 Impact)</h2>
     <div class="three-col">
-      <div class="panel-box">
+      <div class="panel-box panel-tint">
         <div class="panel-title">1. Individual Applicants [25], [26]</div>
-        <p class="prose-sm" style="font-size:7.45pt;">
-          Cuts multi-portal scholarship screening from hours to <strong>&lt; 3 minutes</strong>. Students immediately see which requirements are <code>Met</code>, which need confirmation, what exact GPA/test/work-hour gap remains [3], [19], and how stipends compare against UKVI, JASSO, and DAAD monthly living-cost benchmarks [33]–[35].
+        <p class="prose-xs" style="font-size:7.45pt;">
+          Cuts multi-portal scholarship screening from hours to <strong>&lt;3 minutes</strong>. Students immediately see which requirements are <code>Met</code>, which need confirmation, what exact GPA/test/work-hour gap remains [3], [19], and how stipends compare against UKVI, JASSO, and DAAD monthly living-cost benchmarks [33]–[35].
         </p>
       </div>
-      <div class="panel-box">
+      <div class="panel-box panel-tint">
         <div class="panel-title">2. Campus Mentors &amp; Clubs</div>
-        <p class="prose-sm" style="font-size:7.45pt;">
+        <p class="prose-xs" style="font-size:7.45pt;">
           Equips GDGoC chapters, university BEM scholarship desks, and PPI study-abroad mentors with an auditable advising workbench where every rule cites its official ministerial or embassy URL [6]–[20] and displays a transparent verification badge (<code>0 Verified</code> vs. verified).
         </p>
       </div>
-      <div class="panel-box">
+      <div class="panel-box panel-tint">
         <div class="panel-title">3. Regional &amp; Financial Equity [29]</div>
-        <p class="prose-sm" style="font-size:7.45pt;">
+        <p class="prose-xs" style="font-size:7.45pt;">
           Evaluates outer-province and affirmation tracks (<code>LPDP Afirmasi</code> [6] and <code>Australia Awards ETG</code> [10]), provides quote-backed essay/CV checks (<code>Examiner</code>), and delivers bilingual (EN/ID) guidance at <strong>Rp 0 cost</strong> compared to Rp 5–25M commercial agencies.
         </p>
       </div>
     </div>
 
     <h2 class="sub-title">6.4 Technical, Operational, and Legal Risk Matrix</h2>
-    <table class="gdoc-tbl tbl-rose tbl-dense">
+    <table class="mlaku-tbl tbl-dense">
       <thead>
         <tr>
           <th style="width:23%;">Risk Factor</th>
@@ -1429,7 +1854,7 @@ function buildHtml(googleSansCss) {
     </table>
 
     <h2 class="sub-title">6.5 Indonesian UU PDP (Law No. 27/2022) Statutory Compliance Matrix [36] and Sustainability</h2>
-    <table class="gdoc-tbl tbl-blue tbl-dense">
+    <table class="mlaku-tbl tbl-soft tbl-dense">
       <thead>
         <tr>
           <th style="width:28%;">UU PDP Provision (Law No. 27 of 2022) [36]</th>
@@ -1464,22 +1889,22 @@ function buildHtml(googleSansCss) {
       <strong>6.6 Sustainability and Post-Competition Handover:</strong> Because Tier-1/2 CV parsing (<code>MarkItDown</code> CLI + native JS) and deterministic rule evaluation consume <strong>0 LLM tokens</strong> and &lt;50 ms of CPU time, and 2-wave Gemini Flash batching cuts live token usage by ~70% with full offline fallback, Overseas operates at near-zero hosting cost. Declarative JSON rules (<code>data/research/schemes.json</code>) paired with <code>/admin</code> allow GDGoC ITB and campus scholarship clubs to audit semi-annual cycle updates without rewriting code.
     </div>
   </div>
-  <div class="petal-page-num">10</div>
+  ${interiorFooter(10)}
 </section>
 
 <!-- ===================================================================== -->
 <!-- PAGE 12: SECTION 7A, 7B & REFERENCES [1]-[11] (EXCLUDED FROM LIMIT)   -->
 <!-- ===================================================================== -->
 <section class="page" id="page-12" data-page="12">
+  ${interiorHeader("References (1/2) · Excluded")}
   <div class="sheet-inner">
-    ${runningHeader("Section 7. Third-Party Resources, AI Disclosure, and References [1]–[11]", "References (1/2) · Excluded from 10-Page Limit")}
     <h1 class="sec-title">7. Third-Party Resources, Material AI Disclosure, and References (Part 1)</h1>
 
     <h2 class="sub-title">7.1 Third-Party Resources, Frameworks, Fonts, and Datasets Attribution (Handbook p. 8–9, 12)</h2>
     <p class="prose-sm">
       All substantive product logic (including the deterministic 68-rule engine, 13 predicate evaluators, §0.5 severity cap, 3-tier local CV extractor, 2-wave multi-agent SSE orchestrator, 6 specialist workstations, 6-tab readiness workspace, Natural Earth SVG cartographic studio, and OWASP RBAC/SSRF security boundary) was built originally by Team <code>digendongtitut</code> for STACK 2026. Open-source libraries and public assets are attributed below (complete register in <code>docs/credits.md</code>):
     </p>
-    <table class="gdoc-tbl tbl-green tbl-dense">
+    <table class="mlaku-tbl tbl-dense">
       <thead>
         <tr>
           <th style="width:19%;">Category</th>
@@ -1524,7 +1949,7 @@ function buildHtml(googleSansCss) {
 
     <h2 class="sub-title">7.2 Material AI Assistance Disclosure (STACK 2026 Handbook, p. 10 Rules 4–5 &amp; p. 12)</h2>
     <div class="note-box">
-      <p style="margin-bottom:2.5px;">
+      <p style="margin-bottom:3px;">
         <strong>1. In-Product Runtime AI (Google Gemini API):</strong> Overseas calls the Google Generative Language API (<code>gemini-2.5-flash</code> primary, cascading on HTTP <code>429/503</code> to <code>gemini-3.5-flash-lite</code>, <code>gemini-3.1-flash-lite</code>, and <code>gemma-4-26b-a4b-it</code>) in <code>/api/cv-analyze</code> (structured profile JSON &amp; Tier-3 Vision OCR fallback), <code>/api/run</code> (2-wave batched synthesis across the 7 agents), <code>/api/document-review</code> (<code>Examiner</code> rubric feedback), and <code>/api/chat</code> (bilingual <code>Postmaster</code> assistant). Runtime AI never computes rule eligibility verdicts [31], [32], receives only PII-scrubbed text (<code>scrubPii</code>) [36], is filtered by <code>guardLiveAgentText</code>, and falls back to deterministic templates (badged <code>Simulated</code>) when <code>GEMINI_API_KEY</code> is unset.
       </p>
       <p>
@@ -1533,75 +1958,75 @@ function buildHtml(googleSansCss) {
     </div>
 
     <h2 class="sub-title">7.3 Numbered IEEE/ACM References ([1] to [11]: Preliminary Abstract Core &amp; Tier A Official Portals)</h2>
-    <div class="ref-list" style="gap:2.2px; font-size:7.1pt; line-height:1.11;">
-      <div><strong>[1]</strong> Team <code>digendongtitut</code>, “Team survey of 54 Indonesian students on scholarship preparation,” Online convenience sample (<em>N</em> = 54; 37 [69%] reported scattered information, 35 [65%] lacked reliable living-cost data, 26 [48%] reported confusion over requirement conversions), 7–9 Nov. 2026.</div>
-      <div><strong>[2]</strong> Monash University Indonesia, “Differences Between LPDP Regular and Affirmation Scholarships,” <em>Monash University Indonesia News</em>, <code>https://www.monash.edu/indonesia/news/differences-between-lpdp-regular-and-affirmation-scholarships-lpdpcampaignen</code>, accessed 10 Nov. 2026.</div>
-      <div><strong>[3]</strong> Chevening Scholarships (UK Foreign, Commonwealth &amp; Development Office), “Work experience: Who can apply,” <em>Chevening Official Portal</em>, <code>https://www.chevening.org/scholarships/who-can-apply/work-experience/</code>, accessed 10 Nov. 2026.</div>
-      <div><strong>[4]</strong> INDBeasiswa, “About Us: Informasi Beasiswa Terbaru,” <em>INDBeasiswa Portal</em>, <code>https://indbeasiswa.com/about-us/</code>, accessed 9 Nov. 2026.</div>
-      <div><strong>[5]</strong> Mastersportal (Studyportals B.V.), “Find Scholarships to Finance Your Study” (cited in Preliminary Abstract as <em>Masterportals</em>), <em>Mastersportal Scholarship Directory</em>, <code>https://www.mastersportal.com/scholarships/</code>, accessed 9 Nov. 2026.</div>
-      <div><strong>[6]</strong> Lembaga Pengelola Dana Pendidikan (LPDP), Ministry of Finance of the Republic of Indonesia, “Beasiswa SHARE (Social, Humanities, Art for People, Religious Study, Economics): Kebijakan dan Persyaratan Tahap 2 Tahun 2026,” <em>LPDP Official Portal</em>, <code>https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-share/beasiswa-share/</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[7]</strong> Lembaga Pengelola Dana Pendidikan (LPDP), Ministry of Finance of the Republic of Indonesia, “Beasiswa STEM Industri Strategis: Persyaratan Umum dan Khusus,” <em>LPDP Official Portal</em>, <code>https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-stem-industri-strategis/industri-strategis/</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[8]</strong> Chevening Scholarships (UK FCDO), “Chevening in Indonesia &amp; Eligibility Criteria (2027/28 Application Cycle),” <em>Chevening Official Portal</em>, <code>https://www.chevening.org/scholarship/indonesia/</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[9]</strong> American Indonesian Exchange Foundation (AMINEF / Fulbright Indonesia), “Fulbright Master’s Degree Scholarship: Eligibility and Application Guidelines (2027 Cycle),” <em>AMINEF Official Portal</em>, <code>https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/scholarship/fulbright-masters-degree-scholarship/</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[10]</strong> Australia Awards in Indonesia (DFAT, Australian Government), “Australia Awards Scholarships (PhD and Masters): General Requirements, Supporting Documents, and Important Dates (2028 Intake),” <em>Australia Awards Indonesia Official Portal</em>, <code>https://www.australiaawardsindonesia.org/content/158/12/general-requirements?sub=true</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[11]</strong> Embassy of Japan in Indonesia &amp; Ministry of Education, Culture, Sports, Science and Technology (MEXT), “Beasiswa Pemerintah Jepang (MEXT): Research Students (Embassy Recommendation FY2027 Guidelines),” <em>Embassy of Japan in Indonesia Official Portal</em>, <code>https://www.id.emb-japan.go.jp/itpr_id/sch_rs.html</code>, accessed 20 Nov. 2026.</div>
+    <div class="ref-list" style="gap:2.5px; font-size:7.35pt; line-height:1.15;">
+      <div><strong>[1]</strong> Team <code>digendongtitut</code>, "Team survey of 54 Indonesian students on scholarship preparation," Online convenience sample (<em>N</em> = 54; 37 [69%] reported scattered information, 35 [65%] lacked reliable living-cost data, 26 [48%] reported confusion over requirement conversions), 7–9 Nov. 2026.</div>
+      <div><strong>[2]</strong> Monash University Indonesia, "Differences Between LPDP Regular and Affirmation Scholarships," <em>Monash University Indonesia News</em>, <code>https://www.monash.edu/indonesia/news/differences-between-lpdp-regular-and-affirmation-scholarships-lpdpcampaignen</code>, accessed 10 Nov. 2026.</div>
+      <div><strong>[3]</strong> Chevening Scholarships (UK Foreign, Commonwealth &amp; Development Office), "Work experience: Who can apply," <em>Chevening Official Portal</em>, <code>https://www.chevening.org/scholarships/who-can-apply/work-experience/</code>, accessed 10 Nov. 2026.</div>
+      <div><strong>[4]</strong> INDBeasiswa, "About Us: Informasi Beasiswa Terbaru," <em>INDBeasiswa Portal</em>, <code>https://indbeasiswa.com/about-us/</code>, accessed 9 Nov. 2026.</div>
+      <div><strong>[5]</strong> Mastersportal (Studyportals B.V.), "Find Scholarships to Finance Your Study" (cited in Preliminary Abstract as <em>Masterportals</em>), <em>Mastersportal Scholarship Directory</em>, <code>https://www.mastersportal.com/scholarships/</code>, accessed 9 Nov. 2026.</div>
+      <div><strong>[6]</strong> Lembaga Pengelola Dana Pendidikan (LPDP), Ministry of Finance of the Republic of Indonesia, "Beasiswa SHARE (Social, Humanities, Art for People, Religious Study, Economics): Kebijakan dan Persyaratan Tahap 2 Tahun 2026," <em>LPDP Official Portal</em>, <code>https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-share/beasiswa-share/</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[7]</strong> Lembaga Pengelola Dana Pendidikan (LPDP), Ministry of Finance of the Republic of Indonesia, "Beasiswa STEM Industri Strategis: Persyaratan Umum dan Khusus," <em>LPDP Official Portal</em>, <code>https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-stem-industri-strategis/industri-strategis/</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[8]</strong> Chevening Scholarships (UK FCDO), "Chevening in Indonesia &amp; Eligibility Criteria (2027/28 Application Cycle)," <em>Chevening Official Portal</em>, <code>https://www.chevening.org/scholarship/indonesia/</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[9]</strong> American Indonesian Exchange Foundation (AMINEF / Fulbright Indonesia), "Fulbright Master's Degree Scholarship: Eligibility and Application Guidelines (2027 Cycle)," <em>AMINEF Official Portal</em>, <code>https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/scholarship/fulbright-masters-degree-scholarship/</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[10]</strong> Australia Awards in Indonesia (DFAT, Australian Government), "Australia Awards Scholarships (PhD and Masters): General Requirements, Supporting Documents, and Important Dates (2028 Intake)," <em>Australia Awards Indonesia Official Portal</em>, <code>https://www.australiaawardsindonesia.org/content/158/12/general-requirements?sub=true</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[11]</strong> Embassy of Japan in Indonesia &amp; Ministry of Education, Culture, Sports, Science and Technology (MEXT), "Beasiswa Pemerintah Jepang (MEXT): Research Students (Embassy Recommendation FY2027 Guidelines)," <em>Embassy of Japan in Indonesia Official Portal</em>, <code>https://www.id.emb-japan.go.jp/itpr_id/sch_rs.html</code>, accessed 20 Nov. 2026.</div>
     </div>
   </div>
-  <div class="petal-page-num">11</div>
+  ${interiorFooter(11)}
 </section>
 
 <!-- ===================================================================== -->
 <!-- PAGE 13: SECTION 7C CONTINUED: REFERENCES [12]-[38] (EXCLUDED)        -->
 <!-- ===================================================================== -->
 <section class="page" id="page-13" data-page="13">
+  ${interiorHeader("References (2/2) · Excluded")}
   <div class="sheet-inner">
-    ${runningHeader("Section 7. Numbered IEEE/ACM References [12]–[38]", "References (2/2) · Excluded from 10-Page Limit")}
     <h1 class="sec-title">7. Numbered IEEE/ACM References (Part 2: [12] to [38])</h1>
 
     <h2 class="sub-title">7.3 Numbered References Continued (Official Portals [12]–[20], Academic Literature [21]–[32] &amp; Standards [33]–[38])</h2>
-    <div class="ref-list" style="gap:2.1px; font-size:7.0pt; line-height:1.10;">
-      <div><strong>[12]</strong> German Academic Exchange Service (DAAD), “Development-Related Postgraduate Courses (EPOS): Programme Brochure 2026/27,” <em>DAAD Official Portal</em>, <code>https://www.daad.de/epos-info</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[13]</strong> Lembaga Pengelola Dana Pendidikan (LPDP) &amp; Australia Awards in Indonesia, “LPDP-Australia Awards Scholarship: General Requirements,” <em>Australia Awards Indonesia Official Portal</em>, <code>https://www.australiaawardsindonesia.org/content/1000279/12/general-requirements?sub=true</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[14]</strong> American Indonesian Exchange Foundation (AMINEF), “Fulbright Doctoral Degree (PhD) Scholarship: Deadlines &amp; Timeline,” <em>AMINEF Official Portal</em>, <code>https://www.aminef.or.id/grants-for-indonesians/deadlines-timeline/</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[15]</strong> Kementerian Pendidikan Tinggi, Sains, dan Teknologi RI (Kemdiktisaintek) &amp; New Zealand MFAT, “Pembukaan Manaaki New Zealand Scholarship Programme Intake 2027,” <em>Kemdiktisaintek Official Announcement</em>, <code>https://kemdiktisaintek.go.id/announcement/article/pembukaan-manaaki-new-zealand-scholarship-programme-intake-2027</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[16]</strong> Direktorat Jenderal Pendidikan Tinggi (Ditjen Dikti, Kemdiktisaintek) &amp; Tempus Public Foundation, “Surat Pengumuman Hasil Seleksi Beasiswa Stipendium Hungaricum Tahun 2026,” <em>Ditjen Dikti Official Announcement PDF</em>, <code>https://dikti.go.id/api/file/humas-production/announcements/2026/6/files/cc2bbf9d-07e6-4d5e-92ea-ba6bffb6e210/20260629174021Surat_Pengumuman_SH_2026.pdf</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[17]</strong> Presidency for Turks Abroad and Related Communities (YTB), “Türkiye Scholarships 2026 Applications,” <em>Türkiye Bursları Official Portal</em>, <code>https://turkiyeburslari.gov.tr/announcements/turkiye-scholarships-2026-applications-121</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[18]</strong> European Commission, “Erasmus Mundus Joint Masters: Opportunities for Individuals (Students),” <em>Erasmus+ Official Portal</em>, <code>https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[19]</strong> Embassy of the Republic of Korea in Indonesia &amp; National Institute for International Education (NIIED), “Global Korea Scholarship Undergraduate (GKS-U) 2026 Selection Notice for Indonesian Applicants,” <em>Ministry of Foreign Affairs Republic of Korea Embassy in Indonesia</em>, <code>https://id.mofa.go.kr/id-id/brd/m_2707/view.do?seq=761620</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[20]</strong> American Indonesian Exchange Foundation (AMINEF / Fulbright Indonesia), “Hubert H. Humphrey Fellowship Program for Mid-Career Professionals,” <em>AMINEF Official Portal</em>, <code>https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/fellowships/hubert-h-humphrey-fellowship-program-mid-career-professionals/</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[21]</strong> UNESCO Institute for Statistics (UIS), “Global Flow of Tertiary-Level Students: Outbound Internationally Mobile Students from Indonesia,” <em>UNESCO UIS Data Browser: Education &amp; Outbound Mobility Indicators</em>, Montreal, Canada, 2024. Available: <code>https://databrowser.uis.unesco.org/</code></div>
+    <div class="ref-list" style="gap:2.5px; font-size:7.2pt; line-height:1.14;">
+      <div><strong>[12]</strong> German Academic Exchange Service (DAAD), "Development-Related Postgraduate Courses (EPOS): Programme Brochure 2026/27," <em>DAAD Official Portal</em>, <code>https://www.daad.de/epos-info</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[13]</strong> Lembaga Pengelola Dana Pendidikan (LPDP) &amp; Australia Awards in Indonesia, "LPDP-Australia Awards Scholarship: General Requirements," <em>Australia Awards Indonesia Official Portal</em>, <code>https://www.australiaawardsindonesia.org/content/1000279/12/general-requirements?sub=true</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[14]</strong> American Indonesian Exchange Foundation (AMINEF), "Fulbright Doctoral Degree (PhD) Scholarship: Deadlines &amp; Timeline," <em>AMINEF Official Portal</em>, <code>https://www.aminef.or.id/grants-for-indonesians/deadlines-timeline/</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[15]</strong> Kementerian Pendidikan Tinggi, Sains, dan Teknologi RI (Kemdiktisaintek) &amp; New Zealand MFAT, "Pembukaan Manaaki New Zealand Scholarship Programme Intake 2027," <em>Kemdiktisaintek Official Announcement</em>, <code>https://kemdiktisaintek.go.id/announcement/article/pembukaan-manaaki-new-zealand-scholarship-programme-intake-2027</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[16]</strong> Direktorat Jenderal Pendidikan Tinggi (Ditjen Dikti, Kemdiktisaintek) &amp; Tempus Public Foundation, "Surat Pengumuman Hasil Seleksi Beasiswa Stipendium Hungaricum Tahun 2026," <em>Ditjen Dikti Official Announcement PDF</em>, <code>https://dikti.go.id/api/file/humas-production/announcements/2026/6/files/cc2bbf9d-07e6-4d5e-92ea-ba6bffb6e210/20260629174021Surat_Pengumuman_SH_2026.pdf</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[17]</strong> Presidency for Turks Abroad and Related Communities (YTB), "Türkiye Scholarships 2026 Applications," <em>Türkiye Bursları Official Portal</em>, <code>https://turkiyeburslari.gov.tr/announcements/turkiye-scholarships-2026-applications-121</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[18]</strong> European Commission, "Erasmus Mundus Joint Masters: Opportunities for Individuals (Students)," <em>Erasmus+ Official Portal</em>, <code>https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[19]</strong> Embassy of the Republic of Korea in Indonesia &amp; National Institute for International Education (NIIED), "Global Korea Scholarship Undergraduate (GKS-U) 2026 Selection Notice for Indonesian Applicants," <em>Ministry of Foreign Affairs Republic of Korea Embassy in Indonesia</em>, <code>https://id.mofa.go.kr/id-id/brd/m_2707/view.do?seq=761620</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[20]</strong> American Indonesian Exchange Foundation (AMINEF / Fulbright Indonesia), "Hubert H. Humphrey Fellowship Program for Mid-Career Professionals," <em>AMINEF Official Portal</em>, <code>https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/fellowships/hubert-h-humphrey-fellowship-program-mid-career-professionals/</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[21]</strong> UNESCO Institute for Statistics (UIS), "Global Flow of Tertiary-Level Students: Outbound Internationally Mobile Students from Indonesia," <em>UNESCO UIS Data Browser: Education &amp; Outbound Mobility Indicators</em>, Montreal, Canada, 2024. Available: <code>https://databrowser.uis.unesco.org/</code></div>
       <div><strong>[22]</strong> Institute of International Education (IIE), <em>Open Doors Report on International Educational Exchange: Indonesia Country Fact Sheet (2023/2024)</em>, Sponsored by the U.S. Department of State Bureau of Educational and Cultural Affairs, New York, NY, USA: IIE, 2024. Available: <code>https://opendoorsdata.org/</code></div>
       <div><strong>[23]</strong> Kementerian Pendidikan Tinggi, Sains, dan Teknologi Republik Indonesia (Kemdiktisaintek) &amp; Badan Pusat Statistik (BPS), <em>Statistik Pendidikan Tinggi (Higher Education Statistical Yearbook) / Pangkalan Data Pendidikan Tinggi (PDDikti)</em>, Jakarta, Indonesia: Sekretariat Direktorat Jenderal Pendidikan Tinggi, 2024. Available: <code>https://pddikti.kemdiktisaintek.go.id/</code></div>
       <div><strong>[24]</strong> Lembaga Pengelola Dana Pendidikan (LPDP), <em>Laporan Tahunan LPDP (LPDP Annual Report): Transformasi Sumber Daya Manusia menuju Indonesia Emas 2045</em>, Jakarta, Indonesia: Ministry of Finance of the Republic of Indonesia, 2024/2025. Available: <code>https://lpdp.kemenkeu.go.id/</code></div>
       <div><strong>[25]</strong> P. Herd and D. P. Moynihan, <em>Administrative Burden: Policymaking by Other Means</em>. New York, NY, USA: Russell Sage Foundation, 2018. Available: <code>https://www.russellsage.org/publications/administrative-burden</code></div>
-      <div><strong>[26]</strong> J. Sweller, “Cognitive load during problem solving: Effects on learning,” <em>Cognitive Science</em>, vol. 12, no. 2, pp. 257–285, Apr.–Jun. 1988, doi: <code>10.1207/s15516709cog1202_4</code>.</div>
-      <div><strong>[27]</strong> S. M. Dynarski and J. E. Scott-Clayton, “The cost of complexity in federal student aid: Lessons from optimal tax theory and behavioral economics,” <em>National Tax Journal</em>, vol. 59, no. 2, pp. 319–356, Jun. 2006, doi: <code>10.17310/ntj.2006.2.07</code>.</div>
-      <div><strong>[28]</strong> E. P. Bettinger, B. T. Long, P. Oreopoulos, and L. Sanbonmatsu, “The role of application assistance and information in college decisions: Results from the H&amp;R Block FAFSA experiment,” <em>The Quarterly Journal of Economics</em>, vol. 127, no. 3, pp. 1205–1242, Aug. 2012, doi: <code>10.1093/qje/qjs017</code>.</div>
-      <div><strong>[29]</strong> C. Hoxby and C. Avery, “The missing ‘one-offs’: The hidden supply of high-achieving, low-income students,” <em>Brookings Papers on Economic Activity</em>, vol. 2013, no. 1, pp. 1–65, Spring 2013, doi: <code>10.1353/eca.2013.0000</code>.</div>
-      <div><strong>[30]</strong> B. L. Castleman and L. C. Page, “Summer melt: Supporting low-income students through the transition to college,” <em>Journal of Human Resources</em>, vol. 50, no. 1, pp. 104–138, Winter 2015, doi: <code>10.3368/jhr.50.1.104</code>.</div>
-      <div><strong>[31]</strong> Z. Ji, N. Lee, R. Frieske, T. Yu, D. Su, Y. Xu, E. Ishii, Y. Bang, A. Madotto, and P. Fung, “Survey of hallucination in natural language generation,” <em>ACM Computing Surveys</em>, vol. 55, no. 12, Art. no. 248, pp. 1–38, Mar. 2023, doi: <code>10.1145/3571730</code>.</div>
-      <div><strong>[32]</strong> A. d'Avila Garcez and L. C. Lamb, “Neurosymbolic AI: The 3rd wave,” <em>Artificial Intelligence Review</em>, vol. 56, no. 11, pp. 12387–12406, Nov. 2023, doi: <code>10.1007/s10462-023-10448-w</code>.</div>
-      <div><strong>[33]</strong> UK Visas and Immigration (UKVI), Home Office, United Kingdom, “Student visa: Money you need (Maintenance funds requirement),” <em>GOV.UK Official Guidance</em> (licensed under Open Government Licence v3.0), <code>https://www.gov.uk/student-visa/money</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[34]</strong> Japan Student Services Organization (JASSO) &amp; Study in Japan, “Cost of Living &amp; Result of Lifestyle Survey of Privately Financed International Students,” <em>Study in Japan Official Portal (MEXT/JASSO)</em>, <code>https://www.studyinjapan.go.jp/en/life/cost-of-living/</code>, accessed 20 Nov. 2026.</div>
-      <div><strong>[35]</strong> German Academic Exchange Service (DAAD), “Study in Germany: Cost of Living and Proof of Financial Resources (Sperrkonto / BAföG Benchmark)” (<code>https://www.daad.de/de/in-deutschland-studieren/leben-in-deutschland/finanzen/</code>) and Numbeo, “Terms of Use: Automated Scraping Prohibition and Licensing Policy” (<code>https://www.numbeo.com/common/terms_of_use.jsp</code>), accessed 20 Nov. 2026.</div>
+      <div><strong>[26]</strong> J. Sweller, "Cognitive load during problem solving: Effects on learning," <em>Cognitive Science</em>, vol. 12, no. 2, pp. 257–285, Apr.–Jun. 1988, doi: <code>10.1207/s15516709cog1202_4</code>.</div>
+      <div><strong>[27]</strong> S. M. Dynarski and J. E. Scott-Clayton, "The cost of complexity in federal student aid: Lessons from optimal tax theory and behavioral economics," <em>National Tax Journal</em>, vol. 59, no. 2, pp. 319–356, Jun. 2006, doi: <code>10.17310/ntj.2006.2.07</code>.</div>
+      <div><strong>[28]</strong> E. P. Bettinger, B. T. Long, P. Oreopoulos, and L. Sanbonmatsu, "The role of application assistance and information in college decisions: Results from the H&amp;R Block FAFSA experiment," <em>The Quarterly Journal of Economics</em>, vol. 127, no. 3, pp. 1205–1242, Aug. 2012, doi: <code>10.1093/qje/qjs017</code>.</div>
+      <div><strong>[29]</strong> C. Hoxby and C. Avery, "The missing 'one-offs': The hidden supply of high-achieving, low-income students," <em>Brookings Papers on Economic Activity</em>, vol. 2013, no. 1, pp. 1–65, Spring 2013, doi: <code>10.1353/eca.2013.0000</code>.</div>
+      <div><strong>[30]</strong> B. L. Castleman and L. C. Page, "Summer melt: Supporting low-income students through the transition to college," <em>Journal of Human Resources</em>, vol. 50, no. 1, pp. 104–138, Winter 2015, doi: <code>10.3368/jhr.50.1.104</code>.</div>
+      <div><strong>[31]</strong> Z. Ji, N. Lee, R. Frieske, T. Yu, D. Su, Y. Xu, E. Ishii, Y. Bang, A. Madotto, and P. Fung, "Survey of hallucination in natural language generation," <em>ACM Computing Surveys</em>, vol. 55, no. 12, Art. no. 248, pp. 1–38, Mar. 2023, doi: <code>10.1145/3571730</code>.</div>
+      <div><strong>[32]</strong> A. d'Avila Garcez and L. C. Lamb, "Neurosymbolic AI: The 3rd wave," <em>Artificial Intelligence Review</em>, vol. 56, no. 11, pp. 12387–12406, Nov. 2023, doi: <code>10.1007/s10462-023-10448-w</code>.</div>
+      <div><strong>[33]</strong> UK Visas and Immigration (UKVI), Home Office, United Kingdom, "Student visa: Money you need (Maintenance funds requirement)," <em>GOV.UK Official Guidance</em> (licensed under Open Government Licence v3.0), <code>https://www.gov.uk/student-visa/money</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[34]</strong> Japan Student Services Organization (JASSO) &amp; Study in Japan, "Cost of Living &amp; Result of Lifestyle Survey of Privately Financed International Students," <em>Study in Japan Official Portal (MEXT/JASSO)</em>, <code>https://www.studyinjapan.go.jp/en/life/cost-of-living/</code>, accessed 20 Nov. 2026.</div>
+      <div><strong>[35]</strong> German Academic Exchange Service (DAAD), "Study in Germany: Cost of Living and Proof of Financial Resources (Sperrkonto / BAföG Benchmark)" (<code>https://www.daad.de/de/in-deutschland-studieren/leben-in-deutschland/finanzen/</code>) and Numbeo, "Terms of Use: Automated Scraping Prohibition and Licensing Policy" (<code>https://www.numbeo.com/common/terms_of_use.jsp</code>), accessed 20 Nov. 2026.</div>
       <div><strong>[36]</strong> Republic of Indonesia, <em>Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (Law No. 27 of 2022 on Personal Data Protection / UU PDP)</em>, State Gazette of the Republic of Indonesia Year 2022 No. 196, promulgated 17 Oct. 2022 (full enforcement effective 17 Oct. 2024 per Art. 74). Available: <code>https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022</code></div>
       <div><strong>[37]</strong> World Wide Web Consortium (W3C), <em>Web Content Accessibility Guidelines (WCAG) 2.2</em>, W3C Recommendation, C. Adams, A. Campbell, M. Cooper, and A. Kirkpatrick, Eds., 5 Oct. 2023. Available: <code>https://www.w3.org/TR/WCAG22/</code></div>
       <div><strong>[38]</strong> Open Worldwide Application Security Project (OWASP), <em>OWASP Server-Side Request Forgery (SSRF) Prevention Cheat Sheet</em> and <em>OWASP Application Security Verification Standard (ASVS) v4.0.3</em>, OWASP Foundation, 2024. Available: <code>https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html</code></div>
     </div>
   </div>
-  <div class="petal-page-num">12</div>
+  ${interiorFooter(12)}
 </section>
 
 <!-- ===================================================================== -->
 <!-- PAGE 14: APPENDIX: SIGNED DECLARATION OF ORIGINALITY (EXCLUDED)       -->
 <!-- ===================================================================== -->
 <section class="page" id="page-14" data-page="14">
+  ${interiorHeader("Appendix · Excluded")}
   <div class="sheet-inner" style="justify-content: space-between;">
-    <div style="display:flex; flex-direction:column; gap:6px;">
-      ${runningHeader("Appendix. Signed Declaration of Originality", "Appendix · Excluded from 10-Page Limit")}
+    <div style="display:flex; flex-direction:column; gap:7px;">
       <h1 class="sec-title">Appendix: Signed Declaration of Originality</h1>
 
-      <table class="gdoc-tbl tbl-slate">
+      <table class="mlaku-tbl tbl-soft">
         <tbody>
           <tr>
             <td class="key-col" style="width:24%;">Team Name</td>
@@ -1622,11 +2047,11 @@ function buildHtml(googleSansCss) {
         </tbody>
       </table>
 
-      <p class="prose-sm">
+      <p class="prose">
         We, the undersigned registered members of Team <strong><code>digendongtitut</code></strong>, hereby formally declare and certify to the Organizing Committee and Panel of Judges of <strong>STACK 2026 (Solution Technology Arena for Coding &amp; Knowledge)</strong> organized by <strong>Google Developer Group on Campus Institut Teknologi Bandung (GDGoC ITB)</strong> that:
       </p>
 
-      <div class="panel-box" style="display:flex; flex-direction:column; gap:5px; padding:7px 9px;">
+      <div class="panel-box panel-tint" style="display:flex; flex-direction:column; gap:6px; padding:8px 10px;">
         <p class="prose-sm">
           <strong>1. Newly Created Original Work (Handbook p. 8–9):</strong> The project <em>Overseas: Multi-Agent Scholarship Readiness Assessment and Personalized Study-Abroad Planner</em>, including its source code repository, deterministic rules engine, 68 encoded scholarship predicates, multi-agent workflow, Semifinal Proposal, and explanatory video, is our own original work newly created during STACK 2026. It has never been submitted to any previous competition, academic capstone, or pre-existing product, nor copied or outsourced from any other team.
         </p>
@@ -1642,7 +2067,7 @@ function buildHtml(googleSansCss) {
       </div>
 
       <h2 class="sub-title">Executed by All Four Registered Members of Team digendongtitut (Bandung, 30 November 2026)</h2>
-      <table class="gdoc-tbl tbl-green" style="font-size:8.0pt;">
+      <table class="mlaku-tbl" style="font-size:8.2pt;">
         <thead>
           <tr>
             <th style="width:22%;">Role &amp; Git Branch</th>
@@ -1681,10 +2106,10 @@ function buildHtml(googleSansCss) {
     </div>
 
     <div class="note-box">
-      <strong>Administrative Compliance Note (STACK 2026 Handbook, p. 8 &amp; p. 11):</strong> Per the STACK 2026 Handbook (<em>“Each semifinalist team must attach a signed Declaration of Originality to its proposal (template will be given later)”</em>), this signed appendix is embedded directly within the proposal PDF. Team <code>digendongtitut</code> will also execute and attach the committee’s official standalone declaration template upon release.
+      <strong>Administrative Compliance Note (STACK 2026 Handbook, p. 8 &amp; p. 11):</strong> Per the STACK 2026 Handbook (<em>"Each semifinalist team must attach a signed Declaration of Originality to its proposal (template will be given later)"</em>), this signed appendix is embedded directly within the proposal PDF. Team <code>digendongtitut</code> will also execute and attach the committee's official standalone declaration template upon release.
     </div>
   </div>
-  <div class="petal-page-num">13</div>
+  ${interiorFooter(13)}
 </section>
 
 </body>
@@ -1703,9 +2128,23 @@ async function main() {
   const html = buildHtml(googleSansCss);
   const mdText = readFileSync(mdPath, "utf8");
 
-  // Anti-slop & citation programmatic gates
+  // Anti-slop, stationery-free, SVG diagram & citation programmatic gates
   if (html.includes("\u2014") || mdText.includes("\u2014")) {
     throw new Error("Anti-slop violation: em-dash (U+2014) detected in HTML or Markdown!");
+  }
+  if (html.includes("handbook-1.png") || html.includes("handbook-2.png")) {
+    throw new Error("Design violation: legacy competition handbook stationery detected in HTML!");
+  }
+  const expectedDiagrams = [
+    "Primary Survey Findings (N = 54) and the 7 Coupled Scholarship Readiness Areas",
+    "Overseas Core User Workflow: Rules First, AI Second with Hub-and-Spoke Multi-Agent Office",
+    "4-Layer Monorepo System Architecture and 2-Wave Multi-Agent SSE Data Flow",
+    "Official Source Governance and Section 0.5 Human Verification Loop",
+  ];
+  for (const label of expectedDiagrams) {
+    if (!html.includes(label)) {
+      throw new Error(`Missing inline SVG diagram with aria-label: ${label}`);
+    }
   }
   for (let i = 1; i <= 38; i++) {
     const tag = `[${i}]`;
@@ -1716,7 +2155,7 @@ async function main() {
       throw new Error(`Missing citation ${tag} in Proposal_Overseas_Digendongtitut.md!`);
     }
   }
-  console.log("Verified: 0 em-dashes and all 38 citations [1]..[38] present in both MD and HTML.");
+  console.log("Verified: 0 em-dashes, 4 inline SVG diagrams, 0 legacy handbook assets, and all 38 citations [1]..[38] present.");
 
   const browser = await chromium.launch();
   try {
@@ -1731,36 +2170,37 @@ async function main() {
     const metrics = await page.evaluate(() => {
       const sections = Array.from(document.querySelectorAll("section.page"));
       return sections.map((sec, idx) => {
-        const inner =
-          sec.querySelector(".sheet-inner") || sec.querySelector(".cover-card");
+        const inner = sec.querySelector(".sheet-inner");
         const overflowPx = Math.max(
           0,
           sec.scrollHeight - sec.clientHeight,
           inner ? inner.scrollHeight - inner.clientHeight : 0,
         );
-        const headroomPx = inner ? inner.clientHeight - inner.scrollHeight : 0;
+        const headroomPx = inner
+          ? inner.clientHeight - inner.scrollHeight
+          : sec.clientHeight - sec.scrollHeight;
         return {
           pageNumber: idx + 1,
           id: sec.id,
-          innerClientHeight: inner ? inner.clientHeight : 0,
-          innerScrollHeight: inner ? inner.scrollHeight : 0,
+          innerClientHeight: inner ? inner.clientHeight : sec.clientHeight,
+          innerScrollHeight: inner ? inner.scrollHeight : sec.scrollHeight,
           headroomPx,
           overflowPx,
         };
       });
     });
 
-    console.log("Page Layout Verification Metrics (14 A4 Pages on Official Stationery):");
+    console.log("Page Layout Verification Metrics (14 A4 Pages · Overseas Maritime v3):");
     console.table(metrics);
 
     if (metrics.length !== 14) {
       throw new Error(`Expected exactly 14 .page sections, found ${metrics.length}`);
     }
 
-    const overflowing = metrics.filter((m) => m.overflowPx > 2);
+    const overflowing = metrics.filter((m) => m.overflowPx > 0);
     if (overflowing.length > 0) {
       throw new Error(
-        `Vertical overflow detected inside white stationery card on pages: ${JSON.stringify(overflowing)}`,
+        `Vertical overflow detected on pages: ${JSON.stringify(overflowing)}`,
       );
     }
 
@@ -1789,7 +2229,7 @@ async function main() {
       throw new Error(`Expected 14 PDF pages in output file, found ${pageMatches.length}`);
     }
 
-    console.log(`SUCCESS: Generated 14-page A4 proposal PDF on official STACK 2026 stationery:`);
+    console.log("SUCCESS: Generated 14-page A4 proposal PDF (v3 Overseas Maritime + 4 Inline SVG Diagrams):");
     console.log(` - ${outRefPdf}`);
     console.log(` - ${outDocsPdf}`);
     console.log(` - Page PNG previews: ${previewDir}/page-01.png .. page-14.png`);
