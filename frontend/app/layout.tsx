@@ -45,8 +45,12 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={htmlLang()} className={`${pixelify.variable} ${fell.variable} ${sourceSerif.variable}`}>
-      <body>
+    <html
+      lang={htmlLang()}
+      className={`${pixelify.variable} ${fell.variable} ${sourceSerif.variable}`}
+      suppressHydrationWarning
+    >
+      <body suppressHydrationWarning>
         <a className="skip-link" href="#main">{t("nav.skipToMain")}</a>
         <AsciiPageTransition />
         <GlobalMascotChatbot />
