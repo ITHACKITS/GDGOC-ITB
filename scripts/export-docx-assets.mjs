@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -126,23 +126,20 @@ async function main() {
     </body></html>`;
     await renderSelector(page, medallionsHtml, "#t", "cover-medallions.png", 360, 500);
 
-    // 4. All 4 SVG diagrams rendered cleanly with embedded Google Sans
-    const diagrams = [
-      ["fig1-survey-readiness.svg", "fig1-survey-readiness.png", 820, 265],
-      ["fig2-overseas-workflow.svg", "fig2-overseas-workflow.png", 820, 310],
-      ["fig3-architecture-sse.svg", "fig3-architecture-sse.png", 820, 300],
-      ["fig4-governance-loop.svg", "fig4-governance-loop.png", 820, 250],
+    // 4. Copy all 4 newly generated high-DPI MLAKU-style PNG diagrams directly
+    const diagramPngs = [
+      "fig1-survey-readiness.png",
+      "fig2-overseas-workflow.png",
+      "fig3-architecture-sse.png",
+      "fig4-governance-loop.png",
     ];
-    for (const [src, dst, w, h] of diagrams) {
-      const svg = readSvg(`.claude/handoff/stack-2026-proposal/diagrams/${src}`);
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-        ${googleSansCss}
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background: #FFFFFF; }
-        #t { width: ${w}px; border: 1px solid #D5E4F3; border-radius: 8px; padding: 6px; background: #FFFFFF; }
-        svg { width: 100%; height: auto; display: block; }
-      </style></head><body><div id="t">${svg}</div></body></html>`;
-      await renderSelector(page, html, "#t", dst, w + 40, h + 60);
+    for (const name of diagramPngs) {
+      const src = resolve(ROOT, ".claude/handoff/stack-2026-proposal/diagrams", name);
+      if (!existsSync(src)) {
+        throw new Error(`Missing high-DPI diagram PNG: ${src}`);
+      }
+      copyFileSync(src, resolve(OUT_DIR, name));
+      console.log(`Copied high-DPI diagram ${name}`);
     }
 
     // 5. All 4 dark-bezel twin mockup pairs

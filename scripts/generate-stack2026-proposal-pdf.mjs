@@ -93,21 +93,17 @@ function compassIcon(px) {
 }
 
 const DIAGRAMS = {
-  fig1: readInlineSvg(
-    ".claude/handoff/stack-2026-proposal/diagrams/fig1-survey-readiness.svg",
-    'class="diagram-svg"',
+  fig1: imgDataUri(
+    ".claude/handoff/stack-2026-proposal/diagrams/fig1-survey-readiness.png",
   ),
-  fig2: readInlineSvg(
-    ".claude/handoff/stack-2026-proposal/diagrams/fig2-overseas-workflow.svg",
-    'class="diagram-svg"',
+  fig2: imgDataUri(
+    ".claude/handoff/stack-2026-proposal/diagrams/fig2-overseas-workflow.png",
   ),
-  fig3: readInlineSvg(
-    ".claude/handoff/stack-2026-proposal/diagrams/fig3-architecture-sse.svg",
-    'class="diagram-svg"',
+  fig3: imgDataUri(
+    ".claude/handoff/stack-2026-proposal/diagrams/fig3-architecture-sse.png",
   ),
-  fig4: readInlineSvg(
-    ".claude/handoff/stack-2026-proposal/diagrams/fig4-governance-loop.svg",
-    'class="diagram-svg"',
+  fig4: imgDataUri(
+    ".claude/handoff/stack-2026-proposal/diagrams/fig4-governance-loop.png",
   ),
 };
 
@@ -733,7 +729,7 @@ function buildHtml(googleSansCss) {
     margin-bottom: 2px;
   }
 
-  /* Inline SVG Diagram Figure Wrapper */
+  /* High-DPI Diagram Figure Wrapper */
   .diagram-figure {
     border: 1px solid #D5E4F3;
     border-radius: 8px;
@@ -744,10 +740,11 @@ function buildHtml(googleSansCss) {
     align-items: center;
   }
 
-  .diagram-svg {
+  .diagram-img {
     width: 100%;
     height: auto;
     display: block;
+    object-fit: contain;
   }
 
   .fig-caption {
@@ -953,20 +950,20 @@ function buildHtml(googleSansCss) {
           <td><code>digendongtitut</code> · <strong>Case 1: Smarter Campus and Learning</strong> (Addressing the first challenge problem on Handbook p. 4: <em>"Fragmented scholarship and opportunity information"</em>)</td>
         </tr>
         <tr>
-          <td class="key-col">Arya Bisma Putra Refman<br/>(Team Leader · <code>main</code>)</td>
-          <td><strong>Backend, Core Platform, Rules Engine &amp; Admin Verification Lead:</strong> Authored Proposal <strong>Section 1</strong> (24 Nov) and <strong>Section 4</strong> (26 Nov). Built the deterministic 68-rule engine (<code>@overseas/backend</code>), §0.5 severity cap, and <code>/api/*</code> routes; the interactive landing page horizon, pelagic walkthrough, and Antarctic footer (<code>/</code>); the saved plans exterior collection and WebGL Butterfly Koi Pond (<code>/plans</code>); and the RBAC/SSRF-guarded admin verification console (<code>/admin</code>) (completed 24 Nov 2026).</td>
+          <td class="key-col">Arya Bisma Putra Refman<br/>(Team Leader &amp; Backend Lead · <code>main</code>)</td>
+          <td>Leads system architecture, backend services, the scholarship rules engine, core platform pages, and the admin verification workflow.</td>
         </tr>
         <tr>
-          <td class="key-col">Ica Zika Hamizah<br/>(Member 2 · <code>branch: icaz</code>)</td>
-          <td><strong>3D Agent Office, Conversational Swarm Effects &amp; Research Lead:</strong> Led the <em>N</em> = 54 student survey [1] and 15-scheme rule curation [6]–[20]. Authored Proposal <strong>Section 2</strong> (22 Nov) and <strong>Section 3</strong> (24 Nov). Engineered the 3D isometric Agent Office spatial environment, floorplan prop architecture, and camera bridge (<code>/office</code>, 25 Nov 2026) and the contextual Koi mascot chatbot interface, speech bubbles, and swarm web effects (<code>FlyingChatbot</code>, <code>GlobalMascotChatbot</code>, 26 Nov 2026).</td>
+          <td class="key-col">Ica Zika Hamizah<br/>(Research &amp; Interactive Frontend Lead · <code>branch: icaz</code>)</td>
+          <td>Leads user research and scholarship data curation, designs the interactive multi-agent environment, and builds the conversational assistant interface.</td>
         </tr>
         <tr>
-          <td class="key-col">Ni'mah Fauziyyah Atok<br/>(Member 3 · <code>branch: ninim</code>)</td>
-          <td><strong>Brand Identity, Visual Systems, Accessibility &amp; Video Lead:</strong> Authored Proposal <strong>Section 5</strong> (24 Nov). Designed the Overseas brand identity, maritime compass emblem logo, and sculpted graduate Koi mascot visual system (24 Nov 2026), verified WCAG 2.2 Level AA/AAA contrast compliance (48/48 pairs) [37], and produced the 1080p English Semifinal explanatory video walkthrough (completed 28 Nov 2026).</td>
+          <td class="key-col">Ni'mah Fauziyyah Atok<br/>(Brand, Visual Design &amp; Media Lead · <code>branch: ninim</code>)</td>
+          <td>Leads brand identity, visual assets, accessibility review, and production of the Semifinal explanatory video.</td>
         </tr>
         <tr>
-          <td class="key-col">Aditya Reza Daffansyah<br/>(Member 4 · <code>branch: dappen</code>)</td>
-          <td><strong>Specialist Agent Workstations, Plan Workspace UI &amp; QA Lead:</strong> Authored Proposal <strong>Section 6</strong> (24 Nov) and <strong>Section 7</strong> (26 Nov). Built the six specialist agent workstations (<code>/office/inspector</code>, <code>/office/planner</code>, <code>/office/telegraphist</code>, <code>/office/cartographer</code>, <code>/office/examiner</code>, <code>/office/community</code>), refined the 6-tab readiness plan workspace UI (<code>/plans/[id]</code>, 26 Nov 2026), and maintained the 184-test Vitest verification suite.</td>
+          <td class="key-col">Aditya Reza Daffansyah<br/>(Frontend Workspace &amp; QA Lead · <code>branch: dappen</code>)</td>
+          <td>Builds the scholarship readiness workspace and specialist agent views, and leads automated testing and validation.</td>
         </tr>
         <tr>
           <td class="key-col">Repository &amp; Snapshot</td>
@@ -1007,8 +1004,8 @@ function buildHtml(googleSansCss) {
     </p>
 
     <figure class="diagram-figure">
-      ${DIAGRAMS.fig1}
-      <figcaption class="fig-caption"><strong>Figure 2.1.</strong> Primary Student Survey Findings (<em>N</em> = 54, 7–9 Nov 2026) [1] and the 7 Coupled Scholarship Readiness Areas Audited in Overseas <em>(Source: Author's Illustration)</em>.</figcaption>
+      <img class="diagram-img" data-diagram="fig1-survey-readiness" src="${DIAGRAMS.fig1}" alt="Primary Student Survey Barriers (N = 54, 7-9 Nov 2026) and Encoded Rule Severity Distribution Across Readiness Areas in data/dataset/rules.json (n = 68)" />
+      <figcaption class="fig-caption"><strong>Figure 2.1.</strong> Primary Student Survey Barriers (<em>N</em> = 54, 7–9 Nov 2026) [1] and Encoded Rule Severity Distribution Across Readiness Areas in <code>data/dataset/rules.json</code> (<em>n</em> = 68) <em>(Source: Author's Analysis)</em>.</figcaption>
     </figure>
 
     <h2 class="sub-title">2.2 Multi-Constraint Scholarship Complexity Across Our 15 Official Portals ([6] to [20])</h2>
@@ -1211,7 +1208,7 @@ function buildHtml(googleSansCss) {
     </p>
 
     <figure class="diagram-figure">
-      ${DIAGRAMS.fig2}
+      <img class="diagram-img" data-diagram="fig2-overseas-workflow" src="${DIAGRAMS.fig2}" alt="Overseas End-to-End Neuro-Symbolic Workflow: Rules First, AI Second with Hub-and-Spoke Multi-Agent Office and Maritime Lighthouse Metaphor" />
       <figcaption class="fig-caption"><strong>Figure 3.1.</strong> Overseas End-to-End Neuro-Symbolic Workflow: "Rules First, AI Second" from Local CV Intake &amp; UU PDP Consent Gate to the 6+1 Multi-Agent Office and 6-Tab Readiness Plan <em>(Source: Author's Illustration)</em>.</figcaption>
     </figure>
 
@@ -1341,11 +1338,11 @@ function buildHtml(googleSansCss) {
 
     <h2 class="sub-title">4.1 Four-Layer Monorepo Architecture and 2-Wave Batched SSE Pipeline</h2>
     <p class="prose-sm">
-      Architected by <strong>Arya Bisma Putra Refman (<code>main</code>, 24–26 Nov 2026)</strong>, Overseas is organized as a strictly typed <code>pnpm</code> monorepo (<code>frontend/</code>, <code>backend/</code>, <code>shared/</code>, <code>data/</code>) running on Next.js 16.4.6, React 19.2.3, TypeScript 5.8, and Zod v4. <strong>Figure 4.1</strong> illustrates how browser-local CV extraction (<code>MarkItDown</code> CLI &rarr; native <code>node:zlib</code> &rarr; Vision OCR + <code>scrubPii</code> [36]) feeds our zero-token deterministic rules engine (&lt;20 ms) before 2-wave batched Gemini 2.5 Flash synthesis cuts live LLM HTTP calls by <strong>~70%</strong> (2 waves vs. 7 serial calls) with 60s <code>429/503</code> cooldowns and offline fallback.
+      Architected by <strong>Arya Bisma Putra Refman (<code>main</code>, 24–26 Nov 2026)</strong>, Overseas is organized as a strictly typed <code>pnpm</code> monorepo (<code>frontend/</code>, <code>backend/</code>, <code>shared/</code>, <code>data/</code>) running on Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, and Zod v4. <strong>Figure 4.1</strong> illustrates how transient local CV extraction (<code>MarkItDown</code> CLI &rarr; native <code>node:zlib</code> &rarr; Vision OCR + <code>scrubPii</code> [36], zero disk or database retention) feeds our zero-token deterministic rules engine (&lt;20 ms) before 2-wave batched Gemini 2.5 Flash synthesis cuts live LLM HTTP calls by <strong>~70%</strong> (2 waves vs. 7 serial calls) with 60s <code>429/503</code> cooldowns and offline fallback.
     </p>
 
     <figure class="diagram-figure">
-      ${DIAGRAMS.fig3}
+      <img class="diagram-img" data-diagram="fig3-architecture-sse" src="${DIAGRAMS.fig3}" alt="Overseas 4-Layer Monorepo System Architecture and 2-Wave Batched Google Gemini 2.5 Flash SSE Pipeline" />
       <figcaption class="fig-caption"><strong>Figure 4.1.</strong> Overseas 4-Layer Monorepo System Architecture (<code>frontend</code>, <code>backend</code>, <code>shared</code>, <code>data</code>) and 2-Wave Batched Google Gemini 2.5 Flash SSE Pipeline <em>(Source: Author's Illustration)</em>.</figcaption>
     </figure>
 
@@ -1363,7 +1360,7 @@ function buildHtml(googleSansCss) {
         <tr>
           <td class="key-col">1. Web &amp; Rules Stack</td>
           <td>Next.js web app; requirements stored as editable data, not code.</td>
-          <td><strong>Next.js 16.4.6 + React 19.2.3 + TypeScript 5.8 + Zod v4</strong> monorepo; rules in <code>data/dataset/rules.json</code>.</td>
+          <td><strong>Next.js 16.4.6 + React 19.3.1 + TypeScript 6.0.3 + Zod v4</strong> monorepo; rules in <code>data/dataset/rules.json</code>.</td>
           <td>Enforces compile-time and runtime contract safety (<code>D-1..D-14</code>, <code>G-CYC-1..8</code>) while keeping all 68 rules as pure editable JSON data outside UI code.</td>
         </tr>
         <tr>
@@ -1453,7 +1450,7 @@ function buildHtml(googleSansCss) {
     </div>
 
     <figure class="diagram-figure">
-      ${DIAGRAMS.fig4}
+      <img class="diagram-img" data-diagram="fig4-governance-loop" src="${DIAGRAMS.fig4}" alt="Closed-Loop Official Source Governance, RBAC Admin Curator Verification Desk, and Section 0.5 Effective Severity Cap Invariant" />
       <figcaption class="fig-caption"><strong>Figure 4.2.</strong> Closed-Loop Official Source Governance, RBAC <code>/admin</code> Curator Verification Desk, and §0.5 Effective Severity Cap Invariant (<code>0 Verified</code> Seed Protection) <em>(Source: Author's Illustration)</em>.</figcaption>
     </figure>
 
@@ -1916,7 +1913,7 @@ function buildHtml(googleSansCss) {
       <tbody>
         <tr>
           <td class="key-col">Web, Schema &amp; QA Stack</td>
-          <td>Next.js 16.4.6 &amp; React 19.2.3 (Vercel/Meta), TypeScript 5.8 (Microsoft), Zod v4 (Colinhacks), Vitest &amp; <code>fast-check</code>, Playwright</td>
+          <td>Next.js 16.4.6 &amp; React 19.3.1 (Vercel/Meta), TypeScript 6.0.3 (Microsoft), Zod v4 (Colinhacks), Vitest &amp; <code>fast-check</code>, Playwright</td>
           <td>MIT / Apache-2.0</td>
           <td>App Router frontend/API runtime, shared schema contracts, 184 unit/property tests, and E2E/PDF verification.</td>
         </tr>
@@ -2128,7 +2125,7 @@ async function main() {
   const html = buildHtml(googleSansCss);
   const mdText = readFileSync(mdPath, "utf8");
 
-  // Anti-slop, stationery-free, SVG diagram & citation programmatic gates
+  // Anti-slop, stationery-free, high-DPI PNG diagram & citation programmatic gates
   if (html.includes("\u2014") || mdText.includes("\u2014")) {
     throw new Error("Anti-slop violation: em-dash (U+2014) detected in HTML or Markdown!");
   }
@@ -2136,14 +2133,15 @@ async function main() {
     throw new Error("Design violation: legacy competition handbook stationery detected in HTML!");
   }
   const expectedDiagrams = [
-    "Primary Survey Findings (N = 54) and the 7 Coupled Scholarship Readiness Areas",
-    "Overseas Core User Workflow: Rules First, AI Second with Hub-and-Spoke Multi-Agent Office",
-    "4-Layer Monorepo System Architecture and 2-Wave Multi-Agent SSE Data Flow",
-    "Official Source Governance and Section 0.5 Human Verification Loop",
+    "fig1-survey-readiness",
+    "fig2-overseas-workflow",
+    "fig3-architecture-sse",
+    "fig4-governance-loop",
   ];
-  for (const label of expectedDiagrams) {
-    if (!html.includes(label)) {
-      throw new Error(`Missing inline SVG diagram with aria-label: ${label}`);
+  for (const id of expectedDiagrams) {
+    const marker = `data-diagram="${id}" src="data:image/png;base64,`;
+    if (!html.includes(marker)) {
+      throw new Error(`Missing high-DPI PNG diagram embedding: ${id}`);
     }
   }
   for (let i = 1; i <= 38; i++) {
@@ -2155,7 +2153,7 @@ async function main() {
       throw new Error(`Missing citation ${tag} in Proposal_Overseas_Digendongtitut.md!`);
     }
   }
-  console.log("Verified: 0 em-dashes, 4 inline SVG diagrams, 0 legacy handbook assets, and all 38 citations [1]..[38] present.");
+  console.log("Verified: 0 em-dashes, 4 MLAKU-style high-DPI PNG figures embedded, 0 legacy handbook assets, and all 38 citations [1]..[38] present.");
 
   const browser = await chromium.launch();
   try {
@@ -2166,6 +2164,28 @@ async function main() {
 
     await page.setContent(html, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
+
+    const diagramStats = await page.evaluate(() => {
+      const imgs = Array.from(document.querySelectorAll("img.diagram-img"));
+      return imgs.map((img) => ({
+        id: img.getAttribute("data-diagram"),
+        complete: img.complete,
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        renderedWidth: Math.round(img.getBoundingClientRect().width),
+        renderedHeight: Math.round(img.getBoundingClientRect().height),
+      }));
+    });
+    console.log("Embedded High-DPI Diagram Figures Verification:");
+    console.table(diagramStats);
+    if (diagramStats.length !== 4) {
+      throw new Error(`Expected 4 high-DPI PNG figures, found ${diagramStats.length}`);
+    }
+    for (const d of diagramStats) {
+      if (!d.complete || d.naturalWidth < 2000 || d.naturalHeight < 800) {
+        throw new Error(`High-DPI diagram failed resolution/load gate: ${JSON.stringify(d)}`);
+      }
+    }
 
     const metrics = await page.evaluate(() => {
       const sections = Array.from(document.querySelectorAll("section.page"));
@@ -2190,7 +2210,7 @@ async function main() {
       });
     });
 
-    console.log("Page Layout Verification Metrics (14 A4 Pages · Overseas Maritime v3):");
+    console.log("Page Layout Verification Metrics (14 A4 Pages · Overseas Maritime v4):");
     console.table(metrics);
 
     if (metrics.length !== 14) {
@@ -2229,7 +2249,7 @@ async function main() {
       throw new Error(`Expected 14 PDF pages in output file, found ${pageMatches.length}`);
     }
 
-    console.log("SUCCESS: Generated 14-page A4 proposal PDF (v3 Overseas Maritime + 4 Inline SVG Diagrams):");
+    console.log("SUCCESS: Generated 14-page A4 proposal PDF (v4 Overseas Maritime + 4 MLAKU High-DPI PNG Figures):");
     console.log(` - ${outRefPdf}`);
     console.log(` - ${outDocsPdf}`);
     console.log(` - Page PNG previews: ${previewDir}/page-01.png .. page-14.png`);
