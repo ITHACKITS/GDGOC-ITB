@@ -45,6 +45,7 @@
       "@/lib/antarctic-ascii-data": ["./frontend/lib/antarctic-ascii-data"],
       "@/lib/antarctic-sea-mask": ["./frontend/lib/antarctic-sea-mask"],
       "@/lib/world-coastlines": ["./frontend/lib/world-coastlines"],
+      "@/lib/country-flag-colors": ["./frontend/lib/country-flag-colors"],
       "@/lib/data": ["./backend/src/data"],
       "@/lib/data/*": ["./backend/src/data/*"],
       "@/lib/engine": ["./backend/src/engine"],

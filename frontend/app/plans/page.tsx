@@ -399,16 +399,12 @@ export default function PlansPondPage() {
                       <span
                         aria-hidden="true"
                         style={{
-                          width: "8px",
-                          height: "8px",
-                          borderRadius: "999px",
+                          width: "18px",
+                          height: "10px",
+                          borderRadius: "3px",
                           flexShrink: 0,
-                          backgroundColor: tooltipVariety.swatchHex,
+                          background: tooltipVariety.flagSwatchCss,
                           border: "1px solid var(--theme-border)",
-                          boxShadow:
-                            tooltipVariety.continent === "middle_east"
-                              ? "inset 0 0 0 2px var(--pc-gold)"
-                              : undefined,
                         }}
                       />
                       <span>
