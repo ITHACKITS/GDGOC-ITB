@@ -191,6 +191,8 @@ function readFlyingLiveContext(activeTab: TabAgentId): {
 interface UndoEntry {
   id: string;
   targetSwarmId: string;
+  field?: string;
+  beforeText: string;
   dossier: Dossier;
   focusSchemeId: string;
   routeState: { chosenActionIds: string[]; doneStopIds: string[] };
@@ -583,9 +585,12 @@ export function FlyingChatbot({
     }
 
     // Push current state onto in-memory Undo stack (max depth 10)
+    const field = typeof proposal.payload.field === "string" ? proposal.payload.field : undefined;
     const undoEntry: UndoEntry = {
       id: proposal.id,
       targetSwarmId: proposal.targetSwarmId,
+      field,
+      beforeText: proposal.beforeText,
       dossier: structuredClone(dossier),
       focusSchemeId,
       routeState: {
@@ -605,11 +610,13 @@ export function FlyingChatbot({
       kind: "apply",
     });
 
-    // Play Sorting Crew overlay on the matching data-swarm-id row
+    // Play the cursor swarm over the matching data-swarm-id row
     onTriggerCrew({
       id: `crew-apply-${Date.now()}`,
       kind: "apply",
       targetSwarmIds: [proposal.targetSwarmId],
+      field,
+      label: proposal.afterText,
     });
   };
 
@@ -628,11 +635,13 @@ export function FlyingChatbot({
       kind: "undo",
     });
 
-    // Play Undo Sorting Crew (0.6x scale, 900ms cap)
+    // Play the shorter undo swarm, putting the old value back
     onTriggerCrew({
       id: `crew-undo-${Date.now()}`,
       kind: "undo",
       targetSwarmIds: [top.targetSwarmId],
+      field: top.field,
+      label: top.beforeText,
     });
   };
 

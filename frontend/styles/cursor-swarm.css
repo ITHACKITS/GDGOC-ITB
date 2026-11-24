@@ -1,0 +1,219 @@
+/* ==========================================================================
+   Cursor swarm: a crew of cursors editing what the chatbot changed
+   ========================================================================== */
+
+.swarm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.swarm-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  margin: -2px 0 0 -3px;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+
+.swarm-cursor__text {
+  display: none;
+  margin-left: 4px;
+  animation: swarm-caret 0.9s steps(2, start) infinite;
+}
+
+.swarm-cursor[data-mode="text"] .swarm-cursor__arrow {
+  display: none;
+}
+
+.swarm-cursor[data-mode="text"] .swarm-cursor__text {
+  display: block;
+}
+
+@keyframes swarm-caret {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* The selection: a blue box with eight handles and the size underneath. */
+.swarm-select {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 1.5px solid #64B5D6;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  will-change: transform, width, height;
+}
+
+.swarm-select__handle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #FFFFFF;
+  border: 1.5px solid #64B5D6;
+  border-radius: 1px;
+}
+
+.swarm-select__handle--nw { left: -4.5px; top: -4.5px; }
+.swarm-select__handle--n { left: calc(50% - 3.5px); top: -4.5px; }
+.swarm-select__handle--ne { right: -4.5px; top: -4.5px; }
+.swarm-select__handle--e { right: -4.5px; top: calc(50% - 3.5px); }
+.swarm-select__handle--se { right: -4.5px; bottom: -4.5px; }
+.swarm-select__handle--s { left: calc(50% - 3.5px); bottom: -4.5px; }
+.swarm-select__handle--sw { left: -4.5px; bottom: -4.5px; }
+.swarm-select__handle--w { left: -4.5px; top: calc(50% - 3.5px); }
+
+.swarm-select__size {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #64B5D6;
+  color: #090A0D;
+  font: 600 10px/1.3 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  white-space: nowrap;
+}
+
+/* Alignment guides: a red line across the top edge, a dashed line down the left. */
+.swarm-guide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.swarm-guide--h {
+  width: 100vw;
+  height: 1px;
+  background: #E0531FD9;
+}
+
+.swarm-guide--v {
+  width: 0;
+  height: 100vh;
+  border-left: 1px dashed #64B5D6BF;
+}
+
+/* The status pill: who is working and how far along. */
+.swarm-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 7px 14px 7px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0F1117F0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  color: #F4ECE0;
+  font-size: 12px;
+  white-space: nowrap;
+  animation: swarm-hud-in 260ms ease-out both;
+}
+
+.swarm-hud__avatars {
+  display: inline-flex;
+}
+
+.swarm-hud__avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-left: -5px;
+  border-radius: 999px;
+  border: 1.5px solid #0F1117;
+  color: #0F1117;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.swarm-hud__avatar:first-child {
+  margin-left: 0;
+}
+
+.swarm-hud__stat b {
+  color: #FFFFFF;
+}
+
+.swarm-hud__divider {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.swarm-hud__bar {
+  position: relative;
+  width: 64px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.swarm-hud__fill {
+  position: absolute;
+  inset: 0;
+  background: #FFFFFF;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.swarm-hud__label {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #B4BCC8;
+}
+
+@keyframes swarm-hud-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+/* The element being edited, and the flash when the edit lands. */
+.swarm-target--editing {
+  outline: 1.5px solid #64B5D6E6;
+  outline-offset: 3px;
+  transition: outline-color 200ms ease;
+}
+
+.swarm-target--edited {
+  animation: swarm-edited 850ms ease-out;
+}
+
+@keyframes swarm-edited {
+  0% {
+    background-color: #64B5D647;
+    box-shadow: 0 0 0 3px #64B5D68C;
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 #64B5D600;
+  }
+}
+
+@media (max-width: 640px) {
+  .swarm-hud__label,
+  .swarm-hud__bar {
+    display: none;
+  }
+}

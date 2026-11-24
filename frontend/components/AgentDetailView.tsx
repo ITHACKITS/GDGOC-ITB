@@ -24,10 +24,10 @@ import { LivingCostComparisonCard } from "./LivingCostComparisonCard";
 import { ScholarshipWorldMap } from "./ScholarshipWorldMap";
 import {
   DriftingKoi,
-  SortingCrewOverlay,
   useIsReducedMotion,
   type SortingCrewRun,
 } from "./PostcardArt";
+import { CursorSwarmOverlay } from "./CursorSwarmOverlay";
 import { FlyingChatbot } from "./FlyingChatbot";
 import {
   TAB_AGENTS,
@@ -2489,6 +2489,7 @@ export function AgentDetailView({
                 key={v.ruleId}
                 className="ws-rule-row"
                 data-swarm-id={swarmId}
+                data-swarm-area={rule?.area}
                 data-testid="tab-output-row"
               >
                 <div className="ws-rule-row__top">
@@ -3547,7 +3548,7 @@ export function AgentDetailView({
         onTriggerCrew={(run) => setCrewRun(run)}
       />
 
-      <SortingCrewOverlay run={crewRun} onFinish={() => setCrewRun(null)} />
+      <CursorSwarmOverlay run={crewRun} onFinish={() => setCrewRun(null)} />
     </div>
   );
 }
