@@ -3,7 +3,15 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTimeTheme } from "@/lib/time-theme";
+import {
+  getCurrentTimeOfDay,
+  loadSavedThemePreference,
+  nextThemePreference,
+  saveThemePreference,
+  useTimeTheme,
+  type ThemePreference,
+  type TimeOfDayTheme,
+} from "@/lib/time-theme";
 import { useLanguage } from "@/lib/i18n/use-language";
 import { OverseasCompassLogo } from "./OverseasLogo";
 import { LucideIcon } from "./PostcardArt";
@@ -27,6 +35,48 @@ export interface TopBarProps {
   } | null;
 }
 
+const THEME_NAMES: Record<"en" | "id", Record<TimeOfDayTheme, string>> = {
+  en: { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" },
+  id: { morning: "Pagi", afternoon: "Siang", evening: "Sore", night: "Malam" },
+};
+
+// Sunrise, sun, sunset and moon: which time-of-day theme is showing.
+function ThemeIcon({ theme }: { theme: TimeOfDayTheme }) {
+  const common = {
+    width: 18,
+    height: 18,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  if (theme === "night") {
+    return (
+      <svg {...common}>
+        <path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z" />
+      </svg>
+    );
+  }
+  if (theme === "afternoon") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M17 18a5 5 0 0 0-10 0" />
+      <path d="M2 18h20M4.2 10.2l1.4 1.4M1 18h1M22 18h1M18.4 11.6l1.4-1.4" />
+      <path d={theme === "morning" ? "M12 9V2M9 5l3-3 3 3" : "M12 2v7M9 6l3 3 3-3"} />
+    </svg>
+  );
+}
+
 export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
   const pathname = usePathname() || "/";
   const router = useRouter();
@@ -36,6 +86,31 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
   const [runStage, setRunStage] = useState<"none" | "office" | "summary">("none");
   const [summaryTab, setSummaryTab] = useState<TabAgentId>("inspector");
   const [isSignedIn, setIsSignedIn] = useState(false);
+  const [themePref, setThemePref] = useState<ThemePreference>("auto");
+
+  // The theme choice is shared by every page (saved and broadcast by time-theme).
+  useEffect(() => {
+    const syncPref = () => setThemePref(loadSavedThemePreference());
+    syncPref();
+    window.addEventListener("overseas-theme-change", syncPref);
+    window.addEventListener("storage", syncPref);
+    return () => {
+      window.removeEventListener("overseas-theme-change", syncPref);
+      window.removeEventListener("storage", syncPref);
+    };
+  }, []);
+
+  const cycleTheme = () => {
+    const next = nextThemePreference(themePref, getCurrentTimeOfDay());
+    setThemePref(next);
+    saveThemePreference(next);
+  };
+
+  const themeName = THEME_NAMES[lang][activeTheme];
+  const themeTitle =
+    lang === "id"
+      ? `Tema: ${themeName}${themePref === "auto" ? " (otomatis sesuai jam)" : ""}. Klik untuk ganti`
+      : `Theme: ${themeName}${themePref === "auto" ? " (auto, follows the clock)" : ""}. Click to change`;
 
   useEffect(() => {
     let active = true;
@@ -313,6 +388,18 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
         </Link>
 
         <span className="pc-dark-pillbar__divider" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="pc-nav-icon-btn pc-dark-icon-btn"
+          onClick={cycleTheme}
+          aria-label={themeTitle}
+          title={themeTitle}
+          data-theme-pref={themePref}
+          data-testid="topbar-theme-toggle"
+        >
+          <ThemeIcon theme={activeTheme} />
+        </button>
 
         <button
           type="button"
