@@ -22,12 +22,13 @@ import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { DocumentReviewWorkbench } from "./DocumentReviewWorkbench";
 import { LivingCostComparisonCard } from "./LivingCostComparisonCard";
 import { ScholarshipWorldMap } from "./ScholarshipWorldMap";
+import { WhatIfSimulatorCard } from "./WhatIfSimulatorCard";
 import {
   DriftingKoi,
-  SortingCrewOverlay,
   useIsReducedMotion,
   type SortingCrewRun,
 } from "./PostcardArt";
+import { CursorSwarmOverlay } from "./CursorSwarmOverlay";
 import { FlyingChatbot } from "./FlyingChatbot";
 import {
   TAB_AGENTS,
@@ -849,6 +850,11 @@ function isQuestionAlreadyAnswered(q: QuestionDescriptor, dossier: Dossier): boo
     const key = q.field.slice("commitments.".length);
     return typeof dossier.commitments?.[key] === "boolean";
   }
+  if (q.kind === "documents" && q.documentItems && q.documentItems.length > 0) {
+    return q.documentItems.every(
+      (item) => typeof dossier.documentsReady?.[item.key] === "boolean",
+    );
+  }
   if (q.field.startsWith("documentsReady.")) {
     const key = q.field.slice("documentsReady.".length);
     return typeof dossier.documentsReady?.[key] === "boolean";
@@ -880,9 +886,11 @@ function isQuestionAlreadyAnswered(q: QuestionDescriptor, dossier: Dossier): boo
     case "degree.firstCompletedOn":
       return Boolean(dossier.degree?.firstCompletedOn);
     case "tests":
-      return dossier.tests.length > 0;
+      return dossier.tests.length > 0 || dossier.flags?.noEnglishTestYet === true;
     case "work":
-      return dossier.work.length > 0;
+      return (
+        dossier.work.length > 0 || dossier.flags?.noPostGradWorkExperience === true
+      );
     default:
       return false;
   }
@@ -1520,6 +1528,13 @@ export function AgentDetailView({
     } else if (q.field.startsWith("commitments.")) {
       const commitKey = q.field.slice("commitments.".length);
       next.commitments = { ...next.commitments, [commitKey]: val === "yes" || val === "true" };
+    } else if (q.kind === "documents" && q.documentItems && q.documentItems.length > 0) {
+      const boolVal = val === "yes" || val === "true";
+      const docPatch: Record<string, boolean | null> = { ...next.documentsReady };
+      for (const item of q.documentItems) {
+        docPatch[item.key] = boolVal;
+      }
+      next.documentsReady = docPatch;
     } else if (q.field.startsWith("documentsReady.")) {
       const docKey = q.field.slice("documentsReady.".length);
       next.documentsReady = { ...next.documentsReady, [docKey]: val === "yes" || val === "true" };
@@ -1566,10 +1581,12 @@ export function AgentDetailView({
         level: val || "S1",
       };
     } else if (q.field === "degree.completedOn") {
+      const completedDate = val || "2024-07-15";
       next.degree = {
         ...(next.degree ?? {}),
         level: next.degree?.level ?? "S1",
-        completedOn: val || "2024-07-15",
+        completedOn: completedDate,
+        firstCompletedOn: next.degree?.firstCompletedOn ?? completedDate,
       };
     } else if (q.field === "degree.firstCompletedOn") {
       next.degree = {
@@ -1578,31 +1595,136 @@ export function AgentDetailView({
         firstCompletedOn: val || "2024-07-15",
       };
     } else if (q.field === "tests") {
-      const scoreNum = Number.parseFloat(val);
-      const isIelts = Number.isFinite(scoreNum) && scoreNum <= 9;
-      next.tests = [
-        ...next.tests,
-        {
-          test: isIelts ? "IELTS" : "TOEFL_IBT",
-          score: Number.isFinite(scoreNum) ? String(scoreNum) : "7.0",
-          scale: isIelts ? "0-9" : "0-120",
-          takenOn: "2026-06-01",
-          ...(isIelts ? { lowestBand: String(Math.max(5.5, (Number.isFinite(scoreNum) ? scoreNum : 7.0) - 0.5)) } : {}),
-        },
-      ];
+      if (/^(?:belum|not\s+taken|not\s+yet|none|no|n\/a)\b/i.test(val)) {
+        next.tests = [];
+        next.flags = { ...(next.flags ?? {}), noEnglishTestYet: true };
+      } else {
+        const ieltsM = /\bIELTS(?:\s+Academic)?[^\d]*([1-9](?:\.[05])?)/i.exec(val);
+        const toeflItpM = /\bTOEFL[\s_-]*ITP[^\d]*([3456]\d{2})\b/i.exec(val);
+        const toeflIbtM = /\bTOEFL(?:[\s_-]*iBT)?[^\d]*(1[01]\d|[1-9]\d|120|[1-6]\.\d)\b/i.exec(val);
+        const pteM = /\bPTE(?:\s*Academic)?[^\d]*([1-9]\d)\b/i.exec(val);
+        const detM = /\b(?:Duolingo|DET)[^\d]*(1[0-5]\d|[1-9]\d|160)\b/i.exec(val);
+        const jlptM = /\bJLPT[^A-Z0-9]*(N[1-5])\b/i.exec(val);
+
+        let entry: Dossier["tests"][number] | null = null;
+        if (ieltsM) {
+          const minBandM = /\b(?:min(?:imum)?(?:\s+band)?|lowest\s+band)\s*[:=-]?\s*([1-9](?:\.[05])?)/i.exec(val);
+          entry = {
+            test: "IELTS",
+            score: ieltsM[1],
+            scale: "0-9",
+            ...(minBandM ? { lowestBand: minBandM[1] } : {}),
+            takenOn: "2026-06-01",
+            issuedOn: "2026-06-10",
+          };
+        } else if (toeflItpM) {
+          entry = {
+            test: "TOEFL_ITP",
+            score: toeflItpM[1],
+            scale: "310-677",
+            takenOn: "2026-06-01",
+            issuedOn: "2026-06-10",
+          };
+        } else if (toeflIbtM) {
+          const num = Number(toeflIbtM[1]);
+          entry = {
+            test: "TOEFL_IBT",
+            score: toeflIbtM[1],
+            scale: num <= 6 ? "1.0-6.0" : "0-120",
+            takenOn: "2026-06-01",
+            issuedOn: "2026-06-10",
+          };
+        } else if (pteM) {
+          entry = {
+            test: "PTE_ACADEMIC",
+            score: pteM[1],
+            scale: "10-90",
+            takenOn: "2026-06-01",
+            issuedOn: "2026-06-10",
+          };
+        } else if (detM) {
+          entry = {
+            test: "DUOLINGO",
+            score: detM[1],
+            scale: "10-160",
+            takenOn: "2026-06-01",
+            issuedOn: "2026-06-10",
+          };
+        } else if (jlptM) {
+          entry = {
+            test: "JLPT",
+            score: jlptM[1].toUpperCase(),
+            scale: "N5-N1",
+            takenOn: "2026-06-01",
+            issuedOn: "2026-06-10",
+          };
+        } else {
+          const bareNumM = /^\s*(\d+(?:\.\d+)?)\s*$/.exec(val);
+          const scoreNum = bareNumM ? Number.parseFloat(bareNumM[1]) : Number.NaN;
+          if (Number.isFinite(scoreNum) && scoreNum >= 310 && scoreNum <= 677) {
+            entry = {
+              test: "TOEFL_ITP",
+              score: String(Math.round(scoreNum)),
+              scale: "310-677",
+              takenOn: "2026-06-01",
+              issuedOn: "2026-06-10",
+            };
+          } else if (Number.isFinite(scoreNum) && scoreNum > 9 && scoreNum <= 120) {
+            entry = {
+              test: "TOEFL_IBT",
+              score: String(Math.round(scoreNum)),
+              scale: "0-120",
+              takenOn: "2026-06-01",
+              issuedOn: "2026-06-10",
+            };
+          } else if (Number.isFinite(scoreNum) && scoreNum >= 1 && scoreNum <= 9) {
+            entry = {
+              test: "IELTS",
+              score: String(scoreNum),
+              scale: "0-9",
+              takenOn: "2026-06-01",
+              issuedOn: "2026-06-10",
+            };
+          }
+        }
+        if (!entry) {
+          return;
+        }
+        next.tests = [
+          ...next.tests.filter((t) => t.test !== entry.test),
+          entry,
+        ];
+        if (next.flags?.noEnglishTestYet) {
+          next.flags = { ...next.flags, noEnglishTestYet: false };
+        }
+      }
     } else if (q.field === "work") {
-      const years = Number.parseFloat(val);
-      const safeYears = Number.isFinite(years) && years > 0 ? years : 2;
-      const startYear = Math.max(2015, 2026 - Math.ceil(safeYears));
-      next.work = [
-        ...next.work,
-        {
-          start: `${startYear}-01-01`,
-          end: "2026-06-01",
-          hoursPerWeek: 40,
-          type: "full_time",
-        },
-      ];
+      const numM = /(\d+(?:\.\d+)?)/.exec(val);
+      const parsedNum = numM ? Number.parseFloat(numM[1]) : Number.NaN;
+      const isZeroWord = /\b(?:zero|none|no|belum|fresh\s*grad(?:uate)?|tidak\s+ada)\b/i.test(val);
+      if ((Number.isFinite(parsedNum) && parsedNum === 0) || (!numM && isZeroWord)) {
+        next.work = [];
+        next.flags = { ...(next.flags ?? {}), noPostGradWorkExperience: true };
+      } else if (Number.isFinite(parsedNum) && parsedNum > 0) {
+        const clampedYears = Math.min(30, parsedNum);
+        const endMs = Date.UTC(2026, 5, 1); // 2026-06-01
+        const days = Math.max(30, Math.round(clampedYears * 365));
+        const startIso = new Date(endMs - days * 86_400_000).toISOString().slice(0, 10);
+        next.work = [
+          ...next.work,
+          {
+            start: startIso,
+            end: "2026-06-01",
+            hoursPerWeek: 40,
+            type: "full_time",
+          },
+        ];
+        if (next.flags?.noPostGradWorkExperience) {
+          next.flags = { ...next.flags, noPostGradWorkExperience: false };
+        }
+      } else {
+        return;
+      }
     }
 
     setDossier(next);
@@ -2489,6 +2611,7 @@ export function AgentDetailView({
                 key={v.ruleId}
                 className="ws-rule-row"
                 data-swarm-id={swarmId}
+                data-swarm-area={rule?.area}
                 data-testid="tab-output-row"
               >
                 <div className="ws-rule-row__top">
@@ -2875,6 +2998,22 @@ export function AgentDetailView({
                 <span className="ws-stat-cell__label">{copy.statMissing}</span>
               </div>
             </div>
+
+            <WhatIfSimulatorCard
+              dossier={dossier}
+              focusSchemeId={activeFocusSchemeId}
+              schemes={bundle.schemeChecks.map((entry) => entry.scheme)}
+              lang={lang}
+              onApplyToDossier={(nextDossier) => {
+                setDossier(nextDossier);
+                if (mode === "office") {
+                  const activeRun = loadActiveRunSession();
+                  if (activeRun) {
+                    saveActiveRunSession({ ...activeRun, dossier: nextDossier });
+                  }
+                }
+              }}
+            />
 
             {remainingNeeds.length > 0 && (
               <div className="ws-confirm-box" data-testid="confirm-missing-box">
@@ -3547,7 +3686,7 @@ export function AgentDetailView({
         onTriggerCrew={(run) => setCrewRun(run)}
       />
 
-      <SortingCrewOverlay run={crewRun} onFinish={() => setCrewRun(null)} />
+      <CursorSwarmOverlay run={crewRun} onFinish={() => setCrewRun(null)} />
     </div>
   );
 }

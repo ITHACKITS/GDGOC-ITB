@@ -10,11 +10,19 @@ import {
   type OfficeState,
 } from "./workspace-runtime";
 
+/** Where the ship is on its voyage (see public/agent-office/js/voyage.js). */
+export type VoyagePhase = "docked" | "departing" | "atSea" | "crossing" | "arriving" | "arrived";
+
 export interface AgentOffice3DFrameProps {
   officeState: OfficeState;
   theme: TimeOfDayTheme;
   lang?: AppLanguage;
   reducedMotion?: boolean;
+  voyage?: VoyagePhase;
+  /** Name shown on the destination island's pier sign. */
+  destination?: string | null;
+  /** ISO country code of the destination: picks the island's landmark. */
+  destinationCode?: string | null;
   onDeskClick: (agentId: AgentId) => void;
 }
 
@@ -41,13 +49,16 @@ export function AgentOffice3DFrame({
   theme,
   lang = "en",
   reducedMotion = false,
+  voyage = "docked",
+  destination = null,
+  destinationCode = null,
   onDeskClick,
 }: AgentOffice3DFrameProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const stateRef = useRef({ officeState, theme, lang, reducedMotion });
+  const stateRef = useRef({ officeState, theme, lang, reducedMotion, voyage, destination, destinationCode });
   useEffect(() => {
-    stateRef.current = { officeState, theme, lang, reducedMotion };
-  }, [officeState, theme, lang, reducedMotion]);
+    stateRef.current = { officeState, theme, lang, reducedMotion, voyage, destination, destinationCode };
+  }, [officeState, theme, lang, reducedMotion, voyage, destination, destinationCode]);
 
   const syncToIframe = useCallback(() => {
     const win = iframeRef.current?.contentWindow;
@@ -57,6 +68,9 @@ export function AgentOffice3DFrame({
       theme: currentTheme,
       lang: currentLang,
       reducedMotion: currentReduced,
+      voyage: currentVoyage,
+      destination: currentDestination,
+      destinationCode: currentDestinationCode,
     } = stateRef.current;
     win.postMessage(
       {
@@ -65,6 +79,11 @@ export function AgentOffice3DFrame({
         theme: currentTheme,
         lang: currentLang,
         reducedMotion: currentReduced,
+        voyage: {
+          phase: currentVoyage,
+          destination: currentDestination ?? undefined,
+          code: currentDestinationCode ?? undefined,
+        },
       },
       window.location.origin,
     );
@@ -72,7 +91,7 @@ export function AgentOffice3DFrame({
 
   useEffect(() => {
     syncToIframe();
-  }, [officeState, theme, lang, reducedMotion, syncToIframe]);
+  }, [officeState, theme, lang, reducedMotion, voyage, destination, destinationCode, syncToIframe]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -111,7 +130,7 @@ export function AgentOffice3DFrame({
       style={{
         position: "relative",
         width: "100%",
-        height: "calc(100svh - 84px)",
+        height: "100svh",
         minHeight: "520px",
         background: "transparent",
       }}

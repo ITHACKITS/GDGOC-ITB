@@ -614,6 +614,10 @@ export interface SortingCrewRun {
   id: string;
   kind: "apply" | "undo";
   targetSwarmIds: string[];
+  /** The dossier field the change touches (e.g. "degree.gpa"), to find its rule rows. */
+  field?: string;
+  /** What the change says, shown in the swarm's status pill. */
+  label?: string;
 }
 
 export function SortingCrewOverlay({

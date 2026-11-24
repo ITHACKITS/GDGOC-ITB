@@ -25,13 +25,40 @@ export const ADMIN_SESSION_TTL_SEC = 60 * 60 * 4; // 4 hours
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-// Process-scoped ephemeral fallback secret if OVERSEAS_SESSION_SECRET is unset (e.g. unit tests)
+// Process-scoped ephemeral fallback secret for local dev / unit tests only
 let ephemeralFallbackSecret: string | null = null;
+
+// Process-scoped JTI revocation registry (pruned lazily on write/read)
+const revokedJtis = new Map<string, number>();
+
+export function revokeSessionJti(jti: string, expUnixSec?: number): void {
+  if (!jti) return;
+  const now = Math.floor(Date.now() / 1000);
+  for (const [k, exp] of revokedJtis) {
+    if (exp <= now) revokedJtis.delete(k);
+  }
+  revokedJtis.set(jti, expUnixSec ?? now + USER_SESSION_TTL_SEC);
+}
+
+export function isSessionJtiRevoked(jti: string): boolean {
+  const exp = revokedJtis.get(jti);
+  if (exp === undefined) return false;
+  if (exp <= Math.floor(Date.now() / 1000)) {
+    revokedJtis.delete(jti);
+    return false;
+  }
+  return true;
+}
 
 export function getSessionSecret(): string {
   const configured = process.env.OVERSEAS_SESSION_SECRET?.trim();
   if (configured && configured.length >= 24) {
     return configured;
+  }
+  if (process.env.NODE_ENV === "production" && process.env.VITEST !== "true") {
+    throw new Error(
+      "OVERSEAS_SESSION_SECRET must be configured (>= 24 chars) in production.",
+    );
   }
   if (!ephemeralFallbackSecret) {
     const bytes = new Uint8Array(32);
@@ -161,6 +188,10 @@ export async function verifySessionToken(
       return null;
     }
 
+    if (isSessionJtiRevoked(parsed.jti)) {
+      return null;
+    }
+
     if (expectedRole && parsed.role !== expectedRole) {
       return null;
     }
@@ -180,7 +211,12 @@ export function parseCookieHeader(cookieHeader: string | null): Map<string, stri
     const name = part.slice(0, idx).trim();
     const val = part.slice(idx + 1).trim();
     if (name) {
-      map.set(name, decodeURIComponent(val));
+      try {
+        map.set(name, decodeURIComponent(val));
+      } catch {
+        // Malformed percent-encoding in cookie value — ignore safely instead of throwing URIError
+        map.set(name, val);
+      }
     }
   }
   return map;

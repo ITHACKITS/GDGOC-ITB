@@ -506,14 +506,17 @@ function parseScholarshipCriterionAnswer(raw: string): string | null {
 function parseWorkYearsAnswer(raw: string): number | null {
   const clean = raw.trim().toLowerCase();
   if (!clean) return null;
-  if (/\b(?:0|zero|none|no|belum|fresh\s*grad(?:uate)?|tidak\s+ada)\b/.test(clean)) {
+  const m = clean.match(/(\d+(?:\.\d+)?)/);
+  if (m) {
+    const num = Number(m[1]);
+    if (Number.isFinite(num)) {
+      return Math.max(0, Math.min(30, num));
+    }
+  }
+  if (/\b(?:zero|none|no|belum|fresh\s*grad(?:uate)?|tidak\s+ada)\b/.test(clean)) {
     return 0;
   }
-  const m = clean.match(/(\d+(?:\.\d+)?)/);
-  if (!m) return null;
-  const num = Number(m[1]);
-  if (!Number.isFinite(num)) return null;
-  return Math.max(0, Math.min(30, num));
+  return null;
 }
 
 function parseGraduationYearAnswer(raw: string): number | null {
@@ -798,9 +801,16 @@ export default function StartPage() {
         dossier.degree?.level ??
         (enrichedAnswers.degree === "PhD" ? "S2" : "S1"),
       ...(resolvedCompletedOn
-        ? { completedOn: resolvedCompletedOn }
+        ? {
+            completedOn: resolvedCompletedOn,
+            firstCompletedOn: dossier.degree?.firstCompletedOn ?? resolvedCompletedOn,
+          }
         : dossier.degree?.completedOn
-          ? { completedOn: dossier.degree.completedOn }
+          ? {
+              completedOn: dossier.degree.completedOn,
+              firstCompletedOn:
+                dossier.degree?.firstCompletedOn ?? dossier.degree.completedOn,
+            }
           : {}),
       gpa: mergedProfile.gpa
         ? { value: mergedProfile.gpa, scale: "4.0" }
@@ -808,22 +818,38 @@ export default function StartPage() {
     };
 
     if (mergedProfile.englishScore) {
-      const parsedTest = parseEnglishScoreToDossierTest(mergedProfile.englishScore);
-      if (parsedTest) {
-        const existingIdx = dossier.tests.findIndex(
-          (t) => t.test.toUpperCase() === parsedTest.test.toUpperCase(),
-        );
-        if (existingIdx >= 0) {
-          dossier.tests = dossier.tests.map((t, idx) =>
-            idx === existingIdx ? { ...t, ...parsedTest } : t,
+      const isNotTaken = /^(?:belum|not\s+taken|not\s+yet|none|n\/a)/i.test(
+        mergedProfile.englishScore.trim(),
+      );
+      if (isNotTaken) {
+        dossier.flags = {
+          ...(dossier.flags ?? {}),
+          noEnglishTestYet: true,
+        };
+      } else {
+        const parsedTest = parseEnglishScoreToDossierTest(mergedProfile.englishScore);
+        if (parsedTest) {
+          const existingIdx = dossier.tests.findIndex(
+            (t) => t.test.toUpperCase() === parsedTest.test.toUpperCase(),
           );
-        } else {
-          dossier.tests = [parsedTest, ...dossier.tests];
+          if (existingIdx >= 0) {
+            dossier.tests = dossier.tests.map((t, idx) =>
+              idx === existingIdx ? { ...t, ...parsedTest } : t,
+            );
+          } else {
+            dossier.tests = [parsedTest, ...dossier.tests];
+          }
         }
       }
     }
 
-    if (
+    if (mergedProfile.workYears === 0) {
+      dossier.work = [];
+      dossier.flags = {
+        ...(dossier.flags ?? {}),
+        noPostGradWorkExperience: true,
+      };
+    } else if (
       typeof mergedProfile.workYears === "number" &&
       mergedProfile.workYears > 0 &&
       (!dossier.work || dossier.work.length === 0)

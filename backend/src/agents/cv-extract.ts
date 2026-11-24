@@ -252,13 +252,44 @@ export async function extractCvText(
   };
 }
 
+function stripAppendedEnrichmentLines(raw: string): string {
+  return raw
+    .split(/\r?\n/)
+    .filter(
+      (line) =>
+        !/^\s*(?:Study\s+Objective\s*:\s*Applying\s+for|Citizenship\s*:|Date\s+of\s+Birth\s*:)/i.test(
+          line,
+        ),
+    )
+    .join("\n");
+}
+
+function extractSectionSlice(
+  rawText: string,
+  startHeadingRe: RegExp,
+  stopHeadingRe: RegExp,
+  fallbackChars = 900,
+): string {
+  const startIdx = rawText.search(startHeadingRe);
+  if (startIdx === -1) {
+    return rawText.slice(0, fallbackChars);
+  }
+  const tail = rawText.slice(startIdx);
+  const nextIdx = tail.slice(24).search(stopHeadingRe);
+  if (nextIdx === -1) {
+    return tail.slice(0, 1400);
+  }
+  return tail.slice(0, nextIdx + 24);
+}
+
 /**
  * Deterministic CV prefill extractor (`my critic.md` §c Screen 3).
  * Detects GPA on 4.0 scale, IELTS/TOEFL scores, highest completed degree, and work years.
  * Every prefilled row is tagged `"From your CV. Check it."`.
  */
 export function parseCvPrefill(cvText: string): CvPrefillResult {
-  const clean = cvText.replace(/\s+/g, " ").trim();
+  const rawBody = stripAppendedEnrichmentLines(cvText);
+  const clean = rawBody.replace(/\s+/g, " ").trim();
   if (!clean) {
     return {
       patch: {},
@@ -285,25 +316,42 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
     summaryLines.push(`GPA ${gpa.value}/4.0: From your CV. Check it.`);
   }
 
-  // 2. Detect highest completed degree & graduation/completion year
-  if (/\b(?:Ph\.?D|Doctor of Philosophy|Doctoral|S3)\b/i.test(clean)) {
+  // 2. Detect highest completed/current degree strictly from the Education block
+  // (avoids matching "Shortcourse S2 Petrokimia" in work experience or "Applying for PhD" in objectives)
+  const eduSectionRaw = extractSectionSlice(
+    rawBody,
+    /\b(?:PENDIDIKAN|EDUCATION(?:\s+LEVEL)?|ACADEMIC\s+BACKGROUND)\b/i,
+    /\n\s*(?:PENGALAMAN\s+KERJA|WORK\s+EXPERIENCE|EXPERIENCE|PENGALAMAN\s+ORGANISASI|ORGANISATIONAL\s+EXPERIENCE|PENGHARGAAN|AWARDS|PROYEK|PROJECTS|KEAHLIAN|SKILLS)\b/i,
+    900,
+  );
+  const eduClean = eduSectionRaw
+    .replace(/shortcourse\s+s[23]/gi, "")
+    .replace(/applying\s+for\s+(?:a\s+)?(?:master|phd|doctoral|s2|s3)/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (/\b(?:Ph\.?D|Doctor\s+of\s+Philosophy|Doctoral|Doktor|S3|S-3)\b/i.test(eduClean)) {
     degreeLevel = "S3";
-  } else if (/\b(?:M\.?Sc|M\.?A\.|M\.?Eng|Master(?:'s)? of|Magister|S2)\b/i.test(clean)) {
+  } else if (
+    /\b(?:M\.?Sc|M\.?A\.|M\.?Eng|MBA|Master(?:'s)?\s+of|Magister|S2|S-2)\b/i.test(eduClean)
+  ) {
     degreeLevel = "S2";
   } else if (
-    /\b(?:B\.?Sc|B\.?A\.|B\.?Eng|Bachelor(?:'s)?|Sarjana|S\.?Kom|S\.?T\.|S1)\b/i.test(clean)
+    /\b(?:B\.?Sc|B\.?A\.|B\.?Eng|Bachelor(?:'s)?|Sarjana|S\.?Kom|S\.?T\.|S1|S-1|Undergraduate|Mahasiswa|Institut\s+Teknologi|Universitas|University)\b/i.test(
+      eduClean,
+    )
   ) {
     degreeLevel = "S1";
   }
   if (degreeLevel) {
-    summaryLines.push(`Completed degree ${degreeLevel}: From your CV. Check it.`);
+    summaryLines.push(`Degree ${degreeLevel}: From your CV. Check it.`);
   }
 
   const gradExplicitMatch =
-    clean.match(
+    eduClean.match(
       /\b(?:graduated|graduation(?:\s+year)?|class\s+of|lulus(?:an)?(?:\s+tahun)?|completed(?:\s+in)?|degree\s+completed)\s*[:=-]?\s*(199\d|20[0-2]\d)\b/i,
     ) ??
-    clean.match(
+    eduClean.match(
       /\b(?:Bachelor(?:'s)?|Sarjana|B\.?Sc|B\.?Eng|B\.?A\.|S1|S\.?Kom|S\.?T\.|Master(?:'s)?|Magister|M\.?Sc|S2)[^.;\n]{0,70}?\b(?:199\d|20[0-2]\d)\s*(?:-|–|to)\s*(199\d|20[0-2]\d)\b/i,
     );
   if (gradExplicitMatch) {
@@ -377,20 +425,42 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
     summaryLines.push(`TOEFL ITP ${toeflItpMatch[1]}: From your CV. Check it.`);
   }
 
-  // 5. Detect work experience years
+  // 5. Detect explicit full-time work experience years (never count university enrollment dates or campus internships/TA roles as post-grad full-time work)
+  const isOngoingUndergrad =
+    /\b202[2-6]\s*(?:-|–|to)\s*(?:present|current|sekarang|now)\b/i.test(eduClean) ||
+    /\b(?:undergraduate|mahasiswa)\b/i.test(eduClean);
+
   const workYearsMatch = clean.match(
     /\b(\d{1,2})\+?\s+(?:years?|yrs?|tahun)\s+(?:of\s+)?(?:full[- ]time\s+)?(?:work|professional|industry|research|pengalaman)\s*(?:experience|kerja)?\b/i,
   );
   if (workYearsMatch) {
     workYears = Math.min(20, Math.max(1, Number(workYearsMatch[1])));
-  } else if (/\b(?:Software Engineer|Analyst|Researcher|Lecturer|Consultant|Developer)\b/i.test(clean)) {
-    const yearRangeMatch = clean.match(/\b(201\d|202[0-5])\s*(?:-|–|to)\s*(202[1-6]|Present|Current)\b/i);
-    if (yearRangeMatch) {
-      const startYr = Number(yearRangeMatch[1]);
-      const endYr =
-        /present|current/i.test(yearRangeMatch[2]) ? 2026 : Number(yearRangeMatch[2]);
-      if (endYr > startYr) {
-        workYears = endYr - startYr;
+  } else if (!isOngoingUndergrad) {
+    const workSection = extractSectionSlice(
+      rawBody,
+      /\b(?:PENGALAMAN\s+KERJA|WORK\s+EXPERIENCE(?:S)?|PROFESSIONAL\s+EXPERIENCE)\b/i,
+      /\n\s*(?:PENDIDIKAN|EDUCATION|PENGALAMAN\s+ORGANISASI|ORGANISATIONAL\s+EXPERIENCE|PENGHARGAAN|AWARDS|PROYEK|PROJECTS|KEAHLIAN|SKILLS)\b/i,
+      0,
+    );
+    const workClean = workSection.replace(/\s+/g, " ").trim();
+    if (
+      workClean.length > 0 &&
+      /\b(?:Software Engineer|Data Engineer|Backend Engineer|Frontend Engineer|Full[- ]?Stack Engineer|Analyst|Researcher|Lecturer|Consultant|Manager|Architect|Specialist)\b/i.test(
+        workClean,
+      ) &&
+      !/\b(?:intern|internship|magang|asisten|assistant|student|panitia)\b/i.test(workClean)
+    ) {
+      const yearRangeMatch = workClean.match(
+        /\b(201\d|202[0-5])\s*(?:-|–|to)\s*(202[1-6]|Present|Current|Sekarang)\b/i,
+      );
+      if (yearRangeMatch) {
+        const startYr = Number(yearRangeMatch[1]);
+        const endYr = /present|current|sekarang/i.test(yearRangeMatch[2])
+          ? 2026
+          : Number(yearRangeMatch[2]);
+        if (endYr > startYr) {
+          workYears = endYr - startYr;
+        }
       }
     }
   }
@@ -504,31 +574,31 @@ export function inspectCvText(
     {
       id: "sec-education",
       section: "Education & GPA record",
-      pattern: /\b(?:Bachelor|Master|University|Institut|GPA|IPK|B\.?Sc|M\.?Sc|S1|S2)\b/i,
+      pattern: /\b(?:Pendidikan|Education|Bachelor|Master|University|Universitas|Institut|GPA|IPK|B\.?Sc|M\.?Sc|S1|S2)\b/i,
       missingNote: "No degree or GPA line found in CV text.",
     },
     {
       id: "sec-language",
       section: "English / language test score",
-      pattern: /\b(?:IELTS|TOEFL|JLPT|TestDaF|PTE|English)\b/i,
-      missingNote: "No language test score found in CV text.",
+      pattern: /\b(?:IELTS|TOEFL|JLPT|TestDaF|PTE|Duolingo|TOEIC|CEFR)\b/i,
+      missingNote: "No standardized language test score (IELTS/TOEFL/JLPT) found in CV text.",
     },
     {
       id: "sec-experience",
       section: "Work & leadership experience",
-      pattern: /\b(?:Experience|Engineer|Analyst|Researcher|Intern|Lecturer|Lead|Project)\b/i,
+      pattern: /\b(?:Experience|Pengalaman|Engineer|Specialist|Analyst|Researcher|Intern|Lecturer|Lead|Project|Proyek|Organisasi)\b/i,
       missingNote: "No work experience section found in CV text.",
     },
     {
       id: "sec-referees",
       section: "Academic or professional referees",
-      pattern: /\b(?:Referee|References|Recommendation|Supervisor|Advisor|Prof\.|Dr\.)\b/i,
+      pattern: /\b(?:Referee|References|Recommendation|Rekomendasi|Supervisor|Advisor|Prof\.|Dr\.)\b/i,
       missingNote: "No referee contact or reference section found in CV text.",
     },
     {
       id: "sec-objective",
       section: "Study plan or research focus",
-      pattern: /\b(?:Research|Thesis|Study Plan|Objective|Focus|Interest|Publication)\b/i,
+      pattern: /\b(?:Research|Riset|Thesis|Skripsi|Study\s+Plan|Rencana\s+Studi|Objective|Publication|Publikasi|Proyek\s+Akademik)\b/i,
       missingNote: "No study objective or research topic quote found in CV text.",
     },
   ];

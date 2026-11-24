@@ -539,12 +539,27 @@ export function computeAgentRequiredGaps(
   if (profile.gpa || profile.degreeLevel || resolvedCompletedOn) {
     prefillPatch.degree = {
       ...(profile.degreeLevel ? { level: profile.degreeLevel } : {}),
-      ...(resolvedCompletedOn ? { completedOn: resolvedCompletedOn } : {}),
+      ...(resolvedCompletedOn
+        ? { completedOn: resolvedCompletedOn, firstCompletedOn: resolvedCompletedOn }
+        : {}),
       ...(profile.gpa ? { gpa: { value: profile.gpa, scale: "4.0" } } : {}),
     };
   }
+  const flagPatch: Record<string, boolean> = {};
   if (typeof profile.hasUnconditionalLoA === "boolean") {
-    prefillPatch.flags = { hasUnconditionalLoA: profile.hasUnconditionalLoA };
+    flagPatch.hasUnconditionalLoA = profile.hasUnconditionalLoA;
+  }
+  if (profile.workYears === 0) {
+    flagPatch.noPostGradWorkExperience = true;
+  }
+  if (
+    typeof profile.englishScore === "string" &&
+    /^(?:belum|not\s+taken|not\s+yet|none|n\/a)/i.test(profile.englishScore.trim())
+  ) {
+    flagPatch.noEnglishTestYet = true;
+  }
+  if (Object.keys(flagPatch).length > 0) {
+    prefillPatch.flags = flagPatch;
   }
   const tests = buildTestEntriesFromEnglishScore(profile.englishScore);
   if (tests.length > 0) {

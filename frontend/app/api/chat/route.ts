@@ -3,9 +3,10 @@ import {
   requireUserSession,
   verifySameOrigin,
 } from "@/frontend/lib/api-security";
+import { getUserSessionFromRequest } from "@/frontend/lib/auth-server";
 import { getSchemeById, getShippedSchemes } from "@/lib/data/catalogue";
 import { createEmptyDossier } from "@/lib/data/empty-dossier";
-import type { Dossier } from "@/lib/data/schemas";
+import { DossierSchema, type Dossier } from "@/lib/data/schemas";
 import { runCheck } from "@/lib/engine";
 import type { AppLanguage } from "@/lib/i18n/use-language";
 import { AGENT_SKILLS } from "@/lib/agents/agent-skills";
@@ -19,6 +20,8 @@ import {
   sanitizeEligibilityClaims,
   scrubChatPii,
 } from "@/lib/agents/reducer";
+
+export const maxDuration = 60;
 
 const MAX_BODY_BYTES = 100_000;
 
@@ -61,15 +64,15 @@ function guardLiveChatText(text: string): {
 function isExplicitStateCommand(cleanedMessage: string): boolean {
   const lower = cleanedMessage.toLowerCase();
   return (
-    /\b(?:set|update|change|ubah|ganti)\s+(?:my\s+)?(?:gpa|ipk|ielts|toefl)\b/i.test(
+    /\b(?:set|update|change|ubah|ganti)\s+(?:my\s+)?(?:gpa|ipk|ielts|toefl|pte|duolingo|det|jlpt)\b/i.test(
       lower,
     ) ||
-    /\b(?:gpa|ipk)\s*(?:to|ke|=|:)?\s*[23]\.\d{1,2}\b/i.test(lower) ||
-    /\b(?:ielts|toefl)\s*(?:to|ke|=|:)?\s*(?:[5-9](?:\.[05])?|1[01]\d|[6-9]\d|120)\b/i.test(
+    /\b(?:gpa|ipk)\s*(?:score|skor)?\s*(?:to|ke|=|:)?\s*[23]\.\d{1,2}\b/i.test(lower) ||
+    /\b(?:ielts|toefl|pte|duolingo|det|jlpt)(?:[\s_-]*(?:ibt|itp|academic))?\s*(?:level|score|skor)?\s*(?:to|ke|=|:)?\s*(?:[1-9](?:\.[05])?|1[0-5]\d|[1-9]\d|160|[3456]\d{2}|n[1-5])\b/i.test(
       lower,
     ) ||
     /\b(?:remove|drop|hapus)\s+(?:scheme|stamp|skema)\b/i.test(lower) ||
-    /\b(?:focus|add|mount|fokus|pilih)\s+(?:scheme|stamp|skema|chevening|lpdp|fulbright|mext|daad)\b/i.test(
+    /\b(?:focus|add|mount|fokus|pilih|tambah)\s+(?:scheme|stamp|skema|chevening|lpdp|fulbright|mext|daad|australia|aas|erasmus|manaaki|turkiye|stipendium|hungaricum|gks|humphrey)\b/i.test(
       lower,
     ) ||
     /\b(?:move|reschedule|geser)\b.*\b\d{1,3}\s*(?:days?|hari)\b/i.test(lower) ||
@@ -302,10 +305,16 @@ export async function POST(request: Request): Promise<Response> {
   const chatMode: "companion" | "workspace" =
     body.mode === "companion" ? "companion" : "workspace";
 
-  // Workspace mode proposes dossier/plan state mutations -> strictly require authenticated session
+  // Workspace mode strictly requires authentication; companion mode only invokes live Gemini
+  // for authenticated sessions (anonymous visitors get deterministic grounded guidance, preventing LLM wallet drain).
+  let allowLiveLlmForRequest = false;
   if (chatMode === "workspace") {
     const auth = await requireUserSession(request);
     if (!auth.ok) return auth.response;
+    allowLiveLlmForRequest = true;
+  } else {
+    const companionSession = await getUserSessionFromRequest(request);
+    allowLiveLlmForRequest = Boolean(companionSession);
   }
   const pathname =
     typeof body.pathname === "string"
@@ -329,7 +338,12 @@ export async function POST(request: Request): Promise<Response> {
   );
   const focusSchemeId =
     typeof body.focusSchemeId === "string" ? body.focusSchemeId : "chevening";
-  const dossier = (body.dossier as Dossier | undefined) ?? createEmptyDossier();
+  const parsedDossier = body.dossier
+    ? DossierSchema.safeParse(body.dossier)
+    : null;
+  const dossier: Dossier = parsedDossier?.success
+    ? parsedDossier.data
+    : createEmptyDossier();
   const planSchemeIds = Array.isArray(body.planSchemeIds)
     ? (body.planSchemeIds as string[])
     : [focusSchemeId];
@@ -388,15 +402,19 @@ export async function POST(request: Request): Promise<Response> {
         });
 
   const scheme = getSchemeById(focusSchemeId) ?? getShippedSchemes()[0];
-  const check = runCheck(scheme.id, dossier, { asOfDate: "2026-11-20" });
+  const todayIso =
+    typeof body.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.today)
+      ? body.today
+      : new Date().toISOString().slice(0, 10);
+  const check = runCheck(scheme.id, dossier, { asOfDate: todayIso });
   const metCount = check.verdicts.filter((v) => v.status === "met").length;
   const unmetCount = check.verdicts.filter(
     (v) => v.status === "not_met" || v.status === "partly",
   ).length;
   const unknownCount = check.verdicts.filter((v) => v.status === "unknown").length;
 
-  // Live Gemini 2.5 Flash grounded reply (when API key active, outside Vitest, and not blocked by eligibility guard)
-  if (isLiveLlmEnabled() && !result.guardTriggered && message.trim().length > 0) {
+  // Live Gemini 2.5 Flash grounded reply (only when authenticated, API key active, outside Vitest, and not blocked by eligibility guard)
+  if (allowLiveLlmForRequest && isLiveLlmEnabled() && !result.guardTriggered && message.trim().length > 0) {
     const { cleaned } = scrubChatPii(message);
     const hasExplicitCommand =
       chatMode === "workspace" && isExplicitStateCommand(cleaned);

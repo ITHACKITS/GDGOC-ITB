@@ -712,11 +712,18 @@ export function buildDossierFromStartAnswers(
       ...(next.degree ?? {}),
       level: next.degree?.level ?? (planLevel === "S3" ? "S2" : "S1"),
       completedOn: answerCompletedOn,
+      firstCompletedOn: next.degree?.firstCompletedOn ?? answerCompletedOn,
     };
   }
 
   // Optional work experience years from StartAnswers
-  if (
+  if (answers.workYears === 0) {
+    next.work = [];
+    next.flags = {
+      ...(next.flags ?? {}),
+      noPostGradWorkExperience: true,
+    };
+  } else if (
     typeof answers.workYears === "number" &&
     answers.workYears > 0 &&
     (!next.work || next.work.length === 0)
@@ -928,10 +935,10 @@ export function buildExaminerResult(cvText: string, pageCount: number): Examiner
     refereeCount,
     hasCv: true,
     sections: [
-      findQuote(/\b(?:education|bachelor|master|university|gpa|degree)\b/i, "Education history"),
-      findQuote(/\b(?:experience|research|engineer|intern|work|project)\b/i, "Work experience"),
-      findQuote(/\b(?:ielts|toefl|english|language)\b/i, "Language proficiency"),
-      findQuote(/\b(?:referee|references|supervisor|professor)\b/i, "Referees"),
+      findQuote(/\b(?:education|pendidikan|bachelor|sarjana|master|university|universitas|institut|gpa|ipk|degree|s1|s2)\b/i, "Education history"),
+      findQuote(/\b(?:experience|pengalaman|research|riset|engineer|specialist|intern|work|project|proyek|organisasi)\b/i, "Work experience"),
+      findQuote(/\b(?:ielts|toefl|jlpt|testdaf|pte|duolingo|toeic|cefr)\b/i, "Language proficiency"),
+      findQuote(/\b(?:referee|references|rekomendasi|supervisor|professor|prof\.|dr\.)\b/i, "Referees"),
     ],
   };
 }

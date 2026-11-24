@@ -8,7 +8,7 @@ export const GEMINI_MODEL = "gemini-2.5-flash";
 
 export const GEMINI_MODEL_CASCADE = [
   "gemini-2.5-flash",
-  "gemini-3.5-flash-lite",
+  "gemini-2.5-flash-lite",
   "gemini-3.1-flash-lite",
   "gemma-4-26b-a4b-it",
 ] as const;
@@ -30,6 +30,8 @@ export interface CallGeminiJsonOptions {
   readonly systemPrompt?: string;
   readonly userPrompt: string;
   readonly inlineData?: GeminiInlineData;
+  readonly responseSchema?: Record<string, unknown>;
+  readonly thinkingBudget?: number;
   readonly maxOutputTokens?: number;
   readonly temperature?: number;
   readonly timeoutMs?: number;
@@ -38,6 +40,7 @@ export interface CallGeminiJsonOptions {
 export interface CallGeminiTextOptions {
   readonly systemPrompt?: string;
   readonly userPrompt: string;
+  readonly thinkingBudget?: number;
   readonly maxOutputTokens?: number;
   readonly temperature?: number;
   readonly timeoutMs?: number;
@@ -153,6 +156,8 @@ function buildGeneratePayload(
     systemPrompt?: string;
     userPrompt: string;
     inlineData?: GeminiInlineData;
+    responseSchema?: Record<string, unknown>;
+    thinkingBudget?: number;
     maxOutputTokens: number;
     temperature: number;
   },
@@ -196,11 +201,14 @@ function buildGeneratePayload(
 
   if (mode === "json" && !isGemma) {
     generationConfig.responseMimeType = "application/json";
+    if (options.responseSchema) {
+      generationConfig.responseSchema = options.responseSchema;
+    }
   }
 
   if (isGemini25) {
     generationConfig.thinkingConfig = {
-      thinkingBudget: 0,
+      thinkingBudget: options.thinkingBudget ?? 0,
     };
   }
 
@@ -221,6 +229,7 @@ function buildGeneratePayload(
 /**
  * Calls live Gemini/Gemma cascade with strict JSON output and automatic fallback
  * on 429/503/404/timeout (with 60-second rate-limit cooldown per model).
+ * Authenticates via `x-goog-api-key` header (never leaks API key in URLs/logs).
  */
 export async function callGeminiJson<T>(
   options: CallGeminiJsonOptions,
@@ -242,6 +251,8 @@ export async function callGeminiJson<T>(
         systemPrompt: options.systemPrompt,
         userPrompt: options.userPrompt,
         inlineData: options.inlineData,
+        responseSchema: options.responseSchema,
+        thinkingBudget: options.thinkingBudget,
         maxOutputTokens,
         temperature,
       },
@@ -249,10 +260,13 @@ export async function callGeminiJson<T>(
     );
 
     try {
-      const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -263,6 +277,9 @@ export async function callGeminiJson<T>(
       }
 
       if (!res.ok) {
+        if (process.env.VITEST !== "true") {
+          console.warn(`[gemini-client] json model=${model} status=${res.status}`);
+        }
         continue;
       }
 
@@ -273,8 +290,11 @@ export async function callGeminiJson<T>(
         lastSuccessfulModel = model;
         return parsed;
       }
-    } catch {
-      // Timeout or network error -> try next model in cascade
+    } catch (err) {
+      if (process.env.VITEST !== "true") {
+        const errName = err instanceof Error ? err.name : "UnknownError";
+        console.warn(`[gemini-client] json model=${model} error=${errName}`);
+      }
       continue;
     }
   }
@@ -305,6 +325,7 @@ export async function callGeminiText(
       {
         systemPrompt: options.systemPrompt,
         userPrompt: options.userPrompt,
+        thinkingBudget: options.thinkingBudget,
         maxOutputTokens,
         temperature,
       },
@@ -312,10 +333,13 @@ export async function callGeminiText(
     );
 
     try {
-      const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -326,6 +350,9 @@ export async function callGeminiText(
       }
 
       if (!res.ok) {
+        if (process.env.VITEST !== "true") {
+          console.warn(`[gemini-client] text model=${model} status=${res.status}`);
+        }
         continue;
       }
 
@@ -335,8 +362,11 @@ export async function callGeminiText(
         lastSuccessfulModel = model;
         return text;
       }
-    } catch {
-      // Timeout or network error -> try next model in cascade
+    } catch (err) {
+      if (process.env.VITEST !== "true") {
+        const errName = err instanceof Error ? err.name : "UnknownError";
+        console.warn(`[gemini-client] text model=${model} error=${errName}`);
+      }
       continue;
     }
   }

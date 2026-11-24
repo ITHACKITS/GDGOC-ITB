@@ -13,6 +13,8 @@ import {
 import { reviewSavedPlan } from "@/lib/agents/reducer";
 import { PlanSnapshotSchema, type OfficeEvent } from "@/lib/agents/types";
 
+export const maxDuration = 60;
+
 const MAX_BODY_BYTES = 100_000;
 
 function normalizeLang(raw: unknown): AppLanguage {
@@ -78,7 +80,7 @@ export async function POST(request: Request): Promise<Response> {
   const today =
     typeof body.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.today)
       ? body.today
-      : "2026-11-20";
+      : new Date().toISOString().slice(0, 10);
 
   const { events, report } = reviewSavedPlan(parsedPlan.data, today);
   const liveGemini = isLiveLlmEnabled();
