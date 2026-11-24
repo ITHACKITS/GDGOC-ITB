@@ -387,17 +387,23 @@ export async function POST(request: Request): Promise<Response> {
             isGpa && p.to && typeof p.to === "object" && "value" in p.to
               ? String((p.to as { value: unknown }).value)
               : "3.60";
+          const isFocusScheme = p.op === "mount_stamp" || p.op === "remove_stamp";
+          const targetSwarmId = isRoute
+            ? `row-timeline-${p.target}`
+            : isFocusScheme
+              ? `row-check-${String(p.target || focusSchemeId)}`
+              : `field-${p.target}`;
           return {
             ...p,
             id: p.proposalId,
-            targetSwarmId: isRoute
-              ? `row-timeline-${p.target}`
-              : `row-check-${focusSchemeId}`,
+            targetSwarmId,
             payload: isGpa
               ? { field: "degree.gpa", value: gpaVal, scale: "4.0" }
               : isRoute
                 ? { stopId: p.target }
-                : { field: p.target, value: p.to, schemeId: p.target },
+                : isFocusScheme
+                  ? { field: "focusScheme", value: p.to, schemeId: p.target }
+                  : { field: p.target, value: p.to, schemeId: p.target },
           };
         });
 
@@ -474,7 +480,7 @@ export async function POST(request: Request): Promise<Response> {
       userPrompt,
       maxOutputTokens: 320,
       temperature: 0.35,
-      timeoutMs: 6500,
+      timeoutMs: 12000,
     });
 
     if (liveRaw) {

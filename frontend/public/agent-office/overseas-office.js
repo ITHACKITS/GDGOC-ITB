@@ -51,40 +51,40 @@ const OFFICE_ERRANDS = [
     prop: 'coffee',
     motion: 'work',
     hold: 3.8,
-    en: '☕ Coffee in the galley',
-    id: '☕ Kopi di dapur kapal',
+    en: 'Coffee in the galley',
+    id: 'Kopi di dapur kapal',
   },
   {
     spot: 'shelf',
     prop: 'book',
     motion: 'think',
     hold: 4.0,
-    en: '🗺️ Studying sea charts',
-    id: '🗺️ Membaca peta laut',
+    en: 'Studying sea charts',
+    id: 'Membaca peta laut',
   },
   {
     spot: 'cooler',
     prop: 'coffee',
     motion: 'idle',
     hold: 3.4,
-    en: '💧 Water from the cask',
-    id: '💧 Minum dari tong air',
+    en: 'Water from the cask',
+    id: 'Minum dari tong air',
   },
   {
     spot: 'copier',
     prop: 'paper',
     motion: 'work',
     hold: 3.5,
-    en: '📮 Sorting the mail',
-    id: '📮 Memilah surat',
+    en: 'Sorting the mail',
+    id: 'Memilah surat',
   },
   {
     spot: 'sofaL',
     prop: 'book',
     motion: 'idle',
     hold: 4.2,
-    en: '🛏️ Hammock break',
-    id: '🛏️ Rehat di hammock',
+    en: 'Hammock break',
+    id: 'Rehat di hammock',
   },
 ];
 
@@ -92,7 +92,7 @@ const OFFICE_I18N = {
   en: {
     hint: 'Drag to orbit · Scroll to zoom · Click an agent to inspect',
     inspectPrefix: 'Inspect',
-    rapatBadge: '🧭 Deck Briefing',
+    rapatBadge: 'DECK BRIEFING',
     roles: {
       postmaster: 'Lead',
       inspector: 'Check',
@@ -116,7 +116,7 @@ const OFFICE_I18N = {
   id: {
     hint: 'Seret untuk putar · Gulir untuk zoom · Klik agen untuk lihat hasil',
     inspectPrefix: 'Lihat hasil',
-    rapatBadge: '🧭 Briefing di Dek',
+    rapatBadge: 'BRIEFING DEK',
     roles: {
       postmaster: 'Ketua',
       inspector: 'Cek',
@@ -644,6 +644,7 @@ function syncTheme(overseasTheme) {
   const sky = office.setSea(next);
   scene.background = sky.background;
   scene.fog = sky.fog;
+  document.body.dataset.theme = next;
   document.body.classList.toggle('dark', next === 'evening' || next === 'night');
 }
 
@@ -839,13 +840,13 @@ function triggerAgentCommunication(msg) {
   fromAgent.faceTargetId = toAgent.agentId;
   fromAgent.commMode = 'send';
   fromAgent.commUntil = now + 2.2;
-  fromAgent.commBadgeText = `📤 → ${toAgent.displayName}`;
+  fromAgent.commBadgeText = `TO ${toAgent.displayName.toUpperCase()}`;
   fromAgent.commBadgeKind = 'send';
 
   toAgent.faceTargetId = fromAgent.agentId;
   toAgent.commMode = 'receive';
   toAgent.commUntil = now + 2.4;
-  toAgent.commBadgeText = `📩 ${fromAgent.displayName}`;
+  toAgent.commBadgeText = `FROM ${fromAgent.displayName.toUpperCase()}`;
   toAgent.commBadgeKind = 'receive';
 
   // 3. Physical corridor courier handoff walk toward recipient's office
@@ -1623,55 +1624,51 @@ function renderFrame() {
     }
   }
 
-  // De-overlap all visible 3D agent name tags in 2D screen space
-  separateScreenBoxes(visibleTags, 8, 6, 94);
+  // De-overlap all visible 3D agent tags cleanly in 2D screen space (generous breathing room)
+  separateScreenBoxes(visibleTags, 14, 12, 118);
+
+  // Show at most 1 highest-priority speech bubble (hovered > active working > postmaster)
+  // so the deck stays calm and readable with ZERO overlapping boxes.
+  const prioritizedTags = [...visibleTags].sort((u, v) => {
+    const score = (it) =>
+      (it.a.agentId === hoveredAgentId ? 200 : 0) +
+      (it.a.rawStatus === 'Working' ? 60 : 0) +
+      (it.a.agentId === 'postmaster' && rapatVisualActive ? 40 : 0) +
+      (t < it.a.commUntil ? 20 : 0);
+    return score(v) - score(u);
+  });
+  const topSpeaker = prioritizedTags.find((it) => Boolean(it.activeBubbleText)) || null;
 
   for (const item of visibleTags) {
-    const { a, x, y, h, activeBubbleText, commBadge, commKind } = item;
+    const { a, x, y, h, activeBubbleText } = item;
     setOverlayPos(a.tag, x, y);
+    a.commEl.style.display = 'none';
 
-    if (activeBubbleText) {
+    if (topSpeaker && topSpeaker.a.agentId === a.agentId && activeBubbleText) {
       if (a.bubbleEl.textContent !== activeBubbleText) {
         a.bubbleEl.textContent = activeBubbleText;
       }
       a.bubbleEl.style.display = 'block';
-      const bw = a.bubbleEl.offsetWidth || 160;
-      const bh = a.bubbleEl.offsetHeight || 30;
-      visibleBubbles.push({
-        a,
-        x,
-        y: y - h - 8,
-        w: bw,
-        h: bh,
-        commBadge,
-        commKind,
-      });
+      const bw = a.bubbleEl.offsetWidth || 168;
+      const bh = a.bubbleEl.offsetHeight || 32;
+      // Place bubble cleanly above ALL tags that sit near its x-span so it never covers any tag
+      let by = y - h - 10;
+      for (const other of visibleTags) {
+        if (Math.abs(other.x - x) < (other.w + bw) * 0.5 + 8) {
+          by = Math.min(by, other.y - other.h - 10);
+        }
+      }
+      by = Math.max(122 + bh, by);
+      const halfW = bw * 0.5 + 12;
+      const bx = Math.max(halfW, Math.min(Math.max(200, vw() - halfW), x));
+      visibleBubbles.push({ a, x: bx, y: by, w: bw, h: bh });
     } else {
       a.bubbleEl.style.display = 'none';
-      if (commBadge) {
-        if (a.commEl.textContent !== commBadge) a.commEl.textContent = commBadge;
-        a.commEl.dataset.kind = commKind;
-        a.commEl.style.display = 'inline-flex';
-        setOverlayPos(a.commEl, x, y - h - 8);
-      } else {
-        a.commEl.style.display = 'none';
-      }
     }
   }
 
-  // De-overlap active speech bubbles so concurrent speakers never cover each other
-  separateScreenBoxes(visibleBubbles, 10, 10, 94);
-
   for (const b of visibleBubbles) {
     setOverlayPos(b.a.bubbleEl, b.x, b.y);
-    if (b.commBadge) {
-      if (b.a.commEl.textContent !== b.commBadge) b.a.commEl.textContent = b.commBadge;
-      b.a.commEl.dataset.kind = b.commKind;
-      b.a.commEl.style.display = 'inline-flex';
-      setOverlayPos(b.a.commEl, b.x, b.y - b.h - 6);
-    } else {
-      b.a.commEl.style.display = 'none';
-    }
   }
 
   // Illuminate conference room presentation screen & 3D holographic table ring during active Rapat

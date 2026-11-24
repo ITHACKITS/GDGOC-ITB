@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { softBox } from './agents.js';
+import { buildIslandFlagpole, updateFlagCloth } from './flags.js';
 
 // The voyage around the ship: the home island the crew boards from, the destination
 // island it docks at, things passing by at sea and the wake. The ship never moves in
@@ -35,13 +36,20 @@ const smooth = (v) => {
 };
 const easeOut = (v) => 1 - Math.pow(1 - clamp01(v), 3);
 
-// Every island material fades together, so each island keeps its own list.
+// Every island material fades together, so each island keeps its own cached list.
 function palette() {
   const mats = [];
   const glows = [];
+  const cache = new Map();
   const m = (color, o = {}) => {
+    const canCache = !o.map && !o.vertexColors && !o.emissive;
+    const key = canCache
+      ? `${color}|${o.roughness ?? 0.85}|${o.metalness ?? 0}|${o.flatShading ?? true}|${o.side ?? THREE.FrontSide}`
+      : null;
+    if (key && cache.has(key)) return cache.get(key);
     const mt = new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, transparent: true, ...o });
     mats.push(mt);
+    if (key) cache.set(key, mt);
     return mt;
   };
   const glow = (color, intensity = 0.9) => {
@@ -127,37 +135,180 @@ function signTexture(text) {
 }
 
 // ---------------------------------------------------------------------------
-// Island pieces
+// Island botanical foliage (sculpted curved palm trees & layered canopy trees)
 // ---------------------------------------------------------------------------
-function palm(g, pal, x, z, h, lean, y = 0.1) {
-  const trunk = pal.m('#8A6A44');
-  const leaf = pal.m('#3F9A4A');
-  const t = new THREE.Group();
-  t.position.set(x, y, z);
-  t.rotation.z = lean;
-  g.add(t);
-  const seg = 5;
-  for (let i = 0; i < seg; i++) box(t, 0.9 - i * 0.08, h / seg + 0.1, 0.9 - i * 0.08, trunk, i * 0.18, (i * h) / seg, 0);
-  const crown = new THREE.Group();
-  crown.position.set(seg * 0.18, h, 0);
-  t.add(crown);
-  for (let k = 0; k < 6; k++) {
-    const arm = new THREE.Group();
-    arm.rotation.y = (k / 6) * PI * 2;
-    crown.add(arm);
-    const l = box(arm, 4.6, 0.22, 1.2, leaf, 2.2, -0.2, 0, false);
-    l.rotation.z = -0.38;
+let sharedFrondGeo = null;
+
+// Builds a graceful arching pinnate palm frond with V-folded midrib & natural leaflet serration
+function getPalmFrondGeo() {
+  if (sharedFrondGeo) return sharedFrondGeo;
+  const segs = 11;
+  const len = 5.6;
+  const verts = [];
+  const idx = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    // Arch rises cleanly from the crown, peaks around t = 0.32, then droops gracefully toward tip
+    const x = t * len;
+    const y = Math.sin(t * PI * 0.78) * 1.25 - t * t * 1.95;
+    // Natural pinnate leaf blade width envelope with subtle alternating leaflet taper
+    const env = Math.sin(Math.pow(t, 0.72) * PI);
+    const serrate = i > 0 && i < segs ? (i % 2 === 0 ? 1.0 : 0.78) : 0.04;
+    const halfW = 0.92 * env * serrate;
+    // V-folded drooping cross-section so sunlight/moonlight catches both halves of the frond
+    const edgeDrop = 0.24 * env;
+
+    // 3 vertices per station: left edge, raised center midrib, right edge
+    verts.push(x, y - edgeDrop, -halfW);
+    verts.push(x, y + 0.08 * env, 0);
+    verts.push(x, y - edgeDrop, halfW);
   }
-  box(crown, 0.6, 0.6, 0.6, pal.m('#6B4A2A'), 0.4, -0.7, 0.3, false);
-  box(crown, 0.6, 0.6, 0.6, pal.m('#6B4A2A'), -0.3, -0.75, -0.2, false);
+
+  for (let i = 0; i < segs; i++) {
+    const a = i * 3;
+    const b = (i + 1) * 3;
+    // Left half blade (a+0, a+1, b+0, b+1)
+    idx.push(a, a + 1, b, a + 1, b + 1, b);
+    // Right half blade (a+1, a+2, b+1, b+2)
+    idx.push(a + 1, a + 2, b + 1, a + 2, b + 2, b + 1);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  geo.userData.shared = true;
+  sharedFrondGeo = geo;
+  return geo;
+}
+
+function palm(g, pal, x, z, h, lean, y = 0.1, palmsOut = null) {
+  const barkLight = pal.m('#866543', { roughness: 0.92, flatShading: false });
+  const barkDark = pal.m('#6D4F32', { roughness: 0.94, flatShading: false });
+  const collarMat = pal.m('#4D7A3C', { roughness: 0.82, flatShading: false });
+  const frondDeep = pal.m('#2E7637', { roughness: 0.78, flatShading: false, side: THREE.DoubleSide });
+  const frondMid = pal.m('#3E8E42', { roughness: 0.76, flatShading: false, side: THREE.DoubleSide });
+  const frondFresh = pal.m('#55A64D', { roughness: 0.74, flatShading: false, side: THREE.DoubleSide });
+  const nutMat = pal.m('#6E4725', { roughness: 0.85, flatShading: false });
+
+  const tree = new THREE.Group();
+  tree.position.set(x, y, z);
+  // Orient curve naturally based on deterministic seed from position
+  tree.rotation.y = (x * 0.37 + z * 0.51) % (PI * 2);
+  g.add(tree);
+
+  // Curved, tapered, ringed tropical palm trunk (9 smoothly angled frustum segments)
+  const segs = 9;
+  const bend = Math.max(0.9, Math.min(3.2, Math.abs(lean) * 10 + 1.15)) * (lean >= 0 ? 1 : -1);
+  let prevX = 0;
+  let prevY = -0.3;
+  for (let i = 0; i < segs; i++) {
+    const t0 = i / segs;
+    const t1 = (i + 1) / segs;
+    const nx = bend * t1 * t1;
+    const ny = h * t1;
+    const dx = nx - prevX;
+    const dy = ny - prevY;
+    const segLen = Math.hypot(dx, dy) + 0.14;
+    const rBot = i === 0 ? 0.62 : 0.46 - t0 * 0.22;
+    const rTop = 0.46 - t1 * 0.22;
+    const segMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(rTop, rBot, segLen, 9),
+      i % 2 === 0 ? barkLight : barkDark,
+    );
+    segMesh.position.set((prevX + nx) * 0.5, (prevY + ny) * 0.5, 0);
+    segMesh.rotation.z = -Math.atan2(dx, dy);
+    segMesh.castShadow = true;
+    segMesh.receiveShadow = true;
+    tree.add(segMesh);
+    prevX = nx;
+    prevY = ny;
+  }
+
+  // Green crownshaft collar at trunk apex
+  const crown = new THREE.Group();
+  crown.position.set(prevX, prevY, 0);
+  tree.add(crown);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.95, 9), collarMat);
+  shaft.position.y = 0.25;
+  crown.add(shaft);
+
+  const frondGeo = getPalmFrondGeo();
+
+  // Lower tier: 7 mature sweeping arching palm fronds
+  const lowerCount = 7;
+  for (let k = 0; k < lowerCount; k++) {
+    const arm = new THREE.Group();
+    arm.position.y = 0.55;
+    arm.rotation.y = (k / lowerCount) * PI * 2 + (k % 2 ? 0.14 : -0.1);
+    arm.rotation.z = -0.14 - (k % 3) * 0.06;
+    const f = new THREE.Mesh(frondGeo, k % 2 === 0 ? frondDeep : frondMid);
+    const sc = 0.96 + (k % 3) * 0.09;
+    f.scale.set(sc, sc, sc);
+    f.castShadow = true;
+    arm.add(f);
+    crown.add(arm);
+  }
+
+  // Upper tier: 4 younger rising inner fronds catching the sky light
+  const upperCount = 4;
+  for (let k = 0; k < upperCount; k++) {
+    const arm = new THREE.Group();
+    arm.position.y = 0.72;
+    arm.rotation.y = (k / upperCount) * PI * 2 + 0.42;
+    arm.rotation.z = 0.28 + (k % 2) * 0.08;
+    const f = new THREE.Mesh(frondGeo, frondFresh);
+    const sc = 0.7 + (k % 2) * 0.08;
+    f.scale.set(sc, sc, sc * 0.92);
+    f.castShadow = true;
+    arm.add(f);
+    crown.add(arm);
+  }
+
+  // Natural cluster of 3 smooth ovoid coconuts nestled under the fronds
+  [
+    [0.36, -0.18, 0.22],
+    [-0.32, -0.22, 0.24],
+    [0.02, -0.26, -0.36],
+  ].forEach(([cx, cy, cz]) => {
+    const nut = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), nutMat);
+    nut.scale.set(0.86, 1.08, 0.86);
+    nut.position.set(cx, cy, cz);
+    nut.castShadow = true;
+    crown.add(nut);
+  });
+
+  if (palmsOut) {
+    palmsOut.push({ crown, phase: x * 0.23 + z * 0.19 });
+  }
 }
 
 function roundTree(g, pal, x, z, s = 1, y = 0.1) {
-  box(g, 0.7 * s, 2.6 * s, 0.7 * s, pal.m('#6B4A2A'), x, y, z);
-  const top = new THREE.Mesh(new THREE.IcosahedronGeometry(2.3 * s, 0), pal.m(s > 1 ? '#4E8E45' : '#5FA04E'));
-  top.position.set(x, y + 3.8 * s, z);
-  top.castShadow = true;
-  g.add(top);
+  const trunkMat = pal.m('#6B4A2A', { roughness: 0.92, flatShading: false });
+  const canopyA = pal.m('#3C7A40', { roughness: 0.86, flatShading: false });
+  const canopyB = pal.m('#4F8F4C', { roughness: 0.84, flatShading: false });
+  const canopyC = pal.m('#60A256', { roughness: 0.82, flatShading: false });
+
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * s, 0.42 * s, 3.1 * s, 8), trunkMat);
+  trunk.position.set(x, y + 1.5 * s, z);
+  trunk.castShadow = true;
+  trunk.receiveShadow = true;
+  g.add(trunk);
+
+  const puffs = [
+    [0, 3.8, 0, 2.0, canopyB],
+    [-1.1, 3.25, 0.65, 1.45, canopyA],
+    [1.05, 3.3, -0.55, 1.4, canopyA],
+    [0.15, 4.7, 0.2, 1.35, canopyC],
+  ];
+  for (const [dx, dy, dz, r, mat] of puffs) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(r * s, 12, 9), mat);
+    puff.position.set(x + dx * s, y + dy * s, z + dz * s);
+    puff.scale.set(1.05, 0.88, 1.05);
+    puff.castShadow = true;
+    g.add(puff);
+  }
 }
 
 function house(g, pal, x, z, w, d, h, wall, roof, ry = 0, y = 0.1) {
@@ -397,8 +548,115 @@ const LANDMARKS = {
   },
 };
 
-// One island with its pier. Its group origin is the foot of the pier, so placing the
-// group at the gangway lines the pier up with the opening in the ship's rail.
+// Smooth deterministic 2D noise for natural island shorelines & rolling coastal headlands
+function islandHash(ix, iz) {
+  const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function islandNoise(x, z) {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  const a = islandHash(ix, iz);
+  const b = islandHash(ix + 1, iz);
+  const c = islandHash(ix, iz + 1);
+  const d = islandHash(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+
+function buildIslandTerrain(parent, pal, cx, cz, tropical) {
+  const segX = 48;
+  const segZ = 34;
+  const spanX = 240;
+  const spanZ = 132;
+  const geo = new THREE.PlaneGeometry(spanX, spanZ, segX, segZ).rotateX(-PI / 2);
+  const pos = geo.attributes.position.array;
+  const count = geo.attributes.position.count;
+  const colors = new Float32Array(count * 3);
+  const seedShift = tropical ? 2.1 : 13.7;
+
+  const cWetSand = new THREE.Color(tropical ? '#C9B080' : '#B7A78B');
+  const cDrySand = new THREE.Color(tropical ? '#E7D1A1' : '#D4C3A3');
+  const cGrass = new THREE.Color(tropical ? '#4E8F46' : '#5D8551');
+  const cLush = new THREE.Color(tropical ? '#356E37' : '#446B42');
+  const cRock = new THREE.Color(tropical ? '#686A63' : '#71777D');
+  const tmp = new THREE.Color();
+
+  for (let i = 0; i < count; i++) {
+    const lx = pos[i * 3];
+    const lz = pos[i * 3 + 2];
+
+    // Normalized elliptical distance with organic coastline bays & headlands
+    const angle = Math.atan2(lz / (spanZ * 0.45), lx / (spanX * 0.46));
+    const coastNoise =
+      (islandNoise(Math.cos(angle) * 2.2 + seedShift, Math.sin(angle) * 2.2 + seedShift) - 0.5) * 0.22 +
+      (islandNoise(Math.cos(angle) * 4.8 - seedShift, Math.sin(angle) * 4.8 + seedShift) - 0.5) * 0.08;
+    const nx = lx / (spanX * 0.44);
+    const nz = lz / (spanZ * 0.42);
+    const radial = Math.hypot(nx, nz) + coastNoise;
+
+    let y = -8.2;
+    if (radial < 1.08) {
+      // Smooth beach ramp rising out of water into the flat village plateau (y = 0.38)
+      const shoreT = clamp01((1.08 - radial) / 0.28);
+      const basePlateau = -6.8 + smooth(shoreT) * 7.18;
+
+      // Keep front harbour town & pier plaza level so buildings & flagpole sit cleanly on ground
+      const inPlaza = lx > -54 && lx < 54 && lz > -10 && lz < 42;
+      const plazaBlend = inPlaza ? 0 : clamp01(((-lz - 4) / 26) + Math.max(0, (Math.abs(lx) - 42) / 30));
+
+      // Rolling organic coastal hills rising behind the village
+      const n1 = islandNoise(lx * 0.032 + seedShift, lz * 0.032 + seedShift);
+      const n2 = islandNoise(lx * 0.075 - seedShift, lz * 0.075 + seedShift);
+      const hillMask = smooth(clamp01((0.92 - radial) / 0.36)) * clamp01(plazaBlend);
+      const hillH = (n1 * 0.72 + n2 * 0.28) * 24.5 * hillMask;
+
+      y = basePlateau + hillH;
+    }
+
+    pos[i * 3] = cx + lx;
+    pos[i * 3 + 1] = y;
+    pos[i * 3 + 2] = cz + lz;
+
+    // Realistic elevation & coastal vertex coloring
+    if (y < -2.4) {
+      tmp.copy(cWetSand);
+    } else if (y < 0.05) {
+      tmp.copy(cWetSand).lerp(cDrySand, clamp01((y + 2.4) / 2.45));
+    } else if (y < 1.2) {
+      tmp.copy(cDrySand).lerp(cGrass, clamp01((y - 0.05) / 1.15));
+    } else if (y < 11.0) {
+      tmp.copy(cGrass).lerp(cLush, clamp01((y - 1.2) / 9.8));
+    } else {
+      tmp.copy(cLush).lerp(cRock, clamp01((y - 11.0) / 10.0));
+    }
+    colors[i * 3] = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+
+  const terrainMat = pal.m('#FFFFFF', {
+    vertexColors: true,
+    roughness: 0.92,
+    metalness: 0.02,
+    flatShading: false,
+  });
+  const mesh = new THREE.Mesh(geo, terrainMat);
+  mesh.receiveShadow = true;
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+// One island with its pier and ceremonial national flagpole. Its group origin is the foot of
+// the pier, so placing the group at the gangway lines the pier up with the opening in the ship's rail.
 function buildIsland(kind, label, opts, code = null) {
   const pal = palette();
   const g = new THREE.Group();
@@ -415,45 +673,40 @@ function buildIsland(kind, label, opts, code = null) {
   const [cx, cz] = ISLAND_CENTER;
   const tropical = kind === 'home';
 
-  const sand = new THREE.Mesh(jitter(new THREE.CylinderGeometry(78, 86, 5, 22, 1), 3.4, tropical ? 11 : 29), pal.m('#E8D2A0'));
-  sand.scale.set(1.45, 1, 0.72);
-  sand.position.set(cx, -5.6, cz);
-  sand.receiveShadow = true;
-  L.add(sand);
-  const land = new THREE.Mesh(jitter(new THREE.CylinderGeometry(66, 72, 4, 22, 1), 0.9, tropical ? 5 : 17), pal.m(tropical ? '#6FAE5A' : '#86A86A'));
-  land.scale.set(1.45, 1, 0.7);
-  land.position.set(cx, -1.6, cz);
-  land.receiveShadow = true;
-  L.add(land);
-  const hill = new THREE.Mesh(jitter(new THREE.ConeGeometry(17, 13, 8), 2.5, tropical ? 3 : 7), pal.m(tropical ? '#5C9A4C' : '#7A9A60'));
-  hill.position.set(cx + 22, 6.5, cz - 12);
-  hill.castShadow = true;
-  L.add(hill);
+  // Sculpted organic island landform with sandy coves & forested headland hills
+  buildIslandTerrain(L, pal, cx, cz, tropical);
+  box(L, 4.2, 0.14, 24, pal.m('#D8C49A'), 4, 0.42, cz + 34.5, false);
 
-  // Hills ringing the town, and a path from the pier to it.
-  [[-40, -26, 22, 18], [44, -28, 26, 22], [-8, -36, 30, 26], [70, -6, 16, 12], [-66, -8, 15, 11]].forEach(([x, z, r, h], i) => {
-    const hl = new THREE.Mesh(jitter(new THREE.ConeGeometry(r, h, 8), 3, 50 + i * 7 + (tropical ? 0 : 3)), pal.m(i % 2 ? (tropical ? '#4F8E43' : '#6E9058') : (tropical ? '#5C9A4C' : '#7A9A60')));
-    hl.position.set(cx + x, 0.4 + h / 2 - 1, cz + z);
-    hl.castShadow = true;
-    L.add(hl);
-  });
-  box(L, 4, 0.12, 24, pal.m('#D8C49A'), 4, 0.42, cz + 34.5, false);
+  // Prominent ceremonial harbour flagpole flying the island's country flag
+  const flagCode = tropical ? 'ID' : (code || 'US');
+  const flagPole = buildIslandFlagpole(
+    L,
+    pal,
+    flagCode,
+    tropical ? cx - 22 : cx - 18,
+    0.35,
+    cz + 20,
+    1.05,
+  );
+
+  const palms = [];
 
   // The wider island: palms or round trees, and a few cottages, scattered round the town.
   let seed = tropical ? 3 : 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 42; i++) {
     const a = rnd() * Math.PI * 2;
-    const r = 0.45 + rnd() * 0.33; // well inside the shore
-    const x = cx + Math.cos(a) * r * 90;
-    const z = cz + Math.sin(a) * r * 42;
-    if (Math.abs(x - 4) < 34 && z > cz + 18) continue; // keep the pier landing and path clear
+    const r = 0.46 + rnd() * 0.3; // well inside the shore
+    const x = cx + Math.cos(a) * r * 86;
+    const z = cz + Math.sin(a) * r * 38;
+    if (Math.abs(x - 4) < 34 && z > cz + 14) continue; // keep pier landing, flagpole & path clear
+    if (Math.hypot(x - (cx - 20), z - (cz + 20)) < 11) continue;
     if (i % 6 === 0) house(L, pal, x, z, 5, 4.5, 3.8, tropical ? '#F2D7A8' : '#E6DCCB', tropical ? '#B5483B' : '#5A6E86', rnd() * Math.PI);
-    else if (tropical) palm(L, pal, x, z, 7 + rnd() * 3, (rnd() - 0.5) * 0.4);
+    else if (tropical) palm(L, pal, x, z, 7.5 + rnd() * 3.5, (rnd() - 0.5) * 0.4, 0.1, palms);
     else roundTree(L, pal, x, z, 0.8 + rnd() * 0.5);
   }
 
-  const parts = { pal, group: g };
+  const parts = { pal, group: g, flag: flagPole.flag, palms };
   if (tropical) {
     house(L, pal, cx - 14, cz + 14, 6, 5, 4.2, '#F4EDE0', '#C9563F', 0.1);
     house(L, pal, cx - 4, cz + 16, 5, 5, 3.8, '#F2D7A8', '#B5483B', -0.2);
@@ -462,8 +715,8 @@ function buildIsland(kind, label, opts, code = null) {
     house(L, pal, cx + 18, cz + 6, 5.5, 5, 4, '#F2D7A8', '#C9563F', -0.3);
     // Harbour warehouse by the pier.
     house(L, pal, -10, cz + 23, 9, 6, 4.4, '#C9B48A', '#6B4A30', 0);
-    [[-30, 10, 9, 0.12], [-26, 18, 7.5, -0.18], [24, 18, 8.5, 0.2], [34, 6, 9.5, -0.1], [-38, -2, 8, 0.15], [12, 22, 7, -0.2], [-18, 22, 8, 0.1]].forEach(
-      ([x, z, h, lean]) => palm(L, pal, cx + x, cz + z, h, lean),
+    [[-30, 10, 9.2, 0.14], [-26, 18, 8.0, -0.18], [24, 18, 8.8, 0.22], [34, 6, 9.8, -0.14], [-38, -2, 8.4, 0.16], [12, 22, 7.6, -0.2], [-18, 22, 8.2, 0.12]].forEach(
+      ([x, z, h, lean]) => palm(L, pal, cx + x, cz + z, h, lean, 0.1, palms),
     );
     parts.light = lighthouse(L, pal, cx - 44, cz + 8);
   } else {
@@ -472,7 +725,6 @@ function buildIsland(kind, label, opts, code = null) {
     const landmark = LANDMARKS[code];
     if (landmark) {
       landmark(L, pal, cx + 27, cz - 4);
-      if (code === 'JP') hill.visible = false;
     } else {
       clockTower(L, pal, cx - 16, cz + 4);
       house(L, pal, cx + 30, cz + 4, 5, 5, 4.8, '#EDE6DA', '#4F6A7A', 0.3);
@@ -609,9 +861,14 @@ export function buildVoyage(root, { gangwayX, hullBackZ, sternX, zc, waterY }) {
     destCode = cc;
     const opacity = dest.group.visible ? dest.pal.mats[0]?.opacity ?? 0 : 0;
     group.remove(dest.group);
-    dest.group.traverse((o) => o.geometry?.dispose?.());
+    dest.group.traverse((o) => {
+      const geo = o.geometry;
+      if (geo && geo !== sharedFrondGeo && !geo.userData?.shared) {
+        geo.dispose();
+      }
+    });
     dest.pal.mats.forEach((mt) => {
-      mt.map?.dispose();
+      if (mt !== dest.flag?.material) mt.map?.dispose();
       mt.dispose();
     });
     dest = buildIsland('dest', text, opts, cc);
@@ -719,6 +976,18 @@ export function buildVoyage(root, { gangwayX, hullBackZ, sternX, zc, waterY }) {
     }
 
     if (home.light) home.light.beamPivot.rotation.y = t * 0.6;
+
+    // Realistic wind cloth animation for both island country flags + gentle palm breeze sway
+    const flagT = state.reduced ? 0.45 : t;
+    const wind = 0.62 + clamp01(state.speed / 18) * 0.45;
+    if (home.flag && home.group.visible) updateFlagCloth(home.flag, flagT, wind);
+    if (dest.flag && dest.group.visible) updateFlagCloth(dest.flag, flagT, wind);
+    if (!state.reduced && home.palms && home.group.visible) {
+      for (const pm of home.palms) {
+        pm.crown.rotation.z = Math.sin(t * 1.45 + pm.phase) * 0.055;
+        pm.crown.rotation.x = Math.cos(t * 1.1 + pm.phase) * 0.035;
+      }
+    }
 
     return { travel: state.travel, speed: state.speed, sails, anchor };
   }

@@ -12,7 +12,8 @@ import {
 } from "@/lib/data";
 import { formatReasonLine } from "@/lib/engine/reasons";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
-import { getFallbackMediaForPlan } from "@/lib/scheme-media";
+import { inferRuleSwarmField, normalizeSwarmField } from "@/lib/cursor-swarm";
+import { getFallbackMediaForPlan, getSchemePortalScreenshot } from "@/lib/scheme-media";
 import {
   getSiblingSchemesForComparison,
   localizeCountryName,
@@ -1393,8 +1394,9 @@ export function AgentDetailView({
     });
   };
 
-  // Destination photos (real mediaImages with graceful landmark fallback)
+  // Destination photos (distinct per-scheme official portal screenshot first, followed by country campus/landmark shots)
   const resolvedPhotos = useMemo(() => {
+    const portalShot = getSchemePortalScreenshot(activeFocusSchemeId);
     const fallbacks = getFallbackMediaForPlan(activeFocusSchemeId, effectiveDestination);
     const primary =
       mode === "plan"
@@ -1404,9 +1406,10 @@ export function AgentDetailView({
         : sessionMediaImages && sessionMediaImages.length > 0
           ? sessionMediaImages
           : fallbacks;
+    const ordered = portalShot ? [portalShot, ...primary, ...fallbacks] : [...primary, ...fallbacks];
     const merged: string[] = [];
     const seen = new Set<string>();
-    for (const url of [...primary, ...fallbacks]) {
+    for (const url of ordered) {
       if (!url || seen.has(url)) continue;
       seen.add(url);
       merged.push(url);
@@ -2305,21 +2308,38 @@ export function AgentDetailView({
     return links;
   }, [activeFocusSchemeId, focusCycle?.sourceIds, focusProvider?.name, focusScheme, lang]);
 
-  // CV pills for Masthead (derived from extractedProfile in office mode, or dossier fields in plan mode)
+  // CV pills for Masthead — live dossier values always take precedence over initial CV extraction
+  // so chatbot edits (GPA, IELTS, Work) reflect immediately and give the cursor swarm an exact target.
   const profileChips = useMemo(() => {
-    const chips: string[] = [];
-    if (extractedProfile?.university) chips.push(extractedProfile.university);
-    if (extractedProfile?.major) chips.push(extractedProfile.major);
-    const gpaVal = extractedProfile?.gpa ?? dossier.degree?.gpa?.value;
-    if (gpaVal) chips.push(copy.gpaChip(gpaVal));
-    if (extractedProfile?.englishScore) {
-      chips.push(extractedProfile.englishScore);
-    } else if (dossier.tests.length > 0) {
+    const chips: Array<{ label: string; field?: string }> = [];
+    if (extractedProfile?.university) chips.push({ label: extractedProfile.university });
+    if (extractedProfile?.major) chips.push({ label: extractedProfile.major });
+    const gpaVal = dossier.degree?.gpa?.value ?? extractedProfile?.gpa;
+    if (gpaVal) chips.push({ label: copy.gpaChip(gpaVal), field: "degree.gpa" });
+    if (dossier.tests.length > 0) {
       const topTest = dossier.tests[0];
-      chips.push(`${topTest.test.replace(/_/g, " ")} ${topTest.score}`);
+      chips.push({ label: `${topTest.test.replace(/_/g, " ")} ${topTest.score}`, field: "tests" });
+    } else if (extractedProfile?.englishScore) {
+      chips.push({ label: extractedProfile.englishScore, field: "tests" });
+    }
+    if (dossier.work.length > 0) {
+      const totalMonths = dossier.work.reduce((acc, w) => {
+        if (!w.start) return acc;
+        const s = Date.parse(w.start);
+        const e = w.end ? Date.parse(w.end) : Date.now();
+        if (Number.isNaN(s) || Number.isNaN(e) || e <= s) return acc;
+        return acc + Math.max(1, Math.round((e - s) / (1000 * 60 * 60 * 24 * 30)));
+      }, 0);
+      if (totalMonths > 0) {
+        const workLabel =
+          totalMonths >= 12
+            ? `${(totalMonths / 12).toFixed(1).replace(/\.0$/, "")}y ${lang === "id" ? "kerja" : "work"}`
+            : `${totalMonths}m ${lang === "id" ? "kerja" : "work"}`;
+        chips.push({ label: workLabel, field: "work" });
+      }
     }
     return chips;
-  }, [copy, dossier.degree?.gpa?.value, dossier.tests, extractedProfile]);
+  }, [copy, dossier.degree?.gpa?.value, dossier.tests, dossier.work, extractedProfile, lang]);
 
   // Single-scholarship plain summary line for Masthead
   const countryDisplay = localizeCountryName(
@@ -2612,6 +2632,7 @@ export function AgentDetailView({
                 className="ws-rule-row"
                 data-swarm-id={swarmId}
                 data-swarm-area={rule?.area}
+                data-swarm-field={inferRuleSwarmField(rule)}
                 data-testid="tab-output-row"
               >
                 <div className="ws-rule-row__top">
@@ -2769,7 +2790,12 @@ export function AgentDetailView({
               <span>{answers.startYear}</span>
             </div>
 
-            <h1 className="ws-masthead__title" data-testid="detail-plan-name">
+            <h1
+              className="ws-masthead__title"
+              data-testid="detail-plan-name"
+              data-swarm-id={`row-check-${activeFocusSchemeId}`}
+              data-swarm-field="focusScheme"
+            >
               {planName}
             </h1>
 
@@ -2792,8 +2818,13 @@ export function AgentDetailView({
             {profileChips.length > 0 && (
               <div className="ws-masthead__cv-pills" data-testid="detail-profile-chips">
                 {profileChips.map((chip) => (
-                  <span key={chip} className="ws-cv-pill">
-                    {chip}
+                  <span
+                    key={`${chip.field ?? "meta"}-${chip.label}`}
+                    className="ws-cv-pill"
+                    data-swarm-chip={chip.field}
+                    data-swarm-field={chip.field}
+                  >
+                    {chip.label}
                   </span>
                 ))}
               </div>
@@ -3021,7 +3052,12 @@ export function AgentDetailView({
                   {copy.confirmBoxTitle}
                 </h3>
                 {remainingNeeds.map((q) => (
-                  <div key={q.id} className="ws-confirm-row" data-swarm-id={`row-need-${q.id}`}>
+                  <div
+                    key={q.id}
+                    className="ws-confirm-row"
+                    data-swarm-id={`row-need-${q.id}`}
+                    data-swarm-field={normalizeSwarmField(q.field)}
+                  >
                     <span className="ws-confirm-row__label">{localizeInputLabel(q.label, lang)}</span>
                     {renderInlineQuestionControl(q)}
                   </div>

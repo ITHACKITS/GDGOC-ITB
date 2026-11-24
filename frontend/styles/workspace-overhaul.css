@@ -259,6 +259,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: top center;
   display: block;
 }
 
@@ -479,49 +480,92 @@
   pointer-events: auto;
 }
 
+/* Unified Frosted-Glass Voyage Pill (exact match to Overseas TopBar navbar theme) */
 .pc-office-voyage-bar {
   position: absolute;
-  top: 84px;
+  top: 86px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 8px;
   max-width: calc(100% - 32px);
   pointer-events: none;
 }
 
-.pc-office-voyage-status,
-.pc-office-voyage-skip {
-  margin: 0;
-  padding: 8px 16px;
+.pc-office-voyage-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 12px;
   border-radius: 999px;
-  border: 1px solid var(--ws-hairline);
-  background-color: var(--ws-surface);
-  backdrop-filter: blur(12px);
+  border: 1.5px solid var(--theme-border);
+  background-color: var(--theme-card-bg);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
   color: #F4ECE0;
-  font-size: 0.88rem;
-  font-weight: 700;
-  line-height: 1.2;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  pointer-events: auto;
+}
+
+.pc-office-voyage-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--theme-accent);
+  flex-shrink: 0;
+}
+
+.pc-office-voyage-status {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.pc-office-voyage-divider {
+  width: 1px;
+  height: 16px;
+  background-color: var(--ws-hairline);
+  flex-shrink: 0;
 }
 
 .pc-office-voyage-skip {
-  pointer-events: auto;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: #DCE6F2;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
   flex-shrink: 0;
-  font-family: inherit;
-  color: #DCE6F2;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
 .pc-office-voyage-skip:hover,
 .pc-office-voyage-skip:focus-visible {
-  border-color: #E8B84B;
-  color: #FAD865;
+  background-color: var(--ws-surface-hover);
+  border-color: var(--ws-hairline);
+  color: #FFFFFF;
+  outline: none;
+}
+
+/* Arrival Dialog matching Overseas ConfirmDeleteModal exact frosted-glass language */
+.ws-arrival-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 94;
+  background-color: rgba(9, 10, 13, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .ws-arrival {
@@ -532,49 +576,72 @@
   z-index: 95;
   width: min(440px, calc(100vw - 32px));
   box-sizing: border-box;
-  padding: 26px 26px 24px;
-  border-radius: 24px;
-  border: 1px solid var(--ws-hairline);
+  padding: 28px 26px 24px;
+  border-radius: 32px;
+  border: 1.5px solid var(--theme-border);
   background-color: var(--ws-surface);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-  color: #F4ECE0;
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  box-shadow:
+    0 28px 72px rgba(0, 0, 0, 0.76),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  animation: ws-arrival-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  gap: 12px;
+  color: #F4ECE0;
+  animation: ws-arrival-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.ws-arrival__badge {
-  display: inline-grid;
-  place-items: center;
+.ws-arrival__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 52px;
   height: 52px;
-  margin-bottom: 10px;
   border-radius: 999px;
   border: 1px solid var(--ws-hairline);
   background-color: var(--ws-surface-sub);
-  font-size: 1.5rem;
+  color: var(--theme-accent);
+  margin-bottom: 2px;
 }
 
 .ws-arrival__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 2.4vw, 1.55rem);
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.22;
+  color: #FFFFFF;
 }
 
 .ws-arrival__sub {
-  margin: 8px auto 18px;
-  max-width: 36ch;
-  font-size: 0.92rem;
+  margin: 0;
+  font-size: 0.95rem;
   line-height: 1.5;
   color: #DCE6F2;
+  max-width: 34ch;
+}
+
+.ws-arrival__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.ws-arrival__cta {
+  min-width: 180px;
+  border-radius: 999px;
+  padding: 0 26px;
 }
 
 @keyframes ws-arrival-in {
   from {
     opacity: 0;
-    transform: translate(-50%, calc(-50% + 16px)) scale(0.97);
+    transform: translate(-50%, calc(-50% + 14px)) scale(0.98);
   }
 }
 
@@ -590,8 +657,17 @@
 
 @media (max-width: 640px) {
   .pc-office-voyage-bar {
-    flex-direction: column;
-    top: 74px;
+    top: 76px;
+  }
+
+  .pc-office-voyage-strip {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 6px 12px;
+  }
+
+  .pc-office-voyage-divider {
+    display: none;
   }
 
   .pc-office-voyage-status {
