@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ScholarshipCandidate } from "@/app/api/run/route";
 import {
@@ -10,8 +9,7 @@ import {
   getRuleById,
   getSchemeById,
 } from "@/lib/data";
-import { AgentOffice3DFrame } from "@/components/AgentOffice3DFrame";
-import { AsciiCreatureBackdropCanvas } from "@/components/AsciiCreatureBackdropCanvas";
+import { AgentOffice3DFrame, type VoyagePhase } from "@/components/AgentOffice3DFrame";
 import { PageTransition } from "@/components/PageTransition";
 import { useIsReducedMotion } from "@/components/PostcardArt";
 import { TopBar } from "@/components/TopBar";
@@ -20,7 +18,6 @@ import { getFallbackMediaForPlan } from "@/lib/scheme-media";
 import { useTimeTheme } from "@/lib/time-theme";
 import "@/styles/workspace-overhaul.css";
 import {
-  AGENT_ROSTER,
   buildLocalRunEvents,
   computeAgentOutputs,
   countVerdictsByStatus,
@@ -40,6 +37,39 @@ import {
 const LIVE_OUTPUTS_SESSION_KEY = "overseas.live_outputs";
 
 type OfficePhase = "screening" | "selecting" | "delegating" | "complete";
+
+// The voyage story around the agent run: the crew boards at the home island and sets
+// sail, the picker opens at sea, the crew sails to the chosen destination and docks.
+// These are minimum on-screen times, so a fast backend never cuts the story short;
+// a slow one simply keeps the ship sailing. `depart` and `arrive` match DEPART_S and
+// ARRIVE_S in public/agent-office/js/voyage.js.
+const VOYAGE_TIMING_MS = {
+  boardingMin: 6000, // from arrival on the page: crew walks aboard and is briefed
+  depart: 4500, // gangway up, sails set, leaving the home island
+  crossingMin: 14000, // from the user's pick: under way to the destination
+  arrive: 4000, // the destination comes alongside and the sails furl
+} as const;
+
+const VOYAGE_STATUS: Record<AppLanguage, (phase: VoyagePhase, destination: string) => string> = {
+  en: (phase, dest) =>
+    ({
+      docked: "⚓ Moored in Indonesia · the crew is boarding",
+      departing: "⛵ Anchors up, setting sail!",
+      atSea: "🌊 At sea · pick your destination scholarship",
+      crossing: `🧭 Crossing to ${dest}`,
+      arriving: `🏝️ Approaching ${dest}`,
+      arrived: `📍 Arrived in ${dest}`,
+    })[phase],
+  id: (phase, dest) =>
+    ({
+      docked: "⚓ Berlabuh di Indonesia · awak kapal naik",
+      departing: "⛵ Angkat jangkar, berlayar!",
+      atSea: "🌊 Di laut lepas · pilih beasiswa tujuan",
+      crossing: `🧭 Menyeberang ke ${dest}`,
+      arriving: `🏝️ Mendekati ${dest}`,
+      arrived: `📍 Tiba di ${dest}`,
+    })[phase],
+};
 
 // Non-visual contract label registry preserving unit-test & accessible landmark invariants
 const OFFICE_CONTRACT_LABELS = {
@@ -115,6 +145,39 @@ const SCHEME_COVERAGE_HIGHLIGHTS: Readonly<
     id: ["Biaya program non-gelar AS", "Tunjangan hidup & buku bulanan", "Perjalanan internasional PP", "Asuransi & dana seminar"],
   },
 };
+
+function regionName(code: string, lang: AppLanguage): string {
+  try {
+    return new Intl.DisplayNames([lang], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+// Where the voyage sails to. The ship leaves Indonesia, so the destination island is
+// always somewhere else: the country the student is aiming for when the scheme allows
+// it (LPDP goes anywhere), else the scheme's own country abroad, else a campus harbour
+// for a scheme that only funds study at home. This is the picture only; the plan keeps
+// the scheme's own destination.
+function voyageDestinationFor(
+  schemeId: string,
+  candidateDestination: string,
+  intendedDestination: string | undefined,
+  lang: AppLanguage,
+): { place: string; code: string | null } {
+  const abroad = (c: string | null | undefined): c is string =>
+    Boolean(c) && c !== "ID" && c !== "ANY" && c !== "GLOBAL";
+  const destinations: readonly string[] = getSchemeById(schemeId)?.destinations ?? [];
+  const anywhere = destinations.includes("GLOBAL");
+  const code =
+    (abroad(intendedDestination) && (anywhere || destinations.includes(intendedDestination))
+      ? intendedDestination
+      : null) ??
+    destinations.find(abroad) ??
+    (abroad(candidateDestination) ? candidateDestination : null);
+  if (code) return { code, place: regionName(code, lang) };
+  return { code: null, place: lang === "id" ? "Kampus Tujuan" : "Destination Campus" };
+}
 
 function getSchemeCoverageHighlights(schemeId: string, lang: AppLanguage): readonly string[] {
   const found = SCHEME_COVERAGE_HIGHLIGHTS[schemeId];
@@ -363,10 +426,6 @@ function getEventChoreographyDelayMs(ev: OfficeEvent): number {
   }
 }
 
-function getAgentDisplayName(id: AgentId): string {
-  return AGENT_ROSTER.find((a) => a.id === id)?.displayName ?? id;
-}
-
 export default function OfficePage() {
   const router = useRouter();
   const { lang } = useLanguage();
@@ -380,6 +439,16 @@ export default function OfficePage() {
   const [candidates, setCandidates] = useState<ScholarshipCandidate[]>([]);
   const [selectedSchemeId, setSelectedSchemeId] = useState<string | null>(null);
   const [langHydrated, setLangHydrated] = useState(false);
+  const [voyage, setVoyage] = useState<VoyagePhase>("docked");
+  const [voyageTarget, setVoyageTarget] = useState<{
+    place: string;
+    code: string | null;
+    scheme: string;
+  } | null>(null);
+  // Bumped by "Skip animation" so the voyage jumps to the end of its current leg.
+  const [voyageSkipNonce, setVoyageSkipNonce] = useState(0);
+  const voyageLegStartRef = useRef<number>(0);
+  const voyageSkipRef = useRef(false);
 
   const pendingEventsRef = useRef<OfficeEvent[]>([]);
   const timersRef = useRef<number[]>([]);
@@ -672,6 +741,10 @@ export default function OfficePage() {
       setOfficePhase("screening");
       setCandidates([]);
       setSelectedSchemeId(null);
+      setVoyage("docked");
+      setVoyageTarget(null);
+      voyageLegStartRef.current = performance.now();
+      voyageSkipRef.current = false;
 
       const session: ActiveRunSession = {
         ...existingSession,
@@ -757,6 +830,18 @@ export default function OfficePage() {
       });
 
       setOfficePhase("delegating");
+      setVoyage("crossing");
+      setVoyageTarget({
+        ...voyageDestinationFor(
+          chosenCandidate.schemeId,
+          chosenCandidate.destination,
+          currentSession.answers.destination,
+          lang,
+        ),
+        scheme: chosenCandidate.shortName ?? chosenCandidate.name,
+      });
+      voyageLegStartRef.current = performance.now();
+      voyageSkipRef.current = false;
 
       try {
         const res = await fetch("/api/run", {
@@ -829,6 +914,33 @@ export default function OfficePage() {
     };
   }, [langHydrated, lang, startScreeningRun, clearTimers]);
 
+  // Voyage legs. Each leg waits for both its minimum time and the run state it depends
+  // on: casting off needs the screening results, docking needs the final synthesis.
+  useEffect(() => {
+    const fast = reducedMotion || voyageSkipRef.current;
+    const after = (ms: number, next: VoyagePhase) => {
+      const id = window.setTimeout(() => setVoyage(next), fast ? 0 : Math.max(0, ms));
+      return () => window.clearTimeout(id);
+    };
+    const sinceLegStart = performance.now() - voyageLegStartRef.current;
+
+    if (voyage === "docked" && officePhase === "selecting") {
+      return after(VOYAGE_TIMING_MS.boardingMin - sinceLegStart, "departing");
+    }
+    if (voyage === "departing") return after(VOYAGE_TIMING_MS.depart, "atSea");
+    if (voyage === "crossing" && officePhase === "complete") {
+      return after(VOYAGE_TIMING_MS.crossingMin - sinceLegStart, "arriving");
+    }
+    if (voyage === "arriving") return after(VOYAGE_TIMING_MS.arrive, "arrived");
+    return undefined;
+  }, [voyage, officePhase, reducedMotion, voyageSkipNonce]);
+
+  const skipAnimation = useCallback(() => {
+    flushRemainingEventsSync();
+    voyageSkipRef.current = true;
+    setVoyageSkipNonce((n) => n + 1);
+  }, [flushRemainingEventsSync]);
+
   const enterSummaryView = useCallback(
     (targetTab: TabAgentId = "inspector") => {
       flushRemainingEventsSync();
@@ -851,17 +963,19 @@ export default function OfficePage() {
   const handleDeskClick = useCallback(
     (agentId: AgentId) => {
       // Only transition to Summary once the 4-tier agent dependency pipeline has completed
+      // and the ship has docked at the destination
       if (
         officePhaseRef.current !== "complete" &&
         officeState.agents.postmaster.status !== "Done"
       ) {
         return;
       }
+      if (voyage !== "arrived") return;
       const targetTab: TabAgentId =
         agentId === "postmaster" ? officeState.firstDoneAgent ?? "inspector" : agentId;
       enterSummaryView(targetTab);
     },
-    [enterSummaryView, officeState.agents.postmaster.status, officeState.firstDoneAgent],
+    [enterSummaryView, officeState.agents.postmaster.status, officeState.firstDoneAgent, voyage],
   );
 
   const selectedCandidate =
@@ -957,90 +1071,9 @@ export default function OfficePage() {
     [candidates],
   );
 
-  const ag = officeState.agents;
-  const tier1Done = ag.examiner.status === "Done" && ag.cartographer.status === "Done";
-  const tier1Active =
-    ag.examiner.status === "Working" || ag.cartographer.status === "Working";
-  const tier2Done = ag.planner.status === "Done";
-  const tier2Active = ag.planner.status === "Working";
-  const tier3Done = ag.telegraphist.status === "Done" && ag.community.status === "Done";
-  const tier3Active =
-    ag.telegraphist.status === "Working" || ag.community.status === "Working";
-  const tier4Done = officePhase === "complete" || ag.postmaster.status === "Done";
-
-  const dagSteps: Array<{
-    id: string;
-    label: string;
-    state: "done" | "active" | "waiting";
-  }> = [
-    {
-      id: "step-1-screen",
-      label:
-        lang === "id"
-          ? "1. Rapat & Cek Syarat (Postmaster → Inspector)"
-          : "1. Briefing & Rule Check (Postmaster → Inspector)",
-      state:
-        ag.inspector.status === "Done"
-          ? "done"
-          : officePhase === "screening"
-            ? "active"
-            : "waiting",
-    },
-    {
-      id: "step-2-pick",
-      label:
-        lang === "id"
-          ? "2. Pilih Beasiswa Target"
-          : "2. Pick Target Scholarship",
-      state:
-        officePhase === "delegating" || officePhase === "complete"
-          ? "done"
-          : officePhase === "selecting"
-            ? "active"
-            : "waiting",
-    },
-    {
-      id: "step-3-tier1",
-      label:
-        lang === "id"
-          ? "3. Audit CV & Biaya (Inspector → Examiner + Cartographer)"
-          : "3. CV & Cost Audit (Inspector → Examiner + Cartographer)",
-      state: tier1Done ? "done" : tier1Active ? "active" : "waiting",
-    },
-    {
-      id: "step-4-tier2",
-      label:
-        lang === "id"
-          ? "4. Susun Tugas (Examiner + Cartographer → Planner)"
-          : "4. Action Roadmap (Examiner + Cartographer → Planner)",
-      state: tier2Done ? "done" : tier2Active ? "active" : "waiting",
-    },
-    {
-      id: "step-5-tier3",
-      label:
-        lang === "id"
-          ? "5. Linimasa & Komunitas (Planner → Telegraphist + Consul)"
-          : "5. Timeline & Consul (Planner → Telegraphist + Consul)",
-      state: tier3Done ? "done" : tier3Active ? "active" : "waiting",
-    },
-    {
-      id: "step-6-tier4",
-      label:
-        lang === "id"
-          ? "6. Sintesis Akhir (Postmaster)"
-          : "6. Final Synthesis (Postmaster)",
-      state: tier4Done
-        ? "done"
-        : tier3Done && officePhase === "delegating"
-          ? "active"
-          : "waiting",
-    },
-  ];
-
   return (
     <PageTransition>
       <div className="pc-shell pc-office-shell" data-time-theme={activeTheme}>
-        <AsciiCreatureBackdropCanvas species="frogs" theme={activeTheme} />
         <TopBar
           contextLink={{
             href: "/plans",
@@ -1068,104 +1101,71 @@ export default function OfficePage() {
             theme={activeTheme}
             lang={lang}
             reducedMotion={reducedMotion}
+            voyage={voyage}
+            destination={voyageTarget?.place ?? null}
+            destinationCode={voyageTarget?.code ?? null}
             onDeskClick={handleDeskClick}
           />
+          <div className="pc-office-voyage-bar">
+            <p
+              className="pc-office-voyage-status"
+              data-testid="office-voyage-status"
+              data-voyage={voyage}
+              aria-live="polite"
+            >
+              {VOYAGE_STATUS[lang](voyage, voyageTarget?.place ?? "")}
+            </p>
+            {voyage !== "atSea" && voyage !== "arrived" && (
+              <button
+                type="button"
+                className="pc-office-voyage-skip"
+                data-testid="office-skip-animation-btn"
+                onClick={skipAnimation}
+              >
+                {lang === "id" ? "Lewati animasi" : OFFICE_CONTRACT_LABELS.skip}
+              </button>
+            )}
+          </div>
 
-          {/* Live Dependency DAG Pipeline & Inter-Agent Communication HUD */}
-          <aside
-            className="pc-office-dag-hud"
-            data-testid="office-dag-hud"
-            aria-label={
-              lang === "id"
-                ? "Alur kerja dan komunikasi antar agen"
-                : "Agent dependency pipeline and live communication"
-            }
-          >
-            <div className="pc-office-dag-steps" role="list">
-              {dagSteps.map((step) => (
-                <div
-                  key={step.id}
-                  role="listitem"
-                  className={`pc-office-dag-step pc-office-dag-step--${step.state}`}
-                  data-step-state={step.state}
-                  data-testid={`dag-${step.id}`}
-                >
-                  <span className="pc-office-dag-step__dot" aria-hidden="true" />
-                  <span className="pc-office-dag-step__text">{step.label}</span>
-                </div>
-              ))}
-            </div>
+          {voyage === "arrived" && (
+            <section
+              className="ws-arrival"
+              data-testid="office-arrival-card"
+              aria-labelledby="office-arrival-title"
+            >
+              <span className="ws-arrival__badge" aria-hidden="true">
+                ⚓
+              </span>
+              <h2 className="ws-arrival__title" id="office-arrival-title">
+                {lang === "id"
+                  ? "Sudah sampai di destinasi!"
+                  : "You've reached your destination!"}
+              </h2>
+              <p className="ws-arrival__sub">
+                {voyageTarget
+                  ? lang === "id"
+                    ? `Kapal berlabuh di ${voyageTarget.place}. Awak kapal sudah menyiapkan rencana ${voyageTarget.scheme} untukmu.`
+                    : `The ship has docked in ${voyageTarget.place}. Your crew has your ${voyageTarget.scheme} plan ready.`
+                  : lang === "id"
+                    ? "Awak kapal sudah menyiapkan rencanamu."
+                    : "Your crew has your plan ready."}
+              </p>
+              <button
+                type="button"
+                className="btn btn--primary ws-pill-cta"
+                data-testid="office-open-summary-btn"
+                onClick={() => enterSummaryView("inspector")}
+              >
+                {lang === "id" ? "Lihat hasil" : OFFICE_CONTRACT_LABELS.openResults}
+              </button>
+            </section>
+          )}
 
-            <div className="pc-office-dag-hud__bottom">
-              {officeState.lastMessage ? (
-                <div
-                  className="pc-office-dag-msg"
-                  data-testid="office-live-comm-banner"
-                  aria-live="polite"
-                >
-                  <span className="pc-office-dag-msg__route">
-                    {`${getAgentDisplayName(officeState.lastMessage.from)} → ${getAgentDisplayName(officeState.lastMessage.to)}`}
-                  </span>
-                  <span className="pc-office-dag-msg__text">
-                    {officeState.lastMessage.text}
-                  </span>
-                </div>
-              ) : (
-                <div className="pc-office-dag-msg" data-testid="office-live-comm-banner">
-                  <span className="pc-office-dag-msg__route">
-                    {officeState.meetingActive
-                      ? lang === "id"
-                        ? "Ruang Rapat · Postmaster"
-                        : "Conference Room · Postmaster"
-                      : "Postmaster"}
-                  </span>
-                  <span className="pc-office-dag-msg__text">
-                    {officeState.leaderBubble ??
-                      (lang === "id"
-                        ? "Mengumpulkan tim agen di ruang rapat..."
-                        : "Gathering agent team in the conference room...")}
-                  </span>
-                </div>
-              )}
-
-              <div className="pc-office-dag-actions">
-                <Link
-                  href="/start"
-                  transitionTypes={["nav-back"]}
-                  className="btn btn--quiet"
-                  data-testid="office-back-to-start-btn"
-                >
-                  {lang === "id" ? "← Tahap 1 (Input CV)" : "← Stage 1 (New CV)"}
-                </Link>
-
-                {(officePhase === "screening" || officePhase === "delegating") && (
-                  <button
-                    type="button"
-                    className="btn btn--secondary"
-                    data-testid="office-skip-animation-btn"
-                    onClick={flushRemainingEventsSync}
-                  >
-                    {lang === "id" ? "Lewati animasi" : OFFICE_CONTRACT_LABELS.skip}
-                  </button>
-                )}
-
-                {officePhase === "complete" && (
-                  <button
-                    type="button"
-                    className="btn btn--primary"
-                    data-testid="office-open-summary-btn"
-                    onClick={() => enterSummaryView("inspector")}
-                  >
-                    {lang === "id"
-                      ? "Buka Ringkasan"
-                      : OFFICE_CONTRACT_LABELS.openResults}
-                  </button>
-                )}
-              </div>
-            </div>
-          </aside>
-
-          {officePhase === "selecting" && candidates.length > 0 && selectedCandidate && previewDetail && (
+          {officePhase === "selecting" &&
+            voyage === "atSea" &&
+            candidates.length > 0 &&
+            selectedCandidate &&
+            previewDetail && (
             <>
             <div className="ws-picker-backdrop" aria-hidden="true" />
             <section
