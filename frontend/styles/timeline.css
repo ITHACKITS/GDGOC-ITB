@@ -1,0 +1,245 @@
+/* Timeline primitives (components/ui/c-timeline-8-utils/timeline.tsx).
+   API follows the Origin UI timeline. Look follows the Overseas workspace:
+   hairline track, paper "met" tone for finished steps, no pills.
+
+   Horizontal: one equal column per step, the dot centred in its column, one
+   continuous axis from the first to the last dot (filled up to the last finished
+   step), date above the axis, title and detail centred below.
+   Vertical (and every horizontal timeline on narrow screens): dot and line on
+   the left, text on the right. */
+
+.tl {
+  --tl-dot: 12px;
+  --tl-date-row: 22px;
+  --tl-track: rgba(154, 200, 248, 0.22);
+  --tl-done: #DDE3CC;
+  --tl-next: #F4ECE0;
+  --tl-bg: var(--ws-surface-solid, #0D1B30);
+  position: relative;
+  width: 100%;
+}
+
+.tl-title {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #F4ECE0;
+  text-wrap: balance;
+}
+
+.tl-date {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tl-date-row);
+  color: #DCE6F2;
+  white-space: nowrap;
+}
+
+.tl-content {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  color: #B4BCC8;
+  text-wrap: pretty;
+}
+
+.tl-indicator {
+  box-sizing: border-box;
+  width: var(--tl-dot);
+  height: var(--tl-dot);
+  border-radius: 50%;
+  border: 2px solid rgba(180, 188, 200, 0.6);
+  background-color: var(--tl-bg);
+}
+
+.tl-item[data-completed] .tl-indicator {
+  border-color: var(--tl-done);
+  background-color: var(--tl-done);
+}
+
+/* the first step that is not finished yet */
+.tl-item[data-completed] + .tl-item:not([data-completed]) .tl-indicator,
+.tl-item:first-child:not([data-completed]) .tl-indicator {
+  border-color: var(--tl-next);
+}
+
+.tl-item[data-completed] .tl-title {
+  color: #DCE6F2;
+}
+
+/* ---------- horizontal ---------- */
+
+.tl[data-orientation="horizontal"] {
+  display: grid;
+  grid-template-columns: repeat(var(--tl-count), minmax(0, 1fr));
+}
+
+.tl[data-orientation="horizontal"]::before,
+.tl[data-orientation="horizontal"]::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--tl-date-row) + 10px + var(--tl-dot) / 2 - 1px);
+  left: calc(100% / (var(--tl-count) * 2));
+  height: 2px;
+  pointer-events: none;
+}
+
+.tl[data-orientation="horizontal"]::before {
+  right: calc(100% / (var(--tl-count) * 2));
+  background-color: var(--tl-track);
+}
+
+.tl[data-orientation="horizontal"]::after {
+  width: calc((100% - 100% / var(--tl-count)) * var(--tl-progress));
+  background-color: var(--tl-done);
+}
+
+.tl[data-orientation="horizontal"] .tl-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding-inline: 8px;
+  text-align: center;
+}
+
+.tl[data-orientation="horizontal"] .tl-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.tl[data-orientation="horizontal"] .tl-separator {
+  display: none;
+}
+
+.tl[data-orientation="horizontal"] .tl-date {
+  order: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tl[data-orientation="horizontal"] .tl-indicator {
+  order: 2;
+  margin: 10px 0 14px;
+}
+
+.tl[data-orientation="horizontal"] .tl-title {
+  order: 3;
+  max-width: 24ch;
+}
+
+.tl[data-orientation="horizontal"] .tl-content {
+  max-width: 26ch;
+  margin-top: 4px;
+}
+
+/* ---------- vertical ---------- */
+
+.tl[data-orientation="vertical"] {
+  display: flex;
+  flex-direction: column;
+}
+
+.tl[data-orientation="vertical"] .tl-item {
+  position: relative;
+  margin-inline-start: 28px;
+}
+
+.tl[data-orientation="vertical"] .tl-item:not(:last-child) {
+  padding-bottom: 24px;
+}
+
+.tl[data-orientation="vertical"] .tl-indicator {
+  position: absolute;
+  top: calc(var(--tl-date-row) / 2 - var(--tl-dot) / 2);
+  left: -28px;
+}
+
+.tl[data-orientation="vertical"] .tl-separator {
+  position: absolute;
+  top: calc(var(--tl-date-row) / 2 + var(--tl-dot) / 2 + 4px);
+  bottom: -4px;
+  left: calc(-28px + var(--tl-dot) / 2 - 1px);
+  width: 2px;
+  background-color: var(--tl-track);
+}
+
+.tl[data-orientation="vertical"] .tl-item:last-child .tl-separator {
+  display: none;
+}
+
+.tl[data-orientation="vertical"] .tl-item:has(+ .tl-item[data-completed]) .tl-separator {
+  background-color: var(--tl-done);
+}
+
+.tl[data-orientation="vertical"] .tl-content {
+  margin-top: 4px;
+}
+
+/* ---------- narrow screens: every timeline reads top to bottom ---------- */
+
+@media (max-width: 820px) {
+  .tl[data-orientation="horizontal"] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tl[data-orientation="horizontal"]::before,
+  .tl[data-orientation="horizontal"]::after {
+    display: none;
+  }
+
+  .tl[data-orientation="horizontal"] .tl-item {
+    align-items: stretch;
+    margin-inline-start: 28px;
+    padding-inline: 0;
+    text-align: start;
+  }
+
+  .tl[data-orientation="horizontal"] .tl-item:not(:last-child) {
+    padding-bottom: 24px;
+  }
+
+  .tl[data-orientation="horizontal"] .tl-header {
+    display: block;
+  }
+
+  .tl[data-orientation="horizontal"] .tl-indicator {
+    position: absolute;
+    top: calc(var(--tl-date-row) / 2 - var(--tl-dot) / 2);
+    left: -28px;
+    margin: 0;
+  }
+
+  .tl[data-orientation="horizontal"] .tl-separator {
+    display: block;
+    position: absolute;
+    top: calc(var(--tl-date-row) / 2 + var(--tl-dot) / 2 + 4px);
+    bottom: -4px;
+    left: calc(-28px + var(--tl-dot) / 2 - 1px);
+    width: 2px;
+    background-color: var(--tl-track);
+  }
+
+  .tl[data-orientation="horizontal"] .tl-item:last-child .tl-separator {
+    display: none;
+  }
+
+  .tl[data-orientation="horizontal"] .tl-item:has(+ .tl-item[data-completed]) .tl-separator {
+    background-color: var(--tl-done);
+  }
+
+  .tl[data-orientation="horizontal"] .tl-title,
+  .tl[data-orientation="horizontal"] .tl-content {
+    max-width: none;
+  }
+}

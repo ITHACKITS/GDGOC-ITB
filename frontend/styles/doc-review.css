@@ -72,30 +72,25 @@
 .drw-toggle {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 36px;
-  min-height: 36px;
-  max-height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--drw-border);
-  background-color: var(--drw-surface-sub);
-  color: #F4ECE0;
-  font-family: var(--font-ui);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
-  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #DCE6F2;
+  font: inherit;
+  font-size: 0.86rem;
+  text-decoration: underline;
+  text-decoration-color: var(--drw-border);
+  text-underline-offset: 4px;
   cursor: pointer;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.drw-toggle:hover {
-  border-color: var(--drw-accent);
-  color: #FFFFFF;
+@media (hover: hover) {
+  .drw-toggle:hover {
+    color: #F4ECE0;
+    text-decoration-color: var(--drw-accent);
+  }
 }
 
 .drw-toggle:focus-visible {
@@ -104,30 +99,15 @@
 }
 
 .drw-toggle--reviewed {
-  border-color: #2D6146;
-  background-color: #163327;
-  color: #48F596;
-}
-
-.drw-toggle--reviewed:hover {
-  border-color: #48F596;
-  color: #E8FFF4;
+  color: #DDE3CC;
 }
 
 .drw-toggle--open {
-  border-color: var(--drw-accent);
-  background-color: var(--drw-bg);
-  color: #FFFFFF;
-}
-
-.drw-toggle__mark {
-  font-size: 0.85rem;
-  line-height: 1;
+  color: #F4ECE0;
 }
 
 .drw-rubric-tag {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   color: #B4BCC8;
   font-variant-numeric: tabular-nums;
 }

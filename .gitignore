@@ -13,6 +13,8 @@ GEMINI.md
 .playwright-mcp/
 .remember/
 notes-share/
+docs/superpowers/
+.superpowers/
 
 # internal debug logs, old prototype screenshots, and draft critic notes
 docs/evidence/logs/
