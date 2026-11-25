@@ -1249,6 +1249,8 @@ export interface ActiveRunSession {
   lastTab?: TabAgentId;
   agentOutputs?: Record<string, unknown>;
   mediaImages?: string[];
+  /** Scholarship the live AI outputs were written for; set the first time the focus changes. */
+  liveOutputsSchemeId?: string;
 }
 
 let inMemoryActiveRun: ActiveRunSession | null = null;
@@ -1263,6 +1265,31 @@ export function saveActiveRunSession(session: ActiveRunSession): void {
   } catch {
     // Ignore sessionStorage errors
   }
+}
+
+/**
+ * Record the open tab on the latest saved run. Reads the current session instead of a copy the
+ * caller captured earlier, so answers saved in the workspace since then are kept.
+ */
+export function markActiveRunTab(tab: TabAgentId): ActiveRunSession | null {
+  const current = loadActiveRunSession();
+  if (!current) return null;
+  const updated: ActiveRunSession = { ...current, stage: "summary", lastTab: tab };
+  saveActiveRunSession(updated);
+  return updated;
+}
+
+/** Persist a scholarship switch so it survives tab remounts, keeping track of whose AI outputs these are. */
+export function markActiveRunFocus(schemeId: string): ActiveRunSession | null {
+  const current = loadActiveRunSession();
+  if (!current) return null;
+  const updated: ActiveRunSession = {
+    ...current,
+    liveOutputsSchemeId: current.liveOutputsSchemeId ?? current.focusSchemeId,
+    focusSchemeId: schemeId,
+  };
+  saveActiveRunSession(updated);
+  return updated;
 }
 
 export function loadActiveRunSession(): ActiveRunSession | null {

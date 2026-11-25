@@ -78,7 +78,6 @@ function getStatusBadge(
 export function DocumentReviewWorkbench({
   planKey,
   schemeId,
-  schemeName,
   docKey,
   docLabel,
   lang,
@@ -116,7 +115,7 @@ export function DocumentReviewWorkbench({
     () =>
       lang === "id"
         ? {
-            toggleOpen: "Ulas dengan Examiner",
+            toggleOpen: "Tinjau draf",
             toggleView: (met: number, total: number) =>
               `Ulasan Examiner (${met}/${total} terpenuhi)`,
             toggleClose: "Tutup panel ulasan",
@@ -150,10 +149,9 @@ export function DocumentReviewWorkbench({
               "Pilih berkas terlebih dahulu atau tempel minimal 15 kata di tab Tempel draf.",
             networkErr:
               "Gagal menghubungi layanan ulasan dokumen. Silakan coba lagi.",
-            rubricFor: (name: string) => `Rubrik ${name}`,
           }
         : {
-            toggleOpen: "Review with Examiner",
+            toggleOpen: "Review a draft",
             toggleView: (met: number, total: number) =>
               `Examiner review (${met}/${total} met)`,
             toggleClose: "Close review panel",
@@ -187,7 +185,6 @@ export function DocumentReviewWorkbench({
               "Choose a file first or paste at least 15 words in the Paste draft tab.",
             networkErr:
               "Could not reach the document review service. Please try again.",
-            rubricFor: (name: string) => `${name} rubric`,
           },
     [lang],
   );
@@ -344,9 +341,6 @@ export function DocumentReviewWorkbench({
           onClick={() => setExpanded((prev) => !prev)}
           data-testid={`doc-review-toggle-${docKey}`}
         >
-          <span className="drw-toggle__mark" aria-hidden="true">
-            {review ? "◐" : "○"}
-          </span>
           <span>
             {expanded
               ? copy.toggleClose
@@ -357,7 +351,7 @@ export function DocumentReviewWorkbench({
         </button>
 
         <span className="drw-rubric-tag">
-          {copy.rubricFor(schemeName || rubric.schemeName)} · {rubric.minWords}{" "}
+          {rubric.minWords}{" "}
           {lang === "id" ? "hingga" : "to"} {rubric.maxWords}{" "}
           {lang === "id" ? "kata" : "words"}
         </span>
