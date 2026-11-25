@@ -21,6 +21,7 @@ export default defineConfig({
       { find: "@/lib/antarctic-ascii-data", replacement: r("./frontend/lib/antarctic-ascii-data") },
       { find: "@/lib/antarctic-sea-mask", replacement: r("./frontend/lib/antarctic-sea-mask") },
       { find: "@/lib/world-coastlines", replacement: r("./frontend/lib/world-coastlines") },
+      { find: "@/lib/cursor-swarm", replacement: r("./frontend/lib/cursor-swarm") },
       { find: "@/lib/i18n", replacement: r("./frontend/lib/i18n") },
       { find: "@/lib/storage", replacement: r("./frontend/lib/storage") },
       { find: "@/lib/data", replacement: r("./backend/src/data") },

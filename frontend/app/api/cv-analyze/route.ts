@@ -21,6 +21,8 @@ import {
   isLiveLlmEnabled,
 } from "@/lib/agents/gemini-client";
 
+export const maxDuration = 60;
+
 export type { CvFollowUpQuestion, ExtractedCvProfile };
 
 export interface CvAnalyzeRequest {
@@ -320,13 +322,70 @@ function parseCitizenshipAnswer(text: string): "ID" | "OTHER" | null {
 function parseHasLoAAnswer(text: string): boolean | null {
   const clean = text.trim().toLowerCase();
   if (!clean) return null;
-  if (/\b(?:yes|ya|iya|sudah|ada|have|unconditional|true)\b/i.test(clean)) {
+  if (/\b(?:yes|ya|iya|sudah|ada|have|hold|unconditional|true)\b/i.test(clean)) {
     return true;
   }
   if (/\b(?:no|tidak|belum|not\s+yet|none|false)\b/i.test(clean)) {
     return false;
   }
   return null;
+}
+
+function parseWorkYearsAnswer(text: string): number | null {
+  const clean = text.trim().toLowerCase();
+  if (!clean) return null;
+  const m = clean.match(/(\d+(?:\.\d+)?)/);
+  if (m) {
+    const num = Number(m[1]);
+    if (Number.isFinite(num)) {
+      return Math.max(0, Math.min(30, num));
+    }
+  }
+  if (/\b(?:zero|none|no|belum|fresh\s*grad(?:uate)?|tidak\s+ada|mahasiswa|undergraduate)\b/.test(clean)) {
+    return 0;
+  }
+  return null;
+}
+
+function parseGraduationYearAnswer(text: string): number | null {
+  const m = text.match(/\b(199\d|20[0-2]\d)\b/);
+  if (!m) return null;
+  const yr = Number(m[1]);
+  return yr >= 1995 && yr <= 2029 ? yr : null;
+}
+
+function parseStudyLocationAnswer(text: string): "overseas" | "domestic" | null {
+  const clean = text.trim().toLowerCase();
+  if (!clean) return null;
+  if (/\b(?:domestic|dalam\s+negeri|domestik|indonesia|lokal)\b/.test(clean)) {
+    return "domestic";
+  }
+  if (/\b(?:overseas|abroad|luar\s+negeri|internasional|international)\b/.test(clean)) {
+    return "overseas";
+  }
+  return null;
+}
+
+function parseScholarshipCriterionAnswer(text: string): string | null {
+  const clean = text.trim().toLowerCase();
+  if (!clean) return null;
+  if (/\b(?:papua|afirmasi[\s_-]*papua)\b/.test(clean)) return "afirmasi_papua";
+  if (/\b(?:daerah|tertinggal|3t|afirmasi[\s_-]*daerah)\b/.test(clean)) return "afirmasi_daerah";
+  if (/\b(?:prasejahtera|pra[\s-]?sejahtera|kip|afirmasi[\s_-]*prasejahtera)\b/.test(clean)) {
+    return "afirmasi_prasejahtera";
+  }
+  if (/\b(?:disabilitas|difabel|disability|afirmasi[\s_-]*disabilitas)\b/.test(clean)) {
+    return "afirmasi_disabilitas";
+  }
+  if (/\b(?:tni|polri|militer|polisi)\b/.test(clean)) return "tni_polri";
+  if (/\b(?:fungsional|peneliti|medis|pns[\s_-]*fungsional)\b/.test(clean)) {
+    return "pns_fungsional";
+  }
+  if (/\b(?:cpns|pns|asn|civil\s+servant)\b/.test(clean)) return "cpns_pns";
+  if (/\b(?:dosen|lecturer|nidn|umum[\s_-]*dosen)\b/.test(clean)) return "umum_dosen";
+  if (/\b(?:afirmasi|affirmative)\b/.test(clean)) return "afirmasi_daerah";
+  if (/\b(?:umum|reguler|regular|general|public)\b/.test(clean)) return "umum";
+  return "umum";
 }
 
 function isValidIsoBirthDate(year: number, month: number, day: number): string | null {
@@ -547,6 +606,8 @@ function detectHighlights(text: string): string[] {
     if (!raw || /^[•·*\-]/.test(raw)) continue;
     const clean = stripDateSuffix(raw);
     if (clean.length < 8 || clean.length > 95) continue;
+    // Skip wrapped continuation fragments starting with lowercase
+    if (!/^[A-Z0-9]/.test(clean)) continue;
     if (
       /^(?:PENDIDIKAN|PENGALAMAN|PENGHARGAAN|PROYEK|KEAHLIAN|EDUCATION|EXPERIENCE|AWARDS|SKILLS)\b/i.test(
         clean,
@@ -556,13 +617,18 @@ function detectHighlights(text: string): string[] {
     }
 
     if (
-      /\b(?:Finalis|Juara|Winner|Award|Beasiswa|Scholarship|Hackathon|Competition)\b/i.test(
+      /\b(?:Finalis|Finalist|Juara|Winner|Award|Beasiswa|Scholarship|Grant\s+Recipient|Hackathon|Competition)\b/i.test(
         clean,
       )
     ) {
       const next = (rawLines[i + 1] ?? "").trim();
+      const isNextAnotherAward =
+        /\b(?:Finalis|Finalist|Juara|Winner|Award|Beasiswa|Scholarship|Hackathon|Competition|Assistant|Lecturer|Data\s+Scientist|AI\s+Study)\b/i.test(
+          next,
+        );
       const org =
         next &&
+        !isNextAnotherAward &&
         !/^[•·*\-]/.test(next) &&
         next.length >= 3 &&
         next.length <= 45 &&
@@ -575,13 +641,18 @@ function detectHighlights(text: string): string[] {
     }
 
     if (
-      /\b(?:AI\s+NLP|Backend\s+Specialist|AI\s+Engineer|Software\s+Engineer|Head\s+of|Lead\s+Developer|Data\s+Scientist|Researcher)\b/i.test(
+      /\b(?:AI\s+NLP|Backend\s+Specialist|AI\s+Engineer|Software\s+Engineer|Fullstack\s+Developer|Head\s+of|Lead\s+Developer|Data\s+Scientist|Researcher)\b/i.test(
         clean,
       )
     ) {
       const prev = (rawLines[i - 1] ?? "").trim();
+      const isPrevAnotherRoleOrAward =
+        /\b(?:Finalis|Finalist|Juara|Winner|Assistant|Lecturer|Developer|Engineer|Specialist)\b/i.test(
+          prev,
+        );
       const org =
         prev &&
+        !isPrevAnotherRoleOrAward &&
         !/^[•·*\-]/.test(prev) &&
         prev.length >= 3 &&
         prev.length <= 45 &&
@@ -600,7 +671,7 @@ function detectHighlights(text: string): string[] {
   if (picks.length < 4) {
     for (const raw of rawLines) {
       const clean = raw.replace(/^[•·*\-\s]+/, "").replace(/\s+/g, " ").trim();
-      if (clean.length < 15 || clean.length > 110) continue;
+      if (clean.length < 15 || clean.length > 110 || !/^[A-Z]/.test(clean)) continue;
       if (/\b(?:Kepala\s+Asisten|Asisten\s+Dosen|Teaching\s+Assistant|Publication|Thesis|Cum\s+Laude)\b/i.test(clean)) {
         addPick(clean);
       }
@@ -636,7 +707,7 @@ function buildExtractionPrompt(params: {
     '  "gpa": "string on 4.00 scale e.g. 3.95 or null",',
     '  "englishScore": "e.g. IELTS 7.5 or TOEFL iBT 102 or null",',
     '  "fieldTag": "stem" | "social" | "arts" | null,',
-    '  "workYears": number | null,',
+    '  "workYears": number | null (ONLY full-time post-graduation professional work years; set 0 if currently an undergraduate student with only internships, teaching assistantships, or campus roles; never count university enrollment years),',
     '  "citizenship": "ID" | "OTHER" | null (use "ID" if Indonesian university/city/WNI/Bahasa Indonesia is explicitly shown),',
     '  "residenceCountry": "ID" | "OTHER" | null,',
     '  "birthDate": "YYYY-MM-DD" | null (ONLY if explicitly stated),',
@@ -772,8 +843,16 @@ function isQuestionAlreadyAnswered(
       return Boolean(profile.citizenship);
     case "birthDate":
       return Boolean(profile.birthDate);
+    case "workYears":
+      return typeof profile.workYears === "number";
     case "hasLoA":
       return typeof profile.hasUnconditionalLoA === "boolean";
+    case "studyLocation":
+      return Boolean(profile.studyLocation);
+    case "scholarshipCriterion":
+      return Boolean(profile.scholarshipCriterion);
+    case "graduationYear":
+      return Boolean(profile.graduationYear || profile.degreeCompletedOn);
     default:
       return false;
   }
@@ -914,7 +993,7 @@ export async function POST(request: Request): Promise<Response> {
   // Step 3a: Deterministic extraction from extracted CV text & prior state
   const cvPrefill = parseCvPrefill(extractedText);
   const objectiveLineMatch = extractedText.match(
-    /(?:target|objective|applying\s+for|tujuan\s+studi|study\s+plan|rencana\s+studi)\s*[:=-]?([^\n.]{3,120})/i,
+    /(?:^|\n)\s*(?:study\s+objective|target\s+study|applying\s+for|tujuan\s+studi|study\s+plan|rencana\s+studi)\s*[:=-]\s*([^\n.]{3,120})/i,
   );
   const objectiveText = objectiveLineMatch ? objectiveLineMatch[1] : "";
   const detectedOrigin = detectIndonesianOrigin(extractedText);
@@ -932,7 +1011,7 @@ export async function POST(request: Request): Promise<Response> {
       prior.degree ?? (objectiveText ? parseTargetDegree(objectiveText) : null),
     startYear:
       prior.startYear ??
-      (objectiveText ? parseStartYear(objectiveText) : parseStartYear(extractedText)),
+      (objectiveText ? parseStartYear(objectiveText) : null),
     gpa:
       prior.gpa ??
       cvPrefill.detected.gpa?.value ??
@@ -943,15 +1022,25 @@ export async function POST(request: Request): Promise<Response> {
         ? `${cvPrefill.detected.tests[0].test} ${cvPrefill.detected.tests[0].score}`
         : parseEnglishScore(extractedText, false, lang)),
     fieldTag: prior.fieldTag ?? detectFieldTag(extractedText),
-    workYears: prior.workYears ?? cvPrefill.detected.workYears ?? null,
+    workYears:
+      typeof prior.workYears === "number"
+        ? prior.workYears
+        : (cvPrefill.detected.workYears ?? null),
     educationSummary: prior.educationSummary ?? null,
     citizenship: prior.citizenship ?? detectedOrigin,
     residenceCountry: prior.residenceCountry ?? detectedOrigin,
     birthDate: prior.birthDate ?? detectedBirthDate,
     degreeLevel: prior.degreeLevel ?? detectedDegreeLevel,
+    degreeCompletedOn: prior.degreeCompletedOn ?? cvPrefill.detected.degreeCompletedOn ?? null,
+    graduationYear: prior.graduationYear ?? null,
     university: prior.university ?? detectedUniversity,
     major: prior.major ?? detectedMajor,
-    hasUnconditionalLoA: prior.hasUnconditionalLoA ?? null,
+    hasUnconditionalLoA:
+      typeof prior.hasUnconditionalLoA === "boolean"
+        ? prior.hasUnconditionalLoA
+        : (cvPrefill.detected.hasUnconditionalLoA ?? null),
+    studyLocation: prior.studyLocation ?? cvPrefill.detected.studyLocation ?? null,
+    scholarshipCriterion: prior.scholarshipCriterion ?? null,
     highlights:
       Array.isArray(prior.highlights) && prior.highlights.length > 0
         ? [...prior.highlights]
@@ -965,7 +1054,12 @@ export async function POST(request: Request): Promise<Response> {
 
   if (typeof userAnswers.destination === "string" && userAnswers.destination.trim()) {
     const parsedDest = parseDestinationCode(userAnswers.destination);
-    if (parsedDest) profile.destination = parsedDest;
+    if (parsedDest) {
+      profile.destination = parsedDest;
+      if (!profile.studyLocation && parsedDest !== "ANY") {
+        profile.studyLocation = parsedDest === "ID" ? "domestic" : "overseas";
+      }
+    }
   }
   if (typeof userAnswers.degreeAndYear === "string" && userAnswers.degreeAndYear.trim()) {
     const ans = userAnswers.degreeAndYear;
@@ -1000,6 +1094,28 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof userAnswers.hasLoA === "string" && userAnswers.hasLoA.trim()) {
     const parsedLoa = parseHasLoAAnswer(userAnswers.hasLoA);
     if (parsedLoa !== null) profile.hasUnconditionalLoA = parsedLoa;
+  }
+  if (typeof userAnswers.workYears === "string" && userAnswers.workYears.trim()) {
+    const parsedWork = parseWorkYearsAnswer(userAnswers.workYears);
+    if (parsedWork !== null) profile.workYears = parsedWork;
+  }
+  if (typeof userAnswers.graduationYear === "string" && userAnswers.graduationYear.trim()) {
+    const parsedGrad = parseGraduationYearAnswer(userAnswers.graduationYear);
+    if (parsedGrad !== null) {
+      profile.graduationYear = parsedGrad;
+      profile.degreeCompletedOn = `${parsedGrad}-07-01`;
+    }
+  }
+  if (typeof userAnswers.studyLocation === "string" && userAnswers.studyLocation.trim()) {
+    const parsedLoc = parseStudyLocationAnswer(userAnswers.studyLocation);
+    if (parsedLoc) profile.studyLocation = parsedLoc;
+  }
+  if (
+    typeof userAnswers.scholarshipCriterion === "string" &&
+    userAnswers.scholarshipCriterion.trim()
+  ) {
+    const parsedCrit = parseScholarshipCriterionAnswer(userAnswers.scholarshipCriterion);
+    if (parsedCrit) profile.scholarshipCriterion = parsedCrit;
   }
 
   // Scan combined answers for cross-field hints
@@ -1193,28 +1309,17 @@ export async function POST(request: Request): Promise<Response> {
   let remainingQuestions: CvFollowUpQuestion[] = agentGaps.suggestedQuestions.filter(
     (q) => !isQuestionAlreadyAnswered(q, profile),
   );
+  // Skip redundant LLM question-polishing round-trip: computeAgentRequiredGaps already emits
+  // tailored bilingual questions, saving 50% Gemini RPM quota & cutting latency in half.
+  void polishQuestionsWithGemini;
 
-  // Step 5: Polish remaining follow-up questions with live Gemini 2.5 Flash in active language
-  if (remainingQuestions.length > 0 && round < 3) {
-    remainingQuestions = await polishQuestionsWithGemini({
-      questions: remainingQuestions,
-      profile,
-      matchedSchemeNames: agentGaps.matchedSchemeNames,
-      lang,
-    });
-  }
-
-  // Round >= 3 safety fallback so users are never stuck
+  // Round >= 3 safety exit: stop asking follow-up questions so users are never stuck,
+  // WITHOUT fabricating fake GPA/destination values — missing inputs remain honestly `unknown`
+  // in the deterministic rules engine until the user supplies them inline in /office.
   if (round >= 3 && remainingQuestions.length > 0) {
-    if (!profile.destination) profile.destination = "GB";
+    if (!profile.destination) profile.destination = "ANY";
     if (!profile.degree) profile.degree = "Master";
     if (!profile.startYear) profile.startYear = 2027;
-    if (!profile.gpa) profile.gpa = "3.50";
-    if (!profile.englishScore) {
-      profile.englishScore = lang === "id" ? "Belum tes" : "Not taken yet";
-    }
-    if (!profile.citizenship) profile.citizenship = "ID";
-    if (!profile.residenceCountry) profile.residenceCountry = "ID";
     remainingQuestions = [];
   }
 
@@ -1248,11 +1353,11 @@ export async function POST(request: Request): Promise<Response> {
   const wordCount = Math.max(1, countWords(finalCvText));
 
   const isReady =
+    remainingQuestions.length === 0 &&
     Boolean(profile.destination) &&
     Boolean(profile.degree) &&
     Boolean(profile.startYear) &&
-    Boolean(profile.gpa) &&
-    remainingQuestions.length === 0;
+    (Boolean(profile.gpa) || round >= 3);
 
   const status: "needs_more_info" | "ready" = isReady ? "ready" : "needs_more_info";
 

@@ -582,8 +582,8 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
 
       if (entered.length === 0) {
         ctx.qualifyingTestsByArea.set(rule.area, []);
-        ctx.testRuleStatusByArea.set(rule.area, "unknown");
         if (waiverUnknown) {
+          ctx.testRuleStatusByArea.set(rule.area, "unknown");
           return buildVerdict(rule, sourcesById, {
             status: "unknown",
             reasonCode: "WAIVER_UNKNOWN",
@@ -591,6 +591,22 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
             inputsNeeded: ["flags.hasUnconditionalLoA", "tests"],
           });
         }
+        if (dossier.flags?.noEnglishTestYet === true) {
+          ctx.testRuleStatusByArea.set(rule.area, "not_met");
+          const firstAcc = p.accepted.find((a) => a.minByContext[ctxKey] !== undefined) ?? p.accepted[0];
+          const minExample = firstAcc?.minByContext[ctxKey] ?? "required minimum";
+          return buildVerdict(rule, sourcesById, {
+            status: "not_met",
+            reasonCode: "SCORE_BELOW_MIN",
+            inputsUsed: {
+              test: "No test taken yet",
+              score: "none",
+              minimum: firstAcc ? `${firstAcc.test} ${minExample}` : minExample,
+              context: ctxKey,
+            },
+          });
+        }
+        ctx.testRuleStatusByArea.set(rule.area, "unknown");
         return buildVerdict(rule, sourcesById, {
           status: "unknown",
           reasonCode: "INPUT_MISSING",
@@ -1186,6 +1202,19 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
       }
 
       const years = yearsCompletedBetween(dateVal, anchor);
+      if (
+        rule.area === "experience" &&
+        p.minYears !== undefined &&
+        (dossier.work ?? []).length === 0 &&
+        dossier.flags?.noPostGradWorkExperience === true
+      ) {
+        return buildVerdict(rule, sourcesById, {
+          status: "not_met",
+          reasonCode: "YEARS_BELOW_MIN",
+          inputsUsed: { date: dateVal, years: 0, minYears: p.minYears },
+          referenceDate: anchor,
+        });
+      }
       if (p.minYears !== undefined && years < p.minYears) {
         return buildVerdict(rule, sourcesById, {
           status: "not_met",
@@ -1217,6 +1246,22 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
 
     case "hours_calculator": {
       const refDate = cycle.closeAt ? cycle.closeAt.slice(0, 10) : ctx.asOfDate;
+      if ((dossier.work ?? []).length === 0 && dossier.flags?.noPostGradWorkExperience === true) {
+        return buildVerdict(rule, sourcesById, {
+          status: "not_met",
+          reasonCode: "HOURS_BELOW_MIN",
+          inputsUsed: {
+            totalHours: 0,
+            excludedBeforeDegreeHours: 0,
+            spanMonths: 0,
+            shortfallHours: p.minHours,
+            countedPeriods: 0,
+            minHours: p.minHours,
+            minSpanMonths: p.minSpanMonths,
+          },
+          referenceDate: refDate,
+        });
+      }
       const calc = calculateWorkHours(
         dossier.work ?? [],
         p,

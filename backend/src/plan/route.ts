@@ -31,6 +31,9 @@ export interface PostalRouteResult {
   /** Combined ordered list for `<ol>` rendering: dated stops chronologically, then reference, then undated. */
   readonly allStops: readonly RouteStop[];
   readonly hasUpcomingDates: boolean;
+  readonly feasibilityStatus?: "feasible" | "tight" | "unrealistic_for_cycle" | "unscheduled";
+  readonly slackDays?: number | null;
+  readonly advisoryPrepDays?: number;
 }
 
 const KIND_ORDER: Record<RouteStop["kind"], number> = {
@@ -226,6 +229,27 @@ export function buildPostalRoute(input: BuildPostalRouteInput): PostalRouteResul
   const allStops = [...datedStops, ...referenceStops, ...undatedStops];
   const hasUpcomingDates = datedStops.some((s) => s.state === "upcoming");
 
+  // Backward-planned advisory lead-time collision check (advisory_prep_buffer, never official rule)
+  const earliestUpcomingClose = datedStops.find(
+    (s) => s.kind === "deadline" && s.state === "upcoming" && s.date,
+  );
+  const advisoryPrepDays = Math.min(
+    180,
+    Math.max(21, undatedStops.filter((s) => s.kind === "action").length * 14 + 28),
+  );
+  let feasibilityStatus: "feasible" | "tight" | "unrealistic_for_cycle" | "unscheduled" =
+    "unscheduled";
+  let slackDays: number | null = null;
+  if (earliestUpcomingClose?.date) {
+    const msDiff =
+      Date.parse(`${earliestUpcomingClose.date}T00:00:00Z`) -
+      Date.parse(`${asOfDate}T00:00:00Z`);
+    const daysUntilClose = Math.floor(msDiff / 86_400_000);
+    slackDays = daysUntilClose - advisoryPrepDays;
+    feasibilityStatus =
+      slackDays < 0 ? "unrealistic_for_cycle" : slackDays < 21 ? "tight" : "feasible";
+  }
+
   return {
     asOfDate,
     datedStops,
@@ -233,5 +257,8 @@ export function buildPostalRoute(input: BuildPostalRouteInput): PostalRouteResul
     referenceStops,
     allStops,
     hasUpcomingDates,
+    feasibilityStatus,
+    slackDays,
+    advisoryPrepDays,
   };
 }

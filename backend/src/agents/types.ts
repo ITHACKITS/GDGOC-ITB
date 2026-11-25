@@ -71,6 +71,8 @@ export interface TelegraphistOutput {
   readonly bySchemeId: Readonly<Record<string, PostalRouteResult>>;
   readonly stops: readonly RouteStop[];
   readonly asOfDate: string;
+  readonly feasibilityStatus?: "feasible" | "tight" | "unrealistic_for_cycle" | "unscheduled";
+  readonly slackDays?: number | null;
 }
 
 export interface CartographerCostRow {

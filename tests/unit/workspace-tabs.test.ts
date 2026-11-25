@@ -141,7 +141,7 @@ describe("testEntryFromAnswer", () => {
 
   it("rejects a missing date or unknown test", () => {
     expect(testEntryFromAnswer("IELTS|7.5|")).toBeNull();
-    expect(testEntryFromAnswer("DUOLINGO|120|2025-03-10")).toBeNull();
+    expect(testEntryFromAnswer("CAMBRIDGE|180|2025-03-10")).toBeNull();
   });
 });
 
@@ -227,5 +227,31 @@ describe("todoProgress", () => {
 
   it("ignores done ids that are not in the list", () => {
     expect(todoProgress(tasks, ["zzz"]).done).toBe(0);
+  });
+});
+
+describe("testEntryFromAnswer: more tests from the merged main branch", () => {
+  it("accepts TOEFL ITP, PTE Academic, Duolingo and JLPT on their own scales", () => {
+    expect(testEntryFromAnswer("TOEFL_ITP|550|2025-01-01")).toEqual({
+      test: "TOEFL_ITP",
+      score: "550",
+      scale: "310-677",
+      takenOn: "2025-01-01",
+    });
+    expect(testEntryFromAnswer("PTE_ACADEMIC|65|2025-01-01")?.scale).toBe("10-90");
+    expect(testEntryFromAnswer("DUOLINGO|120|2025-01-01")?.scale).toBe("10-160");
+    expect(testEntryFromAnswer("JLPT|N2|2025-01-01")).toEqual({
+      test: "JLPT",
+      score: "N2",
+      scale: "N5-N1",
+      takenOn: "2025-01-01",
+    });
+  });
+
+  it("rejects scores outside those scales", () => {
+    expect(testEntryFromAnswer("TOEFL_ITP|700|2025-01-01")).toBeNull();
+    expect(testEntryFromAnswer("PTE_ACADEMIC|95|2025-01-01")).toBeNull();
+    expect(testEntryFromAnswer("DUOLINGO|165|2025-01-01")).toBeNull();
+    expect(testEntryFromAnswer("JLPT|N6|2025-01-01")).toBeNull();
   });
 });

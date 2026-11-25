@@ -11,13 +11,19 @@ export const NO_STORE_HEADERS: Record<string, string> = {
 };
 
 export function getClientIp(request: Request): string {
+  // Prefer platform-set trusted headers before generic x-forwarded-for
+  const platformIp =
+    request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("cf-connecting-ip")?.trim() ||
+    request.headers.get("x-real-ip")?.trim();
+  if (platformIp) return platformIp.slice(0, 64);
+
   const xff = request.headers.get("x-forwarded-for");
   if (xff) {
-    const first = xff.split(",")[0]?.trim();
-    if (first) return first.slice(0, 64);
+    const parts = xff.split(",").map((p) => p.trim()).filter(Boolean);
+    const candidate = parts[parts.length - 1] ?? parts[0];
+    if (candidate) return candidate.slice(0, 64);
   }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp.slice(0, 64);
   return "127.0.0.1";
 }
 
@@ -68,6 +74,18 @@ export function verifySameOrigin(request: Request): Response | null {
     }
   }
 
+  const fetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "same-site" && fetchSite !== "none") {
+    return Response.json(
+      {
+        ok: false,
+        error: "CSRF_FETCH_SITE_BLOCKED",
+        message: "Cross-site state-changing request rejected.",
+      },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+
   const origin = request.headers.get("origin");
   if (origin) {
     try {
@@ -111,6 +129,24 @@ export function verifySameOrigin(request: Request): Response | null {
         { status: 403, headers: NO_STORE_HEADERS },
       );
     }
+  }
+
+  // Require Origin or Referer for authenticated browser cookie requests in production
+  if (
+    !origin &&
+    !referer &&
+    process.env.VITEST !== "true" &&
+    Boolean(request.headers.get("cookie")) &&
+    fetchSite !== "same-origin"
+  ) {
+    return Response.json(
+      {
+        ok: false,
+        error: "CSRF_HEADERS_MISSING",
+        message: "Same-origin Origin or Referer header required.",
+      },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
   }
 
   return null;

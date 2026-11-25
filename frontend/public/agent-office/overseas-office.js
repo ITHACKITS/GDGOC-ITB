@@ -1,18 +1,20 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ROLES, buildAgent, animateAgent, buildStatusIndicator, softBox } from './js/agents.js';
+import { ROLES, animateAgent, buildStatusIndicator, softBox } from './js/agents.js';
 import { buildGraph, makeRoute, routeBetween, routeAt } from './js/nav.js';
-import { buildOffice3, officeMap } from './js/office-scene.js';
+import { officeMap } from './js/office-map.js';
+import { buildShip, GANGWAY_X } from './js/ship-scene.js';
+import { buildCrewMember } from './js/crew.js';
 import { applyTheme } from './js/themes.js';
 
-const AGENT_SCALE = 0.6;
+const AGENT_SCALE = 0.8; // the pirate crew, a little larger than the old office characters
 const WALK_SPEED = 19.0;
 
 const THEME_MAP = {
-  morning: 'studio',
-  afternoon: 'glass',
-  evening: 'neon',
-  night: 'night',
+  morning: 'sea-morning',
+  afternoon: 'sea-day',
+  evening: 'sea-dusk',
+  night: 'sea-night',
 };
 
 // Palette-compliant role accent colors for 3D beams, packets & rings
@@ -49,40 +51,40 @@ const OFFICE_ERRANDS = [
     prop: 'coffee',
     motion: 'work',
     hold: 3.8,
-    en: '☕ Coffee break',
-    id: '☕ Istirahat kopi',
+    en: 'Coffee in the galley',
+    id: 'Kopi di dapur kapal',
   },
   {
     spot: 'shelf',
     prop: 'book',
     motion: 'think',
     hold: 4.0,
-    en: '📚 Reviewing handbook',
-    id: '📚 Membaca pedoman',
+    en: 'Studying sea charts',
+    id: 'Membaca peta laut',
   },
   {
     spot: 'cooler',
     prop: 'coffee',
     motion: 'idle',
     hold: 3.4,
-    en: '💧 Water cooler break',
-    id: '💧 Rehat air minum',
+    en: 'Water from the cask',
+    id: 'Minum dari tong air',
   },
   {
     spot: 'copier',
     prop: 'paper',
     motion: 'work',
     hold: 3.5,
-    en: '🖨️ Printing dossier',
-    id: '🖨️ Mencetak berkas',
+    en: 'Sorting the mail',
+    id: 'Memilah surat',
   },
   {
     spot: 'sofaL',
     prop: 'book',
     motion: 'idle',
     hold: 4.2,
-    en: '🛋️ Lounge breather',
-    id: '🛋️ Rehat di sofa',
+    en: 'Hammock break',
+    id: 'Rehat di hammock',
   },
 ];
 
@@ -90,7 +92,7 @@ const OFFICE_I18N = {
   en: {
     hint: 'Drag to orbit · Scroll to zoom · Click an agent to inspect',
     inspectPrefix: 'Inspect',
-    rapatBadge: '📋 Kickoff Briefing',
+    rapatBadge: 'DECK BRIEFING',
     roles: {
       postmaster: 'Lead',
       inspector: 'Check',
@@ -114,7 +116,7 @@ const OFFICE_I18N = {
   id: {
     hint: 'Seret untuk putar · Gulir untuk zoom · Klik agen untuk lihat hasil',
     inspectPrefix: 'Lihat hasil',
-    rapatBadge: '📋 Rapat Briefing',
+    rapatBadge: 'BRIEFING DEK',
     roles: {
       postmaster: 'Ketua',
       inspector: 'Cek',
@@ -162,14 +164,15 @@ const SMALL = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches
 const vw = () => sceneEl.clientWidth || window.innerWidth;
 const vh = () => sceneEl.clientHeight || window.innerHeight;
 
-// Transparent WebGL renderer so the hopping pixel-ASCII frogs behind the iframe shine right through
+// The scene draws its own sky, sea and horizon (see js/scenery.js).
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
   alpha: true,
   premultipliedAlpha: true,
 });
 renderer.setClearColor(0x000000, 0);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, SMALL ? 1.5 : 2));
+// Capped a little lower than the screen allows: the sea and the crew stay smooth to orbit.
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, SMALL ? 1.25 : 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 sceneEl.appendChild(renderer.domElement);
@@ -178,15 +181,27 @@ const scene = new THREE.Scene();
 scene.background = null;
 scene.fog = null;
 
-const camera = new THREE.PerspectiveCamera(30, vw() / Math.max(1, vh()), 1, 1200);
+// Everything that sails with the ship (deck, crew, their effects) rocks together on the
+// swell; the sea, islands and sky stay put in `scene`.
+const shipRig = new THREE.Group();
+scene.add(shipRig);
+const world = new THREE.Group();
+scene.add(world);
+
+const camera = new THREE.PerspectiveCamera(30, vw() / Math.max(1, vh()), 1, 4000);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(-5, 0, -4);
+controls.target.set(-24, -1, -16);
+// Soft, gliding orbit: low damping factor, gentler rotate and zoom speeds.
 controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.maxPolarAngle = 1.3;
+controls.dampingFactor = 0.055;
+controls.rotateSpeed = 0.55;
+controls.zoomSpeed = 0.7;
+controls.panSpeed = 0.6;
+controls.screenSpacePanning = true;
+controls.maxPolarAngle = 1.42;
 controls.minPolarAngle = 0.25;
 controls.minDistance = 28;
-controls.maxDistance = 260;
+controls.maxDistance = 360;
 
 // Exact Agent Office studio lighting rig
 const hemi = new THREE.HemisphereLight(0xfff1dd, 0xb49a80, 1.0);
@@ -197,10 +212,10 @@ key.position.set(55, 95, 70);
 key.castShadow = true;
 key.shadow.mapSize.set(SMALL ? 1024 : 2048, SMALL ? 1024 : 2048);
 Object.assign(key.shadow.camera, {
-  left: -75,
-  right: 75,
-  top: 75,
-  bottom: -75,
+  left: -140,
+  right: 140,
+  top: 140,
+  bottom: -140,
   near: 1,
   far: 320,
 });
@@ -213,33 +228,28 @@ const win = new THREE.DirectionalLight(0xfff4e2, 0.45);
 win.position.set(-10, 40, -90);
 scene.add(win);
 
-// Build exact Private Offices layout ("offices") matching C:\Users\arya4\claude-code-setup
+// The Private Offices layout ("offices") drives every desk, spot and route; the ship
+// deck is only how it is dressed (see js/ship-scene.js).
 const MAP = officeMap('offices');
 const { NODES, EDGES, SPOTS } = MAP;
 const adj = buildGraph(NODES, EDGES);
 const officeRoot = new THREE.Group();
-scene.add(officeRoot);
-const office = buildOffice3(officeRoot, MAP);
+shipRig.add(officeRoot);
+const office = buildShip(officeRoot, MAP, { small: SMALL, world });
 
-// Remove the infinite -400..400 outer ground plane so ONLY the 3D office diorama floats over the frogs
-for (let i = officeRoot.children.length - 1; i >= 0; i--) {
-  const child = officeRoot.children[i];
-  if (child.isMesh && child.geometry?.parameters?.width > 200) {
-    officeRoot.remove(child);
-    child.geometry.dispose();
-    if (child.material?.map) child.material.map.dispose();
-    child.material?.dispose?.();
-  }
-}
-
-// Add a crisp cutaway diorama plinth directly under the exact office footprint
-const plinth = new THREE.Mesh(
-  new THREE.BoxGeometry(92.5, 1.2, 58),
-  new THREE.MeshStandardMaterial({ color: '#7A5B3A', roughness: 0.85, metalness: 0.05 }),
-);
-plinth.position.set(-5.25, -0.62, -4.5);
-plinth.receiveShadow = true;
-officeRoot.add(plinth);
+// Boarding: each agent starts on the home island's pier and walks up the gangway. The
+// pier spots join the routes at the briefing deck's entrance, the same way in as the
+// conference-room seats, so every existing route still applies once aboard.
+const briefingEntry = SPOTS.stage.path[0];
+OVERSEAS_AGENTS.forEach((spec, i) => {
+  const [px, pz] = office.dockSpots[i];
+  SPOTS['dock_' + spec.agentId] = {
+    node: SPOTS.stage.node,
+    path: [briefingEntry, [GANGWAY_X, -18], [GANGWAY_X, -33.5], [GANGWAY_X, pz + 1.2], [px, pz]],
+    p: [px, pz],
+    rot: 0, // facing the ship
+  };
+});
 
 // ---------------------------------------------------------------------------
 // 1. 3D Conference Room Briefing Hologram & Pulse Ring (Rapat Visuals)
@@ -323,7 +333,7 @@ function buildConferenceBriefingHologram() {
   });
   holoAnchor.add(orbitGroup);
 
-  scene.add(group);
+  shipRig.add(group);
   return {
     group,
     holoAnchor,
@@ -450,7 +460,7 @@ function buildDeskActivityRing(spotPos) {
     group.add(tick);
   }
 
-  scene.add(group);
+  shipRig.add(group);
   return { group, mat };
 }
 
@@ -482,7 +492,7 @@ hoverRing.scale.setScalar(AGENT_SCALE);
 });
 hoverRing.visible = false;
 hoverRing.userData.keepColor = true;
-scene.add(hoverRing);
+shipRig.add(hoverRing);
 
 // Build the 7 Overseas agents onto their mapped Agent Office roles ("classic" characters)
 const roleById = new Map(ROLES.map((r) => [r.id, r]));
@@ -499,8 +509,8 @@ function notifyOpenAgent(agentId) {
 }
 
 const agents = OVERSEAS_AGENTS.map((spec, idx) => {
-  const role = roleById.get(spec.roleId);
-  const a = buildAgent(role, 'classic');
+  const a = buildCrewMember(spec.agentId, roleById.get(spec.roleId));
+  const role = a.role;
   a.agentId = spec.agentId;
   a.displayName = spec.displayName;
   a.tabLabel = spec.tabLabel;
@@ -510,8 +520,9 @@ const agents = OVERSEAS_AGENTS.map((spec, idx) => {
   a.homeSpot = 'home_' + role.id;
   a.meetingSpot = role.id === 'manager' ? 'stage' : 'seat_' + role.id;
 
-  // Spawn in Conference Room (`a.meetingSpot`) for the opening Rapat briefing
-  const initialSpot = SPOTS[a.meetingSpot] ? a.meetingSpot : a.homeSpot;
+  // Spawn on the home island's pier; the first sync walks everyone aboard
+  const dockSpot = 'dock_' + spec.agentId;
+  const initialSpot = SPOTS[dockSpot] ? dockSpot : SPOTS[a.meetingSpot] ? a.meetingSpot : a.homeSpot;
   a.at = initialSpot;
   a.targetSpot = initialSpot;
 
@@ -522,7 +533,8 @@ const agents = OVERSEAS_AGENTS.map((spec, idx) => {
   // Attach 3D in-hand props ('paper', 'coffee', 'book') to the right arm (`a.arms[1]`)
   const propGroup = new THREE.Group();
   propGroup.name = 'hand_props';
-  propGroup.position.set(role.arm.len * 0.72, -role.arm.h * 0.62, 1.05);
+  if (a.hand) propGroup.position.copy(a.hand);
+  else propGroup.position.set(role.arm.len * 0.72, -role.arm.h * 0.62, 1.05);
   a.arms[1].add(propGroup);
   a.propGroup = propGroup;
   a.props = {
@@ -554,14 +566,14 @@ const agents = OVERSEAS_AGENTS.map((spec, idx) => {
   hitbox.userData.overseasAgentId = spec.agentId;
   a.root.add(hitbox);
 
-  scene.add(a.root);
+  shipRig.add(a.root);
   clickableRoots.push(a.root);
 
   a.ind = buildStatusIndicator();
   a.ind.group.userData.keepColor = true;
   a.ind.group.scale.setScalar(AGENT_SCALE);
   a.ind.set('idle');
-  scene.add(a.ind.group);
+  shipRig.add(a.ind.group);
 
   a.status = 'idle';
   a.rawStatus = 'Waiting';
@@ -627,9 +639,12 @@ function syncTheme(overseasTheme) {
   const next = THEME_MAP[overseasTheme] ? overseasTheme : 'night';
   currentTheme = next;
   const officeThemeId = THEME_MAP[next];
-  applyTheme(THREE, { scene, hemi, key, win, root: officeRoot }, officeThemeId);
-  scene.background = null;
-  scene.fog = null;
+  // Tint the ship and the islands alike; the crew, effects and sea keep their colours.
+  applyTheme(THREE, { scene, hemi, key, win, root: scene }, officeThemeId);
+  const sky = office.setSea(next);
+  scene.background = sky.background;
+  scene.fog = sky.fog;
+  document.body.dataset.theme = next;
   document.body.classList.toggle('dark', next === 'evening' || next === 'night');
 }
 
@@ -653,7 +668,7 @@ function spawnFloorRipple(x, z, colorHex) {
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(x, 0.11, z);
   mesh.userData.keepColor = true;
-  scene.add(mesh);
+  shipRig.add(mesh);
   activeFloorRipples.push({
     mesh,
     mat,
@@ -662,25 +677,34 @@ function spawnFloorRipple(x, z, colorHex) {
   });
 }
 
+const BOTTLE_GLASS = new THREE.MeshStandardMaterial({
+  color: '#BFE8DE',
+  transparent: true,
+  opacity: 0.55,
+  roughness: 0.1,
+});
+
 function createFlyingDossierPacket(colorHex) {
   const group = new THREE.Group();
   group.userData.keepColor = true;
 
-  // Glowing miniature dossier envelope
-  const folder = new THREE.Mesh(softBox(1.42, 0.24, 1.05), getPropMat('#F4ECE0'));
-  group.add(folder);
-
-  const seal = new THREE.Mesh(softBox(1.46, 0.1, 0.34), getPropMat(colorHex, 0.65));
-  seal.position.set(0, 0.14, 0);
-  group.add(seal);
-
-  // Emissive data core above the dossier
-  const core = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.42, 0),
-    getPropMat(colorHex, 0.9),
-  );
+  // A message in a bottle: glass, cork, the rolled letter inside, sealed in the sender's colour
+  const core = new THREE.Group();
   core.position.set(0, 0.52, 0);
   group.add(core);
+
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.3, 14), BOTTLE_GLASS);
+  core.add(glass);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.3, 0.45, 12), glass.material);
+  neck.position.y = 0.86;
+  core.add(neck);
+  const cork = new THREE.Mesh(softBox(0.28, 0.26, 0.28), getPropMat('#B98A55'));
+  cork.position.y = 1.2;
+  core.add(cork);
+  const letter = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.95, 10), getPropMat('#F4ECE0'));
+  core.add(letter);
+  const seal = new THREE.Mesh(softBox(0.47, 0.18, 0.47), getPropMat(colorHex, 0.65));
+  core.add(seal);
 
   // Orbiting mini cube
   const orbiter = new THREE.Mesh(softBox(0.28, 0.28, 0.28), getPropMat('#E8B84B', 0.75));
@@ -711,7 +735,7 @@ function spawnParabolicCommArc(fromAgent, toAgent, colorHex) {
   });
   const line = new THREE.Line(lineGeo, lineMat);
   line.userData.keepColor = true;
-  scene.add(line);
+  shipRig.add(line);
 
   // Trailing glowing pulse nodes along the parabolic arc
   const trailNodes = [];
@@ -724,13 +748,13 @@ function spawnParabolicCommArc(fromAgent, toAgent, colorHex) {
     const node = new THREE.Mesh(softBox(0.36 - i * 0.04, 0.36 - i * 0.04, 0.36 - i * 0.04), nMat);
     node.userData.keepColor = true;
     node.position.copy(startPos);
-    scene.add(node);
+    shipRig.add(node);
     trailNodes.push({ mesh: node, mat: nMat, lag: (i + 1) * 0.055 });
   }
 
   const packet = createFlyingDossierPacket(colorHex);
   packet.group.position.copy(startPos);
-  scene.add(packet.group);
+  shipRig.add(packet.group);
 
   spawnFloorRipple(fromAgent.root.position.x, fromAgent.root.position.z, colorHex);
 
@@ -816,13 +840,13 @@ function triggerAgentCommunication(msg) {
   fromAgent.faceTargetId = toAgent.agentId;
   fromAgent.commMode = 'send';
   fromAgent.commUntil = now + 2.2;
-  fromAgent.commBadgeText = `📤 → ${toAgent.displayName}`;
+  fromAgent.commBadgeText = `TO ${toAgent.displayName.toUpperCase()}`;
   fromAgent.commBadgeKind = 'send';
 
   toAgent.faceTargetId = fromAgent.agentId;
   toAgent.commMode = 'receive';
   toAgent.commUntil = now + 2.4;
-  toAgent.commBadgeText = `📩 ${fromAgent.displayName}`;
+  toAgent.commBadgeText = `FROM ${fromAgent.displayName.toUpperCase()}`;
   toAgent.commBadgeKind = 'receive';
 
   // 3. Physical corridor courier handoff walk toward recipient's office
@@ -838,14 +862,14 @@ function updateCommEffects(t) {
     const elapsed = t - arc.bornAt;
 
     if (elapsed >= arc.totalDuration) {
-      scene.remove(arc.line);
+      shipRig.remove(arc.line);
       arc.lineGeo.dispose();
       arc.lineMat.dispose();
       for (const tn of arc.trailNodes) {
-        scene.remove(tn.mesh);
+        shipRig.remove(tn.mesh);
         tn.mat.dispose();
       }
-      scene.remove(arc.packet.group);
+      shipRig.remove(arc.packet.group);
       activeCommArcs.splice(i, 1);
       continue;
     }
@@ -902,7 +926,7 @@ function updateCommEffects(t) {
     const rip = activeFloorRipples[i];
     const elapsed = t - rip.bornAt;
     if (elapsed >= rip.duration) {
-      scene.remove(rip.mesh);
+      shipRig.remove(rip.mesh);
       rip.mesh.geometry.dispose();
       rip.mat.dispose();
       activeFloorRipples.splice(i, 1);
@@ -1123,6 +1147,25 @@ function syncOfficeState(officeState) {
   }
 }
 
+// Once the ship casts off nobody may be left on the pier (a slow device can still be
+// walking the gangway): finish their walk on deck at once.
+let lastDestinationKey = '';
+
+function bringStragglersAboard() {
+  for (const a of agents) {
+    if (a.root.position.z > -34.6) continue;
+    const spotId = SPOTS[a.targetSpot] && !a.targetSpot.startsWith('dock_') ? a.targetSpot : a.desiredSpot || a.homeSpot;
+    const sp = SPOTS[spotId];
+    if (!sp) continue;
+    a.route = null;
+    a.routeStopLen = null;
+    a.at = spotId;
+    a.targetSpot = spotId;
+    a.root.position.set(sp.p[0], 0, sp.p[1]);
+    a.root.rotation.y = sp.rot;
+  }
+}
+
 window.addEventListener('message', (event) => {
   if (event.origin !== window.location.origin || event.source !== window.parent) return;
   const data = event.data;
@@ -1139,6 +1182,18 @@ window.addEventListener('message', (event) => {
     }
     if (data.officeState) {
       syncOfficeState(data.officeState);
+    }
+    if (data.voyage && typeof data.voyage.phase === 'string') {
+      if (data.voyage.phase !== 'docked') bringStragglersAboard();
+      const destination = typeof data.voyage.destination === 'string' ? data.voyage.destination : undefined;
+      const code = typeof data.voyage.code === 'string' ? data.voyage.code : undefined;
+      office.setVoyage(data.voyage.phase, { reduced: reducedMotion, destination, code });
+      // A new destination island is built untinted: give it the current theme.
+      const destKey = `${destination}|${code}`;
+      if (destination && destKey !== lastDestinationKey) {
+        lastDestinationKey = destKey;
+        syncTheme(currentTheme);
+      }
     }
   }
 });
@@ -1192,15 +1247,18 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 
 // Exact responsive camera framing from Agent Office
-const BASE_OFF = new THREE.Vector3(24, 70, 92);
-const PORTRAIT_OFF = new THREE.Vector3(80, 100, -12);
+// The ship (bow, masts and sea) is larger than the old office, so the camera sits further back.
+// Low enough to see the horizon, the far mountains and the sky above the ship.
+const CAMERA_FOV = 38;
+const BASE_OFF = new THREE.Vector3(30, 60, 212);
+const PORTRAIT_OFF = new THREE.Vector3(170, 60, -10);
 
 function resize() {
   const w = Math.max(1, vw());
   const h = Math.max(1, vh());
   renderer.setSize(w, h);
   camera.aspect = w / h;
-  camera.fov = 30;
+  camera.fov = CAMERA_FOV;
   const aspect = w / h;
   const tall = aspect < 0.85;
   const off = tall ? PORTRAIT_OFF : BASE_OFF;
@@ -1218,7 +1276,8 @@ resize();
 // 3D -> 2D tag projection + screen-space collision avoidance
 const projVec = new THREE.Vector3();
 function projectToScreen(x, y, z, offsetY = 0) {
-  projVec.set(x, y, z).project(camera);
+  // Agents live in the rocking ship rig, so map their deck position into the world first.
+  projVec.set(x, y, z).applyMatrix4(shipRig.matrixWorld).project(camera);
   if (projVec.z > 1) return null;
   return {
     x: (projVec.x * 0.5 + 0.5) * vw(),
@@ -1410,6 +1469,19 @@ function renderFrame() {
   const t = clock.elapsedTime;
   const k = 1 - Math.exp(-dt * 9);
 
+  const sailing = office.update(t, reducedMotion);
+  // The ship rides the swell: a gentle roll, pitch and heave, livelier under way.
+  if (reducedMotion) {
+    shipRig.rotation.set(0, 0, 0);
+    shipRig.position.y = 0;
+  } else {
+    const s = Math.min(1, sailing.speed / 16);
+    const amp = 0.007 + 0.02 * s;
+    shipRig.rotation.x = Math.sin(t * 0.85) * amp;
+    shipRig.rotation.z = Math.sin(t * 0.6 + 1.3) * amp * 0.45;
+    shipRig.position.y = Math.sin(t * 1.1) * (0.12 + 0.3 * s);
+  }
+  shipRig.updateMatrixWorld();
   updateCommEffects(t);
 
   // Check if Postmaster or waiting specialists are still in the Conference Room Rapat
@@ -1469,7 +1541,7 @@ function renderFrame() {
       a.root.rotation.y = lerpAngle(a.root.rotation.y, SPOTS[a.at].rot, reducedMotion ? 1 : k);
     }
 
-    animateAgent(a, t, reducedMotion ? 'static' : motion);
+    (a.animate ?? animateAgent)(a, t, reducedMotion ? 'static' : motion);
     applyChoreographyPoseOverlay(a, t, isWalking, rapatVisualActive);
 
     // Update 3D Desk Activity Ring under desk chair when working/thinking/done at desk
@@ -1552,55 +1624,51 @@ function renderFrame() {
     }
   }
 
-  // De-overlap all visible 3D agent name tags in 2D screen space
-  separateScreenBoxes(visibleTags, 8, 6, 94);
+  // De-overlap all visible 3D agent tags cleanly in 2D screen space (generous breathing room)
+  separateScreenBoxes(visibleTags, 14, 12, 118);
+
+  // Show at most 1 highest-priority speech bubble (hovered > active working > postmaster)
+  // so the deck stays calm and readable with ZERO overlapping boxes.
+  const prioritizedTags = [...visibleTags].sort((u, v) => {
+    const score = (it) =>
+      (it.a.agentId === hoveredAgentId ? 200 : 0) +
+      (it.a.rawStatus === 'Working' ? 60 : 0) +
+      (it.a.agentId === 'postmaster' && rapatVisualActive ? 40 : 0) +
+      (t < it.a.commUntil ? 20 : 0);
+    return score(v) - score(u);
+  });
+  const topSpeaker = prioritizedTags.find((it) => Boolean(it.activeBubbleText)) || null;
 
   for (const item of visibleTags) {
-    const { a, x, y, h, activeBubbleText, commBadge, commKind } = item;
+    const { a, x, y, h, activeBubbleText } = item;
     setOverlayPos(a.tag, x, y);
+    a.commEl.style.display = 'none';
 
-    if (activeBubbleText) {
+    if (topSpeaker && topSpeaker.a.agentId === a.agentId && activeBubbleText) {
       if (a.bubbleEl.textContent !== activeBubbleText) {
         a.bubbleEl.textContent = activeBubbleText;
       }
       a.bubbleEl.style.display = 'block';
-      const bw = a.bubbleEl.offsetWidth || 160;
-      const bh = a.bubbleEl.offsetHeight || 30;
-      visibleBubbles.push({
-        a,
-        x,
-        y: y - h - 8,
-        w: bw,
-        h: bh,
-        commBadge,
-        commKind,
-      });
+      const bw = a.bubbleEl.offsetWidth || 168;
+      const bh = a.bubbleEl.offsetHeight || 32;
+      // Place bubble cleanly above ALL tags that sit near its x-span so it never covers any tag
+      let by = y - h - 10;
+      for (const other of visibleTags) {
+        if (Math.abs(other.x - x) < (other.w + bw) * 0.5 + 8) {
+          by = Math.min(by, other.y - other.h - 10);
+        }
+      }
+      by = Math.max(122 + bh, by);
+      const halfW = bw * 0.5 + 12;
+      const bx = Math.max(halfW, Math.min(Math.max(200, vw() - halfW), x));
+      visibleBubbles.push({ a, x: bx, y: by, w: bw, h: bh });
     } else {
       a.bubbleEl.style.display = 'none';
-      if (commBadge) {
-        if (a.commEl.textContent !== commBadge) a.commEl.textContent = commBadge;
-        a.commEl.dataset.kind = commKind;
-        a.commEl.style.display = 'inline-flex';
-        setOverlayPos(a.commEl, x, y - h - 8);
-      } else {
-        a.commEl.style.display = 'none';
-      }
     }
   }
 
-  // De-overlap active speech bubbles so concurrent speakers never cover each other
-  separateScreenBoxes(visibleBubbles, 10, 10, 94);
-
   for (const b of visibleBubbles) {
     setOverlayPos(b.a.bubbleEl, b.x, b.y);
-    if (b.commBadge) {
-      if (b.a.commEl.textContent !== b.commBadge) b.a.commEl.textContent = b.commBadge;
-      b.a.commEl.dataset.kind = b.commKind;
-      b.a.commEl.style.display = 'inline-flex';
-      setOverlayPos(b.a.commEl, b.x, b.y - b.h - 6);
-    } else {
-      b.a.commEl.style.display = 'none';
-    }
   }
 
   // Illuminate conference room presentation screen & 3D holographic table ring during active Rapat

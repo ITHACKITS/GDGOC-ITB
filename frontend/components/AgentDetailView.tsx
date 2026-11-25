@@ -12,19 +12,24 @@ import {
 } from "@/lib/data";
 import { formatReasonLine } from "@/lib/engine/reasons";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
-import { getFallbackMediaForPlan } from "@/lib/scheme-media";
+import { inferRuleSwarmField, normalizeSwarmField } from "@/lib/cursor-swarm";
+import { getFallbackMediaForPlan, getSchemePortalScreenshot } from "@/lib/scheme-media";
 import {
+  getSiblingSchemesForComparison,
   localizeCountryName,
   localizeDegree,
 } from "@/lib/living-costs";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { DocumentReviewWorkbench } from "./DocumentReviewWorkbench";
+import { LivingCostComparisonCard } from "./LivingCostComparisonCard";
+import { ScholarshipWorldMap } from "./ScholarshipWorldMap";
+import { WhatIfSimulatorCard } from "./WhatIfSimulatorCard";
 import {
   DriftingKoi,
-  SortingCrewOverlay,
   useIsReducedMotion,
   type SortingCrewRun,
 } from "./PostcardArt";
+import { CursorSwarmOverlay } from "./CursorSwarmOverlay";
 import { FlyingChatbot } from "./FlyingChatbot";
 import {
   TAB_AGENTS,
@@ -556,6 +561,8 @@ const DETAIL_COPY: Record<
     exclusionSome: string;
     commitCaption: string;
     commitYes: string;
+    noTestYet: string;
+    noWorkHint: string;
     docScanTip: string;
     reviewDraftLink: string;
     openQuestionsRow: (n: number) => string;
@@ -711,11 +718,13 @@ const DETAIL_COPY: Record<
     exclusionSome: "One of these applies",
     commitCaption: "Do you agree to this commitment?",
     commitYes: "Yes, I agree",
+    noTestYet: "Not taken yet",
+    noWorkHint: "Enter 0 if you have no work experience yet.",
     docScanTip: "Scan each document as a clear PDF with all four corners visible, and add a sworn English translation where the portal asks for one.",
     reviewDraftLink: "Review a draft",
     openQuestionsRow: (n) => `Answer ${n} open question${n === 1 ? "" : "s"} in Check`,
     costsNote: "Our summary of the published terms, not official figures. Confirm amounts on the funding page.",
-    livingCostsLink: "Compare living costs by city",
+    livingCostsLink: "Open the full map",
     photosLabel: "Destination photos",
     goToPhoto: (position, total) => `Show photo ${position} of ${total}`,
     campusViewAlt: (country, position) => `${country} campus view ${position}`,
@@ -869,11 +878,13 @@ const DETAIL_COPY: Record<
     exclusionSome: "Ada yang berlaku",
     commitCaption: "Apakah kamu menyanggupi komitmen ini?",
     commitYes: "Ya, saya sanggup",
+    noTestYet: "Belum tes",
+    noWorkHint: "Isi 0 bila belum punya pengalaman kerja.",
     docScanTip: "Pindai setiap dokumen jadi PDF yang jelas dengan keempat sudutnya terlihat, dan sertakan terjemahan tersumpah bila portal memintanya.",
     reviewDraftLink: "Tinjau draf",
     openQuestionsRow: (n) => `Jawab ${n} pertanyaan terbuka di Check`,
     costsNote: "Ringkasan kami dari ketentuan yang dipublikasikan, bukan angka resmi. Pastikan nominalnya di halaman pendanaan.",
-    livingCostsLink: "Bandingkan biaya hidup per kota",
+    livingCostsLink: "Buka peta lengkap",
     photosLabel: "Foto tujuan",
     goToPhoto: (position, total) => `Tampilkan foto ${position} dari ${total}`,
     campusViewAlt: (country, position) => `${country} tampilan kampus ${position}`,
@@ -1447,8 +1458,9 @@ export function AgentDetailView({
     });
   };
 
-  // Destination photos (real mediaImages with graceful landmark fallback)
+  // Destination photos (distinct per-scheme official portal screenshot first, followed by country campus/landmark shots)
   const resolvedPhotos = useMemo(() => {
+    const portalShot = getSchemePortalScreenshot(activeFocusSchemeId);
     const fallbacks = getFallbackMediaForPlan(activeFocusSchemeId, effectiveDestination);
     const primary =
       mode === "plan"
@@ -1458,9 +1470,13 @@ export function AgentDetailView({
         : sessionMediaImages && sessionMediaImages.length > 0
           ? sessionMediaImages
           : fallbacks;
+    // Destination photos first; the portal screenshot (if any) goes last, since the hero already
+    // links to the official website. Fallbacks and session media may both list it first.
+    const ordered = [...primary, ...fallbacks].filter((u) => u !== portalShot);
+    if (portalShot) ordered.push(portalShot);
     const merged: string[] = [];
     const seen = new Set<string>();
-    for (const url of [...primary, ...fallbacks]) {
+    for (const url of ordered) {
       if (!url || seen.has(url)) continue;
       seen.add(url);
       merged.push(url);
@@ -1469,6 +1485,26 @@ export function AgentDetailView({
     return merged;
   }, [activeFocusSchemeId, effectiveDestination, mode, planSnapshot?.mediaImages, sessionMediaImages]);
 
+
+  // Costs tab: living-cost map and side-by-side comparison
+  const [costCurrency, setCostCurrency] = useState<"IDR" | "USD">("IDR");
+  const [costCompareIds, setCostCompareIds] = useState<string[]>([]);
+  const effectiveCompareIds = useMemo(() => {
+    const clean = costCompareIds.filter((id) => id !== activeFocusSchemeId);
+    if (clean.length > 0) return clean.slice(0, 2);
+    return getSiblingSchemesForComparison(activeFocusSchemeId).map((s) => s.schemeId);
+  }, [costCompareIds, activeFocusSchemeId]);
+  const toggleCostCompare = (schemeId: string) => {
+    if (schemeId === activeFocusSchemeId) return;
+    setCostCompareIds((prev) => {
+      const base =
+        prev.length > 0
+          ? prev
+          : getSiblingSchemesForComparison(activeFocusSchemeId).map((s) => s.schemeId);
+      if (base.includes(schemeId)) return base.filter((id) => id !== schemeId);
+      return [...base.filter((id) => id !== activeFocusSchemeId).slice(0, 1), schemeId];
+    });
+  };
 
   const [flashTaskId, setFlashTaskId] = useState<string | null>(null);
   const [popTaskId, setPopTaskId] = useState<string | null>(null);
@@ -1583,6 +1619,13 @@ export function AgentDetailView({
     } else if (q.field.startsWith("commitments.")) {
       const commitKey = q.field.slice("commitments.".length);
       next.commitments = { ...next.commitments, [commitKey]: val === "yes" || val === "true" };
+    } else if (q.kind === "documents" && q.documentItems && q.documentItems.length > 0) {
+      const boolVal = val === "yes" || val === "true";
+      const docPatch: Record<string, boolean | null> = { ...next.documentsReady };
+      for (const item of q.documentItems) {
+        docPatch[item.key] = boolVal;
+      }
+      next.documentsReady = docPatch;
     } else if (q.field.startsWith("documentsReady.")) {
       const docKey = q.field.slice("documentsReady.".length);
       next.documentsReady = { ...next.documentsReady, [docKey]: val === "yes" || val === "true" };
@@ -1629,10 +1672,12 @@ export function AgentDetailView({
         level: val || "S1",
       };
     } else if (q.field === "degree.completedOn") {
+      const completedDate = val || "2024-07-15";
       next.degree = {
         ...(next.degree ?? {}),
         level: next.degree?.level ?? "S1",
-        completedOn: val || "2024-07-15",
+        completedOn: completedDate,
+        firstCompletedOn: next.degree?.firstCompletedOn ?? completedDate,
       };
     } else if (q.field === "degree.firstCompletedOn") {
       next.degree = {
@@ -1641,17 +1686,34 @@ export function AgentDetailView({
         firstCompletedOn: val || "2024-07-15",
       };
     } else if (q.field === "tests") {
-      const entry = testEntryFromAnswer(val);
-      if (!entry) return;
-      const sameTest = next.tests.findIndex((t) => t.test === entry.test);
-      next.tests =
-        sameTest >= 0
-          ? next.tests.map((t, i) => (i === sameTest ? { ...t, ...entry } : t))
-          : [...next.tests, entry];
+      if (val === "none") {
+        next.tests = [];
+        next.flags = { ...(next.flags ?? {}), noEnglishTestYet: true };
+      } else {
+        const entry = testEntryFromAnswer(val);
+        if (!entry) return;
+        const sameTest = next.tests.findIndex((t) => t.test === entry.test);
+        next.tests =
+          sameTest >= 0
+            ? next.tests.map((t, i) => (i === sameTest ? { ...t, ...entry } : t))
+            : [...next.tests, entry];
+        if (next.flags?.noEnglishTestYet) {
+          next.flags = { ...next.flags, noEnglishTestYet: false };
+        }
+      }
     } else if (q.field === "work") {
-      const period = workEntryFromYears(Number.parseFloat(val), DEFAULT_TODAY);
-      if (!period) return;
-      next.work = [{ ...period, hoursPerWeek: 40, type: "full_time" }];
+      const years = Number.parseFloat(val);
+      if (years === 0) {
+        next.work = [];
+        next.flags = { ...(next.flags ?? {}), noPostGradWorkExperience: true };
+      } else {
+        const period = workEntryFromYears(years, DEFAULT_TODAY);
+        if (!period) return;
+        next.work = [{ ...period, hoursPerWeek: 40, type: "full_time" }];
+        if (next.flags?.noPostGradWorkExperience) {
+          next.flags = { ...next.flags, noPostGradWorkExperience: false };
+        }
+      }
     }
 
     setDossier(next);
@@ -2210,21 +2272,38 @@ export function AgentDetailView({
     return links;
   }, [activeFocusSchemeId, focusCycle?.sourceIds, focusProvider?.name, focusScheme, lang]);
 
-  // CV pills for Masthead (derived from extractedProfile in office mode, or dossier fields in plan mode)
+  // CV pills for Masthead — live dossier values always take precedence over initial CV extraction
+  // so chatbot edits (GPA, IELTS, Work) reflect immediately and give the cursor swarm an exact target.
   const profileChips = useMemo(() => {
-    const chips: string[] = [];
-    if (extractedProfile?.university) chips.push(extractedProfile.university);
-    if (extractedProfile?.major) chips.push(extractedProfile.major);
-    const gpaVal = extractedProfile?.gpa ?? dossier.degree?.gpa?.value;
-    if (gpaVal) chips.push(copy.gpaChip(gpaVal));
-    if (extractedProfile?.englishScore) {
-      chips.push(extractedProfile.englishScore);
-    } else if (dossier.tests.length > 0) {
+    const chips: Array<{ label: string; field?: string }> = [];
+    if (extractedProfile?.university) chips.push({ label: extractedProfile.university });
+    if (extractedProfile?.major) chips.push({ label: extractedProfile.major });
+    const gpaVal = dossier.degree?.gpa?.value ?? extractedProfile?.gpa;
+    if (gpaVal) chips.push({ label: copy.gpaChip(gpaVal), field: "degree.gpa" });
+    if (dossier.tests.length > 0) {
       const topTest = dossier.tests[0];
-      chips.push(`${topTest.test.replace(/_/g, " ")} ${topTest.score}`);
+      chips.push({ label: `${topTest.test.replace(/_/g, " ")} ${topTest.score}`, field: "tests" });
+    } else if (extractedProfile?.englishScore) {
+      chips.push({ label: extractedProfile.englishScore, field: "tests" });
+    }
+    if (dossier.work.length > 0) {
+      const totalMonths = dossier.work.reduce((acc, w) => {
+        if (!w.start) return acc;
+        const s = Date.parse(w.start);
+        const e = w.end ? Date.parse(w.end) : Date.now();
+        if (Number.isNaN(s) || Number.isNaN(e) || e <= s) return acc;
+        return acc + Math.max(1, Math.round((e - s) / (1000 * 60 * 60 * 24 * 30)));
+      }, 0);
+      if (totalMonths > 0) {
+        const workLabel =
+          totalMonths >= 12
+            ? `${(totalMonths / 12).toFixed(1).replace(/\.0$/, "")}y ${lang === "id" ? "kerja" : "work"}`
+            : `${totalMonths}m ${lang === "id" ? "kerja" : "work"}`;
+        chips.push({ label: workLabel, field: "work" });
+      }
     }
     return chips;
-  }, [copy, dossier.degree?.gpa?.value, dossier.tests, extractedProfile]);
+  }, [copy, dossier.degree?.gpa?.value, dossier.tests, dossier.work, extractedProfile, lang]);
 
   // Single-scholarship plain summary line for Masthead
   const countryDisplay = localizeCountryName(
@@ -2494,9 +2573,22 @@ export function AgentDetailView({
       const test = inlineDrafts[testKey] ?? "";
       const score = inlineDrafts[scoreKey] ?? "";
       const takenOn = inlineDrafts[dateKey] ?? "";
-      const isIelts = test === "IELTS";
+      const scoreInput: Record<string, { min: number; max: number; step: number }> = {
+        IELTS: { min: 0, max: 9, step: 0.5 },
+        TOEFL_IBT: { min: 0, max: 120, step: 1 },
+        TOEFL_ITP: { min: 310, max: 677, step: 1 },
+        PTE_ACADEMIC: { min: 10, max: 90, step: 1 },
+        DUOLINGO: { min: 10, max: 160, step: 5 },
+      };
+      const range = scoreInput[test] ?? { min: 0, max: 120, step: 1 };
+      const isJlpt = test === "JLPT";
+      const notYet = test === "none";
       const tryApply = (next: { test?: string; score?: string; takenOn?: string }) => {
         const t = next.test ?? test;
+        if (t === "none") {
+          handleInlineAnswer(q, "none");
+          return;
+        }
         const s = next.score ?? score;
         const d = next.takenOn ?? takenOn;
         const raw = `${t}|${s.trim()}|${d}`;
@@ -2519,20 +2611,48 @@ export function AgentDetailView({
             </option>
             <option value="IELTS">IELTS</option>
             <option value="TOEFL_IBT">TOEFL iBT</option>
+            <option value="TOEFL_ITP">TOEFL ITP</option>
+            <option value="PTE_ACADEMIC">PTE Academic</option>
+            <option value="DUOLINGO">Duolingo</option>
+            <option value="JLPT">JLPT</option>
+            <option value="none">{copy.noTestYet}</option>
           </select>
-          <input
-            type="number"
-            inputMode="decimal"
-            aria-label={copy.scoreLabel}
-            placeholder={copy.scoreLabel}
-            min={0}
-            max={isIelts ? 9 : 120}
-            step={isIelts ? 0.5 : 1}
-            className="ws-req-input ws-req-input--short"
-            value={score}
-            onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [scoreKey]: e.target.value }))}
-            onBlur={(e) => tryApply({ score: e.target.value })}
-          />
+          {!notYet && isJlpt && (
+            <select
+              aria-label={copy.scoreLabel}
+              className="ws-req-input ws-req-input--short"
+              value={score}
+              onChange={(e) => {
+                setInlineDrafts((prev) => ({ ...prev, [scoreKey]: e.target.value }));
+                tryApply({ score: e.target.value });
+              }}
+            >
+              <option value="" disabled>
+                {copy.scoreLabel}
+              </option>
+              {["N1", "N2", "N3", "N4", "N5"].map((lvl) => (
+                <option key={lvl} value={lvl}>
+                  {lvl}
+                </option>
+              ))}
+            </select>
+          )}
+          {!notYet && !isJlpt && (
+            <input
+              type="number"
+              inputMode="decimal"
+              aria-label={copy.scoreLabel}
+              placeholder={copy.scoreLabel}
+              min={range.min}
+              max={range.max}
+              step={range.step}
+              className="ws-req-input ws-req-input--short"
+              value={score}
+              onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [scoreKey]: e.target.value }))}
+              onBlur={(e) => tryApply({ score: e.target.value })}
+            />
+          )}
+          {!notYet && (
           <input
             type="date"
             aria-label={copy.takenOnLabel}
@@ -2544,6 +2664,7 @@ export function AgentDetailView({
               tryApply({ takenOn: e.target.value });
             }}
           />
+          )}
         </fieldset>
       );
     }
@@ -2568,6 +2689,7 @@ export function AgentDetailView({
               if (Number.isFinite(n) && n >= 0) handleInlineAnswer(q, String(n));
             }}
           />
+          <span className="ws-req-control__label">{copy.noWorkHint}</span>
         </div>
       );
     }
@@ -2722,7 +2844,15 @@ export function AgentDetailView({
         (rest.length > 0 && q.ruleIds.includes(v.ruleId) && !q.field.startsWith("documentsReady.")),
     );
     for (const q of questions) {
-      controls.push(<div key={q.id}>{renderInlineQuestionControl(q)}</div>);
+      controls.push(
+        <div
+          key={q.id}
+          data-swarm-id={`row-need-${q.id}`}
+          data-swarm-field={normalizeSwarmField(q.field)}
+        >
+          {renderInlineQuestionControl(q)}
+        </div>,
+      );
     }
 
     return controls;
@@ -2750,7 +2880,14 @@ export function AgentDetailView({
     const kind = verdictKind(v);
     const rowControls = kind === "confirm" ? renderRowControls(v) : [];
     return (
-      <li key={v.ruleId} className={`ws-req-row ws-req-row--${kind}`} data-swarm-id={swarmId} data-testid="tab-output-row">
+      <li
+        key={v.ruleId}
+        className={`ws-req-row ws-req-row--${kind}`}
+        data-swarm-id={swarmId}
+        data-swarm-area={rule?.area}
+        data-swarm-field={inferRuleSwarmField(rule)}
+        data-testid="tab-output-row"
+      >
         <div className="ws-req-row__ask">
           <p className="ws-req-row__statement">
             {statement}{" "}
@@ -2855,7 +2992,12 @@ export function AgentDetailView({
       <section className="ws-masthead" aria-label={copy.ariaPlanSummary}>
         <div className="ws-masthead__grid">
           <div className="ws-masthead__editorial">
-            <h1 className="ws-masthead__title" data-testid="detail-plan-name">
+            <h1
+              className="ws-masthead__title"
+              data-testid="detail-plan-name"
+              data-swarm-id={`row-check-${activeFocusSchemeId}`}
+              data-swarm-field="focusScheme"
+            >
               {planName}
             </h1>
 
@@ -2921,7 +3063,15 @@ export function AgentDetailView({
 
             {profileChips.length > 0 && (
               <p className="ws-masthead__profile" data-testid="detail-profile-chips">
-                {copy.profileLead} {profileChips.join(", ")}
+                {copy.profileLead}{" "}
+                {profileChips.map((chip, idx) => (
+                  <React.Fragment key={`${chip.field ?? "meta"}-${chip.label}`}>
+                    {idx > 0 && ", "}
+                    <span data-swarm-chip={chip.field} data-swarm-field={chip.field}>
+                      {chip.label}
+                    </span>
+                  </React.Fragment>
+                ))}
               </p>
             )}
 
@@ -3060,6 +3210,16 @@ export function AgentDetailView({
                 {renderRequirementGroup(copy.naHeading, otherVerdicts, "other")}
               </div>
             )}
+
+            <div className="ws-whatif">
+              <WhatIfSimulatorCard
+                dossier={dossier}
+                focusSchemeId={activeFocusSchemeId}
+                schemes={bundle.schemeChecks.map((entry) => entry.scheme)}
+                lang={lang}
+                onApplyToDossier={(nextDossier) => updateDossier((d) => Object.assign(d, nextDossier))}
+              />
+            </div>
 
             {bundle.schemeChecks.length > 1 && (
               <details className="ws-switch-scheme">
@@ -3333,6 +3493,26 @@ export function AgentDetailView({
             <p className="ws-note">
               {copy.costsNote} {copy.oopDisclaimer}
             </p>
+
+            <div className="ws-costs-map-section">
+              <ScholarshipWorldMap
+                selectedSchemeId={activeFocusSchemeId}
+                compareSchemeIds={effectiveCompareIds}
+                onToggleCompare={toggleCostCompare}
+                lang={lang}
+                currency={costCurrency}
+                compact
+              />
+              <LivingCostComparisonCard
+                primarySchemeId={activeFocusSchemeId}
+                compareSchemeIds={effectiveCompareIds}
+                onToggleCompare={toggleCostCompare}
+                lang={lang}
+                currency={costCurrency}
+                onCurrencyChange={setCostCurrency}
+                embedded
+              />
+            </div>
 
             <p className="ws-cost-links">
               <span className="ws-row__meta">
@@ -3732,7 +3912,7 @@ export function AgentDetailView({
         onTriggerCrew={(run) => setCrewRun(run)}
       />
 
-      <SortingCrewOverlay run={crewRun} onFinish={() => setCrewRun(null)} />
+      <CursorSwarmOverlay run={crewRun} onFinish={() => setCrewRun(null)} />
     </div>
   );
 }

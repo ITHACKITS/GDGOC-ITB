@@ -80,30 +80,39 @@ export function workEntryFromYears(years: number, today: string): { start: strin
   return { start: startDate.toISOString().slice(0, 10), end: today };
 }
 
+export type TypedTestName = "IELTS" | "TOEFL_IBT" | "TOEFL_ITP" | "PTE_ACADEMIC" | "DUOLINGO" | "JLPT";
+
 export interface TypedTestEntry {
-  test: "IELTS" | "TOEFL_IBT";
+  test: TypedTestName;
   score: string;
-  scale: "0-9" | "0-120";
+  scale: string;
   takenOn: string;
 }
 
+/** Each test's own scale: the score pattern and range a typed answer must fit. */
+export const TEST_SCALES: Readonly<
+  Record<TypedTestName, { scale: string; valid: (score: string) => boolean }>
+> = {
+  IELTS: { scale: "0-9", valid: (s) => /^\d(\.[05])?$/.test(s) && Number(s) <= 9 },
+  TOEFL_IBT: { scale: "0-120", valid: (s) => /^\d{1,3}$/.test(s) && Number(s) <= 120 },
+  TOEFL_ITP: { scale: "310-677", valid: (s) => /^\d{3}$/.test(s) && Number(s) >= 310 && Number(s) <= 677 },
+  PTE_ACADEMIC: { scale: "10-90", valid: (s) => /^\d{2}$/.test(s) && Number(s) >= 10 && Number(s) <= 90 },
+  DUOLINGO: { scale: "10-160", valid: (s) => /^\d{2,3}$/.test(s) && Number(s) >= 10 && Number(s) <= 160 },
+  JLPT: { scale: "N5-N1", valid: (s) => /^N[1-5]$/.test(s) },
+};
+
 /**
- * Parse the typed language-test control value "TEST|score|date". Scores must sit on the test's own
- * scale (IELTS 0 to 9 in half bands, TOEFL iBT 0 to 120 whole points). No band is invented.
+ * Parse the typed language-test control value "TEST|score|date". The score must sit on that
+ * test's own scale (see TEST_SCALES). No band, date or score is invented.
  */
 export function testEntryFromAnswer(raw: string): TypedTestEntry | null {
   const [test, scoreRaw, takenOn] = raw.split("|");
   if (!takenOn || !ISO_DATE.test(takenOn)) return null;
+  if (!(test in TEST_SCALES)) return null;
+  const name = test as TypedTestName;
   const score = scoreRaw?.trim() ?? "";
-  if (test === "IELTS") {
-    if (!/^\d(\.[05])?$/.test(score) || Number(score) > 9) return null;
-    return { test, score, scale: "0-9", takenOn };
-  }
-  if (test === "TOEFL_IBT") {
-    if (!/^\d{1,3}$/.test(score) || Number(score) > 120) return null;
-    return { test, score, scale: "0-120", takenOn };
-  }
-  return null;
+  if (!TEST_SCALES[name].valid(score)) return null;
+  return { test: name, score, scale: TEST_SCALES[name].scale, takenOn };
 }
 
 /** AI outputs were written for one scholarship; hide them when another one is in focus. */
