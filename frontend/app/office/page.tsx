@@ -14,7 +14,7 @@ import { PageTransition } from "@/components/PageTransition";
 import { useIsReducedMotion } from "@/components/PostcardArt";
 import { TopBar } from "@/components/TopBar";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
-import { getFallbackMediaForPlan } from "@/lib/scheme-media";
+import { getFallbackMediaForPlan, getSchemePortalScreenshot } from "@/lib/scheme-media";
 import { useTimeTheme } from "@/lib/time-theme";
 import "@/styles/workspace-overhaul.css";
 import {
@@ -53,21 +53,21 @@ const VOYAGE_TIMING_MS = {
 const VOYAGE_STATUS: Record<AppLanguage, (phase: VoyagePhase, destination: string) => string> = {
   en: (phase, dest) =>
     ({
-      docked: "⚓ Moored in Indonesia · the crew is boarding",
-      departing: "⛵ Anchors up, setting sail!",
-      atSea: "🌊 At sea · pick your destination scholarship",
-      crossing: `🧭 Crossing to ${dest}`,
-      arriving: `🏝️ Approaching ${dest}`,
-      arrived: `📍 Arrived in ${dest}`,
+      docked: "Moored in Indonesia · crew boarding",
+      departing: "Setting sail from Indonesia",
+      atSea: "At sea · select your scholarship",
+      crossing: `Sailing to ${dest}`,
+      arriving: `Approaching ${dest}`,
+      arrived: `Docked in ${dest}`,
     })[phase],
   id: (phase, dest) =>
     ({
-      docked: "⚓ Berlabuh di Indonesia · awak kapal naik",
-      departing: "⛵ Angkat jangkar, berlayar!",
-      atSea: "🌊 Di laut lepas · pilih beasiswa tujuan",
-      crossing: `🧭 Menyeberang ke ${dest}`,
-      arriving: `🏝️ Mendekati ${dest}`,
-      arrived: `📍 Tiba di ${dest}`,
+      docked: "Berlabuh di Indonesia · awak naik dek",
+      departing: "Bertolak dari Indonesia",
+      atSea: "Di laut lepas · pilih beasiswa tujuan",
+      crossing: `Berlayar ke ${dest}`,
+      arriving: `Mendekati ${dest}`,
+      arrived: `Berlabuh di ${dest}`,
     })[phase],
 };
 
@@ -80,6 +80,85 @@ const OFFICE_CONTRACT_LABELS = {
   tryAgain: "Try again",
   simulated: "Simulated",
 } as const;
+
+function AnchorIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="4.75" r="2.25" stroke="currentColor" strokeWidth="2.1" />
+      <path
+        d="M8.25 9.5h7.5M12 7v13.2"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <path
+        d="M5.2 13.8C5.2 18.2 8.2 20.4 12 20.4C15.8 20.4 18.8 18.2 18.8 13.8"
+        stroke="currentColor"
+        strokeWidth="2.15"
+        strokeLinecap="round"
+      />
+      <polygon points="5.2,10.8 2.6,14.8 5.2,13.7 7.8,14.8" fill="currentColor" />
+      <polygon points="18.8,10.8 16.2,14.8 18.8,13.7 21.4,14.8" fill="currentColor" />
+    </svg>
+  );
+}
+
+function VoyagePhaseIcon({ phase, size = 16 }: { phase: VoyagePhase; size?: number }) {
+  if (phase === "docked" || phase === "arrived") {
+    return <AnchorIcon size={size} />;
+  }
+  if (phase === "departing" || phase === "crossing") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M11 3.5v13.5"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        <path d="M11 4.5C16.5 6.8 18.5 11.2 17.6 15.2H11V4.5Z" fill="currentColor" />
+        <path d="M9.2 6.8L4.8 15.2H9.2V6.8Z" fill="currentColor" fillOpacity="0.65" />
+        <path d="M3.5 17.5h17l-2.2 3H5.7l-2.2-3Z" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (phase === "arriving") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M9.5 20.5L10.6 9.5h2.8l1.1 11H9.5Z" fill="currentColor" />
+        <path d="M9 9.5h6l-1-3h-4l-1 3Z" fill="currentColor" fillOpacity="0.72" />
+        <path
+          d="M12 4v2.5M6.5 7.5L4.2 6.6M17.5 7.5l2.3-.9M6.5 20.5h11"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M2.5 10.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <path
+        d="M2.5 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 const SCHEME_COVERAGE_HIGHLIGHTS: Readonly<
   Record<string, { en: readonly string[]; id: readonly string[] }>
@@ -235,7 +314,7 @@ const PICKER_COPY: Record<
     radioGroupLabel: "Matching scholarships",
     cta: "Assign to team",
     matchedCount: (n) => `${n} matched`,
-    officialPortal: "Official portal ↗",
+    officialPortal: "Official portal",
     cycleLabel: "Intake cycle",
     degreeLabel: "Degree level",
     readinessLabel: "Rule check",
@@ -259,7 +338,7 @@ const PICKER_COPY: Record<
     radioGroupLabel: "Daftar beasiswa yang cocok",
     cta: "Tugaskan ke tim",
     matchedCount: (n) => `${n} cocok`,
-    officialPortal: "Portal resmi ↗",
+    officialPortal: "Portal resmi",
     cycleLabel: "Siklus pendaftaran",
     degreeLabel: "Jenjang studi",
     readinessLabel: "Cek syarat",
@@ -339,9 +418,19 @@ function buildLocalCandidates(
 
   const candidates: ScholarshipCandidate[] = bundle.schemeChecks.slice(0, 6).map((entry) => {
     const counts = countVerdictsByStatus(entry.check.verdicts);
-    const dest =
-      entry.scheme.destinations.find((d) => d !== "GLOBAL") ??
-      (session.answers.destination !== "ANY" ? session.answers.destination : "ID");
+    const userDest = (session.answers.destination || "").toUpperCase();
+    const hasUserSpecific =
+      Boolean(userDest) && userDest !== "ANY" && userDest !== "ALL" && userDest !== "GLOBAL";
+    const isGlobalDual = entry.scheme.destinations.includes("GLOBAL");
+    const dest = isGlobalDual
+      ? hasUserSpecific
+        ? userDest
+        : session.dossier.plan?.studyLocation === "domestic" &&
+            entry.scheme.destinations.includes("ID")
+          ? "ID"
+          : "GLOBAL"
+      : entry.scheme.destinations.find((d) => d !== "GLOBAL") ??
+        (hasUserSpecific ? userDest : "ID");
     const notMetTotal = counts.not_met + counts.partly;
     const fitNote =
       lang === "id"
@@ -765,7 +854,7 @@ export default function OfficePage() {
             ...(cv.text ? { cvText: cv.text } : {}),
             consent: true,
             lang: runLang,
-            today: "2026-11-20",
+            today: new Date().toISOString().slice(0, 10),
           }),
           signal: controller.signal,
         });
@@ -802,24 +891,30 @@ export default function OfficePage() {
       if (!currentSession) return;
       const cv = getInMemoryCv();
 
-      const validDest =
-        chosenCandidate.destination &&
-        chosenCandidate.destination !== "ANY" &&
-        chosenCandidate.destination !== "GLOBAL"
-          ? chosenCandidate.destination
-          : currentSession.answers.destination;
+      const isWildcardCandidate =
+        !chosenCandidate.destination ||
+        chosenCandidate.destination === "ANY" ||
+        chosenCandidate.destination === "GLOBAL";
+      const validDest = !isWildcardCandidate
+        ? chosenCandidate.destination
+        : currentSession.answers.destination;
 
+      const resolvedStudyLocation: "domestic" | "overseas" = isWildcardCandidate
+        ? currentSession.dossier.plan?.studyLocation ?? "overseas"
+        : validDest === "ID"
+          ? "domestic"
+          : "overseas";
       const updatedAnswers: StartAnswers = {
         ...currentSession.answers,
         destination: validDest,
+        studyLocation: resolvedStudyLocation,
       };
       const updatedDossier = {
         ...currentSession.dossier,
         plan: {
           ...(currentSession.dossier.plan ?? {}),
           level: updatedAnswers.degree === "PhD" ? ("S3" as const) : ("S2" as const),
-          studyLocation:
-            validDest === "ID" ? ("domestic" as const) : ("overseas" as const),
+          studyLocation: resolvedStudyLocation,
         },
       };
 
@@ -855,7 +950,7 @@ export default function OfficePage() {
             ...(cv.text ? { cvText: cv.text } : {}),
             consent: true,
             lang,
-            today: "2026-11-20",
+            today: new Date().toISOString().slice(0, 10),
           }),
           signal: controller.signal,
         });
@@ -988,11 +1083,13 @@ export default function OfficePage() {
     const scheme = getSchemeById(selectedCandidate.schemeId);
     const provider = scheme ? getProviderById(scheme.providerId) : undefined;
     const session = loadActiveRunSession();
+    const portalShot = getSchemePortalScreenshot(selectedCandidate.schemeId);
     const fallbackImages = getFallbackMediaForPlan(
       selectedCandidate.schemeId,
       selectedCandidate.destination,
     );
     const hasSchemeMatchedSessionMedia =
+      !portalShot &&
       session?.focusSchemeId === selectedCandidate.schemeId &&
       Array.isArray(session.mediaImages) &&
       session.mediaImages.length > 0 &&
@@ -1004,7 +1101,7 @@ export default function OfficePage() {
     const bannerCandidates = hasSchemeMatchedSessionMedia
       ? (session?.mediaImages ?? fallbackImages)
       : fallbackImages;
-    const bannerUrl = bannerCandidates[0] ?? "";
+    const bannerUrl = portalShot ?? bannerCandidates[0] ?? "";
 
     const metRules: string[] = [];
     const confirmRules: string[] = [];
@@ -1106,59 +1203,75 @@ export default function OfficePage() {
             destinationCode={voyageTarget?.code ?? null}
             onDeskClick={handleDeskClick}
           />
-          <div className="pc-office-voyage-bar">
-            <p
-              className="pc-office-voyage-status"
-              data-testid="office-voyage-status"
-              data-voyage={voyage}
-              aria-live="polite"
-            >
-              {VOYAGE_STATUS[lang](voyage, voyageTarget?.place ?? "")}
-            </p>
-            {voyage !== "atSea" && voyage !== "arrived" && (
-              <button
-                type="button"
-                className="pc-office-voyage-skip"
-                data-testid="office-skip-animation-btn"
-                onClick={skipAnimation}
+          <div className="pc-office-voyage-bar" data-voyage={voyage}>
+            <div className="pc-office-voyage-strip">
+              <span className="pc-office-voyage-icon" aria-hidden="true">
+                <VoyagePhaseIcon phase={voyage} size={16} />
+              </span>
+              <p
+                className="pc-office-voyage-status"
+                data-testid="office-voyage-status"
+                data-voyage={voyage}
+                aria-live="polite"
               >
-                {lang === "id" ? "Lewati animasi" : OFFICE_CONTRACT_LABELS.skip}
-              </button>
-            )}
+                {VOYAGE_STATUS[lang](voyage, voyageTarget?.place ?? "")}
+              </p>
+              {voyage !== "atSea" && voyage !== "arrived" && (
+                <>
+                  <span className="pc-office-voyage-divider" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="pc-office-voyage-skip"
+                    data-testid="office-skip-animation-btn"
+                    onClick={skipAnimation}
+                  >
+                    {lang === "id" ? "Lewati animasi" : OFFICE_CONTRACT_LABELS.skip}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           {voyage === "arrived" && (
+            <>
+            <div className="ws-arrival-backdrop" aria-hidden="true" />
             <section
               className="ws-arrival"
               data-testid="office-arrival-card"
               aria-labelledby="office-arrival-title"
             >
-              <span className="ws-arrival__badge" aria-hidden="true">
-                ⚓
-              </span>
+              <div className="ws-arrival__icon" aria-hidden="true">
+                <AnchorIcon size={26} />
+              </div>
+
               <h2 className="ws-arrival__title" id="office-arrival-title">
                 {lang === "id"
-                  ? "Sudah sampai di destinasi!"
-                  : "You've reached your destination!"}
+                  ? "Sudah sampai di destinasi"
+                  : "You've reached your destination"}
               </h2>
+
               <p className="ws-arrival__sub">
                 {voyageTarget
                   ? lang === "id"
-                    ? `Kapal berlabuh di ${voyageTarget.place}. Awak kapal sudah menyiapkan rencana ${voyageTarget.scheme} untukmu.`
-                    : `The ship has docked in ${voyageTarget.place}. Your crew has your ${voyageTarget.scheme} plan ready.`
+                    ? `Kapal berlabuh di ${voyageTarget.place}. Rencana ${voyageTarget.scheme} dari tim spesialis sudah siap diperiksa.`
+                    : `Docked in ${voyageTarget.place}. Your ${voyageTarget.scheme} plan is ready to inspect.`
                   : lang === "id"
-                    ? "Awak kapal sudah menyiapkan rencanamu."
-                    : "Your crew has your plan ready."}
+                    ? "Rencana beasiswa dari tim spesialis sudah siap diperiksa."
+                    : "Your scholarship plan is ready to inspect."}
               </p>
-              <button
-                type="button"
-                className="btn btn--primary ws-pill-cta"
-                data-testid="office-open-summary-btn"
-                onClick={() => enterSummaryView("inspector")}
-              >
-                {lang === "id" ? "Lihat hasil" : OFFICE_CONTRACT_LABELS.openResults}
-              </button>
+
+              <div className="ws-arrival__actions">
+                <button
+                  type="button"
+                  className="btn btn--primary ws-arrival__cta"
+                  data-testid="office-open-summary-btn"
+                  onClick={() => enterSummaryView("inspector")}
+                >
+                  {lang === "id" ? "Lihat hasil" : OFFICE_CONTRACT_LABELS.openResults}
+                </button>
+              </div>
             </section>
+            </>
           )}
 
           {officePhase === "selecting" &&

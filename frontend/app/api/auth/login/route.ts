@@ -9,6 +9,7 @@ import {
   clearCookieHeader,
   createAdminSessionCookie,
   createUserSessionCookie,
+  getConfiguredAdminEmail,
   verifyAdminCredentials,
 } from "@/frontend/lib/auth-server";
 import { resetRateLimitKey } from "@/frontend/lib/rate-limit";
@@ -69,9 +70,23 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  // Enforce unified strict admin lockout bucket when an admin email is attempted here
+  const configuredAdminEmail = getConfiguredAdminEmail();
+  if (email.toLowerCase() === configuredAdminEmail) {
+    const adminRateErr = enforceRateLimit(
+      request,
+      "admin-login",
+      5,
+      15 * 60 * 1000,
+      15 * 60 * 1000,
+    );
+    if (adminRateErr) return adminRateErr;
+  }
+
   // Unified login: administrator credentials elevate to /admin directly
   if (verifyAdminCredentials(email, password)) {
     resetRateLimitKey(`auth-login:${getClientIp(request)}`);
+    resetRateLimitKey(`admin-login:${getClientIp(request)}`);
     const normalizedEmail = email.toLowerCase();
     const adminCookie = await createAdminSessionCookie(normalizedEmail, request);
     const headers = new Headers(NO_STORE_HEADERS);

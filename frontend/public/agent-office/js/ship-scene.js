@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { mat, GLOW, B, G, floorTex, floor, bookshelf } from './office-props.js';
 import { PI, T, ROOMS } from './office-map.js';
+import { createWavingFlag, getPennantTexture, setFlagCountry, updateFlagCloth } from './flags.js';
 import { buildVoyage } from './voyage.js';
-import { buildScenery } from './scenery.js';
+import { buildScenery, SKY } from './scenery.js';
 import { HULL, buildHullLoft, halfWidth, keel, sheer, skinAt, waterlineOutline } from './hull.js';
 
 // The agent office dressed as the deck of a mail packet ship. Every spot, desk and
@@ -309,99 +310,394 @@ function buildHull(p) {
   balustrade(p, [STERN - 0.8, ZC - tw], [STERN - 0.8, ZC + tw], sheer(STERN - 0.8));
 }
 
-// A round patch of low-poly sea that fades out at its rim, so the page behind shows
-// through, with a ring of foam hugging the hull.
+// Realistic GLSL ocean shader with multi-directional swells, smooth analytical capillary ripples,
+// Schlick Fresnel sky reflections, sun/moon specular glint path, subsurface crest scatter,
+// hull wake foam, and seamless atmospheric horizon fog fade.
 function buildSea(p, small) {
   const group = new THREE.Group();
   group.userData.keepColor = true;
   p.add(group);
 
-  const n = small ? 72 : 100;
-  const geo = new THREE.PlaneGeometry(440, 440, n, n).rotateX(-PI / 2);
+  const n = small ? 84 : 132;
+  const geo = new THREE.PlaneGeometry(1600, 1600, n, n).rotateX(-PI / 2);
   geo.translate(-14, 0, ZC);
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: SEA_THEMES.night.water,
-    roughness: 0.55,
-    metalness: 0.08,
-    flatShading: true,
-    transparent: false,
+
+  const s0 = SKY.night;
+  const uniforms = {
+    uTime: { value: 0 },
+    uTravel: { value: 0 },
+    uDeepColor: { value: new THREE.Color(s0.seaDeep) },
+    uMidColor: { value: new THREE.Color(s0.seaMid) },
+    uScatterColor: { value: new THREE.Color(s0.seaScatter) },
+    uSkyColor: { value: new THREE.Color(s0.horizon) },
+    uSpecColor: { value: new THREE.Color(s0.seaSpec) },
+    uFogColor: { value: new THREE.Color(s0.fog) },
+    uSunDir: { value: new THREE.Vector3(...s0.sunDir).normalize() },
+    uFogDensity: { value: 0.00072 },
+    uCenter: { value: new THREE.Vector2(-14, ZC) },
+  };
+
+  const waterMat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uTravel;
+      uniform vec2 uCenter;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vWaveH;
+
+      float waveHeight(vec2 xz) {
+        float r = length(xz - uCenter);
+        float k = clamp((r - 220.0) / 520.0, 0.0, 1.0);
+        float fade = 1.0 - k * k * (3.0 - 2.0 * k);
+        float x = xz.x - uTravel;
+        float z = xz.y;
+        float w1 = sin(x * 0.082 + uTime * 1.08) * 0.44;
+        float w2 = sin(z * 0.115 - uTime * 1.32) * 0.32;
+        float w3 = sin((x * 0.72 + z * 0.68) * 0.19 + uTime * 2.05) * 0.18;
+        float w4 = cos((x * 0.45 - z * 0.89) * 0.28 - uTime * 2.65) * 0.10;
+        return fade * (w1 + w2 + w3 + w4);
+      }
+
+      void main() {
+        vec3 pos = position;
+        vec4 wp0 = modelMatrix * vec4(pos, 1.0);
+        float h = waveHeight(wp0.xz);
+        pos.y += h;
+
+        // Finite-difference smooth macro normal
+        float eps = 1.25;
+        float hx = waveHeight(wp0.xz + vec2(eps, 0.0));
+        float hz = waveHeight(wp0.xz + vec2(0.0, eps));
+        vNormal = normalize(vec3(h - hx, eps, h - hz));
+        vWaveH = h;
+
+        vec4 wp = modelMatrix * vec4(pos, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uTravel;
+      uniform vec3 uDeepColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uScatterColor;
+      uniform vec3 uSkyColor;
+      uniform vec3 uSpecColor;
+      uniform vec3 uFogColor;
+      uniform vec3 uSunDir;
+      uniform float uFogDensity;
+      uniform vec2 uCenter;
+
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vWaveH;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      float rippleHeight(vec2 p) {
+        vec2 p1 = p * 0.24 + vec2(-uTime * 0.42, uTime * 0.28);
+        vec2 p2 = p * 0.56 + vec2(uTime * 0.35, -uTime * 0.52);
+        vec2 p3 = p * 1.15 + vec2(-uTime * 0.72, -uTime * 0.44);
+        return vnoise(p1) * 0.52 + vnoise(p2) * 0.32 + vnoise(p3) * 0.16;
+      }
+
+      void main() {
+        vec2 flowXZ = vec2(vWorldPos.x - uTravel, vWorldPos.z);
+        float distCam = length(cameraPosition - vWorldPos);
+        float rippleFade = 1.0 - smoothstep(140.0, 780.0, distCam);
+
+        // Multi-octave animated capillary ripple normal perturbation
+        float e = 0.45;
+        float r0 = rippleHeight(flowXZ);
+        float rx = rippleHeight(flowXZ + vec2(e, 0.0));
+        float rz = rippleHeight(flowXZ + vec2(0.0, e));
+        vec3 rippleN = normalize(vec3((r0 - rx) * 0.58 * rippleFade, 1.0, (r0 - rz) * 0.58 * rippleFade));
+        vec3 N = normalize(vNormal + vec3(rippleN.x, 0.0, rippleN.z));
+
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 L = normalize(uSunDir);
+
+        // Physical Schlick Fresnel
+        float NoV = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = 0.04 + 0.96 * pow(1.0 - NoV, 4.2);
+
+        // Deep-to-mid water body + backlit subsurface teal scatter on wave crests
+        float crest = smoothstep(-0.35, 0.72, vWaveH);
+        vec3 waterCol = mix(uDeepColor, uMidColor, crest * 0.7 + (1.0 - NoV) * 0.25);
+        float sss = pow(max(dot(V, -L + N * 0.45), 0.0), 3.0) * crest;
+        waterCol += uScatterColor * sss * 0.52;
+
+        // Sky reflection blended by Fresnel
+        vec3 col = mix(waterCol, uSkyColor * 0.92, clamp(fresnel * 0.85, 0.0, 0.88));
+
+        // Crisp sun/moon specular glint path across water ripples
+        vec3 H = normalize(L + V);
+        float specSharp = pow(max(dot(N, H), 0.0), 140.0) * 1.45;
+        float specBroad = pow(max(dot(N, H), 0.0), 22.0) * 0.24;
+        col += uSpecColor * (specSharp + specBroad);
+
+        // Subtle organic crest foam lacing
+        float foamNoise = vnoise(flowXZ * 0.42 + vec2(uTime * 0.2, -uTime * 0.15));
+        float crestFoam = smoothstep(0.62, 0.92, vWaveH + foamNoise * 0.36) * rippleFade * 0.22;
+        col = mix(col, mix(uSkyColor, vec3(0.95, 0.97, 1.0), 0.65), crestFoam);
+
+        // Seamless exponential atmospheric horizon fog matching scenery FogExp2
+        float fogFactor = 1.0 - exp(-pow(distCam * uFogDensity, 2.0));
+        col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
   });
+
   const water = new THREE.Mesh(geo, waterMat);
   water.position.y = WATER_Y;
+  water.receiveShadow = false;
   group.add(water);
 
-  const foamShape = toShape(waterlineOutline(WATER_Y, 2.6));
-  foamShape.holes.push(new THREE.Path(waterlineOutline(WATER_Y, -0.3).map(([x, z]) => new THREE.Vector2(x, z))));
-  const foamMat = new THREE.MeshBasicMaterial({ color: SEA_THEMES.night.foam, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  // Soft animated hull waterline foam collar
+  const foamShape = toShape(waterlineOutline(WATER_Y, 2.9));
+  foamShape.holes.push(new THREE.Path(waterlineOutline(WATER_Y, -0.35).map(([x, z]) => new THREE.Vector2(x, z))));
+  const foamMat = new THREE.MeshBasicMaterial({
+    color: SEA_THEMES.night.foam,
+    transparent: true,
+    opacity: 0.38,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
   const foam = new THREE.Mesh(new THREE.ShapeGeometry(foamShape, 1).rotateX(PI / 2), foamMat);
-  foam.position.y = WATER_Y + 0.45;
+  foam.position.y = WATER_Y + 0.42;
   group.add(foam);
 
-  return { water, geo, base: geo.attributes.position.array.slice(), waterMat, foamMat };
+  return { water, uniforms, waterMat, foamMat };
 }
 
 // Height of the swell at a point of the sea (relative to the water line). `travel`:
 // how far the ship has sailed; the swell slides astern by that much.
-// The swell dies away in a circle round the ship, so the faceted sea melts into the
-// flat open sea with no square edge.
-const SWELL_R = [120, 205];
-
 export function waveAt(x0, z, t, travel = 0) {
   const r = Math.hypot(x0 + 14, z - ZC);
-  if (r >= SWELL_R[1]) return 0;
-  const k = Math.min(1, Math.max(0, (r - SWELL_R[0]) / (SWELL_R[1] - SWELL_R[0])));
+  const k = Math.min(1, Math.max(0, (r - 220) / 520));
   const fade = 1 - k * k * (3 - 2 * k);
   const x = x0 - travel;
-  return fade * (Math.sin(x * 0.085 + t * 1.05) * 0.42 + Math.sin(z * 0.12 - t * 1.35) * 0.32 + Math.sin((x + z) * 0.2 + t * 2.1) * 0.16);
+  return (
+    fade *
+    (Math.sin(x * 0.082 + t * 1.08) * 0.44 +
+      Math.sin(z * 0.115 - t * 1.32) * 0.32 +
+      Math.sin((x * 0.72 + z * 0.68) * 0.19 + t * 2.05) * 0.18 +
+      Math.cos((x * 0.45 - z * 0.89) * 0.28 - t * 2.65) * 0.1)
+  );
 }
 
 function updateSea(sea, t, travel = 0) {
-  const pos = sea.geo.attributes.position.array;
-  const b = sea.base;
-  for (let i = 0; i < pos.length; i += 3) pos[i + 1] = waveAt(b[i], b[i + 2], t, travel);
-  sea.geo.attributes.position.needsUpdate = true;
-  sea.foamMat.opacity = 0.34 + Math.sin(t * 1.6) * 0.1;
+  sea.uniforms.uTime.value = t;
+  sea.uniforms.uTravel.value = travel;
+  sea.foamMat.opacity = 0.28 + Math.sin(t * 1.6) * 0.09;
 }
 
 // ---------------------------------------------------------------------------
 // Masts, sails, flags and rigging
 // ---------------------------------------------------------------------------
+// High-DPI woven linen sailcloth canvas texture with stitched vertical panel seams,
+// horizontal reef bands, tied reef-point cords, corner clew patches, and weathered shading.
 function sailTexture() {
+  const W = 512;
+  const H = 512;
   const cv = document.createElement('canvas');
-  cv.width = cv.height = 128;
+  cv.width = W;
+  cv.height = H;
   const x = cv.getContext('2d');
-  x.fillStyle = '#ffffff';
-  x.fillRect(0, 0, 128, 128);
-  x.fillStyle = 'rgba(120,90,50,.16)';
-  for (let i = 1; i < 6; i++) x.fillRect((i * 128) / 6, 0, 1.5, 128);
-  x.fillStyle = 'rgba(120,90,50,.22)';
-  x.fillRect(0, 0, 128, 5);
-  x.fillRect(0, 123, 128, 5);
-  return new THREE.CanvasTexture(cv);
+
+  // Natural unbleached linen base with subtle top-to-bottom weathered sail shading
+  const baseGrad = x.createLinearGradient(0, 0, 0, H);
+  baseGrad.addColorStop(0, '#EBE2CE');
+  baseGrad.addColorStop(0.22, '#F7F1E2');
+  baseGrad.addColorStop(0.76, '#F2E9D5');
+  baseGrad.addColorStop(1, '#DFD1B6');
+  x.fillStyle = baseGrad;
+  x.fillRect(0, 0, W, H);
+
+  // Fine woven linen cross-grain
+  x.fillStyle = 'rgba(110, 86, 54, 0.035)';
+  for (let py = 0; py < H; py += 4) x.fillRect(0, py, W, 1);
+  for (let px = 0; px < W; px += 6) x.fillRect(px, 0, 1, H);
+
+  // Vertical stitched cloth panels (tabling seams)
+  const panels = 8;
+  for (let i = 1; i < panels; i++) {
+    const sx = (i * W) / panels;
+    x.fillStyle = 'rgba(115, 86, 48, 0.22)';
+    x.fillRect(sx - 1.5, 0, 3, H);
+    x.strokeStyle = 'rgba(92, 66, 36, 0.26)';
+    x.lineWidth = 1;
+    x.setLineDash([4, 4]);
+    x.beginPath();
+    x.moveTo(sx - 4, 0);
+    x.lineTo(sx - 4, H);
+    x.moveTo(sx + 4, 0);
+    x.lineTo(sx + 4, H);
+    x.stroke();
+    x.setLineDash([]);
+  }
+
+  // Two horizontal reef bands with hanging tied reef-point cords
+  for (const ry of [H * 0.34, H * 0.66]) {
+    x.fillStyle = 'rgba(122, 92, 54, 0.22)';
+    x.fillRect(0, ry - 4, W, 8);
+    x.fillStyle = 'rgba(72, 52, 30, 0.45)';
+    for (let i = 0; i < panels; i++) {
+      const rx = ((i + 0.5) * W) / panels;
+      x.fillRect(rx - 1, ry + 2, 2, 16);
+    }
+  }
+
+  // Heavy rope-sewn perimeter tabling & reinforced clew corner patches
+  x.strokeStyle = 'rgba(104, 76, 42, 0.34)';
+  x.lineWidth = 10;
+  x.strokeRect(5, 5, W - 10, H - 10);
+
+  x.fillStyle = 'rgba(130, 98, 60, 0.24)';
+  const patch = 46;
+  x.fillRect(0, 0, patch, patch);
+  x.fillRect(W - patch, 0, patch, patch);
+  x.fillRect(0, H - patch, patch, patch);
+  x.fillRect(W - patch, H - patch, patch, patch);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
 }
 
 let sailMat = null;
 
-// A square sail hanging from a yard at the group's origin: built in the yard's plane
-// (across the ship) and billowing toward the bow.
+// A realistic trapezoidal tall-ship square sail with curved foot roach arch,
+// deep billowing catenary belly, and multi-harmonic wind cloth motion.
 function squareSail(p, w, h, bulge) {
-  sailMat ??= new THREE.MeshStandardMaterial({ color: P.sail, map: sailTexture(), roughness: 0.9, side: THREE.DoubleSide });
-  const geo = new THREE.PlaneGeometry(w, h, 10, 6).translate(0, -h / 2, 0).rotateY(PI / 2);
+  sailMat ??= new THREE.MeshStandardMaterial({
+    color: '#FFFDF7',
+    map: sailTexture(),
+    roughness: 0.86,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+  const geo = new THREE.PlaneGeometry(w, h, 24, 16).translate(0, -h / 2, 0).rotateY(PI / 2);
+  const pos = geo.attributes.position.array;
+  const vertCount = pos.length / 3;
+  // Precompute static per-vertex cloth envelopes (u, vv, across, down) once to avoid per-frame Math.pow
+  const uvParams = new Float32Array(vertCount * 4);
+  for (let i = 0, idx = 0; i < pos.length; i += 3, idx += 4) {
+    const u = Math.max(0, Math.min(1, (pos[i + 2] + w / 2) / w));
+    const vv = Math.max(0, Math.min(1, -pos[i + 1] / h));
+    uvParams[idx] = u;
+    uvParams[idx + 1] = vv;
+    uvParams[idx + 2] = Math.pow(Math.sin(u * PI), 0.78);
+    uvParams[idx + 3] = Math.pow(Math.sin(vv * PI * 0.86), 0.72);
+    // Authentic tall-ship trapezoidal cut (slightly narrower at head, broader at foot)
+    pos[i + 2] *= 0.94 + 0.12 * vv;
+    // Graceful upward arch cut along the bottom foot (roach)
+    pos[i + 1] += Math.sin(u * PI) * h * 0.13 * vv * vv;
+  }
+  geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, sailMat);
   m.castShadow = true;
+  m.receiveShadow = true;
   p.add(m);
-  return { kind: 'sail', mesh: m, geo, base: geo.attributes.position.array.slice(), w, h, bulge, phase: Math.random() * 6 };
+  return {
+    kind: 'sail',
+    mesh: m,
+    geo,
+    base: pos.slice(),
+    uvParams,
+    w,
+    h,
+    bulge: bulge * 1.85,
+    phase: Math.random() * PI * 2,
+  };
 }
 
-function flag(p, w, h, material, taper = false) {
-  const geo = new THREE.PlaneGeometry(w, h, 12, 2).translate(w / 2, 0, 0);
-  if (taper) {
-    const a = geo.attributes.position.array;
-    for (let i = 0; i < a.length; i += 3) a[i + 1] *= 1 - (a[i] / w) * 0.85;
+// Subdivided curved billowing bow jib / staysail (replaces flat 3-vertex triangle).
+function buildJibSail(p, topPt, bowPt, clewPt) {
+  const segS = 18;
+  const segR = 12;
+  const verts = [];
+  const uvs = [];
+  const params = [];
+  const indices = [];
+
+  for (let is = 0; is <= segS; is++) {
+    const s = is / segS; // 0 = head (mast top), 1 = foot edge
+    const lx = topPt[0] + (bowPt[0] - topPt[0]) * s;
+    const ly = topPt[1] + (bowPt[1] - topPt[1]) * s;
+    const lz = topPt[2] + (bowPt[2] - topPt[2]) * s;
+
+    // Slight graceful hollow along trailing leech edge
+    const leechHollow = Math.sin(s * PI) * 0.9;
+    const tx = topPt[0] + (clewPt[0] - topPt[0]) * s - leechHollow;
+    const ty = topPt[1] + (clewPt[1] - topPt[1]) * s + leechHollow * 0.35;
+    const tz = topPt[2] + (clewPt[2] - topPt[2]) * s;
+
+    for (let ir = 0; ir <= segR; ir++) {
+      const r = ir / segR; // 0 = forestay luff, 1 = trailing leech
+      // Foot edge arches slightly upward near center for natural sail cut
+      const footArch = s * s * Math.sin(r * PI) * 0.85;
+      const x = lx + (tx - lx) * r;
+      const y = ly + (ty - ly) * r + footArch;
+      const z = lz + (tz - lz) * r;
+      verts.push(x, y, z);
+      uvs.push(r * s, 1 - s);
+      params.push(s, r, Math.sin(s * PI) * Math.pow(Math.sin(r * PI), 0.85));
+    }
   }
-  const m = new THREE.Mesh(geo, material);
-  p.add(m);
-  return { kind: 'flag', geo, base: geo.attributes.position.array.slice(), w, phase: Math.random() * 6 };
+
+  for (let is = 0; is < segS; is++) {
+    for (let ir = 0; ir < segR; ir++) {
+      const a = is * (segR + 1) + ir;
+      const b = a + 1;
+      const c = a + (segR + 1);
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  const mesh = new THREE.Mesh(geo, sailMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  p.add(mesh);
+
+  return {
+    kind: 'jib',
+    mesh,
+    geo,
+    base: new Float32Array(verts),
+    params,
+    phase: 1.4,
+  };
 }
 
 function mast(p, x, z, o) {
@@ -425,27 +721,28 @@ function mast(p, x, z, o) {
     });
   }
   cyl(p, 0.42, 0.42, 0.5, P.brass, x, height, z, 12, false);
-  const pole = G(p, x, z, PI, height + 0.3); // streams toward the bow, with the wind
-  const flags = pennant ? [flag(pole, 6.5, 1.2, mat(pennant, { side: THREE.DoubleSide }), true)] : [];
+  const pole = G(p, x, z, PI, height + 0.35); // streams toward the bow, with the wind
+  const flags = [];
+  if (pennant) {
+    const pMat = new THREE.MeshStandardMaterial({
+      map: getPennantTexture(pennant, '#E8C56A'),
+      roughness: 0.72,
+      metalness: 0.04,
+      side: THREE.DoubleSide,
+    });
+    flags.push(
+      createWavingFlag(pole, 7.6, 1.55, pMat, {
+        swallowtail: true,
+        segX: 20,
+        segY: 8,
+        waveAmp: 0.62,
+      }),
+    );
+  }
   return { sails, flags, top: [x, height, z] };
 }
 
 const INDONESIA_RED = '#CE1126';
-
-function ensignMaterial() {
-  const cv = document.createElement('canvas');
-  cv.width = 128;
-  cv.height = 80;
-  const x = cv.getContext('2d');
-  // Sang Merah Putih: red over white, a 2:3 flag.
-  x.fillStyle = INDONESIA_RED;
-  x.fillRect(0, 0, 128, 40);
-  x.fillStyle = '#FFFFFF';
-  x.fillRect(0, 40, 128, 40);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.85 });
-}
 
 function rigging(p, masts, bowsprit) {
   const pts = [];
@@ -1044,9 +1341,16 @@ export function buildShip(root, map, { small = false, world = root } = {}) {
   dome.position.set(60.5, sheer(60.5) + 3, -2.2);
   root.add(dome);
   const staff = G(root, STERN - 2, ZC, 0, sheer(STERN - 2) + 2.6);
-  cyl(staff, 0.13, 0.16, 11, P.woodD, 0, 0, 0, 8);
-  const ensignPole = G(staff, 0, 0, PI, 9.4);
-  const ensign = flag(ensignPole, 4.8, 3, ensignMaterial());
+  cyl(staff, 0.14, 0.19, 12.2, P.woodD, 0, 0, 0, 10);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), mat(P.brass, { metalness: 0.55, roughness: 0.35 }));
+  finial.position.y = 12.35;
+  staff.add(finial);
+  const ensignPole = G(staff, 0, 0, PI, 10.1);
+  const ensign = createWavingFlag(ensignPole, 6.2, 3.9, 'ID', {
+    segX: 24,
+    segY: 14,
+    waveAmp: 0.72,
+  });
   [1, -1].forEach((s) => lantern(root, STERN - 2.6, sheer(STERN - 2.6) + 2.5, ZC + s * (halfWidth(STERN - 2.6) - 1.6), 1.3));
   const sl = new THREE.PointLight('#FFC27A', 34, 26, 2);
   sl.position.set(62, sheer(62) + 7, ZC);
@@ -1092,21 +1396,26 @@ export function buildShip(root, map, { small = false, world = root } = {}) {
 
   // Three masts, square-rigged, with the crow's nest on the main.
   const masts = [
-    mast(root, -42.5, -0.7, { height: 31, lower: [17.5, 17, 7], upper: [26.5, 13, 6], brace: -0.6, pennant: '#FFFFFF' }),
+    mast(root, -42.5, -0.7, { height: 31, lower: [17.5, 17, 7], upper: [26.5, 13, 6], brace: -0.6, pennant: '#1B3A66' }),
     mast(root, -16.5, -0.7, { height: 35, lower: [19, 21, 8], upper: [29.5, 16, 7.2], brace: -0.6, nest: true, pennant: INDONESIA_RED }),
     mast(root, 9.5, -0.7, { height: 30, lower: [17, 16, 6.5], upper: [25.5, 12, 5.6], brace: -0.6, pennant: INDONESIA_RED }),
   ];
-  const jibGeo = new THREE.BufferGeometry();
+
+  // Destination courtesy flag flying crisply on the mainmast yardarm (updates dynamically per scholarship destination)
+  const courtesyMount = G(root, -16.5, -0.7, PI, 32.3);
+  const courtesyFlag = createWavingFlag(courtesyMount, 4.9, 3.1, 'ID', {
+    segX: 22,
+    segY: 12,
+    waveAmp: 0.62,
+  });
+
   const jibTop = [masts[0].top[0] - 0.6, masts[0].top[1] - 2, ZC];
-  jibGeo.setAttribute('position', new THREE.Float32BufferAttribute([...jibTop, ...bowTip, bowTip[0] + 16, sheer(bowTip[0] + 16) + 3, ZC], 3));
-  jibGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0.5, 1, 0, 0, 1, 0], 2));
-  jibGeo.computeVertexNormals();
-  const jib = new THREE.Mesh(jibGeo, sailMat);
-  jib.castShadow = true;
-  root.add(jib);
+  const jibClew = [bowTip[0] + 18, sheer(bowTip[0] + 18) + 3.8, ZC];
+  const jibObj = buildJibSail(root, jibTop, bowTip, jibClew);
+  const jib = jibObj.mesh;
   rigging(root, masts, bowTip);
 
-  const animated = [...masts.flatMap((m) => [...m.sails, ...m.flags]), ensign];
+  const animated = [...masts.flatMap((m) => [...m.sails, ...m.flags]), jibObj, ensign, courtesyFlag];
 
   // Smoke from the galley chimney.
   const smoke = [];
@@ -1129,7 +1438,14 @@ export function buildShip(root, map, { small = false, world = root } = {}) {
   // The voyage: home and destination islands, passing buoys, the wake.
   const voyage = buildVoyage(world, { gangwayX: GANGWAY_X, hullBackZ: ZC - HB, sternX: STERN, zc: ZC, waterY: WATER_Y });
   out.dockSpots = voyage.dockSpots;
-  out.setVoyage = voyage.set;
+  out.setVoyage = (phase, opts = {}) => {
+    if (opts && typeof opts.code === 'string' && opts.code.trim()) {
+      setFlagCountry(courtesyFlag, opts.code);
+    } else if (phase === 'docked') {
+      setFlagCountry(courtesyFlag, 'ID');
+    }
+    return voyage.set(phase, opts);
+  };
 
   // Sky, horizon, far mountains, clouds, and the spray and foam that show speed.
   const scenery = buildScenery(world, { zc: ZC, waterY: WATER_Y, bowX: TIP, sternX: STERN, halfBeam: HB, waveAt, small });
@@ -1139,15 +1455,26 @@ export function buildShip(root, map, { small = false, world = root } = {}) {
   // Returns the sky background and fog for the scene.
   out.setSea = (themeId) => {
     const s = SEA_THEMES[themeId] ?? SEA_THEMES.night;
-    sea.waterMat.color.set(s.water);
+    const skyResult = scenery.setTheme(themeId);
+    const pal = skyResult.palette ?? SKY.night;
+    sea.uniforms.uDeepColor.value.set(pal.seaDeep);
+    sea.uniforms.uMidColor.value.set(pal.seaMid);
+    sea.uniforms.uScatterColor.value.set(pal.seaScatter);
+    sea.uniforms.uSkyColor.value.set(pal.horizon);
+    sea.uniforms.uSpecColor.value.set(pal.seaSpec);
+    sea.uniforms.uFogColor.value.set(pal.fog);
+    sea.uniforms.uSunDir.value.set(...pal.sunDir).normalize();
+    sea.uniforms.uFogDensity.value = skyResult.fog.density;
     sea.foamMat.color.set(s.foam);
     smoke.forEach(({ m }) => m.material.color.set(s.smoke));
     gullGroup.visible = s.gulls;
     lampScale = s.lamps;
     out.lamps.forEach((l) => { l.light.intensity = l.base * lampScale; });
     voyage.setTheme(themeId === 'evening' || themeId === 'night', s.lamps);
-    return scenery.setTheme(themeId, s.water);
+    return skyResult;
   };
+
+  let lastReducedClothSig = null;
 
   // `reduced`: hold everything still and jump the voyage straight to each phase's end.
   // Returns how fast the ship is going, so the caller can rock it on the swell.
@@ -1158,26 +1485,60 @@ export function buildShip(root, map, { small = false, world = root } = {}) {
     scenery.update(clockT, v.travel, reduced ? 0 : v.speed, reduced);
     jib.visible = v.sails > 0.3;
     for (const an of out.anchors) an.position.y = -4 - v.anchor * 12.5;
-    for (const a of animated) {
-      const pos = a.geo.attributes.position.array;
-      const b = a.base;
-      if (a.kind === 'sail') {
-        // Furled sails roll up under their yard; set sails fill with wind.
-        a.mesh.scale.y = 0.1 + 0.9 * v.sails;
-        for (let i = 0; i < pos.length; i += 3) {
-          const u = (b[i + 2] + a.w / 2) / a.w;
-          const vv = -b[i + 1] / a.h;
-          const gust = 1 + Math.sin(t * 1.6 + a.phase + u * 2.4) * 0.08;
-          pos[i] = -a.bulge * v.sails * Math.sin(u * PI) * (0.45 + 0.55 * vv) * gust;
-        }
-      } else {
-        for (let i = 0; i < pos.length; i += 3) {
-          const u = b[i] / a.w;
-          pos[i + 2] = Math.sin(u * 5 - t * 6 + a.phase) * 0.45 * u;
+    const windStrength = 0.45 + Math.min(1, v.speed / 16) * 0.95;
+    const clothSig = reduced ? `${v.sails.toFixed(3)}|${v.speed.toFixed(2)}` : null;
+    const skipCloth = Boolean(reduced && clothSig === lastReducedClothSig);
+    if (reduced) lastReducedClothSig = clothSig;
+    else lastReducedClothSig = null;
+
+    if (!skipCloth) {
+      for (const a of animated) {
+        if (a.kind === 'sail') {
+          const pos = a.geo.attributes.position.array;
+          const b = a.base;
+          // Furled sails roll cleanly against their yard; set sails swell with full wind belly.
+          const fill = Math.max(0.08, v.sails);
+          a.mesh.scale.y = 0.1 + 0.9 * v.sails;
+          for (let i = 0, idx = 0; i < pos.length; i += 3, idx += 4) {
+            const u = a.uvParams[idx];
+            const vv = a.uvParams[idx + 1];
+            const across = a.uvParams[idx + 2];
+            const down = a.uvParams[idx + 3];
+            const breathe = 1 + Math.sin(t * 1.45 + a.phase + u * 2.1) * 0.11;
+            const ripple = Math.sin(u * 9.0 - t * (3.8 + windStrength * 2.4) + vv * 3.2 + a.phase) * 0.22 * windStrength;
+            const edgeFlutter = (1 - across) * vv * Math.sin(t * 6.5 + vv * 8.0 + a.phase) * 0.18 * fill;
+            const belly = -a.bulge * fill * across * down * breathe + (ripple * across * vv + edgeFlutter) * fill;
+            pos[i] = b[i] + belly;
+            // Gentle vertical lift along lower belly as canvas catches the wind
+            pos[i + 1] = b[i + 1] + Math.abs(belly) * 0.09 * vv;
+          }
+          a.geo.attributes.position.needsUpdate = true;
+          a.geo.computeVertexNormals();
+        } else if (a.kind === 'jib') {
+          if (jib.visible) {
+            const pos = a.geo.attributes.position.array;
+            const b = a.base;
+            const pr = a.params;
+            const fill = Math.max(0.15, v.sails);
+            for (let idx = 0, i = 0; i < pos.length; i += 3, idx += 3) {
+              const s = pr[idx];
+              const r = pr[idx + 1];
+              const bellyEnv = pr[idx + 2];
+              const gust = 1 + Math.sin(t * 1.7 + s * 2.8 + a.phase) * 0.14;
+              const luffWave = Math.sin(s * 10.0 - t * (4.8 + windStrength * 2.6) + r * 4.0) * 0.28 * r * s;
+              const leechFlutter = r * r * Math.sin(t * 7.8 + s * 9.0) * 0.22 * Math.sin(s * PI);
+              const zPush = (4.1 * bellyEnv * gust + luffWave + leechFlutter) * fill;
+              pos[i] = b[i] - Math.abs(zPush) * 0.08 * r;
+              pos[i + 1] = b[i + 1] + Math.abs(zPush) * 0.05 * s;
+              pos[i + 2] = b[i + 2] + zPush;
+            }
+            a.geo.attributes.position.needsUpdate = true;
+            a.geo.computeVertexNormals();
+          }
+        } else {
+          updateFlagCloth(a, reduced ? 0.45 : t, windStrength);
         }
       }
-      a.geo.attributes.position.needsUpdate = true;
-      a.geo.computeVertexNormals();
     }
     if (out.wheel) out.wheel.rotation.z = Math.sin(t * 0.35) * 0.45;
     for (const s of smoke) {

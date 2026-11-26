@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   SWARM_CREW,
+  inferRuleSwarmField,
+  normalizeSwarmField,
   planCursorSwarm,
   sampleCursor,
   selectionLabel,
@@ -89,5 +91,43 @@ describe("cursor swarm helpers", () => {
 
   it("sends fewer cursors on a phone", () => {
     expect(swarmCursorCount(390)).toBeLessThan(swarmCursorCount(1440));
+  });
+
+  it("classifies scholarship rules to exact dossier fields so GPA never hits degree-age or citizenship", () => {
+    expect(
+      inferRuleSwarmField({
+        id: "lpdp-share-gpa-s2",
+        area: "academic_standing",
+        params: { type: "number_min", field: "degree.gpa", min: 3.0 },
+      }),
+    ).toBe("degree.gpa");
+
+    expect(
+      inferRuleSwarmField({
+        id: "chev-degree-age",
+        area: "academic_standing",
+        params: { type: "date_before", field: "degree.completedOn" },
+      }),
+    ).toBe("degree.completedOn");
+
+    expect(
+      inferRuleSwarmField({
+        id: "lpdp-share-english-ln",
+        area: "tests",
+        params: { type: "test_requirement" },
+      }),
+    ).toBe("tests");
+
+    expect(
+      inferRuleSwarmField({
+        id: "chev-work-hours",
+        area: "experience",
+        params: { type: "hours_calculator" },
+      }),
+    ).toBe("work");
+
+    expect(normalizeSwarmField("dateOfBirth")).toBe("birthDate");
+    expect(normalizeSwarmField("degree.gpa")).toBe("degree.gpa");
+    expect(normalizeSwarmField("englishScore")).toBe("tests");
   });
 });

@@ -13,6 +13,7 @@ import {
   getInMemoryCv,
   isTabAgentId,
   loadActiveRunSession,
+  markActiveRunTab,
   saveActiveRunSession,
   type ActiveRunSession,
   type TabAgentId,
@@ -99,14 +100,15 @@ export default function OfficeAgentDetailPage() {
               cvText={cv.text}
               cvPageCount={cv.pageCount || session.cvMeta.pageCount}
               onTabChangeUrl={(nextTab) => {
-                const updated: ActiveRunSession = {
-                  ...session,
-                  stage: "summary",
-                  lastTab: nextTab,
-                };
-                saveActiveRunSession(updated);
-                setSession(updated);
-                router.replace(`/office/${nextTab}`, { scroll: false });
+                // Read the latest saved run: the workspace may have saved answers since `session`.
+                const updated = markActiveRunTab(nextTab);
+                if (updated) setSession(updated);
+                // Keep the dynamic route mounted so tab-pill & panel animations play smoothly.
+                if (typeof window !== "undefined") {
+                  window.history.replaceState(null, "", `/office/${nextTab}`);
+                } else {
+                  router.replace(`/office/${nextTab}`, { scroll: false });
+                }
               }}
             />
           )}

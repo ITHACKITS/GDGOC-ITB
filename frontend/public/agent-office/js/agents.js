@@ -81,6 +81,7 @@ export function softBox(w, h, d) {
   s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0);
   const g = new THREE.ExtrudeGeometry(s, { depth: sd, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 3 });
   g.translate(0, 0, -sd / 2);
+  g.userData.shared = true;
   geoCache.set(key, g);
   return g;
 }

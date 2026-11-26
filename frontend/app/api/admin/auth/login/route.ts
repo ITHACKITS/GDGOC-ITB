@@ -5,10 +5,12 @@ import {
   verifySameOrigin,
 } from "@/frontend/lib/api-security";
 import {
+  clearCookieHeader,
   createAdminSessionCookie,
   verifyAdminCredentials,
 } from "@/frontend/lib/auth-server";
 import { resetRateLimitKey } from "@/frontend/lib/rate-limit";
+import { USER_SESSION_COOKIE } from "@/frontend/lib/session-token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -85,6 +87,7 @@ export async function POST(request: Request): Promise<Response> {
   const adminCookie = await createAdminSessionCookie(email.toLowerCase(), request);
   const headers = new Headers(NO_STORE_HEADERS);
   headers.append("Set-Cookie", adminCookie);
+  headers.append("Set-Cookie", clearCookieHeader(USER_SESSION_COOKIE, "Lax", request));
 
   return Response.json(
     {

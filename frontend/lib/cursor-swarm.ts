@@ -50,13 +50,78 @@ export function swarmCursorCount(viewportWidth: number): number {
   return viewportWidth < 768 ? 7 : 14;
 }
 
+// Normalize any dossier/chat field name to its canonical DOM `data-swarm-field` token.
+export function normalizeSwarmField(field: string | undefined): string | undefined {
+  if (!field) return undefined;
+  const trimmed = field.trim();
+  if (!trimmed) return undefined;
+  if (trimmed === "dateOfBirth" || trimmed === "birthDate") return "birthDate";
+  if (trimmed === "degree.gpa" || trimmed === "gpa") return "degree.gpa";
+  if (trimmed === "tests" || trimmed === "englishScore" || trimmed.startsWith("tests.")) return "tests";
+  if (trimmed === "work" || trimmed.startsWith("work")) return "work";
+  if (trimmed === "focusScheme" || trimmed === "focusSchemeId" || trimmed === "scheme") return "focusScheme";
+  return trimmed;
+}
+
+// Classify a scholarship rule into the exact dossier field it evaluates so GPA edits
+// target only GPA rules, IELTS edits target only language-test rules, etc.
+export function inferRuleSwarmField(
+  rule:
+    | {
+        id: string;
+        area?: string;
+        params?: Record<string, unknown>;
+      }
+    | undefined,
+): string | undefined {
+  if (!rule) return undefined;
+  const id = rule.id.toLowerCase();
+  const params = rule.params ?? {};
+  const pType = typeof params.type === "string" ? params.type.toLowerCase() : "";
+  const pField = typeof params.field === "string" ? params.field : "";
+
+  if (pField === "degree.gpa" || pType === "number_min" || id.includes("gpa")) {
+    return "degree.gpa";
+  }
+  if (
+    rule.area === "tests" ||
+    pType === "test_requirement" ||
+    pType === "date_valid_on" ||
+    id.includes("ielts") ||
+    id.includes("toefl") ||
+    id.includes("english") ||
+    id.includes("language")
+  ) {
+    return "tests";
+  }
+  if (rule.area === "experience" || pType === "hours_calculator" || id.includes("work")) {
+    return "work";
+  }
+  if (pField === "degree.completedOn" || id.includes("degree-age")) {
+    return "degree.completedOn";
+  }
+  if (pType === "age_max_on_date" || pField === "birthDate" || id.includes("age")) {
+    return "birthDate";
+  }
+  if (pField === "degree.level" || id.includes("degree")) {
+    return "degree.level";
+  }
+  if (pField === "citizenship" || id.includes("citizen")) {
+    return "citizenship";
+  }
+  if (pField === "residenceCountry" || id.includes("resident")) {
+    return "residenceCountry";
+  }
+  return normalizeSwarmField(pField || undefined);
+}
+
 // Which rule rows a dossier field feeds, by the rule's `area`, so a GPA change swarms
 // the GPA rules and an IELTS change the language-test rules.
 export function swarmAreasForField(field: string | undefined): string[] {
   if (!field) return [];
   if (field.startsWith("degree")) return ["academic_standing"];
   if (field === "tests") return ["tests"];
-  if (field === "citizenship" || field === "dateOfBirth") return ["eligibility"];
+  if (field === "citizenship" || field === "dateOfBirth" || field === "birthDate") return ["eligibility"];
   if (field.startsWith("work")) return ["experience"];
   return [];
 }

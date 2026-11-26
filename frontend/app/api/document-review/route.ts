@@ -19,6 +19,8 @@ import {
 } from "@/lib/agents/gemini-client";
 import { sanitizeEligibilityClaims } from "@/lib/agents/reducer";
 
+export const maxDuration = 60;
+
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB
 const MAX_JSON_BODY_BYTES = 6_200_000;
 const MIN_REVIEW_WORDS = 15;
@@ -33,6 +35,8 @@ export interface ReviewedCriterion {
   readonly label: string;
   readonly status: CriterionStatus;
   readonly note: string;
+  readonly evidenceQuote?: string | null;
+  readonly quoteVerified?: boolean;
 }
 
 export interface DocumentReviewApiResponse {
@@ -62,9 +66,24 @@ interface LlmDocumentReviewPayload {
     id?: string;
     status?: string;
     note?: string;
+    evidenceQuote?: string | null;
   }>;
   strengths?: string[];
   revisions?: string[];
+}
+
+function verifyQuoteInDocument(documentText: string, quote: string | null | undefined): boolean {
+  if (!quote || typeof quote !== "string") return false;
+  const normalize = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const normQuote = normalize(quote);
+  if (normQuote.length < 8) return false;
+  const normDoc = normalize(documentText);
+  return normDoc.includes(normQuote);
 }
 
 function noStoreJson(body: unknown, status = 200): Response {
@@ -150,6 +169,15 @@ function evaluateSingleCriterion(
     status = "partly";
   } else {
     status = "missing";
+  }
+
+  // Honesty check for CV rubrics: honors without any referee section cannot be marked fully "met"
+  if (
+    criterion.id === "cv_honors_referees" &&
+    status === "met" &&
+    !/\b(?:referee|reference|rekomendasi|supervisor|advisor|prof\.|dr\.)\b/i.test(lowerText)
+  ) {
+    status = "partly";
   }
 
   const label = criterion.label[lang];
@@ -378,6 +406,7 @@ async function tryLiveGeminiReview(params: {
           id: "exact criterion id from rubricCriteria",
           status: "met | partly | missing",
           note: "1 concise grounded sentence explaining the verdict",
+          evidenceQuote: "exact short verbatim phrase copied from scrubbedDraftExcerpt supporting met/partly, or null if missing",
         },
       ],
       strengths: ["2 to 3 concrete strengths observed in this draft"],
@@ -397,7 +426,10 @@ async function tryLiveGeminiReview(params: {
     return null;
   }
 
-  const byId = new Map<string, { status: CriterionStatus; note: string }>();
+  const byId = new Map<
+    string,
+    { status: CriterionStatus; note: string; evidenceQuote: string | null; quoteVerified: boolean }
+  >();
   for (const item of raw.criteria) {
     if (!item || typeof item.id !== "string" || typeof item.note !== "string") continue;
     const normStatus = item.status?.trim().toLowerCase();
@@ -406,8 +438,18 @@ async function tryLiveGeminiReview(params: {
         ? normStatus
         : "partly";
     const cleanNote = cleanHonestText(item.note, lang);
+    const rawQuote =
+      typeof item.evidenceQuote === "string" && item.evidenceQuote.trim().length >= 8
+        ? item.evidenceQuote.trim().slice(0, 180)
+        : null;
+    const quoteVerified = verifyQuoteInDocument(scrubbedText, rawQuote);
     if (cleanNote.length >= 8) {
-      byId.set(item.id, { status, note: cleanNote });
+      byId.set(item.id, {
+        status,
+        note: cleanNote,
+        evidenceQuote: quoteVerified ? rawQuote : null,
+        quoteVerified,
+      });
     }
   }
 
@@ -431,6 +473,8 @@ async function tryLiveGeminiReview(params: {
         label: c.label[lang],
         status: llmItem.status,
         note: llmItem.note,
+        ...(llmItem.evidenceQuote ? { evidenceQuote: llmItem.evidenceQuote } : {}),
+        quoteVerified: llmItem.quoteVerified,
       };
     }
     return fallback.criteria[idx];

@@ -103,16 +103,25 @@ export function answersToDossier(
   const seed = baseDossier ?? demoMatch ?? createEmptyDossier();
 
   const targetLevel: "S2" | "S3" = answers.degree === "PhD" ? "S3" : "S2";
+  const destUpper = (answers.destination || "").toUpperCase();
+  const isWildcardDest =
+    !destUpper || destUpper === "ANY" || destUpper === "ALL" || destUpper === "GLOBAL";
   const studyLocation: "domestic" | "overseas" =
-    answers.destination === "ID" ? "domestic" : "overseas";
+    isWildcardDest &&
+    (seed.plan?.studyLocation === "domestic" ||
+      seed.plan?.studyLocation === "overseas")
+      ? seed.plan.studyLocation
+      : destUpper === "ID"
+        ? "domestic"
+        : "overseas";
 
   const mergedDegree =
     cvPrefill?.degree || seed.degree
       ? {
-          ...(seed.degree ?? {}),
-          ...(cvPrefill?.degree ?? {}),
-          gpa: cvPrefill?.degree?.gpa ?? seed.degree?.gpa ?? null,
-        }
+        ...(seed.degree ?? {}),
+        ...(cvPrefill?.degree ?? {}),
+        gpa: cvPrefill?.degree?.gpa ?? seed.degree?.gpa ?? null,
+      }
       : undefined;
 
   const mergedTests =
@@ -156,11 +165,11 @@ export function filterSchemesByAnswers(answers: StartAnswers): Scheme[] {
     const levelMatches =
       answers.degree === "Master"
         ? scheme.level === "master" ||
-          scheme.level === "master_doctoral" ||
-          scheme.level === "all"
+        scheme.level === "master_doctoral" ||
+        scheme.level === "all"
         : scheme.level === "doctoral" ||
-          scheme.level === "master_doctoral" ||
-          scheme.level === "all";
+        scheme.level === "master_doctoral" ||
+        scheme.level === "all";
     if (!levelMatches) return false;
 
     if (dest === "ANY" || dest === "ALL" || dest === "GLOBAL") {
@@ -246,7 +255,10 @@ function deriveNeedsAnswerQuestions(
       continue;
     }
     if (q.field === "tests") {
-      if (!dossier.tests || dossier.tests.length === 0) {
+      if (
+        (!dossier.tests || dossier.tests.length === 0) &&
+        dossier.flags?.noEnglishTestYet !== true
+      ) {
         needed.push({
           id: q.id,
           field: q.field,
@@ -259,7 +271,10 @@ function deriveNeedsAnswerQuestions(
       continue;
     }
     if (q.field === "work") {
-      if (!dossier.work || dossier.work.length === 0) {
+      if (
+        (!dossier.work || dossier.work.length === 0) &&
+        dossier.flags?.noPostGradWorkExperience !== true
+      ) {
         needed.push({
           id: q.id,
           field: q.field,
@@ -327,7 +342,58 @@ export function runDeterministicAgents(
   effectiveDossier: Dossier;
 } {
   const mode = options.mode ?? "simulated";
-  const cvPrefill = cvText ? parseCvPrefill(cvText).patch : undefined;
+  const rawCvPatch = cvText ? parseCvPrefill(cvText).patch : undefined;
+
+  // When an explicit dossier is already supplied by the caller (/start or /office),
+  // NEVER let regex CV guesses overwrite explicit user-provided values (GPA, degree level,
+  // tests, work, citizenship, flags). Only fill missing fields.
+  const cvPrefill: Partial<Dossier> | undefined =
+    rawCvPatch && dossier
+      ? {
+        ...(rawCvPatch.citizenship && !dossier.citizenship
+          ? { citizenship: rawCvPatch.citizenship }
+          : {}),
+        ...(rawCvPatch.residenceCountry && !dossier.residenceCountry
+          ? { residenceCountry: rawCvPatch.residenceCountry }
+          : {}),
+        ...(rawCvPatch.degree
+          ? {
+            degree: {
+              ...rawCvPatch.degree,
+              ...(dossier.degree?.level ? { level: dossier.degree.level } : {}),
+              ...(dossier.degree?.completedOn
+                ? { completedOn: dossier.degree.completedOn }
+                : {}),
+              ...(dossier.degree?.firstCompletedOn
+                ? { firstCompletedOn: dossier.degree.firstCompletedOn }
+                : {}),
+              ...(dossier.degree?.gpa?.value ? { gpa: dossier.degree.gpa } : {}),
+            },
+          }
+          : {}),
+        ...(rawCvPatch.tests &&
+          rawCvPatch.tests.length > 0 &&
+          (!dossier.tests || dossier.tests.length === 0) &&
+          dossier.flags?.noEnglishTestYet !== true
+          ? { tests: rawCvPatch.tests }
+          : {}),
+        ...(rawCvPatch.work &&
+          rawCvPatch.work.length > 0 &&
+          (!dossier.work || dossier.work.length === 0) &&
+          dossier.flags?.noPostGradWorkExperience !== true
+          ? { work: rawCvPatch.work }
+          : {}),
+        ...(rawCvPatch.flags
+          ? {
+            flags: {
+              ...rawCvPatch.flags,
+              ...(dossier.flags ?? {}),
+            },
+          }
+          : {}),
+      }
+      : rawCvPatch;
+
   const effectiveDossier = answersToDossier(answers, dossier, cvPrefill);
   const matchingSchemes = filterSchemesByAnswers(answers);
   const meta = getDatasetMeta();
@@ -413,12 +479,46 @@ export function runDeterministicAgents(
     costsBySchemeId[scheme.id] = buildCartographerRowsForScheme(scheme, meta.asOf);
   }
 
-  const summaryLine = `${noUnmetCount} ${
-    noUnmetCount === 1 ? "scheme has" : "schemes have"
-  } no unmet rule. ${unknownSchemeCount} have unknown rules.`;
+  // Sort candidate rows so best-fitting schemes appear first:
+  // 1. Fewer unmet/gap rules (`notMetCount` ascending)
+  // 2. Exact destination match ahead of GLOBAL schemes (unless blocked)
+  // 3. STEM-profile boost (`lpdp-stem` ahead of `lpdp-share` for STEM CVs)
+  // 4. More met published rules (`metCount` descending)
+  const targetDestUpper = answers.destination.toUpperCase();
+  const isStemProfile = Boolean(
+    cvText &&
+    /\b(?:computer|software|informatics|informatika|teknologi\s+informasi|information\s+technology|engineering|teknik|data\s+science|ai|nlp|machine\s+learning|cyber\s*security|cloud|stem|python|pytorch)\b/i.test(
+      cvText,
+    ),
+  );
+  schemeRows.sort((a, b) => {
+    if (a.notMetCount !== b.notMetCount) return a.notMetCount - b.notMetCount;
+    const aExact =
+      targetDestUpper !== "ANY" && a.destinations.includes(targetDestUpper) ? 0 : 1;
+    const bExact =
+      targetDestUpper !== "ANY" && b.destinations.includes(targetDestUpper) ? 0 : 1;
+    if (aExact !== bExact) return aExact - bExact;
+    if (isStemProfile) {
+      const aStem = a.schemeId === "lpdp-stem" ? 0 : a.schemeId === "lpdp-share" ? 1 : 0;
+      const bStem = b.schemeId === "lpdp-stem" ? 0 : b.schemeId === "lpdp-share" ? 1 : 0;
+      if (aStem !== bStem) return aStem - bStem;
+    }
+    if (a.metCount !== b.metCount) return b.metCount - a.metCount;
+    return 0;
+  });
+
+  const resolvedFocusSchemeId =
+    (requestedFocus && schemeRows.some((r) => r.schemeId === requestedFocus)
+      ? requestedFocus
+      : undefined) ??
+    schemeRows[0]?.schemeId ??
+    focusSchemeId;
+
+  const summaryLine = `${noUnmetCount} ${noUnmetCount === 1 ? "scheme has" : "schemes have"
+    } no unmet rule. ${unknownSchemeCount} have unknown rules.`;
 
   const inspectorOutput: InspectorOutput = {
-    focusSchemeId,
+    focusSchemeId: resolvedFocusSchemeId,
     summaryLine,
     schemes: schemeRows,
     checksBySchemeId,
@@ -426,22 +526,25 @@ export function runDeterministicAgents(
   };
 
   const plannerOutput: PlannerOutput = {
-    focusSchemeId,
+    focusSchemeId: resolvedFocusSchemeId,
     bySchemeId: packingBySchemeId,
-    items: packingBySchemeId[focusSchemeId]?.items ?? [],
+    items: packingBySchemeId[resolvedFocusSchemeId]?.items ?? [],
   };
 
+  const focusRoute = routeBySchemeId[resolvedFocusSchemeId];
   const telegraphistOutput: TelegraphistOutput = {
-    focusSchemeId,
+    focusSchemeId: resolvedFocusSchemeId,
     bySchemeId: routeBySchemeId,
-    stops: routeBySchemeId[focusSchemeId]?.allStops ?? [],
+    stops: focusRoute?.allStops ?? [],
     asOfDate: today,
+    feasibilityStatus: focusRoute?.feasibilityStatus,
+    slackDays: focusRoute?.slackDays ?? null,
   };
 
   const cartographerOutput: CartographerOutput = {
-    focusSchemeId,
+    focusSchemeId: resolvedFocusSchemeId,
     bySchemeId: costsBySchemeId,
-    rows: [...(costsBySchemeId[focusSchemeId] ?? [])],
+    rows: [...(costsBySchemeId[resolvedFocusSchemeId] ?? [])],
   };
 
   const examinerOutput = inspectCvText(cvText, mode === "simulated");
@@ -454,7 +557,7 @@ export function runDeterministicAgents(
 
   const postmasterOutput: PostmasterOutput = {
     summaryLine,
-    focusSchemeId,
+    focusSchemeId: resolvedFocusSchemeId,
     mode,
   };
 
@@ -628,7 +731,7 @@ export function runDeterministicAgents(
     events,
     state,
     outputs,
-    focusSchemeId,
+    focusSchemeId: resolvedFocusSchemeId,
     summaryLine,
     effectiveDossier,
   };
@@ -735,18 +838,18 @@ export function reviewSavedPlan(
   const packing = buildPackingList(currentCheck, scheme, rules, plan.dossier);
   const route = cycle
     ? buildPostalRoute({
-        entries: [
-          {
-            scheme,
-            cycle,
-            packingItems: packing.items,
-            chosenActionIds: plan.routeState.chosenActionIds,
-          },
-        ],
-        dossier: plan.dossier,
-        doneStopIds: plan.routeState.doneStopIds,
-        nowIso: `${today}T12:00:00Z`,
-      })
+      entries: [
+        {
+          scheme,
+          cycle,
+          packingItems: packing.items,
+          chosenActionIds: plan.routeState.chosenActionIds,
+        },
+      ],
+      dossier: plan.dossier,
+      doneStopIds: plan.routeState.doneStopIds,
+      nowIso: `${today}T12:00:00Z`,
+    })
     : null;
 
   const changed: PlanReviewChangedItem[] = [];
@@ -848,14 +951,14 @@ export function reviewSavedPlan(
   const next: PlanReviewNextStep | null =
     nearestStop && nearestStop.date
       ? {
-          stopId: nearestStop.id,
-          schemeId: nearestStop.schemeId,
-          label: nearestStop.label
-            .replace(/%/g, " percent")
-            .replace(/eligible/gi, "qualified"),
-          date: nearestStop.date,
-          state: nearestStop.state,
-        }
+        stopId: nearestStop.id,
+        schemeId: nearestStop.schemeId,
+        label: nearestStop.label
+          .replace(/%/g, " percent")
+          .replace(/eligible/gi, "qualified"),
+        date: nearestStop.date,
+        state: nearestStop.state,
+      }
       : null;
 
   const baseHash = computePlanStateHash({
@@ -883,9 +986,8 @@ export function reviewSavedPlan(
     changed.length === 0
       ? "Nothing changed."
       : `Changed: ${changed.map((c) => c.sourceId).join(", ")}.`;
-  const missingPart = `Missing: ${missing.length} ${
-    missing.length === 1 ? "item needs" : "items need"
-  } attention.`;
+  const missingPart = `Missing: ${missing.length} ${missing.length === 1 ? "item needs" : "items need"
+    } attention.`;
   const nextPart = next
     ? `Next: ${next.label} on ${next.date}.`
     : "Next: No confirmed deadline date.";
@@ -1015,38 +1117,59 @@ export function handleChatTurn(input: HandleChatTurnInput): HandleChatTurnOutput
     rawReply = isId
       ? `Usulan pembaruan input IPK untuk ${scheme.shortName} sudah siap. Tekan Terapkan untuk menjalankan ulang mesin aturan.`
       : `Proposed updating your GPA input for ${scheme.shortName}. Press Apply to re-run the rules engine.`;
-  } else if (/\b(?:ielts|toefl|english|bahasa(?:\s+inggris)?|test|skor)\b/i.test(lower)) {
-    const scoreMatch = cleaned.match(/\b([5-9](?:\.[05])?)\b/);
-    const nextScore = scoreMatch ? scoreMatch[1] : "7.0";
+  } else if (/\b(?:ielts|toefl|pte|duolingo|det|jlpt|english|bahasa(?:\s+inggris)?|test|skor)\b/i.test(lower)) {
     const prevTests =
       input.dossier.tests.length > 0
         ? `${input.dossier.tests[0].test} ${input.dossier.tests[0].score}`
         : isId
           ? "Belum ada tes"
           : "No test recorded";
+
+    const toeflItpM = cleaned.match(/\bTOEFL[\s_-]*ITP\s*(?:score|skor)?\s*(?:to|ke|=|:)?\s*([3456]\d{2})\b/i);
+    const toeflIbtM = cleaned.match(/\bTOEFL(?:[\s_-]*iBT)?\s*(?:score|skor)?\s*(?:to|ke|=|:)?\s*(1[01]\d|[1-9]\d|120)\b/i);
+    const pteM = cleaned.match(/\bPTE(?:\s*Academic)?\s*(?:score|skor)?\s*(?:to|ke|=|:)?\s*([1-9]\d)\b/i);
+    const detM = cleaned.match(/\b(?:Duolingo|DET)\s*(?:score|skor)?\s*(?:to|ke|=|:)?\s*(1[0-5]\d|[1-9]\d|160)\b/i);
+    const jlptM = cleaned.match(/\bJLPT\s*(?:level|score|skor)?\s*(?:to|ke|=|:)?\s*(N[1-5])\b/i);
+    const ieltsM = cleaned.match(/\b([1-9](?:\.[05])?)\b/);
+
+    let testObj: Dossier["tests"][number];
+    let displayScore: string;
+    if (toeflItpM) {
+      testObj = { test: "TOEFL_ITP", score: toeflItpM[1], scale: "310-677", takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      displayScore = `TOEFL ITP ${toeflItpM[1]}`;
+    } else if (toeflIbtM) {
+      testObj = { test: "TOEFL_IBT", score: toeflIbtM[1], scale: "0-120", takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      displayScore = `TOEFL iBT ${toeflIbtM[1]}`;
+    } else if (pteM) {
+      testObj = { test: "PTE_ACADEMIC", score: pteM[1], scale: "10-90", takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      displayScore = `PTE Academic ${pteM[1]}`;
+    } else if (detM) {
+      testObj = { test: "DUOLINGO", score: detM[1], scale: "10-160", takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      displayScore = `Duolingo ${detM[1]}`;
+    } else if (jlptM) {
+      const lvl = jlptM[1].toUpperCase();
+      testObj = { test: "JLPT", score: lvl, scale: "N5-N1", takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      displayScore = `JLPT ${lvl}`;
+    } else {
+      const nextScore = ieltsM ? ieltsM[1] : "7.0";
+      const minBand = String(Math.max(5.5, Number(nextScore) - 0.5));
+      testObj = { test: "IELTS", score: nextScore, scale: "0-9", lowestBand: minBand, takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      displayScore = `IELTS ${nextScore}`;
+    }
+
     proposals.push({
-      proposalId: `prop-ielts-${nextScore}`,
+      proposalId: `prop-test-${testObj.test.toLowerCase()}-${testObj.score}`,
       op: "set_dossier_field",
       target: "tests",
-      to: [
-        {
-          test: "IELTS",
-          score: nextScore,
-          scale: "0-9",
-          lowestBand: "6.5",
-          takenOn: "2026-04-01",
-        },
-      ],
+      to: [testObj],
       baseHash: currentHash,
-      label: isId ? `Atur skor IELTS ke ${nextScore}` : `Set IELTS score to ${nextScore}`,
+      label: isId ? `Atur skor ${displayScore}` : `Set ${displayScore} score`,
       beforeText: isId ? `Tes: ${prevTests}` : `Tests: ${prevTests}`,
-      afterText: isId
-        ? `Tes: IELTS ${nextScore} (band terendah 6.5)`
-        : `Tests: IELTS ${nextScore} (lowest band 6.5)`,
+      afterText: isId ? `Tes: ${displayScore}` : `Tests: ${displayScore}`,
     });
     rawReply = isId
-      ? `Usulan pencatatan skor IELTS ${nextScore} di datamu sudah siap. Tekan Terapkan untuk memperbarui tab ${input.tabId}.`
-      : `Proposed recording IELTS ${nextScore} in your inputs. Press Apply to update the ${input.tabId} tab.`;
+      ? `Usulan pencatatan skor ${displayScore} di datamu sudah siap. Tekan Terapkan untuk memperbarui tab ${input.tabId}.`
+      : `Proposed recording ${displayScore} in your inputs. Press Apply to update the ${input.tabId} tab.`;
   } else if (/\b(?:remove|drop|hapus)\s+(?:scheme|stamp|skema)\b/i.test(lower)) {
     proposals.push({
       proposalId: `prop-remove-${scheme.id}`,
@@ -1063,20 +1186,42 @@ export function handleChatTurn(input: HandleChatTurnInput): HandleChatTurnOutput
       ? `Usulan untuk menghapus ${scheme.shortName} dari pilihan rencanamu sudah siap.`
       : `Proposed removing ${scheme.shortName} from your plan selection.`;
   } else if (
-    /\b(?:focus|add|mount|fokus|pilih|tambah)\s+(?:scheme|stamp|skema|chevening|lpdp|fulbright|mext|daad)\b/i.test(
+    /\b(?:focus|add|mount|fokus|pilih|tambah)\s+(?:scheme|stamp|skema|chevening|lpdp|fulbright|mext|daad|australia|aas|erasmus|manaaki|turkiye|stipendium|hungaricum|gks|humphrey)\b/i.test(
       lower,
     )
   ) {
     const targetId =
-      lower.includes("chevening")
-        ? "chevening"
-        : lower.includes("fulbright")
-          ? "fulbright-masters"
-          : lower.includes("mext")
-            ? "mext-research"
-            : lower.includes("daad")
-              ? "daad-epos"
-              : "lpdp-share";
+      lower.includes("lpdp") && (lower.includes("australia") || lower.includes("aas"))
+        ? "lpdp-australia-awards"
+        : lower.includes("lpdp") && lower.includes("stem")
+          ? "lpdp-stem"
+          : lower.includes("lpdp")
+            ? "lpdp-share"
+            : lower.includes("chevening")
+              ? "chevening"
+              : lower.includes("fulbright") && lower.includes("phd")
+                ? "fulbright-phd"
+                : lower.includes("fulbright")
+                  ? "fulbright-masters"
+                  : lower.includes("australia") || lower.includes("aas")
+                    ? "australia-awards"
+                    : lower.includes("mext")
+                      ? "mext-research"
+                      : lower.includes("daad")
+                        ? "daad-epos"
+                        : lower.includes("erasmus")
+                          ? "erasmus-mundus"
+                          : lower.includes("manaaki")
+                            ? "manaaki-nz"
+                            : lower.includes("turkiye") || lower.includes("turkey")
+                              ? "turkiye-burslari"
+                              : lower.includes("hungaricum") || lower.includes("stipendium")
+                                ? "stipendium-hungaricum"
+                                : lower.includes("gks")
+                                  ? "gks-undergraduate"
+                                  : lower.includes("humphrey")
+                                    ? "humphrey-fellowship"
+                                    : "lpdp-share";
     const targetScheme = getSchemeById(targetId) ?? scheme;
     proposals.push({
       proposalId: `prop-mount-${targetScheme.id}`,
@@ -1206,17 +1351,17 @@ export interface MutablePlanState {
 
 export type ApplyProposalResult =
   | {
-      readonly ok: true;
-      readonly nextState: MutablePlanState;
-      readonly undoState: MutablePlanState;
-      readonly nextHash: string;
-      readonly slipLabel: "Changed";
-    }
+    readonly ok: true;
+    readonly nextState: MutablePlanState;
+    readonly undoState: MutablePlanState;
+    readonly nextHash: string;
+    readonly slipLabel: "Changed";
+  }
   | {
-      readonly ok: false;
-      readonly error: "STALE_HASH" | "INVALID_PROPOSAL";
-      readonly message: string;
-    };
+    readonly ok: false;
+    readonly error: "STALE_HASH" | "INVALID_PROPOSAL";
+    readonly message: string;
+  };
 
 /**
  * Applies a validated `ChatProposalDiff` to the plan input state after verifying `baseHash`.

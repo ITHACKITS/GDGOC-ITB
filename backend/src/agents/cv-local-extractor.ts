@@ -7,8 +7,37 @@ import { inflateRawSync, inflateSync } from "node:zlib";
 import { countWords, extractCvText } from "@/lib/agents/cv-extract";
 
 const MAX_INFLATE_OUTPUT_BYTES = 4 * 1024 * 1024;
-const MARKITDOWN_TIMEOUT_MS = 15_000;
+const MARKITDOWN_TIMEOUT_MS = 25_000;
 const MARKITDOWN_MAX_BUFFER = 4 * 1024 * 1024;
+
+/**
+ * Rejects CID/ToUnicode font-shifted gibberish from raw PDF FlateDecode streams
+ * (e.g. "0 L F K D L N D ... 6800$5 ...") so unreadable PDFs escalate to Vision OCR.
+ */
+export function isReadableExtractedText(text: string): boolean {
+  const tokens = text
+    .trim()
+    .split(/\s+/)
+    .filter((t) => t.length > 0);
+  if (tokens.length < 15) return false;
+
+  const singleCharCount = tokens.filter((t) => t.length === 1).length;
+  if (singleCharCount / tokens.length > 0.35) {
+    return false;
+  }
+
+  const realWords = tokens.filter(
+    (t) =>
+      /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]{2,}$/.test(t) &&
+      /[aeiouyAEIOUY]/.test(t),
+  );
+  if (realWords.length / tokens.length < 0.25) {
+    return false;
+  }
+
+  const avgLen = tokens.reduce((sum, t) => sum + t.length, 0) / tokens.length;
+  return avgLen >= 2.6;
+}
 
 export type LocalExtractMethod =
   | "raw-text"
@@ -592,7 +621,7 @@ export async function extractDocumentLocally(
     const mdText = await extractViaMarkItDown(buf, ext);
     if (mdText) {
       const wordCount = countWords(mdText);
-      if (wordCount >= 25) {
+      if (wordCount >= 25 && isReadableExtractedText(mdText)) {
         return {
           text: mdText,
           method: "local-markitdown",
@@ -633,15 +662,18 @@ export async function extractDocumentLocally(
     const flate = extractPdfFlateTextLocally(buf);
     const flateWords = countWords(flate.text);
 
-    // Prefer whichever local PDF pass extracted richer content
-    const bestText = flateWords > baseWords ? flate.text : baseText;
-    const bestWords = Math.max(baseWords, flateWords);
+    // Prefer whichever local PDF pass extracted richer readable content
+    const baseReadable = baseWords >= 30 && isReadableExtractedText(baseText);
+    const flateReadable = flateWords >= 30 && isReadableExtractedText(flate.text);
 
-    if (bestWords >= 30) {
+    if (baseReadable || flateReadable) {
+      const useFlate = flateReadable && (!baseReadable || flateWords > baseWords);
+      const bestText = useFlate ? flate.text : baseText;
+      const bestWords = useFlate ? flateWords : baseWords;
       return {
         text: bestText,
         method:
-          flateWords > baseWords && flate.flateStreamsDecoded > 0
+          useFlate && flate.flateStreamsDecoded > 0
             ? "local-pdf-flate"
             : "local-pdf-text",
         wordCount: bestWords,
@@ -650,9 +682,9 @@ export async function extractDocumentLocally(
     }
 
     return {
-      text: bestText,
+      text: "",
       method: "needs-vision-ocr",
-      wordCount: bestWords,
+      wordCount: 0,
       needsVisionOcr: true,
     };
   }
@@ -713,6 +745,39 @@ export function scrubPii(rawText: string): { text: string; scrubbedPiiCount: num
     return "[REDACTED_PHONE]";
   });
 
+  // Scrub Indonesian NPWP (XX.XXX.XXX.X-XXX.XXX)
+  scrubbed = scrubbed.replace(/\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b/g, () => {
+    scrubbedPiiCount++;
+    return "[REDACTED_NPWP]";
+  });
+
+  // Scrub labeled passport numbers
+  scrubbed = scrubbed.replace(
+    /\b((?:passport|paspor)\s*(?:no\.?|number|nomor)?\s*[:=-]?\s*)[A-Z0-9]{6,12}\b/gi,
+    (_m, prefix: string) => {
+      scrubbedPiiCount++;
+      return `${prefix}[REDACTED_PASSPORT]`;
+    },
+  );
+
+  // Scrub personal profile URLs (LinkedIn / GitHub / personal handles)
+  scrubbed = scrubbed.replace(
+    /\bhttps?:\/\/(?:www\.)?(?:linkedin\.com\/in|github\.com|instagram\.com|twitter\.com|x\.com)\/[^\s|,)]+/gi,
+    () => {
+      scrubbedPiiCount++;
+      return "[REDACTED_URL]";
+    },
+  );
+
+  // Scrub Indonesian street addresses (Jl. / Jalan ... RT/RW) — horizontal whitespace only so newlines/Education headings are never swallowed
+  scrubbed = scrubbed.replace(
+    /\b(?:Jl\.?|Jalan)[ \t]+[A-Za-z0-9. \t,'/-]{6,80}(?:[ \t]*RT\.?[ \t]*\d+\/?RW\.?[ \t]*\d+)?/gi,
+    () => {
+      scrubbedPiiCount++;
+      return "[REDACTED_ADDRESS]";
+    },
+  );
+
   return { text: scrubbed, scrubbedPiiCount };
 }
 
@@ -758,8 +823,8 @@ export function compressCvForLlm(
     seen.add(dedupeKey);
 
     let score = 1;
-    // Preserve Page 1 top section (Education, University, GPA/IPK, Location, primary role)
-    if (i < 18) score += 3;
+    // Only boost top-of-page lines that carry academic/career signal (never raw contact/name headers)
+    if (i < 18 && HIGH_SIGNAL_CV_LINE_RE.test(line)) score += 2;
     if (HIGH_SIGNAL_CV_LINE_RE.test(line)) score += 5;
     if (CRITICAL_ACADEMIC_LINE_RE.test(line)) score += 5;
     if (line.length <= 180) score += 1;

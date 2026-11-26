@@ -4,6 +4,7 @@ import {
   type AboutSourceAtlasItem,
 } from "@/components/AboutMonographClient";
 import { PageTransition } from "@/components/PageTransition";
+import { readAdminSourcesStore } from "@/frontend/lib/admin-sources";
 import { getDatasetMeta } from "@/lib/data";
 import {
   getCatalogue,
@@ -12,6 +13,8 @@ import {
   getSourceById,
 } from "@/lib/data/catalogue";
 import { t } from "@/lib/i18n";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "About - Overseas",
@@ -40,9 +43,20 @@ function formatLevel(level: string): string {
   }
 }
 
-export default function AboutPage() {
+export default async function AboutPage() {
   const meta = getDatasetMeta();
   const catalogue = getCatalogue();
+  let liveVerifiedCount = 0;
+  try {
+    const adminStore = await readAdminSourcesStore();
+    liveVerifiedCount = Object.values(adminStore.verifiedOverrides).filter(
+      (v) => v.humanVerified,
+    ).length;
+  } catch {
+    liveVerifiedCount = 0;
+  }
+  const effectiveVerificationLabel =
+    liveVerifiedCount > 0 ? `${liveVerifiedCount} Verified` : VERIFICATION_LITERAL;
 
   const sources: AboutSourceAtlasItem[] = catalogue.schemes.map((scheme) => {
     const provider = getProviderById(scheme.providerId);
@@ -80,7 +94,7 @@ export default function AboutPage() {
         sources={sources}
         disclaimerLongEn={t("disclaimer.long")}
         nonAffiliationEn={t("about.nonAffiliation")}
-        verificationLiteral={VERIFICATION_LITERAL}
+        verificationLiteral={effectiveVerificationLabel}
         swarmDisclosureEn={SORTING_CREW_DISCLOSURE_EN}
       />
     </PageTransition>

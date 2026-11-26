@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   getCurrentCycle,
   getProviderById,
@@ -12,7 +13,8 @@ import {
 } from "@/lib/data";
 import { formatReasonLine } from "@/lib/engine/reasons";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
-import { getFallbackMediaForPlan } from "@/lib/scheme-media";
+import { inferRuleSwarmField, normalizeSwarmField } from "@/lib/cursor-swarm";
+import { getFallbackMediaForPlan, getSchemePortalScreenshot } from "@/lib/scheme-media";
 import {
   getSiblingSchemesForComparison,
   localizeCountryName,
@@ -22,6 +24,8 @@ import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { DocumentReviewWorkbench } from "./DocumentReviewWorkbench";
 import { LivingCostComparisonCard } from "./LivingCostComparisonCard";
 import { ScholarshipWorldMap } from "./ScholarshipWorldMap";
+import { ThemedDatePicker } from "./ThemedDatePicker";
+import { ThemedSelect } from "./ThemedSelect";
 import {
   DriftingKoi,
   useIsReducedMotion,
@@ -47,6 +51,39 @@ import {
   type TabAgentId,
   type Verdict,
 } from "./workspace-runtime";
+import { DEFAULT_TODAY } from "./workspace-runtime";
+import { ThumbnailCarousel } from "@/components/ui/thumbnail-carousel";
+import { AsciiArcSea } from "@/components/ui/AsciiArcSea";
+import { AsciiKoiProgress } from "@/components/ui/AsciiKoiProgress";
+import {
+  Timeline,
+  TimelineContent,
+  TimelineDate,
+  TimelineHeader,
+  TimelineIndicator,
+  TimelineItem,
+  TimelineSeparator,
+  TimelineTitle,
+} from "@/components/ui/c-timeline-8-utils/timeline";
+import {
+  TEST_SCALES,
+  docChoiceFromDossier,
+  clockTimeLabel,
+  dossierValueFromDocChoice,
+  formatDayMonth,
+  mergeDocumentKit,
+  isUserActionMilestone,
+  scopeLiveOutputs,
+  splitTitleTime,
+  stageAnchorDate,
+  testEntryFromAnswer,
+  timelineActiveStep,
+  todoProgress,
+  userFacingNotes,
+  workEntryFromYears,
+  type DocChoice,
+  type TypedTestName,
+} from "@/frontend/lib/workspace-tabs";
 import "@/styles/workspace-overhaul.css";
 
 export interface AgentDetailViewProps {
@@ -144,7 +181,6 @@ interface ExtractedProfileMeta {
   highlights?: string[];
 }
 
-type DocStatus = "missing" | "in_progress" | "ready";
 type TaskHorizon = "week" | "month" | "deadline";
 
 interface LedgerEntry {
@@ -166,7 +202,6 @@ interface SchemePitfall {
 
 const LIVE_OUTPUTS_SESSION_KEY = "overseas.live_outputs";
 const EXTRACTED_PROFILE_SESSION_KEY = "overseas.extracted_profile";
-const DOC_STATES_STORAGE_PREFIX = "overseas.doc_states.";
 
 const DEFAULT_OUT_OF_POCKET: { en: readonly LedgerEntry[]; id: readonly LedgerEntry[] } = {
   en: [
@@ -507,6 +542,42 @@ const DETAIL_COPY: Record<
     deletePlan: string;
     officialPortal: string;
     notEligibility: string;
+    honestyNote: (verified: number, total: number) => string;
+    profileLead: string;
+    statOther: string;
+    verdictLead: (met: number, total: number) => string;
+    newTabHint: string;
+    chooseOption: string;
+    testTypeLabel: string;
+    scoreLabel: string;
+    takenOnLabel: string;
+    yearsLabel: string;
+    statPartly: string;
+    naHeading: string;
+    colRequirement: string;
+    colAnswer: string;
+    colStatus: string;
+    docReadyOption: string;
+    docNotYetOption: string;
+    docUnsureOption: string;
+    certIssuedLabel: (test: string) => string;
+    testTakenLabel: (test: string) => string;
+    lowestBandLabel: string;
+    exclusionCaption: string;
+    exclusionNone: string;
+    exclusionSome: string;
+    commitCaption: string;
+    commitYes: string;
+    noTestYet: string;
+    noWorkHint: string;
+    docScanTip: string;
+    reviewDraftLink: string;
+    openQuestionsRow: (n: number) => string;
+    costsNote: string;
+    livingCostsLink: string;
+    photosLabel: string;
+    goToPhoto: (position: number, total: number) => string;
+    campusViewAlt: (country: string, position: number) => string;
     saveLimitError: string;
     planSavedToast: string;
     viewPlans: string;
@@ -550,6 +621,8 @@ const DETAIL_COPY: Record<
     todoTitle: string;
     todoLead: string;
     tasksDoneLabel: (done: number, total: number) => string;
+    todoProgressOf: (total: number) => string;
+    todoJumpTo: (title: string, done: boolean) => string;
     filterAll: string;
     filterOpen: string;
     filterDone: string;
@@ -614,13 +687,54 @@ const DETAIL_COPY: Record<
     },
     ariaPlanSummary: "Scholarship workspace summary",
     ariaTabList: "Scholarship workspace tabs",
-    backToStart: "← Stage 1 (New CV)",
+    backToStart: "Use a different CV",
     backToPond: "Back to pond",
     savePlan: "Save plan",
     saved: "Saved",
     deletePlan: "Delete plan",
-    officialPortal: "Official portal ↗",
+    officialPortal: "Official website",
     notEligibility: "Not an eligibility decision.",
+    honestyNote: (verified, total) =>
+      verified === 0
+        ? "Unverified: no reviewer has confirmed these rules yet."
+        : verified === total
+          ? `All ${total} rules were confirmed by a reviewer.`
+          : `${verified} of ${total} rules were confirmed by a reviewer. The rest are unverified.`,
+    profileLead: "From your CV:",
+    statOther: "Not applicable",
+    verdictLead: (met, total) => `${met} of ${total} requirements met`,
+    newTabHint: "(opens in a new tab)",
+    chooseOption: "Choose",
+    testTypeLabel: "Test",
+    scoreLabel: "Score",
+    takenOnLabel: "Test date",
+    yearsLabel: "Years",
+    statPartly: "Partly met",
+    naHeading: "Not applicable to you",
+    colRequirement: "What the scholarship asks",
+    colAnswer: "Your answer",
+    colStatus: "Status",
+    docReadyOption: "Ready",
+    docNotYetOption: "Not yet",
+    docUnsureOption: "Not sure",
+    certIssuedLabel: (test) => `${test} certificate issue date`,
+    testTakenLabel: (test) => `${test} test date`,
+    lowestBandLabel: "Lowest IELTS band",
+    exclusionCaption: "Does any of this apply to you?",
+    exclusionNone: "None of these apply",
+    exclusionSome: "One of these applies",
+    commitCaption: "Do you agree to this commitment?",
+    commitYes: "Yes, I agree",
+    noTestYet: "Not taken yet",
+    noWorkHint: "Enter 0 if you have no work experience yet.",
+    docScanTip: "Scan each document as a clear PDF with all four corners visible, and add a sworn English translation where the portal asks for one.",
+    reviewDraftLink: "Review a draft",
+    openQuestionsRow: (n) => `Answer ${n} open question${n === 1 ? "" : "s"} in Check`,
+    costsNote: "Our summary of the published terms, not official figures. Confirm amounts on the funding page.",
+    livingCostsLink: "Open the full map",
+    photosLabel: "Destination photos",
+    goToPhoto: (position, total) => `Show photo ${position} of ${total}`,
+    campusViewAlt: (country, position) => `${country} campus view ${position}`,
     saveLimitError: "20 plans saved. Delete one first.",
     planSavedToast: "Plan saved.",
     viewPlans: "View plans",
@@ -639,18 +753,18 @@ const DETAIL_COPY: Record<
     changed: "Changed",
     restored: "Restored",
     gpaChip: (gpa) => `GPA ${gpa}`,
-    checkTitle: "Single-scholarship readiness check",
-    checkLead: "Every published rule for your chosen scholarship compared against your dossier.",
+    checkTitle: "Requirements",
+    checkLead: "Each published rule next to what you told us. Answer the open ones here and the check updates right away.",
     statMet: "Met",
     statConfirm: "To confirm",
     statMissing: "Missing",
     confirmBoxTitle: "Confirm missing details to update this check",
-    gapsHeading: "Gaps to address",
-    confirmHeading: "Items to confirm",
-    metHeading: "Requirements you meet",
+    gapsHeading: "Gaps to Address",
+    confirmHeading: "Items to Confirm",
+    metHeading: "Requirements You Meet",
     sourceBtn: "Source",
     hideSourceBtn: "Hide source",
-    officialSourceLink: "Open official source ↗",
+    officialSourceLink: "Official source",
     verifiedOn: (date) => `Verified on ${date}`,
     notYetVerifiedByPerson: "Not yet verified by a human reviewer",
     ruleIdCaption: "Reference ID:",
@@ -661,19 +775,21 @@ const DETAIL_COPY: Record<
     yesBtn: "Yes",
     noBtn: "No",
     applyBtn: "Apply",
-    todoTitle: "Action plan by horizon",
-    todoLead: "Check off tasks as you prepare. Progress saves automatically for this session.",
+    todoTitle: "Action Plan by Horizon",
+    todoLead: "What to do next, most urgent first.",
     tasksDoneLabel: (done, total) => `${done} of ${total} tasks done`,
+    todoProgressOf: (total) => `of ${total} done`,
+    todoJumpTo: (title, done) => `${title}${done ? " (done)" : ""}`,
     filterAll: "All",
     filterOpen: "Remaining",
     filterDone: "Done",
-    horizonWeek: "This week",
-    horizonMonth: "Next 30 days",
-    horizonDeadline: "Before deadline",
+    horizonWeek: "This Week",
+    horizonMonth: "Next 30 Days",
+    horizonDeadline: "Before Deadline",
     completedTag: "Done",
     leadTimeUnverified: "Lead time unverified",
-    timelineTitle: "Phased application timeline",
-    timelineLead: "Key preparation and selection milestones for your chosen scholarship.",
+    timelineTitle: "Phased Application Timeline",
+    timelineLead: "Dates from the last published cycle. The next cycle may move them.",
     timezoneLabel: "Timezone:",
     referenceNotice:
       "Next official cycle dates are not fully confirmed yet. Milestones below use the latest published reference cycle.",
@@ -685,19 +801,19 @@ const DETAIL_COPY: Record<
       prep_milestone: "Prep milestone",
       confirmed: "Confirmed",
     },
-    costsTitle: "Funding coverage & estimated costs",
+    costsTitle: "Funding Coverage & Estimated Costs",
     coveredLegend: (n) => `Covered by scholarship (${n} items)`,
     oopLegend: (n) => `Estimated prep & out-of-pocket (${n} items)`,
-    coveredColTitle: "Covered by scholarship",
-    oopColTitle: "Your estimated prep & out-of-pocket costs",
+    coveredColTitle: "The Scholarship Pays",
+    oopColTitle: "You Pay",
     oopDisclaimer: "Applicant estimates in local currency. Confirm current test and visa fees before paying.",
     sourceAsOf: (date) => `Dataset checked ${date}`,
-    viewFundingPage: "View official funding page ↗",
-    docsTitle: "Interactive document kit",
-    docsLead: "Track each required document from Missing to Ready, and copy a tailored outreach draft below.",
+    viewFundingPage: "Official funding page",
+    docsTitle: "Interactive Document Kit",
+    docsLead: "Every document this scholarship asks for.",
     docsReadyCount: (ready, total) => `${ready} of ${total} ready`,
-    cvStrengthsHeading: "Detected CV strengths",
-    cvImprovementsHeading: "Suggested CV improvements",
+    cvStrengthsHeading: "Detected CV Strengths",
+    cvImprovementsHeading: "Suggested CV Improvements",
     cvLocalPrivacyNote:
       "Raw CV text is never saved to browser storage for privacy. Re-upload your CV on Stage 1 if you want a fresh text audit.",
     docCountsLine: (pages, words, referees) =>
@@ -707,15 +823,15 @@ const DETAIL_COPY: Record<
     stateMissing: "Missing",
     stateProgress: "In progress",
     stateReady: "Ready",
-    outreachTitle: "Copyable professor or referee outreach snippet",
+    outreachTitle: "Copyable Professor or Referee Outreach Snippet",
     copyTemplate: "Copy template",
     copiedLabel: "Copied",
-    communityTitle: "Official channels, pitfalls & practical notes",
-    communityLead: "Start from verified official links, avoid frequent rejection traps, and review preparation advice.",
-    channelsHeading: "Verified official channels",
+    communityTitle: "Official Channels and Common Mistakes",
+    communityLead: "Where to get official answers, and the mistakes applicants make most.",
+    channelsHeading: "Verified Official Channels",
     officialDomainLabel: (domain) => `Official domain: ${domain}`,
-    pitfallsHeading: "Common mistakes to avoid",
-    consulNotesHeading: "Practical preparation notes",
+    pitfallsHeading: "Common Mistakes to Avoid",
+    consulNotesHeading: "Practical Preparation Notes",
     scamDefaultWarning:
       "Official scholarship portals never charge broker or placement fees. Always submit directly through the official domain listed above.",
     ruleExplanationTitle: "Rule explanation",
@@ -731,13 +847,54 @@ const DETAIL_COPY: Record<
     },
     ariaPlanSummary: "Ringkasan ruang kerja beasiswa",
     ariaTabList: "Tab ruang kerja beasiswa",
-    backToStart: "← Tahap 1 (Input CV)",
+    backToStart: "Pakai CV lain",
     backToPond: "Kembali ke rencana",
     savePlan: "Simpan rencana",
     saved: "Tersimpan",
     deletePlan: "Hapus rencana",
-    officialPortal: "Portal resmi ↗",
+    officialPortal: "Situs resmi",
     notEligibility: "Bukan keputusan resmi penyelenggara.",
+    honestyNote: (verified, total) =>
+      verified === 0
+        ? "Belum diverifikasi: belum ada peninjau yang mengonfirmasi aturan ini."
+        : verified === total
+          ? `Semua ${total} aturan sudah dikonfirmasi peninjau.`
+          : `${verified} dari ${total} aturan sudah dikonfirmasi peninjau. Sisanya belum diverifikasi.`,
+    profileLead: "Dari CV kamu:",
+    statOther: "Tidak berlaku",
+    verdictLead: (met, total) => `${met} dari ${total} syarat terpenuhi`,
+    newTabHint: "(terbuka di tab baru)",
+    chooseOption: "Pilih",
+    testTypeLabel: "Jenis tes",
+    scoreLabel: "Skor",
+    takenOnLabel: "Tanggal tes",
+    yearsLabel: "Tahun",
+    statPartly: "Sebagian terpenuhi",
+    naHeading: "Tidak berlaku untukmu",
+    colRequirement: "Yang diminta beasiswa",
+    colAnswer: "Jawabanmu",
+    colStatus: "Status",
+    docReadyOption: "Siap",
+    docNotYetOption: "Belum ada",
+    docUnsureOption: "Belum tahu",
+    certIssuedLabel: (test) => `Tanggal terbit sertifikat ${test}`,
+    testTakenLabel: (test) => `Tanggal tes ${test}`,
+    lowestBandLabel: "Band IELTS terendah",
+    exclusionCaption: "Apakah salah satunya berlaku untukmu?",
+    exclusionNone: "Tidak ada yang berlaku",
+    exclusionSome: "Ada yang berlaku",
+    commitCaption: "Apakah kamu menyanggupi komitmen ini?",
+    commitYes: "Ya, saya sanggup",
+    noTestYet: "Belum tes",
+    noWorkHint: "Isi 0 bila belum punya pengalaman kerja.",
+    docScanTip: "Pindai setiap dokumen jadi PDF yang jelas dengan keempat sudutnya terlihat, dan sertakan terjemahan tersumpah bila portal memintanya.",
+    reviewDraftLink: "Tinjau draf",
+    openQuestionsRow: (n) => `Jawab ${n} pertanyaan terbuka di Check`,
+    costsNote: "Ringkasan kami dari ketentuan yang dipublikasikan, bukan angka resmi. Pastikan nominalnya di halaman pendanaan.",
+    livingCostsLink: "Buka peta lengkap",
+    photosLabel: "Foto tujuan",
+    goToPhoto: (position, total) => `Tampilkan foto ${position} dari ${total}`,
+    campusViewAlt: (country, position) => `${country} tampilan kampus ${position}`,
     saveLimitError: "20 rencana tersimpan. Hapus satu terlebih dahulu.",
     planSavedToast: "Rencana tersimpan.",
     viewPlans: "Lihat rencana",
@@ -756,18 +913,18 @@ const DETAIL_COPY: Record<
     changed: "Diubah",
     restored: "Dipulihkan",
     gpaChip: (gpa) => `IPK ${gpa}`,
-    checkTitle: "Ringkasan kesiapan beasiswa pilihan",
-    checkLead: "Setiap syarat terpublikasi untuk beasiswa ini dibandingkan langsung dengan profilmu.",
+    checkTitle: "Persyaratan",
+    checkLead: "Setiap syarat resmi di samping data yang kamu berikan. Jawab yang masih terbuka di sini, hasil cek langsung diperbarui.",
     statMet: "Terpenuhi",
     statConfirm: "Perlu konfirmasi",
     statMissing: "Belum terpenuhi",
     confirmBoxTitle: "Lengkapi data yang belum terisi untuk memperbarui hasil cek",
-    gapsHeading: "Celah yang perlu ditangani",
-    confirmHeading: "Poin yang perlu dikonfirmasi",
-    metHeading: "Syarat yang sudah terpenuhi",
+    gapsHeading: "Celah yang Perlu Ditangani",
+    confirmHeading: "Poin yang Perlu Dikonfirmasi",
+    metHeading: "Syarat yang Sudah Terpenuhi",
     sourceBtn: "Sumber",
     hideSourceBtn: "Tutup sumber",
-    officialSourceLink: "Buka sumber resmi ↗",
+    officialSourceLink: "Sumber resmi",
     verifiedOn: (date) => `Diverifikasi pada ${date}`,
     notYetVerifiedByPerson: "Belum diverifikasi oleh peninjau manusia",
     ruleIdCaption: "ID Referensi:",
@@ -778,19 +935,21 @@ const DETAIL_COPY: Record<
     yesBtn: "Ya",
     noBtn: "Tidak",
     applyBtn: "Simpan",
-    todoTitle: "Daftar tugas bertahap",
-    todoLead: "Centang tugas yang sudah selesai. Progres tersimpan otomatis selama sesi ini.",
+    todoTitle: "Daftar Tugas Bertahap",
+    todoLead: "Yang perlu dikerjakan berikutnya, dari yang paling mendesak.",
     tasksDoneLabel: (done, total) => `${done} dari ${total} tugas selesai`,
+    todoProgressOf: (total) => `dari ${total} selesai`,
+    todoJumpTo: (title, done) => `${title}${done ? " (selesai)" : ""}`,
     filterAll: "Semua",
     filterOpen: "Tersisa",
     filterDone: "Selesai",
-    horizonWeek: "Minggu ini",
-    horizonMonth: "30 hari ke depan",
-    horizonDeadline: "Sebelum tenggat",
+    horizonWeek: "Minggu Ini",
+    horizonMonth: "30 Hari ke Depan",
+    horizonDeadline: "Sebelum Tenggat",
     completedTag: "Selesai",
     leadTimeUnverified: "Estimasi waktu belum terverifikasi",
-    timelineTitle: "Linimasa tahapan pendaftaran",
-    timelineLead: "Tahapan persiapan dan seleksi untuk beasiswa pilihan kamu.",
+    timelineTitle: "Linimasa Tahapan Pendaftaran",
+    timelineLead: "Tanggal dari siklus terakhir yang dipublikasikan. Siklus berikutnya bisa bergeser.",
     timezoneLabel: "Zona waktu:",
     referenceNotice:
       "Tanggal resmi siklus berikutnya belum sepenuhnya diumumkan. Tahapan di bawah mengikuti siklus referensi terakhir.",
@@ -802,19 +961,19 @@ const DETAIL_COPY: Record<
       prep_milestone: "Target persiapan",
       confirmed: "Terkonfirmasi",
     },
-    costsTitle: "Cakupan pendanaan & estimasi biaya",
+    costsTitle: "Cakupan Pendanaan & Estimasi Biaya",
     coveredLegend: (n) => `Ditanggung beasiswa (${n} komponen)`,
     oopLegend: (n) => `Estimasi biaya persiapan pribadi (${n} komponen)`,
-    coveredColTitle: "Ditanggung beasiswa",
-    oopColTitle: "Estimasi biaya persiapan & pengeluaran awal",
+    coveredColTitle: "Ditanggung Beasiswa",
+    oopColTitle: "Kamu Bayar",
     oopDisclaimer: "Estimasi pelamar dalam mata uang lokal. Cek tarif tes dan visa terbaru sebelum membayar.",
     sourceAsOf: (date) => `Dataset diperiksa ${date}`,
-    viewFundingPage: "Lihat halaman pendanaan resmi ↗",
-    docsTitle: "Kit dokumen interaktif",
-    docsLead: "Pantau status setiap dokumen dari Belum ada hingga Siap, lalu salin draf surel pengantar di bawah.",
+    viewFundingPage: "Halaman pendanaan resmi",
+    docsTitle: "Kit Dokumen Interaktif",
+    docsLead: "Semua dokumen yang diminta beasiswa ini.",
     docsReadyCount: (ready, total) => `${ready} dari ${total} siap`,
-    cvStrengthsHeading: "Kekuatan CV terdeteksi",
-    cvImprovementsHeading: "Saran perbaikan CV",
+    cvStrengthsHeading: "Kekuatan CV Terdeteksi",
+    cvImprovementsHeading: "Saran Perbaikan CV",
     cvLocalPrivacyNote:
       "Teks CV mentah tidak pernah disimpan ke penyimpanan browser demi privasi. Unggah ulang CV di Tahap 1 bila ingin audit teks baru.",
     docCountsLine: (pages, words, referees) =>
@@ -824,69 +983,20 @@ const DETAIL_COPY: Record<
     stateMissing: "Belum ada",
     stateProgress: "Diproses",
     stateReady: "Siap",
-    outreachTitle: "Draf surel permintaan rekomendasi atau kontak profesor",
+    outreachTitle: "Draf Surel Permintaan Rekomendasi atau Kontak Profesor",
     copyTemplate: "Salin draf",
     copiedLabel: "Tersalin",
-    communityTitle: "Kanal resmi, kesalahan umum & catatan praktis",
-    communityLead: "Mulai dari kanal resmi terverifikasi, hindari jebakan umum, dan pelajari catatan persiapan.",
-    channelsHeading: "Kanal resmi terverifikasi",
+    communityTitle: "Kanal Resmi dan Kesalahan Umum",
+    communityLead: "Tempat mendapat jawaban resmi, dan kesalahan yang paling sering dibuat pelamar.",
+    channelsHeading: "Kanal Resmi Terverifikasi",
     officialDomainLabel: (domain) => `Domain resmi: ${domain}`,
-    pitfallsHeading: "Kesalahan umum yang perlu dihindari",
-    consulNotesHeading: "Catatan persiapan praktis",
+    pitfallsHeading: "Kesalahan Umum yang Perlu Dihindari",
+    consulNotesHeading: "Catatan Persiapan Praktis",
     scamDefaultWarning:
       "Portal beasiswa resmi tidak pernah memungut biaya perantara atau agen. Selalu daftar langsung melalui domain resmi di atas.",
     ruleExplanationTitle: "Penjelasan aturan",
   },
 };
-
-// Bug 2 fix: cover ALL dossier fields including plan.*, degree.completedOn, flags.*, commitments.*, documentsReady.*
-function isQuestionAlreadyAnswered(q: QuestionDescriptor, dossier: Dossier): boolean {
-  if (q.field.startsWith("flags.")) {
-    const key = q.field.slice("flags.".length);
-    return typeof dossier.flags?.[key] === "boolean";
-  }
-  if (q.field.startsWith("commitments.")) {
-    const key = q.field.slice("commitments.".length);
-    return typeof dossier.commitments?.[key] === "boolean";
-  }
-  if (q.field.startsWith("documentsReady.")) {
-    const key = q.field.slice("documentsReady.".length);
-    return typeof dossier.documentsReady?.[key] === "boolean";
-  }
-
-  switch (q.field) {
-    case "plan.level":
-      return Boolean(dossier.plan?.level);
-    case "plan.studyLocation":
-      return Boolean(dossier.plan?.studyLocation);
-    case "plan.criterion":
-      return Boolean(dossier.plan?.criterion);
-    case "plan.track":
-      return Boolean(dossier.plan?.track);
-    case "plan.plannedSubmission":
-      return Boolean(dossier.plan?.plannedSubmission);
-    case "citizenship":
-      return Boolean(dossier.citizenship);
-    case "residenceCountry":
-      return Boolean(dossier.residenceCountry);
-    case "birthDate":
-      return Boolean(dossier.birthDate);
-    case "degree.gpa":
-      return Boolean(dossier.degree?.gpa?.value);
-    case "degree.level":
-      return Boolean(dossier.degree?.level);
-    case "degree.completedOn":
-      return Boolean(dossier.degree?.completedOn);
-    case "degree.firstCompletedOn":
-      return Boolean(dossier.degree?.firstCompletedOn);
-    case "tests":
-      return dossier.tests.length > 0;
-    case "work":
-      return dossier.work.length > 0;
-    default:
-      return false;
-  }
-}
 
 function cleanRepeatedListLabel(rawLabel: string): string {
   const findOutMatch = /^(Find out:\s*)(.+)$/i.exec(rawLabel.trim());
@@ -1174,6 +1284,9 @@ function localizeRuleStatement(statement: string, lang: AppLanguage): string {
     .replace(/\bRequired documents\b/gi, "Dokumen yang dipersyaratkan");
 }
 
+/** Timeline horizon arc in its SVG viewBox (760 x 184); shared by the nodes and the ASCII sea. */
+const TIMELINE_ARC = { p0: [48, 148], p1: [380, 28], p2: [712, 148] } as const;
+
 export function AgentDetailView({
   mode,
   initialTab,
@@ -1188,10 +1301,12 @@ export function AgentDetailView({
   onDeletePlan,
 }: AgentDetailViewProps) {
   const reducedMotion = useIsReducedMotion();
+  const tablistId = useId();
   const { lang } = useLanguage();
   const copy = DETAIL_COPY[lang];
 
   const [activeTab, setActiveTab] = useState<TabAgentId>(initialTab);
+  const [tabDirection, setTabDirection] = useState<1 | -1>(1);
   const [dossier, setDossier] = useState<Dossier>(initialDossier);
   const [focusSchemeId, setFocusSchemeId] = useState<string | undefined>(
     initialFocusSchemeId,
@@ -1207,8 +1322,8 @@ export function AgentDetailView({
   );
   const [explainTarget, setExplainTarget] = useState<ExplainTarget | null>(null);
   const [expandedRuleIds, setExpandedRuleIds] = useState<Record<string, boolean>>({});
-  const [todoFilter, setTodoFilter] = useState<"all" | "open" | "done">("all");
   const [inlineDrafts, setInlineDrafts] = useState<Record<string, string>>({});
+  const [editingRuleIds, setEditingRuleIds] = useState<Record<string, boolean>>({});
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [copiedOutreach, setCopiedOutreach] = useState(false);
 
@@ -1228,7 +1343,7 @@ export function AgentDetailView({
   const [slipsByRow, setSlipsByRow] = useState<Record<string, "Changed" | "Restored">>({});
 
   // Live outputs: strict separation between office session and saved plan snapshot!
-  const [liveOutputs, setLiveOutputs] = useState<LiveAgentOutputs | null>(() =>
+  const [rawLiveOutputs, setLiveOutputs] = useState<LiveAgentOutputs | null>(() =>
     mode === "plan" ? extractPlanLiveOutputs(planSnapshot) : null,
   );
   const [extractedProfile, setExtractedProfile] = useState<ExtractedProfileMeta | null>(null);
@@ -1237,13 +1352,36 @@ export function AgentDetailView({
   );
 
   // Per-scheme document 3-state tracking
-  const [docStatuses, setDocStatuses] = useState<Record<string, DocStatus>>({});
 
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    const hasOpenEditor = Object.values(editingRuleIds).some(Boolean);
+    if (!hasOpenEditor) return;
+
+    const handlePointerDown = (e: MouseEvent | PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest(".ws-req-answered--open")) {
+        setEditingRuleIds({});
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setEditingRuleIds({});
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [editingRuleIds]);
 
   // Cross-plan contamination fix: mode="plan" reads ONLY from planSnapshot, never sessionStorage
   useEffect(() => {
@@ -1315,6 +1453,11 @@ export function AgentDetailView({
   });
 
   const activeFocusSchemeId = bundle.focusSchemeId;
+  const liveOwnerSchemeId =
+    mode === "plan"
+      ? planSnapshot?.focusSchemeId
+      : (loadActiveRunSession()?.liveOutputsSchemeId ?? initialFocusSchemeId);
+  const liveOutputs = scopeLiveOutputs(rawLiveOutputs, liveOwnerSchemeId, activeFocusSchemeId);
   const focusEntry =
     bundle.schemeChecks.find((e) => e.scheme.id === activeFocusSchemeId) ??
     bundle.schemeChecks[0];
@@ -1335,39 +1478,6 @@ export function AgentDetailView({
     focusScheme?.name ??
     formatAutoPlanName(effectiveAnswers, activeFocusSchemeId);
 
-  // Load persisted 3-state doc kit statuses for this plan/scheme
-  const docStorageKey = `${DOC_STATES_STORAGE_PREFIX}${planSnapshot?.id ?? activeFocusSchemeId}`;
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.localStorage) return;
-    try {
-      const raw = window.localStorage.getItem(docStorageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, DocStatus>;
-        if (parsed && typeof parsed === "object") {
-          setDocStatuses(parsed);
-          return;
-        }
-      }
-    } catch {
-      // Ignore malformed doc states
-    }
-    setDocStatuses({});
-  }, [docStorageKey]);
-
-  const updateDocStatus = (docKey: string, nextStatus: DocStatus) => {
-    setDocStatuses((prev) => {
-      const updated = { ...prev, [docKey]: nextStatus };
-      try {
-        if (typeof window !== "undefined" && window.localStorage) {
-          window.localStorage.setItem(docStorageKey, JSON.stringify(updated));
-        }
-      } catch {
-        // Ignore storage errors
-      }
-      return updated;
-    });
-  };
-
   const toggleDoneStop = (stopId: string) => {
     setRouteState((prev) => {
       const exists = prev.doneStopIds.includes(stopId);
@@ -1385,8 +1495,9 @@ export function AgentDetailView({
     });
   };
 
-  // Destination photos (real mediaImages with graceful landmark fallback)
+  // Destination photos (distinct per-scheme official portal screenshot first, followed by country campus/landmark shots)
   const resolvedPhotos = useMemo(() => {
+    const portalShot = getSchemePortalScreenshot(activeFocusSchemeId);
     const fallbacks = getFallbackMediaForPlan(activeFocusSchemeId, effectiveDestination);
     const primary =
       mode === "plan"
@@ -1396,20 +1507,23 @@ export function AgentDetailView({
         : sessionMediaImages && sessionMediaImages.length > 0
           ? sessionMediaImages
           : fallbacks;
+    // Destination photos first; the portal screenshot (if any) goes last, since the hero already
+    // links to the official website. Fallbacks and session media may both list it first.
+    const ordered = [...primary, ...fallbacks].filter((u) => u !== portalShot);
+    if (portalShot) ordered.push(portalShot);
     const merged: string[] = [];
     const seen = new Set<string>();
-    for (const url of [...primary, ...fallbacks]) {
+    for (const url of ordered) {
       if (!url || seen.has(url)) continue;
       seen.add(url);
       merged.push(url);
-      if (merged.length === 3) break;
+      if (merged.length === 6) break;
     }
     return merged;
   }, [activeFocusSchemeId, effectiveDestination, mode, planSnapshot?.mediaImages, sessionMediaImages]);
 
-  const heroPhotoUrl = resolvedPhotos[0] ?? "";
-  const companionPhotos = resolvedPhotos.slice(1, 3);
 
+  // Costs tab: living-cost map and side-by-side comparison
   const [costCurrency, setCostCurrency] = useState<"IDR" | "USD">("IDR");
   const [costCompareIds, setCostCompareIds] = useState<string[]>([]);
   const effectiveCompareIds = useMemo(() => {
@@ -1417,7 +1531,6 @@ export function AgentDetailView({
     if (clean.length > 0) return clean.slice(0, 2);
     return getSiblingSchemesForComparison(activeFocusSchemeId).map((s) => s.schemeId);
   }, [costCompareIds, activeFocusSchemeId]);
-
   const toggleCostCompare = (schemeId: string) => {
     if (schemeId === activeFocusSchemeId) return;
     setCostCompareIds((prev) => {
@@ -1425,17 +1538,46 @@ export function AgentDetailView({
         prev.length > 0
           ? prev
           : getSiblingSchemesForComparison(activeFocusSchemeId).map((s) => s.schemeId);
-      if (base.includes(schemeId)) {
-        return base.filter((id) => id !== schemeId);
-      }
+      if (base.includes(schemeId)) return base.filter((id) => id !== schemeId);
       return [...base.filter((id) => id !== activeFocusSchemeId).slice(0, 1), schemeId];
     });
   };
 
+  const [flashTaskId, setFlashTaskId] = useState<string | null>(null);
+  const [popTaskId, setPopTaskId] = useState<string | null>(null);
+  const [selectedTimelineIdx, setSelectedTimelineIdx] = useState<number>(0);
+  const [timelineSlideDir, setTimelineSlideDir] = useState<1 | -1>(1);
+  const toggleTask = (taskId: string) => {
+    toggleDoneStop(taskId);
+    setPopTaskId(taskId);
+    window.setTimeout(() => setPopTaskId((cur) => (cur === taskId ? null : cur)), 600);
+  };
+  const jumpToTask = (taskId: string) => {
+    const row = document.getElementById(`todo-${taskId}`);
+    if (!row) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    row.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    row.querySelector<HTMLInputElement>("input[type=checkbox]")?.focus({ preventScroll: true });
+    setFlashTaskId(taskId);
+    window.setTimeout(() => setFlashTaskId((cur) => (cur === taskId ? null : cur)), 1400);
+  };
+
   const handleSelectTab = (tabId: TabAgentId) => {
+    if (tabId !== activeTab) {
+      const prevIdx = TAB_AGENTS.findIndex((t) => t.id === activeTab);
+      const nextIdx = TAB_AGENTS.findIndex((t) => t.id === tabId);
+      if (prevIdx !== -1 && nextIdx !== -1) {
+        setTabDirection(nextIdx >= prevIdx ? 1 : -1);
+      }
+    }
     setActiveTab(tabId);
     setExplainTarget(null);
     onTabChangeUrl?.(tabId);
+    tabRefs.current[tabId]?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
   };
 
   const handleTabKeyDown = (
@@ -1520,6 +1662,13 @@ export function AgentDetailView({
     } else if (q.field.startsWith("commitments.")) {
       const commitKey = q.field.slice("commitments.".length);
       next.commitments = { ...next.commitments, [commitKey]: val === "yes" || val === "true" };
+    } else if (q.kind === "documents" && q.documentItems && q.documentItems.length > 0) {
+      const boolVal = val === "yes" || val === "true";
+      const docPatch: Record<string, boolean | null> = { ...next.documentsReady };
+      for (const item of q.documentItems) {
+        docPatch[item.key] = boolVal;
+      }
+      next.documentsReady = docPatch;
     } else if (q.field.startsWith("documentsReady.")) {
       const docKey = q.field.slice("documentsReady.".length);
       next.documentsReady = { ...next.documentsReady, [docKey]: val === "yes" || val === "true" };
@@ -1566,10 +1715,12 @@ export function AgentDetailView({
         level: val || "S1",
       };
     } else if (q.field === "degree.completedOn") {
+      const completedDate = val || "2024-07-15";
       next.degree = {
         ...(next.degree ?? {}),
         level: next.degree?.level ?? "S1",
-        completedOn: val || "2024-07-15",
+        completedOn: completedDate,
+        firstCompletedOn: next.degree?.firstCompletedOn ?? completedDate,
       };
     } else if (q.field === "degree.firstCompletedOn") {
       next.degree = {
@@ -1578,31 +1729,48 @@ export function AgentDetailView({
         firstCompletedOn: val || "2024-07-15",
       };
     } else if (q.field === "tests") {
-      const scoreNum = Number.parseFloat(val);
-      const isIelts = Number.isFinite(scoreNum) && scoreNum <= 9;
-      next.tests = [
-        ...next.tests,
-        {
-          test: isIelts ? "IELTS" : "TOEFL_IBT",
-          score: Number.isFinite(scoreNum) ? String(scoreNum) : "7.0",
-          scale: isIelts ? "0-9" : "0-120",
-          takenOn: "2026-06-01",
-          ...(isIelts ? { lowestBand: String(Math.max(5.5, (Number.isFinite(scoreNum) ? scoreNum : 7.0) - 0.5)) } : {}),
-        },
-      ];
+      if (val === "none") {
+        next.tests = [];
+        next.flags = { ...(next.flags ?? {}), noEnglishTestYet: true };
+      } else {
+        const entry = testEntryFromAnswer(val);
+        if (!entry) return;
+        const withIssued = {
+          ...entry,
+          issuedOn: entry.takenOn,
+          ...(entry.test === "IELTS" ? { lowestBand: entry.score } : {}),
+        };
+        const sameTest = next.tests.findIndex((t) => t.test === entry.test);
+        next.tests =
+          sameTest >= 0
+            ? next.tests.map((t, i) =>
+                i === sameTest
+                  ? {
+                      ...t,
+                      ...entry,
+                      issuedOn: entry.takenOn || t.issuedOn,
+                      ...(entry.test === "IELTS" && !t.lowestBand ? { lowestBand: entry.score } : {}),
+                    }
+                  : t,
+              )
+            : [...next.tests, withIssued];
+        if (next.flags?.noEnglishTestYet) {
+          next.flags = { ...next.flags, noEnglishTestYet: false };
+        }
+      }
     } else if (q.field === "work") {
       const years = Number.parseFloat(val);
-      const safeYears = Number.isFinite(years) && years > 0 ? years : 2;
-      const startYear = Math.max(2015, 2026 - Math.ceil(safeYears));
-      next.work = [
-        ...next.work,
-        {
-          start: `${startYear}-01-01`,
-          end: "2026-06-01",
-          hoursPerWeek: 40,
-          type: "full_time",
-        },
-      ];
+      if (years === 0) {
+        next.work = [];
+        next.flags = { ...(next.flags ?? {}), noPostGradWorkExperience: true };
+      } else {
+        const period = workEntryFromYears(years, DEFAULT_TODAY);
+        if (!period) return;
+        next.work = [{ ...period, hoursPerWeek: 40, type: "full_time" }];
+        if (next.flags?.noPostGradWorkExperience) {
+          next.flags = { ...next.flags, noPostGradWorkExperience: false };
+        }
+      }
     }
 
     setDossier(next);
@@ -1694,15 +1862,38 @@ export function AgentDetailView({
     (activeTab === "community" && hasLiveCommunity);
 
   // Single-scholarship Check verdicts & counts
-  const focusVerdicts = focusEntry?.check.verdicts ?? [];
+  const isRuleNotMetByNoTestFlag = (v: Verdict): boolean => {
+    if (v.status !== "unknown") return false;
+    if (dossier.flags?.noEnglishTestYet !== true || dossier.tests.length > 0) return false;
+    const needed = v.inputsNeeded ?? [];
+    return needed.length > 0 && needed.every((f) => f === "tests" || f.startsWith("tests."));
+  };
+
+  const focusVerdicts = useMemo<Verdict[]>(() => {
+    const raw = focusEntry?.check.verdicts ?? [];
+    if (dossier.flags?.noEnglishTestYet !== true || dossier.tests.length > 0) {
+      return [...raw];
+    }
+    return raw.map((v) =>
+      isRuleNotMetByNoTestFlag(v)
+        ? {
+            ...v,
+            status: "not_met",
+            reasonCode: "SCORE_BELOW_MIN",
+            inputsNeeded: [],
+          }
+        : v,
+    );
+  }, [dossier.flags?.noEnglishTestYet, dossier.tests.length, focusEntry?.check.verdicts]);
+
   const focusCounts = countVerdictsByStatus(focusVerdicts);
   const gapVerdicts = focusVerdicts.filter((v) => v.status === "not_met" || v.status === "partly");
   const confirmVerdicts = focusVerdicts.filter((v) => v.status === "unknown");
   const metVerdicts = focusVerdicts.filter((v) => v.status === "met");
 
-  const remainingNeeds = bundle.needsAnswerQuestions
-    .filter((q) => !isQuestionAlreadyAnswered(q, dossier))
-    .slice(0, 4);
+  const otherVerdicts = focusVerdicts.filter(
+    (v) => v.status !== "met" && v.status !== "unknown" && v.status !== "not_met" && v.status !== "partly",
+  );
 
   // Tab 2: Unified deduplicated horizon tasks
   const todoTasks = useMemo(() => {
@@ -1727,33 +1918,54 @@ export function AgentDetailView({
         swarmId: `row-planner-ai-action-${idx}`,
         title,
         reason: action.reason?.trim() || "",
-        leadTime: action.timeframe?.trim() || copy.leadTimeUnverified,
+        leadTime: action.timeframe?.trim() || "",
         horizon: classifyTaskHorizon(priority, action.timeframe || ""),
       });
     });
 
+    //Deterministic gap/verify actions from backend packing list (with contextual answers from Check)
     bundle.packingItems.forEach((item) => {
-      const cleaned = cleanRepeatedListLabel(item.label);
-      const key = cleaned.toLowerCase();
+      // Skip raw missing-input items; those are gated by the Check lock screen.
+      // However, if the user explicitly answered "Not sure" (DONT_KNOW), include it as a verification task!
+      if (item.kind === "find_out") {
+        const matchingVerdict = focusVerdicts.find((v) => v.ruleId === item.ruleId);
+        if (!matchingVerdict || matchingVerdict.reasonCode !== "DONT_KNOW") {
+          return;
+        }
+      }
+      const rawTitle =
+        (lang === "id" ? item.contextTitle?.id : item.contextTitle?.en) ??
+        cleanRepeatedListLabel(item.label);
+      const title = rawTitle.trim();
+      const key = title.toLowerCase();
       if (seenTitles.has(key)) return;
       seenTitles.add(key);
-      const isFindOut = /^find out:/i.test(cleaned);
+      const reason =
+        ((lang === "id" ? item.contextReason?.id : item.contextReason?.en) ?? "").trim();
+      const horizon: TaskHorizon =
+        item.suggestedHorizon ??
+        (item.area === "documents" || item.area === "experience"
+          ? "month"
+          : item.area === "commitments" || item.kind === "verify_official"
+            ? "deadline"
+            : "week");
       items.push({
         id: `todo-${item.actionId}`,
         swarmId: `row-todo-${item.actionId}`,
-        title: cleaned,
-        reason: "",
-        leadTime:
-          item.leadTimeLabel === "Lead time not verified"
-            ? copy.leadTimeUnverified
-            : item.leadTimeLabel,
-        horizon: isFindOut ? "week" : "month",
+        title,
+        reason,
+        leadTime: item.leadTimeDays === null ? "" : item.leadTimeLabel,
+        horizon,
       });
     });
 
-    if (items.length === 0 && focusScheme) {
-      items.push(
-        {
+    if (focusScheme) {
+      const hasWeek = items.some((i) => i.horizon === "week");
+      const hasMonth = items.some((i) => i.horizon === "month");
+      const hasDeadline = items.some((i) => i.horizon === "deadline");
+
+      if (!hasWeek && items.length === 0) {
+        items.push({
           id: "todo-default-portal",
           swarmId: "row-todo-default-portal",
           title:
@@ -1764,10 +1976,12 @@ export function AgentDetailView({
             lang === "id"
               ? "Pastikan seluruh tenggat dan formulir terbaru langsung dari portal resmi."
               : "Confirm current deadlines and forms directly on the official portal.",
-          leadTime: lang === "id" ? "Estimasi 1 hari" : "Est. 1 day",
+          leadTime: "",
           horizon: "week",
-        },
-        {
+        });
+      }
+      if (!hasMonth && items.length <= 1) {
+        items.push({
           id: "todo-default-docs",
           swarmId: "row-todo-default-docs",
           title:
@@ -1778,10 +1992,12 @@ export function AgentDetailView({
             lang === "id"
               ? "Pengurusan terjemahan tersumpah dan surat rekomendasi membutuhkan 2 hingga 3 minggu."
               : "Sworn translations and signed reference letters typically require 2 to 3 weeks.",
-          leadTime: lang === "id" ? "2 hingga 3 minggu" : "2 to 3 weeks",
+          leadTime: "",
           horizon: "month",
-        },
-        {
+        });
+      }
+      if (!hasDeadline) {
+        items.push({
           id: "todo-default-submit",
           swarmId: "row-todo-default-submit",
           title:
@@ -1792,16 +2008,57 @@ export function AgentDetailView({
             lang === "id"
               ? "Menghindari kendala antrean server di hari terakhir pendaftaran."
               : "Avoids last-day portal congestion and gives time to fix missing uploads.",
-          leadTime: lang === "id" ? "Menjelang tutup" : "Before close",
+          leadTime: "",
           horizon: "deadline",
-        },
-      );
+        });
+      }
     }
 
     return items;
-  }, [bundle.packingItems, copy.leadTimeUnverified, focusScheme, lang, livePlannerActions]);
+  }, [bundle.packingItems, focusScheme, focusVerdicts, lang, livePlannerActions]);
 
-  const doneTodoCount = todoTasks.filter((t) => routeState.doneStopIds.includes(t.id)).length;
+  const openQuestionCount = useMemo(() => {
+    const hasAnswerableControl = (v: Verdict): boolean => {
+      const needed = v.inputsNeeded ?? [];
+      if (needed.length === 0) return false;
+      const rule = getRuleById(v.ruleId);
+      const docKeys = needed
+        .filter((f) => f.startsWith("documentsReady."))
+        .map((f) => f.slice("documentsReady.".length));
+      if (
+        docKeys.length > 0 &&
+        rule?.params.type === "document_required" &&
+        rule.params.items.some((it) => docKeys.includes(it.key))
+      ) {
+        return true;
+      }
+      if (
+        (needed.includes("tests.issuedOn") ||
+          needed.includes("tests.takenOn") ||
+          needed.includes("tests.lowestBand")) &&
+        dossier.tests.length > 0
+      ) {
+        return true;
+      }
+      const handled = (f: string) =>
+        f.startsWith("documentsReady.") ||
+        ((f === "tests.issuedOn" || f === "tests.takenOn" || f === "tests.lowestBand") &&
+          dossier.tests.length > 0);
+      const rest = needed.filter((f) => !handled(f));
+      return bundle.needsAnswerQuestions.some(
+        (q) =>
+          rest.includes(q.field) ||
+          (q.field === "tests" && rest.some((f) => f.startsWith("tests"))) ||
+          (rest.length > 0 && q.ruleIds.includes(v.ruleId) && !q.field.startsWith("documentsReady.")),
+      );
+    };
+
+    return confirmVerdicts.filter(
+      (v) =>
+        (v.reasonCode === "INPUT_MISSING" || v.reasonCode === "WAIVER_UNKNOWN") &&
+        hasAnswerableControl(v),
+    ).length;
+  }, [bundle.needsAnswerQuestions, confirmVerdicts, dossier.tests.length]);
 
   // Tab 3: Timeline milestones combining real cycle stages + Telegraphist milestones
   const timelineMilestones = useMemo(() => {
@@ -1811,6 +2068,8 @@ export function AgentDetailView({
       title: string;
       detail: string;
       basis: "reference_cycle" | "prep_milestone" | "confirmed";
+      endDate?: string;
+      facts?: Array<{ label: string; value: string; time?: string | null }>;
     }> = [];
 
     if (liveTelegraphistMilestones.length > 0) {
@@ -1831,28 +2090,44 @@ export function AgentDetailView({
           m.title.toLowerCase().includes(stage.label.toLowerCase().slice(0, 14)),
         );
         if (alreadyCovered) return;
-        const dateParts: string[] = [];
+        const d = (iso: string) => formatDayMonth(iso, lang === "id" ? "id" : "en");
+        const { title: cleanTitle, time: titleTime } = splitTitleTime(stage.label);
+        const closesCycle = Boolean(stage.end && focusCycle.closeAt?.startsWith(stage.end));
+        const closeTime =
+          (closesCycle && focusCycle.closeAt
+            ? clockTimeLabel(focusCycle.closeAt, focusCycle.displayTimezone)
+            : null) ?? titleTime;
+        const facts: Array<{ label: string; value: string; time?: string | null }> = [];
         if (stage.start && stage.end) {
-          dateParts.push(
-            lang === "id"
-              ? `Jadwal: ${stage.start} hingga ${stage.end}`
-              : `Window: ${stage.start} to ${stage.end}`,
-          );
+          facts.push({
+            label: closesCycle
+              ? lang === "id" ? "Pendaftaran" : "Registration"
+              : lang === "id" ? "Jadwal" : "Dates",
+            value: lang === "id" ? `${d(stage.start)} hingga ${d(stage.end)}` : `${d(stage.start)} to ${d(stage.end)}`,
+            time: closeTime ? (lang === "id" ? `ditutup ${closeTime}` : `closes ${closeTime}`) : null,
+          });
         } else if (stage.end) {
-          dateParts.push(lang === "id" ? `Batas waktu: ${stage.end}` : `Deadline: ${stage.end}`);
+          facts.push({
+            label: lang === "id" ? "Batas waktu" : "Deadline",
+            value: d(stage.end),
+            time: closeTime,
+          });
         }
         if (stage.resultsOn) {
-          dateParts.push(
-            lang === "id"
-              ? `Pengumuman hasil: ${stage.resultsOn}`
-              : `Results published: ${stage.resultsOn}`,
-          );
+          facts.push({ label: lang === "id" ? "Pengumuman" : "Results", value: d(stage.resultsOn) });
         }
+        const dateParts = facts.map((f) => `${f.label}: ${f.value}${f.time ? `, ${f.time}` : ""}`);
         list.push({
           id: `tl-stage-${stage.id}`,
-          anchor: formatStageAnchor(stage.start, stage.end, lang),
-          title: stage.label,
-          detail: dateParts.join(". "),
+          anchor: formatStageAnchor(
+            stage.start ?? stageAnchorDate(stage) ?? undefined,
+            stage.end ?? stageAnchorDate(stage) ?? undefined,
+            lang,
+          ),
+          title: cleanTitle,
+          detail: dateParts.join("\n"),
+          facts,
+          endDate: stage.end ?? stage.resultsOn ?? stage.start,
           basis: focusCycle.statusOverride === "open" ? "confirmed" : "reference_cycle",
         });
       });
@@ -1919,6 +2194,28 @@ export function AgentDetailView({
     return list;
   }, [answers.startYear, focusCycle, lang, liveTelegraphistMilestones]);
 
+  useEffect(() => {
+    if (timelineMilestones.length === 0) return;
+    const active = timelineActiveStep(
+      timelineMilestones.map((m) => ({
+        endDate: m.endDate,
+        done: routeState.doneStopIds.includes(m.id),
+      })),
+      DEFAULT_TODAY,
+    );
+    const defaultIdx = Math.min(timelineMilestones.length - 1, Math.max(0, active));
+    setSelectedTimelineIdx(defaultIdx);
+  }, [activeFocusSchemeId, timelineMilestones.length]);
+
+  const selectTimelineMilestone = (nextIdx: number) => {
+    const total = timelineMilestones.length;
+    if (total === 0) return;
+    const clamped = Math.max(0, Math.min(total - 1, nextIdx));
+    if (clamped === selectedTimelineIdx) return;
+    setTimelineSlideDir(clamped > selectedTimelineIdx ? 1 : -1);
+    setSelectedTimelineIdx(clamped);
+  };
+
   // Tab 4: Two-sided Funding Ledger
   const fundingLedger = useMemo(() => {
     const base = getFundingProfile(activeFocusSchemeId);
@@ -1979,10 +2276,7 @@ export function AgentDetailView({
             key: item.key,
             title: localizeInputLabel(item.label, lang),
             required: true,
-            tip:
-              lang === "id"
-                ? "Siapkan pindaian PDF resolusi jelas beserta terjemahan resmi bila diminta portal."
-                : "Prepare a clear full-corner PDF scan and sworn English translation if required.",
+            tip: "",
           });
         }
       }
@@ -2067,22 +2361,9 @@ export function AgentDetailView({
             },
           ];
 
-    for (const ess of essentials) {
-      const alreadySimilar = kit.some((k) => {
-        const kt = k.title.toLowerCase();
-        if (ess.key === "academic_transcripts" && (kt.includes("transcript") || kt.includes("diploma") || kt.includes("ijazah"))) return true;
-        if (ess.key === "recommendation_letters" && (kt.includes("referee") || kt.includes("recommend") || kt.includes("ref"))) return true;
-        if (ess.key === "english_test_score" && (kt.includes("language") || kt.includes("ielts") || kt.includes("toefl"))) return true;
-        if (ess.key === "unconditional_loa" && (kt.includes("loa") || kt.includes("offer"))) return true;
-        if (ess.key === "study_research_plan" && (kt.includes("research") || kt.includes("essay"))) return true;
-        if (ess.key === "passport_id" && (kt.includes("ktp") || kt.includes("passport"))) return true;
-        return false;
-      });
-      if (!alreadySimilar && !seen.has(ess.key)) {
-        seen.add(ess.key);
-        kit.push(ess);
-      }
-    }
+    const merged = mergeDocumentKit(kit, essentials);
+    kit.length = 0;
+    kit.push(...merged);
 
     liveExaminerChecklist.forEach((item, idx) => {
       const norm = item.toLowerCase();
@@ -2099,11 +2380,7 @@ export function AgentDetailView({
     return kit;
   }, [activeFocusSchemeId, lang, liveExaminerChecklist]);
 
-  const readyDocsCount = documentKit.filter((d) => {
-    const savedState = docStatuses[d.key];
-    if (savedState) return savedState === "ready";
-    return dossier.documentsReady?.[d.key] === true;
-  }).length;
+  const readyDocsCount = documentKit.filter((d) => dossier.documentsReady?.[d.key] === true).length;
 
   // Outreach email template tailored to chosen scholarship
   const outreachTemplate = useMemo(() => {
@@ -2183,26 +2460,156 @@ export function AgentDetailView({
     return links;
   }, [activeFocusSchemeId, focusCycle?.sourceIds, focusProvider?.name, focusScheme, lang]);
 
-  // CV pills for Masthead (derived from extractedProfile in office mode, or dossier fields in plan mode)
-  const profileChips = useMemo(() => {
-    const chips: string[] = [];
-    if (extractedProfile?.university) chips.push(extractedProfile.university);
-    if (extractedProfile?.major) chips.push(extractedProfile.major);
-    const gpaVal = extractedProfile?.gpa ?? dossier.degree?.gpa?.value;
-    if (gpaVal) chips.push(copy.gpaChip(gpaVal));
-    if (extractedProfile?.englishScore) {
-      chips.push(extractedProfile.englishScore);
-    } else if (dossier.tests.length > 0) {
-      const topTest = dossier.tests[0];
-      chips.push(`${topTest.test.replace(/_/g, " ")} ${topTest.score}`);
+  // CV circular dials (GPA & English test) + text chips for Masthead — live dossier values
+  // always take precedence over initial CV extraction so chatbot edits reflect immediately
+  // and give the cursor swarm an exact target.
+  const { profileDials, profileChips } = useMemo(() => {
+    const dials: Array<{
+      id: string;
+      label: string;
+      value: string;
+      scaleText: string;
+      ratio: number;
+      field: string;
+      ariaLabel: string;
+    }> = [];
+    const chips: Array<{ label: string; field?: string }> = [];
+
+    if (extractedProfile?.university) chips.push({ label: extractedProfile.university });
+    if (extractedProfile?.major) chips.push({ label: extractedProfile.major });
+
+    const gpaVal = dossier.degree?.gpa?.value ?? extractedProfile?.gpa;
+    if (gpaVal) {
+      const rawScale = dossier.degree?.gpa?.scale ?? "4.0";
+      const num = Number.parseFloat(String(gpaVal));
+      const max = Number.parseFloat(String(rawScale)) || 4;
+      const ratio =
+        Number.isFinite(num) && max > 0 ? Math.min(1, Math.max(0.06, num / max)) : 0.75;
+      const gpaTitle = lang === "id" ? "IPK" : "GPA";
+      dials.push({
+        id: "gpa",
+        label: gpaTitle,
+        value: String(gpaVal),
+        scaleText: `/ ${rawScale}`,
+        ratio,
+        field: "degree.gpa",
+        ariaLabel: `${gpaTitle} ${gpaVal} / ${rawScale}`,
+      });
     }
-    return chips;
-  }, [copy, dossier.degree?.gpa?.value, dossier.tests, extractedProfile]);
+
+    const resolveEnglishMeta = (rawName: string, rawScore: string) => {
+      const cleanName = rawName.replace(/_/g, " ").trim() || "IELTS";
+      let shortLabel = cleanName.toUpperCase();
+      let max = 9;
+      let scaleText = "/ 9.0";
+      if (/ielts/i.test(cleanName)) {
+        shortLabel = "IELTS";
+        max = 9;
+        scaleText = "/ 9.0";
+      } else if (/itp/i.test(cleanName)) {
+        shortLabel = "TOEFL ITP";
+        max = 677;
+        scaleText = "/ 677";
+      } else if (/toefl/i.test(cleanName)) {
+        shortLabel = "TOEFL iBT";
+        max = 120;
+        scaleText = "/ 120";
+      } else if (/pte/i.test(cleanName)) {
+        shortLabel = "PTE";
+        max = 90;
+        scaleText = "/ 90";
+      } else {
+        max = 100;
+        scaleText = "";
+      }
+      const num = Number.parseFloat(String(rawScore));
+      const ratio =
+        Number.isFinite(num) && max > 0 ? Math.min(1, Math.max(0.06, num / max)) : 0.75;
+      return {
+        shortLabel,
+        value: String(rawScore),
+        scaleText,
+        ratio,
+        ariaLabel: `${cleanName} ${rawScore}${scaleText ? ` ${scaleText}` : ""}`,
+      };
+    };
+
+    if (dossier.tests.length > 0) {
+      const topTest = dossier.tests[0];
+      const meta = resolveEnglishMeta(topTest.test, String(topTest.score));
+      dials.push({
+        id: "english",
+        label: meta.shortLabel,
+        value: meta.value,
+        scaleText: meta.scaleText,
+        ratio: meta.ratio,
+        field: "tests",
+        ariaLabel: meta.ariaLabel,
+      });
+    } else if (extractedProfile?.englishScore) {
+      const m = /^([A-Za-z_ -]+?)\s*([0-9]+(?:\.[0-9]+)?)$/.exec(
+        extractedProfile.englishScore.trim(),
+      );
+      if (m) {
+        const meta = resolveEnglishMeta(m[1], m[2]);
+        dials.push({
+          id: "english",
+          label: meta.shortLabel,
+          value: meta.value,
+          scaleText: meta.scaleText,
+          ratio: meta.ratio,
+          field: "tests",
+          ariaLabel: meta.ariaLabel,
+        });
+      } else {
+        chips.push({ label: extractedProfile.englishScore, field: "tests" });
+      }
+    }
+
+    if (dossier.work.length > 0) {
+      const totalMonths = dossier.work.reduce((acc, w) => {
+        if (!w.start) return acc;
+        const s = Date.parse(w.start);
+        const e = w.end ? Date.parse(w.end) : Date.now();
+        if (Number.isNaN(s) || Number.isNaN(e) || e <= s) return acc;
+        return acc + Math.max(1, Math.round((e - s) / (1000 * 60 * 60 * 24 * 30)));
+      }, 0);
+      if (totalMonths > 0) {
+        const workLabel =
+          totalMonths >= 12
+            ? `${(totalMonths / 12).toFixed(1).replace(/\.0$/, "")}y ${lang === "id" ? "kerja" : "work"}`
+            : `${totalMonths}m ${lang === "id" ? "kerja" : "work"}`;
+        chips.push({ label: workLabel, field: "work" });
+      }
+    }
+    return { profileDials: dials, profileChips: chips };
+  }, [
+    dossier.degree?.gpa?.scale,
+    dossier.degree?.gpa?.value,
+    dossier.tests,
+    dossier.work,
+    extractedProfile,
+    lang,
+  ]);
 
   // Single-scholarship plain summary line for Masthead
   const countryDisplay = localizeCountryName(
     focusScheme?.stamp?.countryText ?? effectiveDestination,
     lang,
+  );
+
+  const carouselImages = useMemo(
+    () =>
+      resolvedPhotos
+        .filter((url) => !failedImages[url])
+        .map((src, idx) => ({
+          src,
+          alt:
+            idx === 0
+              ? `${planName}, ${countryDisplay}`
+              : copy.campusViewAlt(countryDisplay, idx + 1),
+        })),
+    [copy, countryDisplay, failedImages, planName, resolvedPhotos],
   );
 
   const focusedSummaryLine = useMemo(() => {
@@ -2216,10 +2623,25 @@ export function AgentDetailView({
         ? `${focusScheme.name} terdaftar sebagai referensi; periksa detail syarat langsung di portal resmi.`
         : `${focusScheme.name} is listed as a reference scheme. Confirm detailed requirements on the official portal.`;
     }
-    return lang === "id"
-      ? `${focusCounts.met} dari ${focusVerdicts.length} syarat terpenuhi, ${focusCounts.unknown} perlu konfirmasi, dan ${focusCounts.not_met + focusCounts.partly} celah untuk ${focusScheme.shortName}.`
-      : `${focusCounts.met} of ${focusVerdicts.length} published rules met, ${focusCounts.unknown} to confirm, and ${focusCounts.not_met + focusCounts.partly} gaps for ${focusScheme.shortName}.`;
-  }, [answers.degree, answers.startYear, bundle.schemeChecks.length, bundle.summaryLine, countryDisplay, focusCounts, focusScheme, focusVerdicts.length, lang]);
+    const gapCount = focusCounts.not_met + focusCounts.partly;
+    const rest: string[] = [];
+    if (focusCounts.unknown > 0) {
+      rest.push(
+        lang === "id"
+          ? `${focusCounts.unknown} perlu kamu konfirmasi`
+          : `${focusCounts.unknown} need${focusCounts.unknown === 1 ? "s" : ""} your confirmation`,
+      );
+    }
+    if (gapCount > 0) {
+      rest.push(
+        lang === "id"
+          ? `${gapCount} celah`
+          : `${gapCount} ${gapCount === 1 ? "is a gap" : "are gaps"}`,
+      );
+    }
+    const lead = copy.verdictLead(focusCounts.met, focusVerdicts.length);
+    return rest.length > 0 ? `${lead}. ${rest.join("; ")}.` : `${lead}.`;
+  }, [answers.degree, answers.startYear, bundle.schemeChecks.length, bundle.summaryLine, copy, countryDisplay, focusCounts, focusScheme, focusVerdicts.length, lang]);
 
   const capabilityChipLabel =
     activeTab === "examiner" || activeTab === "community"
@@ -2240,9 +2662,7 @@ export function AgentDetailView({
       notes.push(tip);
     }
     if (notes.length === 0 && focusScheme?.listingNotes) {
-      for (const rawNote of focusScheme.listingNotes.slice(0, 3)) {
-        notes.push(rawNote.replace(/^\[VERIFY\]\s*/i, "").trim());
-      }
+      notes.push(...userFacingNotes(focusScheme.listingNotes).slice(0, 3));
     }
     if (notes.length === 0) {
       notes.push(
@@ -2257,320 +2677,904 @@ export function AgentDetailView({
     return notes;
   }, [focusScheme?.listingNotes, lang, liveCommunityBriefing, liveCommunityTips]);
 
-  const renderInlineQuestionControl = (q: QuestionDescriptor) => {
-    const draftVal = inlineDrafts[q.id] ?? "";
+  // Typed answer controls for the requirement form. Every control applies itself as soon as
+  // the value is complete (choice picked, full date, valid number): no free typing + "Answer".
+  const applyIfFilled = (q: QuestionDescriptor, value: string) => {
+    setInlineDrafts((prev) => ({ ...prev, [q.id]: value }));
+    if (value.trim()) handleInlineAnswer(q, value);
+  };
 
-    if (q.field.startsWith("flags.") || q.field.startsWith("commitments.") || q.field.startsWith("documentsReady.")) {
+  const resolveDossierQuestionValue = (q: QuestionDescriptor): string => {
+    if (inlineDrafts[q.id] !== undefined) return inlineDrafts[q.id];
+    if (q.field.startsWith("flags.")) {
+      const k = q.field.slice("flags.".length);
+      const val = dossier.flags?.[k];
+      return typeof val === "boolean" ? (val ? "yes" : "no") : "";
+    }
+    if (q.field.startsWith("commitments.")) {
+      const k = q.field.slice("commitments.".length);
+      const val = dossier.commitments?.[k];
+      return typeof val === "boolean" ? (val ? "yes" : "no") : "";
+    }
+    if (q.kind === "documents" && q.documentItems && q.documentItems.length > 0) {
+      const vals = q.documentItems.map((it) => dossier.documentsReady?.[it.key]);
+      if (vals.every((v) => v === true)) return "yes";
+      if (vals.some((v) => v === false)) return "no";
+      return "";
+    }
+    if (q.field.startsWith("documentsReady.")) {
+      const k = q.field.slice("documentsReady.".length);
+      const val = dossier.documentsReady?.[k];
+      return typeof val === "boolean" ? (val ? "yes" : "no") : "";
+    }
+    if (q.field === "citizenship") return dossier.citizenship ?? "";
+    if (q.field === "residenceCountry") return dossier.residenceCountry ?? "";
+    if (q.field === "birthDate") return dossier.birthDate ?? "";
+    if (q.field === "degree.gpa") return dossier.degree?.gpa?.value ? String(dossier.degree.gpa.value) : "";
+    if (q.field === "degree.level") return dossier.degree?.level ?? "";
+    if (q.field === "degree.completedOn") return dossier.degree?.completedOn ?? "";
+    if (q.field === "degree.firstCompletedOn") return dossier.degree?.firstCompletedOn ?? "";
+    if (q.field === "plan.level") return dossier.plan?.level ?? "";
+    if (q.field === "plan.studyLocation") return dossier.plan?.studyLocation ?? "";
+    if (q.field === "plan.criterion") return dossier.plan?.criterion ?? "";
+    if (q.field === "plan.track") return dossier.plan?.track ?? "";
+    if (q.field === "plan.plannedSubmission") return dossier.plan?.plannedSubmission ?? "";
+    if (q.field === "work") {
+      if (dossier.flags?.noPostGradWorkExperience) return "0";
+      if (dossier.work.length > 0) {
+        const totalMonths = dossier.work.reduce((acc, w) => {
+          if (!w.start) return acc;
+          const s = Date.parse(w.start);
+          const e = w.end ? Date.parse(w.end) : Date.now();
+          if (Number.isNaN(s) || Number.isNaN(e) || e < s) return acc;
+          return acc + Math.round((e - s) / (1000 * 60 * 60 * 24 * 30.4375));
+        }, 0);
+        return String(Math.round((totalMonths / 12) * 2) / 2);
+      }
+    }
+    return "";
+  };
+
+  const renderInlineQuestionControl = (q: QuestionDescriptor) => {
+    const draftVal = resolveDossierQuestionValue(q);
+    const label = localizeInputLabel(q.label, lang);
+    const controlId = `req-${q.id}`;
+    const caption = (
+      <label className="ws-req-control__label" htmlFor={controlId}>
+        {label}
+      </label>
+    );
+
+    const isYesNo =
+      q.kind === "yes_no_flag" ||
+      q.kind === "commitment" ||
+      q.kind === "documents" ||
+      q.field.startsWith("flags.") ||
+      q.field.startsWith("commitments.") ||
+      q.field.startsWith("documentsReady.");
+
+    if (isYesNo && q.section === "exclusions") {
       return (
-        <div className="ws-confirm-row__controls">
-          <button
-            type="button"
-            className="ws-inline-btn"
-            onClick={() => handleInlineAnswer(q, "yes")}
-          >
-            {copy.yesBtn}
-          </button>
-          <button
-            type="button"
-            className="ws-inline-btn"
-            onClick={() => handleInlineAnswer(q, "no")}
-          >
-            {copy.noBtn}
-          </button>
+        <div className="ws-req-control">
+          <label className="ws-req-control__label" htmlFor={controlId}>
+            {copy.exclusionCaption}
+          </label>
+          <ThemedSelect
+            id={controlId}
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={copy.exclusionCaption}
+            placeholder={copy.chooseOption}
+            value={draftVal}
+            onChange={(val) => applyIfFilled(q, val)}
+            options={[
+              { value: "no", label: copy.exclusionNone },
+              { value: "yes", label: copy.exclusionSome },
+            ]}
+          />
         </div>
       );
     }
 
-    if (q.options && q.options.length > 0) {
-      const selectedOpt = draftVal || q.options[0];
-      const localizedQLabel = localizeInputLabel(q.label, lang);
+    if (isYesNo && q.kind === "commitment") {
       return (
-        <div className="ws-confirm-row__controls">
-          <select
-            aria-label={localizedQLabel}
-            className="ws-inline-select"
-            value={selectedOpt}
-            onChange={(e) =>
-              setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
-            }
-          >
-            {q.options.map((opt) => (
-              <option key={opt} value={opt}>
-                {formatCriterionOptionLabel(opt, lang)}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="ws-inline-btn"
-            onClick={() => handleInlineAnswer(q, selectedOpt)}
-          >
-            {copy.answerBtn}
-          </button>
+        <div className="ws-req-control">
+          <label className="ws-req-control__label" htmlFor={controlId}>
+            {copy.commitCaption}
+          </label>
+          <ThemedSelect
+            id={controlId}
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={copy.commitCaption}
+            placeholder={copy.chooseOption}
+            value={draftVal}
+            onChange={(val) => applyIfFilled(q, val)}
+            options={[
+              { value: "yes", label: copy.commitYes },
+              { value: "no", label: copy.noBtn },
+            ]}
+          />
+        </div>
+      );
+    }
+
+    if (isYesNo) {
+      return (
+        <div className="ws-req-control">
+          {caption}
+          <ThemedSelect
+            id={controlId}
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={label}
+            placeholder={copy.chooseOption}
+            value={draftVal}
+            onChange={(val) => applyIfFilled(q, val)}
+            options={[
+              { value: "yes", label: copy.yesBtn },
+              { value: "no", label: copy.noBtn },
+            ]}
+          />
         </div>
       );
     }
 
     if (q.field === "citizenship" || q.field === "residenceCountry") {
       return (
-        <div className="ws-confirm-row__controls">
-          <button
-            type="button"
-            className="ws-inline-btn"
-            onClick={() => handleInlineAnswer(q, "ID")}
-          >
-            Indonesia (ID)
-          </button>
-          <button
-            type="button"
-            className="ws-inline-btn"
-            onClick={() => handleInlineAnswer(q, "OTHER")}
-          >
-            {lang === "id" ? "Lainnya" : "Other"}
-          </button>
-        </div>
-      );
-    }
-
-    if (q.field === "birthDate" || q.field === "degree.completedOn" || q.field === "degree.firstCompletedOn" || q.field === "plan.plannedSubmission") {
-      const defaultDate =
-        q.field === "birthDate"
-          ? "2000-06-15"
-          : q.field === "plan.plannedSubmission"
-            ? `${answers.startYear - 1}-10-01`
-            : "2024-07-15";
-      const val = draftVal || defaultDate;
-      return (
-        <div className="ws-confirm-row__controls">
-          <input
-            type="date"
-            aria-label={localizeInputLabel(q.label, lang)}
-            className="ws-inline-input"
-            value={val}
-            onChange={(e) =>
-              setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
-            }
+        <div className="ws-req-control">
+          {caption}
+          <ThemedSelect
+            id={controlId}
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={label}
+            placeholder={copy.chooseOption}
+            value={draftVal}
+            onChange={(val) => applyIfFilled(q, val)}
+            options={[
+              { value: "ID", label: "Indonesia" },
+              { value: "OTHER", label: lang === "id" ? "Negara lain" : "Another country" },
+            ]}
           />
-          <button
-            type="button"
-            className="ws-inline-btn"
-            onClick={() => handleInlineAnswer(q, val)}
-          >
-            {copy.answerBtn}
-          </button>
         </div>
       );
     }
 
-    if (q.field === "degree.gpa") {
-      const val = draftVal || "3.60";
+    if (q.options && q.options.length > 0) {
       return (
-        <div className="ws-confirm-row__controls">
-          <input
-            type="text"
-            inputMode="decimal"
-            aria-label={localizeInputLabel(q.label, lang)}
-            className="ws-inline-input"
-            style={{ width: "86px" }}
-            value={val}
-            onChange={(e) =>
-              setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
-            }
+        <div className="ws-req-control">
+          {caption}
+          <ThemedSelect
+            id={controlId}
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={label}
+            placeholder={copy.chooseOption}
+            value={draftVal}
+            onChange={(val) => applyIfFilled(q, val)}
+            options={q.options.map((opt) => ({
+              value: opt,
+              label: formatCriterionOptionLabel(opt, lang),
+            }))}
           />
-          <button
-            type="button"
-            className="ws-inline-btn"
-            onClick={() => handleInlineAnswer(q, val)}
-          >
-            {copy.answerBtn}
-          </button>
         </div>
       );
     }
 
-    if (q.field === "tests") {
-      const val = draftVal || "7.0";
+    if (q.kind === "date") {
+      const today = new Date().toISOString().slice(0, 10);
       return (
-        <div className="ws-confirm-row__controls">
-          <input
-            type="text"
-            aria-label={localizeInputLabel(q.label, lang)}
-            placeholder={lang === "id" ? "cth. IELTS 7.0" : "IELTS 7.0"}
-            className="ws-inline-input"
-            style={{ width: "110px" }}
-            value={val}
-            onChange={(e) =>
-              setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
-            }
+        <div className="ws-req-control">
+          {caption}
+          <ThemedDatePicker
+            id={controlId}
+            ariaLabel={label}
+            lang={lang}
+            value={draftVal}
+            max={q.field === "plan.plannedSubmission" ? undefined : today}
+            onChange={(iso) => applyIfFilled(q, iso)}
           />
-          <button
-            type="button"
-            className="ws-inline-btn"
-            onClick={() => handleInlineAnswer(q, val)}
-          >
-            {copy.answerBtn}
-          </button>
         </div>
       );
     }
 
-    if (q.field === "work") {
-      const val = draftVal || "2";
+    if (q.kind === "gpa") {
+      const commitGpa = (raw: string) => {
+        const n = Number.parseFloat(raw);
+        if (Number.isFinite(n) && n > 0 && n <= 4) {
+          handleInlineAnswer(q, n.toFixed(2));
+        }
+      };
       return (
-        <div className="ws-confirm-row__controls">
-          <input
-            type="number"
-            min="0"
-            max="30"
-            aria-label={localizeInputLabel(q.label, lang)}
-            className="ws-inline-input"
-            style={{ width: "80px" }}
-            value={val}
-            onChange={(e) =>
-              setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
-            }
-          />
-          <button
-            type="button"
-            className="ws-inline-btn"
-            onClick={() => handleInlineAnswer(q, val)}
-          >
-            {copy.answerBtn}
-          </button>
+        <div className="ws-req-control">
+          {caption}
+          <div className="ws-req-inline-row">
+            <input
+              id={controlId}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={4}
+              step={0.01}
+              placeholder="3.50"
+              className="ws-req-input ws-req-input--short"
+              value={draftVal}
+              onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))}
+              onBlur={(e) => commitGpa(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitGpa((e.target as HTMLInputElement).value);
+                }
+              }}
+            />
+            <span className="ws-req-control__hint">/ 4.00</span>
+          </div>
         </div>
       );
     }
 
+    if (q.kind === "tests") {
+      const testKey = `${q.id}:test`;
+      const scoreKey = `${q.id}:score`;
+      const dateKey = `${q.id}:date`;
+      const firstDossierTest = dossier.tests[0];
+      const test =
+        inlineDrafts[testKey] ??
+        (dossier.flags?.noEnglishTestYet
+          ? "none"
+          : firstDossierTest?.test ?? "");
+      const score =
+        inlineDrafts[scoreKey] ??
+        (firstDossierTest && firstDossierTest.test === test
+          ? String(firstDossierTest.score)
+          : "");
+      const takenOn =
+        inlineDrafts[dateKey] ??
+        (firstDossierTest && firstDossierTest.test === test
+          ? firstDossierTest.takenOn ?? firstDossierTest.issuedOn ?? DEFAULT_TODAY
+          : DEFAULT_TODAY);
+      const scoreInput: Record<string, { min: number; max: number; step: number; placeholder: string }> = {
+        IELTS: { min: 0, max: 9, step: 0.5, placeholder: "0–9.0" },
+        TOEFL_IBT: { min: 0, max: 120, step: 1, placeholder: "0–120" },
+        TOEFL_ITP: { min: 310, max: 677, step: 1, placeholder: "310–677" },
+        PTE_ACADEMIC: { min: 10, max: 90, step: 1, placeholder: "10–90" },
+        DUOLINGO: { min: 10, max: 160, step: 5, placeholder: "10–160" },
+      };
+      const range = scoreInput[test] ?? { min: 0, max: 120, step: 1, placeholder: copy.scoreLabel };
+      const isJlpt = test === "JLPT";
+      const notYet = test === "none";
+      const tryApply = (next: { test?: string; score?: string; takenOn?: string }) => {
+        const t = next.test ?? test;
+        if (t === "none") {
+          handleInlineAnswer(q, "none");
+          return;
+        }
+        const s = (next.score ?? score).trim();
+        const d = (next.takenOn ?? takenOn) || DEFAULT_TODAY;
+        const raw = `${t}|${s}|${d}`;
+        if (testEntryFromAnswer(raw)) {
+          handleInlineAnswer(q, raw);
+        }
+      };
+      return (
+        <fieldset className="ws-req-control ws-req-control--group">
+          <legend className="ws-req-control__label">{label}</legend>
+          <ThemedSelect
+            ariaLabel={copy.testTypeLabel}
+            variant="field"
+            className="ws-req-select"
+            placeholder={copy.testTypeLabel}
+            value={test}
+            onChange={(val) => {
+              const defaultScore = val === "JLPT" && !/^N[1-5]$/.test(score) ? "" : score;
+              setInlineDrafts((prev) => ({
+                ...prev,
+                [testKey]: val,
+                ...(val === "JLPT" ? { [scoreKey]: defaultScore } : {}),
+                [dateKey]: prev[dateKey] || DEFAULT_TODAY,
+              }));
+              tryApply({ test: val, score: defaultScore, takenOn: takenOn || DEFAULT_TODAY });
+            }}
+            options={[
+              { value: "IELTS", label: "IELTS" },
+              { value: "TOEFL_IBT", label: "TOEFL iBT" },
+              { value: "TOEFL_ITP", label: "TOEFL ITP" },
+              { value: "PTE_ACADEMIC", label: "PTE Academic" },
+              { value: "DUOLINGO", label: "Duolingo" },
+              { value: "JLPT", label: "JLPT" },
+              { value: "none", label: copy.noTestYet },
+            ]}
+          />
+          {!notYet && Boolean(test) && isJlpt && (
+            <ThemedSelect
+              ariaLabel={copy.scoreLabel}
+              variant="field"
+              className="ws-req-select ws-req-select--short"
+              placeholder={copy.scoreLabel}
+              value={score}
+              onChange={(val) => {
+                setInlineDrafts((prev) => ({ ...prev, [scoreKey]: val }));
+                tryApply({ score: val });
+              }}
+              options={["N1", "N2", "N3", "N4", "N5"].map((lvl) => ({
+                value: lvl,
+                label: lvl,
+              }))}
+            />
+          )}
+          {!notYet && Boolean(test) && !isJlpt && (
+            <input
+              type="number"
+              inputMode="decimal"
+              aria-label={copy.scoreLabel}
+              placeholder={range.placeholder}
+              min={range.min}
+              max={range.max}
+              step={range.step}
+              className="ws-req-input ws-req-input--short"
+              value={score}
+              onChange={(e) => {
+                const nextScore = e.target.value;
+                setInlineDrafts((prev) => ({ ...prev, [scoreKey]: nextScore }));
+                if (test in TEST_SCALES && TEST_SCALES[test as TypedTestName].valid(nextScore.trim())) {
+                  tryApply({ score: nextScore });
+                }
+              }}
+              onBlur={(e) => tryApply({ score: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  tryApply({ score: (e.target as HTMLInputElement).value });
+                }
+              }}
+            />
+          )}
+          {!notYet && Boolean(test) && (
+            <ThemedDatePicker
+              ariaLabel={copy.takenOnLabel}
+              lang={lang}
+              value={takenOn}
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={(iso) => {
+                setInlineDrafts((prev) => ({ ...prev, [dateKey]: iso }));
+                tryApply({ takenOn: iso });
+              }}
+            />
+          )}
+        </fieldset>
+      );
+    }
+
+    if (q.kind === "work") {
+      const commitWork = (raw: string) => {
+        const n = Number.parseFloat(raw);
+        if (Number.isFinite(n) && n >= 0) handleInlineAnswer(q, String(n));
+      };
+      return (
+        <div className="ws-req-control">
+          {caption}
+          <div className="ws-req-inline-row">
+            <input
+              id={controlId}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={40}
+              step={0.5}
+              placeholder={copy.yearsLabel}
+              className="ws-req-input ws-req-input--short"
+              value={draftVal}
+              onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))}
+              onBlur={(e) => commitWork(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitWork((e.target as HTMLInputElement).value);
+                }
+              }}
+            />
+            <span className="ws-req-control__label">{copy.noWorkHint}</span>
+          </div>
+        </div>
+      );
+    }
+
+    // Unknown question shape: fall back to a yes/no choice rather than free text.
     return (
-      <div className="ws-confirm-row__controls">
-        <button
-          type="button"
-          className="ws-inline-btn"
-          onClick={() => handleInlineAnswer(q, draftVal || "yes")}
-        >
-          {copy.answerBtn}
-        </button>
+      <div className="ws-req-control">
+        {caption}
+        <ThemedSelect
+          id={controlId}
+          variant="field"
+          className="ws-req-select"
+          ariaLabel={label}
+          placeholder={copy.chooseOption}
+          value={draftVal}
+          onChange={(val) => applyIfFilled(q, val)}
+          options={[
+            { value: "yes", label: copy.yesBtn },
+            { value: "no", label: copy.noBtn },
+          ]}
+        />
       </div>
     );
   };
 
-  const renderRuleGroup = (
-    heading: string,
-    verdicts: readonly Verdict[],
-    kind: "gap" | "confirm" | "met",
-  ) => {
-    if (verdicts.length === 0) return null;
-    const markGlyph = kind === "met" ? "●" : kind === "confirm" ? "◐" : "○";
-    const markClass =
-      kind === "met"
-        ? "ws-mark ws-mark--met"
-        : kind === "confirm"
-          ? "ws-mark ws-mark--confirm"
-          : "ws-mark ws-mark--gap";
+  // Apply a change to the dossier and keep the active run session in step.
+  const updateDossier = (mutate: (next: Dossier) => void) => {
+    const next = structuredClone(dossier);
+    mutate(next);
+    setDossier(next);
+    if (mode === "office") {
+      const activeRun = loadActiveRunSession();
+      if (activeRun) saveActiveRunSession({ ...activeRun, dossier: next });
+    }
+  };
 
-    return (
-      <div>
-        <h3 className="ws-section-label">
-          <span>{heading}</span>
-          <span className="ws-section-count">({verdicts.length})</span>
-        </h3>
-        <ul className="ws-rule-ledger" data-testid={`rule-group-${kind}`}>
-          {verdicts.map((v) => {
-            const rule = getRuleById(v.ruleId);
-            const rawReason = formatReasonLine(v);
-            const statement = localizeRuleStatement(rule?.statement ?? rawReason, lang);
-            const reasonLine = localizeReasonLine(rawReason, lang);
-            const isExpanded = Boolean(expandedRuleIds[v.ruleId]);
-            const sourceUrl = v.source.url || focusScheme?.officialUrl || "";
-            const swarmId = `row-rule-${v.ruleId}`;
+  // Controls for one "to confirm" row, derived from exactly what the rule still needs.
+  const renderRowControls = (v: Verdict) => {
+    const needed = v.inputsNeeded ?? [];
+    const rule = getRuleById(v.ruleId);
+    const controls: React.ReactNode[] = [];
 
+    // 1. Document checklist items: one choice per missing item.
+    const docKeys = needed
+      .filter((f) => f.startsWith("documentsReady."))
+      .map((f) => f.slice("documentsReady.".length));
+    if (docKeys.length > 0 && rule?.params.type === "document_required") {
+      for (const item of rule.params.items.filter((it) => docKeys.includes(it.key))) {
+        const id = `req-doc-${v.ruleId}-${item.key}`;
+        const current = dossier.documentsReady?.[item.key];
+        const labelText = localizeRuleStatement(item.label, lang);
+        controls.push(
+          <div key={id} className="ws-req-control">
+            <label className="ws-req-control__label" htmlFor={id}>
+              {labelText}
+            </label>
+            <ThemedSelect
+              id={id}
+              variant="field"
+              className="ws-req-select"
+              ariaLabel={labelText}
+              placeholder={copy.chooseOption}
+              value={current === true ? "yes" : current === false ? "no" : current === null ? "unsure" : ""}
+              onChange={(val) => {
+                updateDossier((next) => {
+                  next.documentsReady = {
+                    ...next.documentsReady,
+                    [item.key]: val === "yes" ? true : val === "no" ? false : null,
+                  };
+                });
+              }}
+              options={[
+                { value: "yes", label: copy.docReadyOption },
+                { value: "no", label: copy.docNotYetOption },
+                { value: "unsure", label: copy.docUnsureOption },
+              ]}
+            />
+          </div>,
+        );
+      }
+    }
+
+    // 2. A date or band missing on a test the user already gave us.
+    const testDateField = needed.includes("tests.issuedOn")
+      ? "issuedOn"
+      : needed.includes("tests.takenOn")
+        ? "takenOn"
+        : null;
+    if (testDateField && dossier.tests.length > 0) {
+      const id = `req-testdate-${v.ruleId}`;
+      const first = dossier.tests[0];
+      const dateLabel =
+        testDateField === "issuedOn"
+          ? copy.certIssuedLabel(first.test.replace(/_/g, " "))
+          : copy.testTakenLabel(first.test.replace(/_/g, " "));
+      controls.push(
+        <div key={id} className="ws-req-control">
+          <label className="ws-req-control__label" htmlFor={id}>
+            {dateLabel}
+          </label>
+          <ThemedDatePicker
+            id={id}
+            ariaLabel={dateLabel}
+            lang={lang}
+            max={new Date().toISOString().slice(0, 10)}
+            value={first[testDateField] ?? ""}
+            onChange={(val) => {
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return;
+              updateDossier((next) => {
+                next.tests = next.tests.map((t) => ({ ...t, [testDateField]: val }));
+              });
+            }}
+          />
+        </div>,
+      );
+    }
+    if (needed.includes("tests.lowestBand") && dossier.tests.length > 0) {
+      const id = `req-band-${v.ruleId}`;
+      const commitLowestBand = (raw: string) => {
+        const n = Number.parseFloat(raw);
+        if (!Number.isFinite(n) || n < 0 || n > 9) return;
+        updateDossier((next) => {
+          next.tests = next.tests.map((t) => (t.test === "IELTS" ? { ...t, lowestBand: String(n) } : t));
+        });
+      };
+      controls.push(
+        <div key={id} className="ws-req-control">
+          <label className="ws-req-control__label" htmlFor={id}>
+            {copy.lowestBandLabel}
+          </label>
+          <input
+            id={id}
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={9}
+            step={0.5}
+            placeholder="0–9.0"
+            className="ws-req-input ws-req-input--short"
+            value={inlineDrafts[id] ?? dossier.tests.find((t) => t.test === "IELTS")?.lowestBand ?? ""}
+            onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [id]: e.target.value }))}
+            onBlur={(e) => commitLowestBand(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitLowestBand((e.target as HTMLInputElement).value);
+              }
+            }}
+          />
+        </div>,
+      );
+    }
+
+    // 3. Everything else: the engine's own question for that field.
+    const handled = (f: string) =>
+      f.startsWith("documentsReady.") ||
+      ((f === "tests.issuedOn" || f === "tests.takenOn" || f === "tests.lowestBand") && dossier.tests.length > 0);
+    const rest = needed.filter((f) => !handled(f));
+    const questions = bundle.needsAnswerQuestions.filter(
+      (q) =>
+        rest.includes(q.field) ||
+        (q.field === "tests" && rest.some((f) => f.startsWith("tests"))) ||
+        (rest.length > 0 && q.ruleIds.includes(v.ruleId) && !q.field.startsWith("documentsReady.")),
+    );
+    for (const q of questions) {
+      controls.push(
+        <div
+          key={q.id}
+          data-swarm-id={`row-need-${q.id}`}
+          data-swarm-field={normalizeSwarmField(q.field)}
+        >
+          {renderInlineQuestionControl(q)}
+        </div>,
+      );
+    }
+
+    return controls;
+  };
+
+  // Build an inline edit control for a rule that has already been answered (met / gap / partly),
+  // so the applicant can always revise their answer without being locked out.
+  const renderEditableRuleControl = (v: Verdict): React.ReactNode | null => {
+    const rule = getRuleById(v.ruleId);
+    if (!rule) return null;
+    const p = rule.params;
+
+    if (p.type === "document_required") {
+      return (
+        <div className="ws-req-edit-stack">
+          {p.items.map((item) => {
+            const id = `req-doc-${v.ruleId}-${item.key}`;
+            const current = dossier.documentsReady?.[item.key];
+            const labelText = localizeRuleStatement(item.label, lang);
             return (
-              <li
-                key={v.ruleId}
-                className="ws-rule-row"
-                data-swarm-id={swarmId}
-                data-swarm-area={rule?.area}
-                data-testid="tab-output-row"
-              >
-                <div className="ws-rule-row__top">
-                  <div className="ws-rule-row__main">
-                    <span className={markClass} aria-hidden="true">
-                      {markGlyph}
-                    </span>
-                    <div>
-                      <div className="ws-rule-row__title">{statement}</div>
-                      {reasonLine && reasonLine !== statement && (
-                        <p className="ws-rule-row__reason">{reasonLine}</p>
-                      )}
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    {slipsByRow[swarmId] && (
-                      <span className="pc-slip-badge" data-testid="row-slip-badge">
-                        {slipsByRow[swarmId] === "Restored" ? copy.restored : copy.changed}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      className="ws-source-toggle"
-                      aria-expanded={isExpanded}
-                      onClick={() =>
-                        setExpandedRuleIds((prev) => ({
-                          ...prev,
-                          [v.ruleId]: !prev[v.ruleId],
-                        }))
-                      }
-                    >
-                      {isExpanded ? copy.hideSourceBtn : copy.sourceBtn}
-                    </button>
-                  </div>
-                </div>
-
-                {isExpanded && (
-                  <div className="ws-source-drawer">
-                    {rule?.sourceQuote && <div>&ldquo;{rule.sourceQuote}&rdquo;</div>}
-                    <div className="ws-source-drawer__meta">
-                      <span>
-                        {v.source.verifiedAt
-                          ? copy.verifiedOn(v.source.verifiedAt)
-                          : copy.notYetVerifiedByPerson}
-                      </span>
-                      {sourceUrl && (
-                        <a
-                          href={sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="ws-picker__portal-link"
-                        >
-                          {copy.officialSourceLink}
-                        </a>
-                      )}
-                    </div>
-                    <div className="ws-source-drawer__meta">
-                      <span>
-                        {copy.ruleIdCaption} <code>{v.ruleId}</code>
-                      </span>
-                      <button
-                        type="button"
-                        className="ws-source-toggle"
-                        onClick={() =>
-                          setExplainTarget({
-                            schemeName: focusScheme?.name ?? planName,
-                            officialUrl: sourceUrl,
-                            verdict: v,
-                          })
-                        }
-                      >
-                        {copy.ruleExplanationTitle}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </li>
+              <div key={id} className="ws-req-control">
+                <label className="ws-req-control__label" htmlFor={id}>
+                  {labelText}
+                </label>
+                <ThemedSelect
+                  id={id}
+                  variant="field"
+                  className="ws-req-select"
+                  ariaLabel={labelText}
+                  placeholder={copy.chooseOption}
+                  value={current === true ? "yes" : current === false ? "no" : current === null ? "unsure" : ""}
+                  onChange={(val) => {
+                    updateDossier((next) => {
+                      next.documentsReady = {
+                        ...next.documentsReady,
+                        [item.key]: val === "yes" ? true : val === "no" ? false : null,
+                      };
+                    });
+                  }}
+                  options={[
+                    { value: "yes", label: copy.docReadyOption },
+                    { value: "no", label: copy.docNotYetOption },
+                    { value: "unsure", label: copy.docUnsureOption },
+                  ]}
+                />
+              </div>
             );
           })}
-        </ul>
-      </div>
+        </div>
+      );
+    }
+
+    let q: QuestionDescriptor | null = null;
+    if (p.type === "citizenship_match") {
+      q = {
+        id: `edit-cit-${v.ruleId}`,
+        field: p.field,
+        label: p.field === "residenceCountry" ? "Current country of residence" : "Citizenship",
+        kind: "choice",
+        ruleIds: [v.ruleId],
+        section: "basics",
+      };
+    } else if (p.type === "age_cap") {
+      q = {
+        id: `edit-dob-${v.ruleId}`,
+        field: "birthDate",
+        label: "Date of birth",
+        kind: "date",
+        ruleIds: [v.ruleId],
+        section: "basics",
+      };
+    } else if (p.type === "gpa_min") {
+      q = {
+        id: `edit-gpa-${v.ruleId}`,
+        field: "degree.gpa",
+        label: "Undergraduate GPA (out of 4.00)",
+        kind: "gpa",
+        ruleIds: [v.ruleId],
+        section: "academics",
+      };
+    } else if (p.type === "degree_level") {
+      q = {
+        id: `edit-deg-${v.ruleId}`,
+        field: "degree.level",
+        label: "Highest completed degree",
+        kind: "choice",
+        options: [...p.accepted],
+        ruleIds: [v.ruleId],
+        section: "academics",
+      };
+    } else if (p.type === "test_requirement" || p.type === "date_valid_on") {
+      q = {
+        id: "need-tests",
+        field: "tests",
+        label: "Language test results",
+        kind: "tests",
+        ruleIds: [v.ruleId],
+        section: "language",
+      };
+    } else if (p.type === "work_months_min") {
+      q = {
+        id: `edit-work-${v.ruleId}`,
+        field: "work",
+        label: "Years of full-time work experience",
+        kind: "work",
+        ruleIds: [v.ruleId],
+        section: "work",
+      };
+    } else if (p.type === "boolean_flag") {
+      const isExclusion = p.expected === false && p.field.startsWith("flags.");
+      const isCommit = p.field.startsWith("commitments.");
+      q = {
+        id: `edit-flag-${v.ruleId}`,
+        field: p.field,
+        label: rule.statement,
+        kind: isCommit ? "commitment" : "yes_no_flag",
+        ruleIds: [v.ruleId],
+        section: isExclusion ? "exclusions" : isCommit ? "commitments" : "other",
+      };
+    } else if (p.type === "composite_or") {
+      const flagOption = p.options.find((o) => o.startsWith("flags.") || o.startsWith("commitments."));
+      if (flagOption) {
+        q = {
+          id: `edit-comp-${v.ruleId}`,
+          field: flagOption,
+          label: rule.statement,
+          kind: "yes_no_flag",
+          ruleIds: [v.ruleId],
+          section: "other",
+        };
+      }
+    }
+
+    if (!q) return null;
+    return renderInlineQuestionControl(q);
+  };
+
+  const verdictKind = (v: Verdict): "met" | "confirm" | "gap" | "partly" | "other" =>
+    v.status === "met"
+      ? "met"
+      : v.status === "unknown"
+        ? "confirm"
+        : v.status === "not_met"
+          ? "gap"
+          : v.status === "partly"
+            ? "partly"
+            : "other";
+
+  const renderRequirementRow = (v: Verdict) => {
+    const rule = getRuleById(v.ruleId);
+    const rawReason =
+      dossier.flags?.noEnglishTestYet &&
+      dossier.tests.length === 0 &&
+      (rule?.params.type === "test_requirement" || rule?.params.type === "date_valid_on")
+        ? lang === "id"
+          ? "Belum mengikuti tes bahasa. Jadwalkan sebelum tenggat pendaftaran."
+          : "Not taken yet. Schedule your language test before the deadline."
+        : formatReasonLine(v);
+    const statement = localizeRuleStatement(rule?.statement ?? rawReason, lang);
+    const reasonLine = localizeReasonLine(rawReason, lang);
+    const swarmId = `row-rule-${v.ruleId}`;
+    const kind = verdictKind(v);
+    const rowControls = kind === "confirm" ? renderRowControls(v) : [];
+    const isEditing = Boolean(editingRuleIds[v.ruleId]);
+    const editControl = kind !== "confirm" && kind !== "other" ? renderEditableRuleControl(v) : null;
+    return (
+      <motion.li
+        key={v.ruleId}
+        variants={wsItemVariants}
+        className={`ws-req-row ws-req-row--${kind}${isEditing ? " ws-req-row--editing" : ""}`}
+        data-swarm-id={swarmId}
+        data-swarm-area={rule?.area}
+        data-swarm-field={inferRuleSwarmField(rule)}
+        data-testid="tab-output-row"
+      >
+        <div className="ws-req-row__ask">
+          <p className="ws-req-row__statement">
+            <span className={`ws-req-swatch ws-req-swatch--${kind}`} aria-hidden="true" />
+            <span>{statement}</span>
+            {slipsByRow[swarmId] && (
+              <span className="pc-slip-badge" data-testid="row-slip-badge">
+                {" "}
+                {slipsByRow[swarmId] === "Restored" ? copy.restored : copy.changed}
+              </span>
+            )}
+          </p>
+        </div>
+
+        <div className="ws-req-row__answer">
+          {rowControls.length > 0 ? (
+            rowControls
+          ) : (
+            <div className={`ws-req-answered${isEditing ? " ws-req-answered--open" : ""}`}>
+              <div className="ws-req-answered__head">
+                {reasonLine && reasonLine !== statement && (
+                  <p className="ws-req-row__reason">{reasonLine}</p>
+                )}
+                {editControl && (
+                  <button
+                    type="button"
+                    className={`ws-req-edit-btn${isEditing ? " ws-req-edit-btn--active" : ""}`}
+                    aria-expanded={isEditing}
+                    onClick={() =>
+                      setEditingRuleIds((prev) =>
+                        prev[v.ruleId] ? {} : { [v.ruleId]: true },
+                      )
+                    }
+                  >
+                    {isEditing
+                      ? lang === "id"
+                        ? "Tutup"
+                        : "Done"
+                      : lang === "id"
+                        ? "Ubah"
+                        : "Edit"}
+                  </button>
+                )}
+              </div>
+              <AnimatePresence>
+                {isEditing && editControl && (
+                  <motion.div
+                    key={`editor-${v.ruleId}`}
+                    className="ws-req-answered__editor"
+                    style={{ transformOrigin: "top right" }}
+                    initial={
+                      reducedMotion
+                        ? { opacity: 1 }
+                        : { opacity: 0, y: -6, scale: 0.96 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={
+                      reducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: -4, scale: 0.97 }
+                    }
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+                    }
+                  >
+                    {editControl}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
+        </div>
+      </motion.li>
+    );
+  };
+
+  // Always defined: if reduced motion switches on mid-animation (the hook settles after mount),
+  // the rows still get a visible target instead of freezing at their hidden state.
+  const wsListVariants = useMemo(
+    () =>
+      reducedMotion
+        ? { hidden: { opacity: 1 }, show: { opacity: 1, transition: { duration: 0 } } }
+        : {
+            hidden: { opacity: 1 },
+            show: {
+              opacity: 1,
+              transition: {
+                staggerChildren: 0.032,
+                delayChildren: 0.02,
+              },
+            },
+          },
+    [reducedMotion],
+  );
+
+  const wsItemVariants = useMemo(
+    () =>
+      reducedMotion
+        ? { hidden: { opacity: 1, y: 0 }, show: { opacity: 1, y: 0, transition: { duration: 0 } } }
+        : {
+            hidden: { opacity: 0, y: 8 },
+            show: {
+              opacity: 1,
+              y: 0,
+              transition: {
+                duration: 0.22,
+                ease: [0.22, 1, 0.36, 1] as const,
+              },
+            },
+          },
+    [reducedMotion],
+  );
+
+  const renderRequirementGroup = (
+    heading: string,
+    verdicts: readonly Verdict[],
+    key: "confirm" | "gap" | "met" | "other",
+  ) => {
+    if (verdicts.length === 0) return null;
+    if (key === "other") {
+      return (
+        <details className="ws-req-group ws-req-group--folded" data-testid={`rule-group-${key}`}>
+          <summary className="ws-req-group__title">
+            <span className={`ws-req-swatch ws-req-swatch--${key}`} aria-hidden="true" />
+            {heading} <span className="ws-req-group__count">{verdicts.length}</span>
+          </summary>
+          <motion.ul
+            className="ws-req-list"
+            variants={wsListVariants}
+            initial="hidden"
+            animate="show"
+          >
+            {verdicts.map(renderRequirementRow)}
+          </motion.ul>
+        </details>
+      );
+    }
+    return (
+      <section className="ws-req-group" aria-label={heading} data-testid={`rule-group-${key}`}>
+        <motion.ul
+          className="ws-req-list"
+          variants={wsListVariants}
+          initial="hidden"
+          animate="show"
+        >
+          {verdicts.map(renderRequirementRow)}
+        </motion.ul>
+      </section>
     );
   };
 
@@ -2582,82 +3586,117 @@ export function AgentDetailView({
         </div>
       )}
 
-      {/* Editorial Destination Photo Masthead (100% Focused on the Chosen Scholarship) */}
+      {/* Left Column: Sticky Hero Masthead (Judul -> Gambar -> Desc -> Actions) */}
       <section className="ws-masthead" aria-label={copy.ariaPlanSummary}>
-        <div className="ws-masthead__topbar">
-          <div className="ws-masthead__nav-group">
-            {mode === "office" ? (
-              <Link
-                href="/start"
-                transitionTypes={["nav-back"]}
-                className="btn btn--quiet"
-                data-testid="summary-back-to-start"
-              >
-                {copy.backToStart}
-              </Link>
+        <div className="ws-masthead__stack">
+          <h1
+            className="ws-masthead__title"
+            data-testid="detail-plan-name"
+            data-swarm-id={`row-check-${activeFocusSchemeId}`}
+            data-swarm-field="focusScheme"
+          >
+            {planName}
+          </h1>
+
+          <div className="ws-masthead__media" data-testid="destination-photo-masthead">
+            {carouselImages.length > 0 ? (
+              <ThumbnailCarousel
+                images={carouselImages}
+                label={copy.photosLabel}
+                thumbLabel={copy.goToPhoto}
+                onImageError={(src) =>
+                  setFailedImages((prev) => ({ ...prev, [src]: true }))
+                }
+              />
             ) : (
-              <Link href="/plans" className="btn btn--quiet">
-                {copy.backToPond}
-              </Link>
+              <div className="ws-hero-frame__fallback">
+                <span className="ws-hero-frame__monogram">{effectiveDestination}</span>
+                <span>{countryDisplay}</span>
+              </div>
             )}
           </div>
 
-          <div className="ws-masthead__action-group">
-            {focusScheme?.officialUrl && (
-              <a
-                href={focusScheme.officialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn--quiet"
-              >
-                {copy.officialPortal}
-              </a>
-            )}
-            {mode === "office" && (
-              <button
-                type="button"
-                className="btn btn--primary ws-pill-cta"
-                onClick={handleSavePlan}
-                data-testid="save-plan-button"
-              >
-                {savedPlanId ? copy.saved : copy.savePlan}
-              </button>
-            )}
-            {mode === "plan" && (
-              <button
-                type="button"
-                className="btn btn--secondary ws-pill-cta"
-                onClick={() => setConfirmDeleteOpen(true)}
-                data-testid="delete-plan-trigger"
-              >
-                {copy.deletePlan}
-              </button>
-            )}
-          </div>
-        </div>
+          <div className="ws-masthead__desc">
+            <p className="ws-masthead__provider">
+              {focusProvider ? `${focusProvider.name}. ` : ""}
+              {lang === "id"
+                ? `${countryDisplay}, ${localizeDegree(answers.degree, lang)}, masuk ${answers.startYear}`
+                : `${countryDisplay}, ${localizeDegree(answers.degree, lang)}, ${answers.startYear} intake`}
+            </p>
 
-        <div className="ws-masthead__grid">
-          <div className="ws-masthead__editorial">
-            <div className="ws-masthead__meta-line">
-              <span className="ws-masthead__country-pill">{effectiveDestination}</span>
-              <span>{countryDisplay}</span>
-              <span>·</span>
-              <span>{localizeDegree(answers.degree, lang)}</span>
-              <span>·</span>
-              <span>{answers.startYear}</span>
-            </div>
+            {(focusVerdicts.length > 0 || profileDials.length > 0) && (
+              <div className="ws-masthead__metrics-row">
+                {focusVerdicts.length > 0 && (
+                  <div className="ws-ledger" data-testid="rule-ledger">
+                    <p className="ws-ledger__lead" aria-hidden="true">
+                      {copy.verdictLead(focusCounts.met, focusVerdicts.length)}
+                    </p>
+                    <div className="ws-ledger__ticks" aria-hidden="true">
+                      {[
+                        ...metVerdicts.map((v) => ["met", v.ruleId] as const),
+                        ...confirmVerdicts.map((v) => ["confirm", v.ruleId] as const),
+                        ...gapVerdicts.map((v) => ["gap", v.ruleId] as const),
+                        ...focusVerdicts
+                          .filter((v) => !["met", "unknown", "not_met", "partly"].includes(v.status))
+                          .map((v) => ["other", v.ruleId] as const),
+                      ].map(([kind, id], position) => (
+                        <span
+                          key={`${kind}-${id}`}
+                          className={`ws-ledger__tick ws-ledger__tick--${kind}`}
+                          style={{ "--i": position } as React.CSSProperties}
+                        />
+                      ))}
+                    </div>
+                    <ul className="ws-ledger__legend">
+                      <li className="ws-ledger__key ws-ledger__key--met">
+                        <strong>{focusCounts.met}</strong> {copy.statMet}
+                      </li>
+                      <li className="ws-ledger__key ws-ledger__key--confirm">
+                        <strong>{focusCounts.unknown}</strong> {copy.statConfirm}
+                      </li>
+                      <li className="ws-ledger__key ws-ledger__key--gap">
+                        <strong>{focusCounts.not_met + focusCounts.partly}</strong> {copy.statMissing}
+                      </li>
+                      {focusVerdicts.length - focusCounts.met - focusCounts.unknown - focusCounts.not_met - focusCounts.partly > 0 && (
+                        <li className="ws-ledger__key ws-ledger__key--other">
+                          <strong>
+                            {focusVerdicts.length - focusCounts.met - focusCounts.unknown - focusCounts.not_met - focusCounts.partly}
+                          </strong>{" "}
+                          {copy.statOther}
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
 
-            <h1 className="ws-masthead__title" data-testid="detail-plan-name">
-              {planName}
-            </h1>
-
-            {focusProvider && (
-              <div className="ws-masthead__provider">
-                <span>{focusProvider.name}</span>
+                {profileDials.length > 0 && (
+                  <div
+                    className="ws-cv-seals"
+                    data-testid="detail-profile-chips"
+                    aria-label={copy.profileLead}
+                  >
+                    {profileDials.map((dial, idx) => (
+                      <div
+                        key={dial.id}
+                        className={`ws-cv-seal ws-cv-seal--${idx % 2 === 0 ? "sage" : "parch"}`}
+                        data-swarm-chip={dial.field}
+                        data-swarm-field={dial.field}
+                        role="group"
+                        aria-label={dial.ariaLabel}
+                      >
+                        <span className="ws-cv-seal__label">{dial.label}</span>
+                        <span className="ws-cv-seal__val">{dial.value}</span>
+                        {dial.scaleText && (
+                          <span className="ws-cv-seal__scale">{dial.scaleText}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
-            <p className="ws-masthead__brief" data-testid="postmaster-summary-line">
+            <p className={focusVerdicts.length > 0 ? "sr-only" : "ws-masthead__brief"} data-testid="postmaster-summary-line">
               {focusedSummaryLine}
             </p>
 
@@ -2668,114 +3707,118 @@ export function AgentDetailView({
             )}
 
             {profileChips.length > 0 && (
-              <div className="ws-masthead__cv-pills" data-testid="detail-profile-chips">
-                {profileChips.map((chip) => (
-                  <span key={chip} className="ws-cv-pill">
-                    {chip}
-                  </span>
+              <p
+                className="ws-masthead__profile"
+                {...(profileDials.length === 0 ? { "data-testid": "detail-profile-chips" } : {})}
+              >
+                {copy.profileLead}{" "}
+                {profileChips.map((chip, idx) => (
+                  <React.Fragment key={`${chip.field ?? "meta"}-${chip.label}`}>
+                    {idx > 0 && ", "}
+                    <span data-swarm-chip={chip.field} data-swarm-field={chip.field}>
+                      {chip.label}
+                    </span>
+                  </React.Fragment>
                 ))}
-              </div>
+              </p>
             )}
-          </div>
 
-          <div className="ws-masthead__media" data-testid="destination-photo-masthead">
-            <div className="ws-hero-frame">
-              {heroPhotoUrl && !failedImages[heroPhotoUrl] ? (
-                <img
-                  src={heroPhotoUrl}
-                  alt={`${planName}, ${countryDisplay}`}
-                  className="ws-hero-frame__img"
-                  width={640}
-                  height={400}
-                  onError={() =>
-                    setFailedImages((prev) => ({ ...prev, [heroPhotoUrl]: true }))
-                  }
-                />
-              ) : (
-                <div className="ws-hero-frame__fallback">
-                  <span className="ws-hero-frame__monogram">{effectiveDestination}</span>
-                  <span>{countryDisplay}</span>
-                </div>
+            {focusScheme?.officialUrl && (
+              <a
+                href={focusScheme.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--secondary ws-masthead__site"
+              >
+                {copy.officialPortal}
+                <span className="sr-only"> {copy.newTabHint}</span>
+              </a>
+            )}
+
+            <p className="ws-masthead__honesty" data-testid="postmaster-summary-bar">
+              {focusVerdicts.length > 0 && (
+                <>
+                  {copy.honestyNote(focusVerdicts.filter((v) => v.verified).length, focusVerdicts.length)}{" "}
+                </>
               )}
-            </div>
+              {copy.notEligibility}
+            </p>
 
-            {companionPhotos.length > 0 && (
-              <div className="ws-companion-strip">
-                {companionPhotos.map((imgUrl, idx) =>
-                  !failedImages[imgUrl] ? (
-                    <div key={imgUrl} className="ws-companion-thumb">
-                      <img
-                        src={imgUrl}
-                        alt={
-                          lang === "id"
-                            ? `${countryDisplay} tampilan kampus ${idx + 2}`
-                            : `${countryDisplay} campus view ${idx + 2}`
-                        }
-                        width={320}
-                        height={180}
-                        onError={() =>
-                          setFailedImages((prev) => ({ ...prev, [imgUrl]: true }))
-                        }
-                      />
-                    </div>
-                  ) : null,
-                )}
+            <footer className="ws-pagefoot">
+              {mode === "office" ? (
+                <Link
+                  href="/start"
+                  transitionTypes={["nav-back"]}
+                  className="btn btn--secondary ws-pagefoot__btn"
+                  data-testid="summary-back-to-start"
+                >
+                  {copy.backToStart}
+                </Link>
+              ) : (
+                <Link href="/plans" className="btn btn--secondary ws-pagefoot__btn">
+                  {copy.backToPond}
+                </Link>
+              )}
+
+              {mode === "office" && (
+                <button
+                  type="button"
+                  className="btn btn--primary ws-pagefoot__btn ws-pagefoot__save"
+                  onClick={handleSavePlan}
+                  data-testid="save-plan-button"
+                >
+                  {savedPlanId ? copy.saved : copy.savePlan}
+                </button>
+              )}
+              {mode === "plan" && (
+                <button
+                  type="button"
+                  className="btn btn--secondary ws-pagefoot__btn"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  data-testid="delete-plan-trigger"
+                >
+                  {copy.deletePlan}
+                </button>
+              )}
+            </footer>
+
+            {/* Save Plan Limit Error & Confirmation Toast */}
+            {saveLimitReached && (
+              <p
+                role="alert"
+                style={{ margin: 0, fontWeight: 600 }}
+                data-testid="save-plan-limit-alert"
+              >
+                {copy.saveLimitError}
+              </p>
+            )}
+
+            {saveToastVisible && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="ws-save-toast"
+                data-testid="save-plan-toast"
+              >
+                <span>{copy.planSavedToast}</span>
+                <div className="pc-button-row">
+                  <Link href="/plans" className="btn btn--quiet">
+                    {copy.viewPlans}
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn--quiet"
+                    onClick={handleUndoSavePlan}
+                    data-testid="save-plan-undo"
+                  >
+                    {copy.undo}
+                  </button>
+                </div>
               </div>
             )}
           </div>
-        </div>
-
-        <div className="ws-masthead__honesty" data-testid="postmaster-summary-bar">
-          <div className="ws-masthead__honesty-badges">
-            <span className="ws-honesty-tag">{copy.zeroVerified}</span>
-            <span className="ws-honesty-tag">{copy.unverified}</span>
-          </div>
-          <span>{copy.notEligibility}</span>
         </div>
       </section>
-
-      {/* Save Plan Limit Error & Confirmation Toast */}
-      {saveLimitReached && (
-        <p
-          role="alert"
-          style={{ margin: 0, fontWeight: 600 }}
-          data-testid="save-plan-limit-alert"
-        >
-          {copy.saveLimitError}
-        </p>
-      )}
-
-      {saveToastVisible && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="ws-panel"
-          style={{
-            padding: "14px 18px",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-          data-testid="save-plan-toast"
-        >
-          <span>{copy.planSavedToast}</span>
-          <div className="pc-button-row">
-            <Link href="/plans" className="btn btn--quiet">
-              {copy.viewPlans}
-            </Link>
-            <button
-              type="button"
-              className="btn btn--quiet"
-              onClick={handleUndoSavePlan}
-              data-testid="save-plan-undo"
-            >
-              {copy.undo}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Delete Plan Confirm Dialog */}
       <ConfirmDeleteModal
@@ -2794,21 +3837,16 @@ export function AgentDetailView({
         cancelTestId="keep-plan-btn"
       />
 
-      {/* Clean Horizontal 6-Tab Navigation */}
-      <div
-        role="tablist"
-        aria-label={copy.ariaTabList}
-        className="ws-tablist"
-        data-testid="agent-tablist"
-      >
+      {/* Right Column: Sticky 6-Tab Navigation + Scrollable Form Panel */}
+      <div className="ws-main-col">
+        <div
+          role="tablist"
+          aria-label={copy.ariaTabList}
+          className="ws-tablist"
+          data-testid="agent-tablist"
+        >
         {TAB_AGENTS.map((tab, idx) => {
           const selected = tab.id === activeTab;
-          const badge =
-            tab.id === "planner" && todoTasks.length > 0
-              ? `${doneTodoCount}/${todoTasks.length}`
-              : tab.id === "examiner" && documentKit.length > 0
-                ? `${readyDocsCount}/${documentKit.length}`
-                : null;
           return (
             <button
               key={tab.id}
@@ -2826,8 +3864,21 @@ export function AgentDetailView({
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
               data-testid={`tab-${tab.id}`}
             >
-              <span>{copy.tabs[tab.id]}</span>
-              {badge && <span className="ws-tab__badge">{badge}</span>}
+              {selected && (
+                <motion.span
+                  layoutId={`ws-tab-pill-${tablistId}`}
+                  className="ws-tab__pill"
+                  aria-hidden="true"
+                  transition={
+                    reducedMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 460, damping: 36, mass: 0.85 }
+                  }
+                />
+              )}
+              <span className="ws-tab__content">
+                <span>{copy.tabs[tab.id]}</span>
+              </span>
             </button>
           );
         })}
@@ -2841,90 +3892,47 @@ export function AgentDetailView({
         data-testid={`tabpanel-${activeTab}`}
         className="ws-panel"
       >
+        <motion.div
+          key={activeTab}
+          className="ws-panel__motion"
+          initial={reducedMotion ? false : { opacity: 0, x: tabDirection * 18 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={
+            reducedMotion
+              ? { duration: 0 }
+              : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+          }
+        >
         {/* TAB 1: CHECK (Single-Scholarship Readiness Overview) */}
         {activeTab === "inspector" && (
           <>
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.checkTitle}</h2>
-                <p className="ws-panel__lead" data-testid="inspector-live-summary">
+                <p className="sr-only" data-testid="inspector-live-summary">
                   {liveInspectorSummary || copy.checkLead}
                 </p>
               </div>
-              <div className="ws-panel__provenance" data-testid="tab-header-chips">
-                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
-              </div>
+              <span className="sr-only" data-testid="tab-header-chips">
+                {capabilityChipLabel}
+              </span>
             </div>
-
-            <div className="ws-stat-strip">
-              <div className="ws-stat-cell">
-                <span className="ws-stat-cell__num ws-stat-cell__num--met">
-                  {focusCounts.met}
-                </span>
-                <span className="ws-stat-cell__label">{copy.statMet}</span>
-              </div>
-              <div className="ws-stat-cell">
-                <span className="ws-stat-cell__num ws-stat-cell__num--confirm">
-                  {focusCounts.unknown}
-                </span>
-                <span className="ws-stat-cell__label">{copy.statConfirm}</span>
-              </div>
-              <div className="ws-stat-cell">
-                <span className="ws-stat-cell__num ws-stat-cell__num--gap">
-                  {focusCounts.not_met + focusCounts.partly}
-                </span>
-                <span className="ws-stat-cell__label">{copy.statMissing}</span>
-              </div>
-            </div>
-
-            {remainingNeeds.length > 0 && (
-              <div className="ws-confirm-box" data-testid="confirm-missing-box">
-                <h3 className="ws-section-label" style={{ margin: 0 }}>
-                  {copy.confirmBoxTitle}
-                </h3>
-                {remainingNeeds.map((q) => (
-                  <div key={q.id} className="ws-confirm-row" data-swarm-id={`row-need-${q.id}`}>
-                    <span className="ws-confirm-row__label">{localizeInputLabel(q.label, lang)}</span>
-                    {renderInlineQuestionControl(q)}
-                  </div>
-                ))}
-              </div>
-            )}
 
             {focusVerdicts.length === 0 ? (
               <p className="ws-panel__lead" style={{ margin: 0 }}>
                 {copy.noRulesListingNote}
               </p>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "18px" }} data-testid="tab-row-list">
-                {renderRuleGroup(copy.gapsHeading, gapVerdicts, "gap")}
-                {renderRuleGroup(copy.confirmHeading, confirmVerdicts, "confirm")}
-                {renderRuleGroup(copy.metHeading, metVerdicts, "met")}
-              </div>
-            )}
-
-            {bundle.schemeChecks.length > 1 && (
-              <details className="ws-switch-scheme">
-                <summary className="ws-switch-scheme__summary">
-                  {copy.switchScholarshipLabel} ({bundle.schemeChecks.length})
-                </summary>
-                <div className="ws-switch-scheme__grid">
-                  {bundle.schemeChecks.map((entry) => {
-                    const isCurrent = entry.scheme.id === activeFocusSchemeId;
-                    return (
-                      <button
-                        key={entry.scheme.id}
-                        type="button"
-                        className={`ws-filter-pill${isCurrent ? " ws-filter-pill--active" : ""}`}
-                        onClick={() => setFocusSchemeId(entry.scheme.id)}
-                        aria-pressed={isCurrent}
-                      >
-                        {entry.scheme.shortName}
-                      </button>
-                    );
-                  })}
+              <div className="ws-req-form" data-testid="tab-row-list">
+                <div className="ws-req-columns" aria-hidden="true">
+                  <span>{copy.colRequirement}</span>
+                  <span>{copy.colAnswer}</span>
                 </div>
-              </details>
+                {renderRequirementGroup(copy.confirmHeading, confirmVerdicts, "confirm")}
+                {renderRequirementGroup(copy.gapsHeading, gapVerdicts, "gap")}
+                {renderRequirementGroup(copy.metHeading, metVerdicts, "met")}
+                {renderRequirementGroup(copy.naHeading, otherVerdicts, "other")}
+              </div>
             )}
           </>
         )}
@@ -2935,196 +3943,478 @@ export function AgentDetailView({
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.todoTitle}</h2>
-                <p className="ws-panel__lead" data-testid="planner-live-summary">
+                <p className="sr-only" data-testid="planner-live-summary">
                   {livePlannerSummary || copy.todoLead}
                 </p>
               </div>
-              <div className="ws-panel__provenance" data-testid="tab-header-chips">
-                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
-              </div>
+              <span className="sr-only" data-testid="tab-header-chips">
+                {capabilityChipLabel}
+              </span>
             </div>
 
-            <div className="ws-progress-bar">
-              <div className="ws-progress-bar__info">
-                <span className="ws-progress-bar__text">
-                  {copy.tasksDoneLabel(doneTodoCount, todoTasks.length)}
-                </span>
-                <div className="ws-progress-track" aria-hidden="true">
-                  <div
-                    className="ws-progress-fill"
-                    style={{
-                      width:
-                        todoTasks.length > 0
-                          ? `${Math.round((doneTodoCount / todoTasks.length) * 100)}%`
-                          : "0%",
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="ws-filter-group" role="group" aria-label={lang === "id" ? "Filter tugas" : "Filter tasks"}>
-                {(["all", "open", "done"] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    className={`ws-filter-pill${todoFilter === f ? " ws-filter-pill--active" : ""}`}
-                    onClick={() => setTodoFilter(f)}
-                    aria-pressed={todoFilter === f}
+            {openQuestionCount > 0 ? (
+              <div
+                className="ws-todo-lock-card"
+                role="region"
+                aria-label={copy.openQuestionsRow(openQuestionCount)}
+                data-testid="tab-row-list"
+              >
+                <div className="ws-todo-lock-card__icon" aria-hidden="true">
+                  <svg
+                    width={22}
+                    height={22}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.9}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   >
-                    {f === "all"
-                      ? copy.filterAll
-                      : f === "open"
-                        ? copy.filterOpen
-                        : copy.filterDone}
-                  </button>
-                ))}
+                    <rect x="4" y="11" width="16" height="10" rx="3" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </div>
+                <h3 className="ws-todo-lock-card__title" data-testid="tab-output-row">
+                  {lang === "id"
+                    ? "Lengkapi Data Persyaratan Terlebih Dahulu"
+                    : "Complete Your Requirement Details First"}
+                </h3>
+                <p className="ws-todo-lock-card__desc">
+                  {lang === "id"
+                    ? `Masih ada ${openQuestionCount} pertanyaan persyaratan yang belum diisi di tab Cek. Lengkapi seluruh data di tab Cek terlebih dahulu untuk membuka daftar tugas persiapanmu.`
+                    : `You still have ${openQuestionCount} unanswered requirement question${
+                        openQuestionCount === 1 ? "" : "s"
+                      } in Check. Fill in all requirement details first to unlock your action plan.`}
+                </p>
+                <button
+                  type="button"
+                  className="ws-todo-jump-pill"
+                  onClick={() => handleSelectTab("inspector")}
+                >
+                  <span>{copy.openQuestionsRow(openQuestionCount)}</span>
+                </button>
               </div>
-            </div>
+            ) : (
+              <>
+                {todoTasks.length > 0 &&
+                  (() => {
+                    const ordered = (["week", "month", "deadline"] as const).flatMap((h) =>
+                      todoTasks.filter((t) => t.horizon === h),
+                    );
+                    const progress = todoProgress(ordered, routeState.doneStopIds);
+                    return (
+                      <div
+                        className="ws-todo-summary-card"
+                        aria-label={copy.tasksDoneLabel(progress.done, progress.total)}
+                      >
+                        {/* the pond shows progress; the count stays for screen readers only */}
+                        <p className="sr-only" aria-live="polite">
+                          {copy.tasksDoneLabel(progress.done, progress.total)}
+                        </p>
+                        <div className="ws-todo-progress__pond">
+                          <AsciiKoiProgress
+                            done={ordered.map((t) => routeState.doneStopIds.includes(t.id))}
+                            reducedMotion={Boolean(reducedMotion)}
+                          />
+                          <ol className="ws-todo-progress__track">
+                            {ordered.map((t) => {
+                              const isDone = routeState.doneStopIds.includes(t.id);
+                              return (
+                                <li key={t.id}>
+                                  <button
+                                    type="button"
+                                    className={`ws-todo-progress__seg${isDone ? " ws-todo-progress__seg--done" : ""}${
+                                      t.id === progress.nextId ? " ws-todo-progress__seg--next" : ""
+                                    }`}
+                                    aria-label={copy.todoJumpTo(t.title, isDone)}
+                                    title={t.title}
+                                    onClick={() => jumpToTask(t.id)}
+                                  />
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "18px" }} data-testid="tab-row-list">
-              {(
-                [
-                  { id: "week" as const, label: copy.horizonWeek },
-                  { id: "month" as const, label: copy.horizonMonth },
-                  { id: "deadline" as const, label: copy.horizonDeadline },
-                ] as const
-              ).map((group) => {
-                const groupTasks = todoTasks.filter((t) => {
-                  if (t.horizon !== group.id) return false;
-                  const isDone = routeState.doneStopIds.includes(t.id);
-                  if (todoFilter === "open") return !isDone;
-                  if (todoFilter === "done") return isDone;
-                  return true;
-                });
-                if (groupTasks.length === 0) return null;
-
-                return (
-                  <div key={group.id}>
-                    <h3 className="ws-section-label">
-                      <span>{group.label}</span>
-                      <span className="ws-section-count">({groupTasks.length})</span>
-                    </h3>
-                    <ul className="ws-horizon-list">
-                      {groupTasks.map((task) => {
-                        const checked = routeState.doneStopIds.includes(task.id);
-                        return (
-                          <li
-                            key={task.id}
-                            data-swarm-id={task.swarmId}
-                            data-testid="tab-output-row"
+                <div className="ws-todo" data-testid="tab-row-list">
+                  {(() => {
+                    const groups = (
+                      [
+                        { id: "week" as const, label: copy.horizonWeek },
+                        { id: "month" as const, label: copy.horizonMonth },
+                        { id: "deadline" as const, label: copy.horizonDeadline },
+                      ] as const
+                    )
+                      .map((group) => ({
+                        ...group,
+                        tasks: todoTasks.filter((t) => t.horizon === group.id),
+                      }))
+                      .filter((group) => group.tasks.length > 0);
+                    return groups.map((group) => {
+                      const doneInGroup = group.tasks.filter((t) =>
+                        routeState.doneStopIds.includes(t.id),
+                      ).length;
+                      return (
+                        <section key={group.id} className="ws-todo__group" aria-label={group.label}>
+                          <div className="ws-todo__group-head">
+                            <h3 className="ws-subhead">{group.label}</h3>
+                            <span className="ws-todo__group-count">
+                              {doneInGroup}/{group.tasks.length}
+                            </span>
+                          </div>
+                          <motion.ul
+                            className="ws-todo-cards"
+                            variants={wsListVariants}
+                            initial="hidden"
+                            animate="show"
                           >
-                            <label
-                              className={`ws-task-row${checked ? " ws-task-row--done" : ""}`}
-                            >
-                              <input
-                                type="checkbox"
-                                className="ws-task-row__check"
-                                checked={checked}
-                                onChange={() => toggleDoneStop(task.id)}
-                              />
-                              <div className="ws-task-row__body">
-                                <span className="ws-task-row__title">{task.title}</span>
-                                {task.reason && (
-                                  <span className="ws-task-row__reason">{task.reason}</span>
-                                )}
-                              </div>
-                              <span className="ws-task-row__aside">
-                                {checked ? copy.completedTag : task.leadTime}
-                              </span>
-                            </label>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                );
-              })}
-            </div>
+                            {group.tasks.map((task) => {
+                              const checked = routeState.doneStopIds.includes(task.id);
+                              return (
+                                <motion.li
+                                  key={task.id}
+                                  variants={wsItemVariants}
+                                  layout={!reducedMotion}
+                                  id={`todo-${task.id}`}
+                                  className={`ws-todo-card ws-todo-row${checked ? " ws-todo-row--done" : ""}${
+                                    flashTaskId === task.id ? " ws-todo-row--flash" : ""
+                                  }${popTaskId === task.id ? " ws-todo-row--pop" : ""}`}
+                                  data-swarm-id={task.swarmId}
+                                  data-testid="tab-output-row"
+                                >
+                                  <label className="ws-todo-row__label">
+                                    <input
+                                      type="checkbox"
+                                      className="ws-todo-row__check"
+                                      checked={checked}
+                                      onChange={() => toggleTask(task.id)}
+                                    />
+                                    <span className="ws-todo-card__body">
+                                      <span className="ws-row__title">{task.title}</span>
+                                      {task.reason && <span className="ws-row__meta">{task.reason}</span>}
+                                    </span>
+                                  </label>
+                                  {task.leadTime && (
+                                    <span
+                                      className={`ws-todo-card__badge${checked ? " ws-todo-card__badge--done" : ""}`}
+                                    >
+                                      {task.leadTime}
+                                    </span>
+                                  )}
+                                </motion.li>
+                              );
+                            })}
+                          </motion.ul>
+                        </section>
+                      );
+                    });
+                  })()}
+                </div>
+              </>
+            )}
           </>
         )}
 
-        {/* TAB 3: TIMELINE (Visual Phased Milestone Spine) */}
+        {/* TAB 3: TIMELINE (Interactive Horizon Arc Dial Timeline) */}
         {activeTab === "telegraphist" && (
           <>
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.timelineTitle}</h2>
-                <p className="ws-panel__lead" data-testid="telegraphist-live-summary">
-                  {liveTelegraphistSummary || copy.timelineLead}
+                <p className="sr-only" data-testid="telegraphist-live-summary">
+                  {liveTelegraphistSummary ||
+                    (focusCycle?.statusOverride === "open" ? copy.confirmedNotice : copy.timelineLead)}
                 </p>
               </div>
-              <div className="ws-panel__provenance" data-testid="tab-header-chips">
-                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
-              </div>
+              <span className="sr-only" data-testid="tab-header-chips">
+                {capabilityChipLabel}
+              </span>
             </div>
 
-            {focusCycle && (
-              <div className="ws-cycle-banner">
-                <div className="ws-cycle-banner__top">
-                  <span className="ws-cycle-banner__name">{focusCycle.label}</span>
-                  <span className="ws-cycle-banner__tz">
-                    {copy.timezoneLabel} {focusCycle.displayTimezone}
-                  </span>
-                </div>
-                <p className="ws-cycle-banner__note">
-                  {focusCycle.statusOverride === "open"
-                    ? copy.confirmedNotice
-                    : copy.referenceNotice}
-                </p>
-              </div>
-            )}
+            {(() => {
+              const total = timelineMilestones.length;
+              if (total === 0) return null;
+              const focusIdx = Math.min(total - 1, Math.max(0, selectedTimelineIdx));
+              const activeStep = timelineActiveStep(
+                timelineMilestones.map((m) => ({
+                  endDate: m.endDate,
+                  done: routeState.doneStopIds.includes(m.id),
+                })),
+                DEFAULT_TODAY,
+              );
+              const focusMilestone = timelineMilestones[focusIdx];
+              const focusCanTick = isUserActionMilestone(focusMilestone.basis);
 
-            <ol className="ws-spine" data-testid="tab-row-list">
-              {timelineMilestones.map((m, idx) => {
-                const isDone = routeState.doneStopIds.includes(m.id);
-                const firstUndoneIdx = timelineMilestones.findIndex(
-                  (item) => !routeState.doneStopIds.includes(item.id),
-                );
-                const isCurrent = !isDone && idx === firstUndoneIdx;
+              // Quadratic Bezier arc geometry: B(t) with P0=(48,148), P1=(380,28), P2=(712,148)
+              // At t=0.5 (apex): X=380 (50%), Y=88
+              const arcPoint = (t: number) => {
+                const u = 1 - t;
+                const x = u * u * 48 + 2 * u * t * 380 + t * t * 712;
+                const y = u * u * 148 + 2 * u * t * 28 + t * t * 148;
+                return {
+                  x,
+                  y,
+                  xPct: (x / 760) * 100,
+                  yPct: (y / 184) * 100,
+                };
+              };
 
-                return (
-                  <li
-                    key={m.id}
-                    className="ws-spine-item"
-                    data-swarm-id={`row-timeline-${m.id}`}
-                    data-testid="tab-output-row"
-                  >
-                    <div className="ws-spine-item__anchor">{m.anchor}</div>
-                    <div className="ws-spine-item__rail" aria-hidden="true">
-                      <span className="ws-spine-item__line ws-spine-item__line--top" />
-                      <span
-                        className={`ws-spine-item__node${
-                          isDone
-                            ? " ws-spine-item__node--done"
-                            : isCurrent
-                              ? " ws-spine-item__node--active"
-                              : ""
-                        }`}
-                      />
-                      <span className="ws-spine-item__line ws-spine-item__line--bottom" />
-                    </div>
-                    <div
-                      className={`ws-spine-item__card${isDone ? " ws-spine-item__card--done" : ""}`}
+              const progressRatio =
+                total > 1
+                  ? Math.min(1, Math.max(0, Math.max(activeStep - 1, focusIdx) / (total - 1)))
+                  : 1;
+
+              return (
+                <div
+                  className="ws-arc-tl"
+                  data-slot="timeline"
+                  data-testid="tab-row-list"
+                  tabIndex={0}
+                  role="region"
+                  aria-label={copy.timelineTitle}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      selectTimelineMilestone(focusIdx - 1);
+                    } else if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      selectTimelineMilestone(focusIdx + 1);
+                    }
+                  }}
+                >
+                  {/* Interactive Swipeable Curved Horizon Arc with Side Chevron Arrows */}
+                  <div className="ws-arc-tl__stage-wrap">
+                    <button
+                      type="button"
+                      className="ws-arc-tl__side-arrow ws-arc-tl__side-arrow--left"
+                      disabled={focusIdx === 0}
+                      aria-label={lang === "id" ? "Tahap sebelumnya" : "Previous stage"}
+                      onClick={() => selectTimelineMilestone(focusIdx - 1)}
                     >
-                      <div>
-                        <h3 className="ws-spine-item__title">{m.title}</h3>
-                        {m.detail && <p className="ws-spine-item__desc">{m.detail}</p>}
-                        <div className="ws-spine-item__meta">
-                          <span className="ws-honesty-tag">{copy.basisLabels[m.basis]}</span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className={`ws-filter-pill${isDone ? " ws-filter-pill--active" : ""}`}
-                        onClick={() => toggleDoneStop(m.id)}
-                        aria-pressed={isDone}
+                      <svg
+                        width={18}
+                        height={18}
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
                       >
-                        {isDone ? copy.markedDone : copy.markDone}
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+                        <path d="M12.5 4.5 7 10l5.5 5.5" />
+                      </svg>
+                    </button>
+
+                    <motion.div
+                      className="ws-arc-tl__stage"
+                      drag="x"
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={0.14}
+                      onDragEnd={(_, info) => {
+                        if (info.offset.x < -36 || info.velocity.x < -260) {
+                          selectTimelineMilestone(focusIdx + 1);
+                        } else if (info.offset.x > 36 || info.velocity.x > 260) {
+                          selectTimelineMilestone(focusIdx - 1);
+                        }
+                      }}
+                    >
+                      <AsciiArcSea
+                        arc={TIMELINE_ARC}
+                        viewWidth={760}
+                        viewHeight={184}
+                        progress={progressRatio}
+                        shipT={0.5}
+                        sailKey={focusIdx}
+                        sailDirection={timelineSlideDir}
+                        reducedMotion={Boolean(reducedMotion)}
+                      />
+                      <svg
+                        className="ws-arc-tl__svg"
+                        viewBox="0 0 760 184"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                      >
+                      </svg>
+
+                      <div className="ws-arc-tl__nodes">
+                        {timelineMilestones.map((m, idx) => {
+                          const delta = idx - focusIdx;
+                          const t = Math.max(0.03, Math.min(0.97, 0.5 + delta * 0.2));
+                          const pt = arcPoint(t);
+                          const isFocused = idx === focusIdx;
+                          const isDone =
+                            routeState.doneStopIds.includes(m.id) ||
+                            (m.endDate !== undefined && m.endDate < DEFAULT_TODAY) ||
+                            idx + 1 <= activeStep;
+                          const dist = Math.abs(delta);
+                          const scale = isFocused ? 1 : dist === 1 ? 0.88 : 0.76;
+                          const opacity = dist > 2 ? 0 : isFocused ? 1 : dist === 1 ? 0.78 : 0.48;
+
+                          return (
+                            <motion.button
+                              key={m.id}
+                              type="button"
+                              data-slot="timeline-item"
+                              data-completed={isDone || undefined}
+                              data-active={isFocused || undefined}
+                              data-swarm-id={`row-timeline-${m.id}`}
+                              data-testid="tab-output-row"
+                              aria-current={isFocused ? "step" : undefined}
+                              className={`ws-arc-node${isFocused ? " ws-arc-node--active" : ""}${
+                                isDone ? " ws-arc-node--done" : ""
+                              }`}
+                              initial={false}
+                              style={{ x: "-50%", y: "-100%" }}
+                              animate={{
+                                left: `${pt.xPct}%`,
+                                top: `${pt.yPct}%`,
+                                scale,
+                                opacity,
+                              }}
+                              transition={
+                                reducedMotion
+                                  ? { duration: 0 }
+                                  : { type: "spring", stiffness: 320, damping: 30, mass: 0.85 }
+                              }
+                              onClick={() => selectTimelineMilestone(idx)}
+                            >
+                              <span className="ws-arc-node__anchor">{m.anchor}</span>
+                              <span className="ws-arc-node__sub">
+                                {lang === "id" ? `Tahap ${idx + 1}` : `Step ${idx + 1}`}
+                              </span>
+                              <span className="ws-arc-node__dot" aria-hidden="true" />
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+
+                    <button
+                      type="button"
+                      className="ws-arc-tl__side-arrow ws-arc-tl__side-arrow--right"
+                      disabled={focusIdx === total - 1}
+                      aria-label={lang === "id" ? "Tahap berikutnya" : "Next stage"}
+                      onClick={() => selectTimelineMilestone(focusIdx + 1)}
+                    >
+                      <svg
+                        width={18}
+                        height={18}
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M7.5 4.5 13 10l-5.5 5.5" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {/* Center Active Milestone Spotlight Below the Apex */}
+                  <div className="ws-arc-tl__spotlight-wrap">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={focusMilestone.id}
+                        className="ws-arc-tl__spotlight"
+                        initial={
+                          reducedMotion
+                            ? false
+                            : { opacity: 0, x: timelineSlideDir * 28, y: 4 }
+                        }
+                        animate={{ opacity: 1, x: 0, y: 0 }}
+                        exit={
+                          reducedMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, x: timelineSlideDir * -28, y: 4 }
+                        }
+                        transition={
+                          reducedMotion
+                            ? { duration: 0 }
+                            : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+                        }
+                      >
+                        <h3 className="ws-arc-tl__spot-title">{focusMilestone.title}</h3>
+                        {focusMilestone.facts && focusMilestone.facts.length > 0 ? (
+                          <dl className="ws-arc-facts">
+                            {focusMilestone.facts.map((f) => (
+                              <div key={f.label} className="ws-arc-fact">
+                                <dt>{f.label}</dt>
+                                <dd>
+                                  <span className="ws-arc-fact__value">{f.value}</span>
+                                  {f.time && <span className="ws-arc-fact__time">{f.time}</span>}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        ) : (
+                          focusMilestone.detail && (
+                            <p className="ws-arc-tl__spot-detail">{focusMilestone.detail}</p>
+                          )
+                        )}
+                        {focusCanTick && (
+                          <label
+                            className={`ws-tl-pill-tick${
+                              routeState.doneStopIds.includes(focusMilestone.id)
+                                ? " ws-tl-pill-tick--done"
+                                : ""
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              className="ws-tl-pill-tick__input"
+                              checked={routeState.doneStopIds.includes(focusMilestone.id)}
+                              onChange={() => toggleDoneStop(focusMilestone.id)}
+                            />
+                            <span className="ws-tl-pill-tick__dot" aria-hidden="true" />
+                            <span>
+                              {routeState.doneStopIds.includes(focusMilestone.id)
+                                ? copy.markedDone
+                                : copy.markDone}
+                            </span>
+                          </label>
+                        )}
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Quick Step Dots Indicator */}
+                  <div className="ws-arc-tl__dots" role="tablist" aria-label={copy.timelineTitle}>
+                    {timelineMilestones.map((m, idx) => {
+                      const isFocused = idx === focusIdx;
+                      const isDone =
+                        routeState.doneStopIds.includes(m.id) ||
+                        (m.endDate !== undefined && m.endDate < DEFAULT_TODAY) ||
+                        idx + 1 <= activeStep;
+                      return (
+                        <button
+                          key={`dot-${m.id}`}
+                          type="button"
+                          role="tab"
+                          aria-selected={isFocused}
+                          aria-label={`${m.anchor}: ${m.title}`}
+                          className={`ws-arc-tl__dot-btn${
+                            isFocused ? " ws-arc-tl__dot-btn--active" : ""
+                          }${isDone ? " ws-arc-tl__dot-btn--done" : ""}`}
+                          onClick={() => selectTimelineMilestone(idx)}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {focusCycle && (
+              <p className="ws-row__meta ws-tl-footnote">
+                {focusCycle.label}. {copy.timezoneLabel} {focusCycle.displayTimezone}.
+              </p>
+            )}
           </>
         )}
 
@@ -3134,80 +4424,71 @@ export function AgentDetailView({
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.costsTitle}</h2>
-                <p className="ws-panel__lead" data-testid="cartographer-live-summary">
+                <p className="sr-only" data-testid="cartographer-live-summary">
                   {fundingLedger.summary}
                 </p>
               </div>
-              <div className="ws-panel__provenance" data-testid="tab-header-chips">
-                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
-              </div>
+              <span className="sr-only" data-testid="tab-header-chips">
+                {capabilityChipLabel}
+              </span>
             </div>
 
-            <div className="ws-funding-bar">
-              <div className="ws-funding-bar__track" aria-hidden="true">
-                <div
-                  className="ws-funding-bar__covered"
-                  style={{ flex: fundingLedger.covered.length }}
-                />
-                <div
-                  className="ws-funding-bar__oop"
-                  style={{ flex: fundingLedger.outOfPocket.length }}
-                />
-              </div>
-              <div className="ws-funding-bar__legend">
-                <span>{copy.coveredLegend(fundingLedger.covered.length)}</span>
-                <span>{copy.oopLegend(fundingLedger.outOfPocket.length)}</span>
-              </div>
-            </div>
-
-            <div className="ws-costs-grid" data-testid="tab-row-list">
-              <div className="ws-ledger-col">
-                <h3 className="ws-section-label">{copy.coveredColTitle}</h3>
-                <ul className="ws-ledger-list">
+            <div className="ws-cost-cols" data-testid="tab-row-list">
+              <section className="ws-cost-col" aria-label={copy.coveredColTitle}>
+                <h3 className="ws-subhead">{copy.coveredColTitle}</h3>
+                <motion.ul
+                  className="ws-rows"
+                  variants={wsListVariants}
+                  initial="hidden"
+                  animate="show"
+                >
                   {fundingLedger.covered.map((item) => (
-                    <li
+                    <motion.li
                       key={item.name}
-                      className="ws-ledger-row"
+                      variants={wsItemVariants}
+                      className="ws-row ws-cost-row"
                       data-testid="tab-output-row"
                     >
                       <div>
-                        <div className="ws-ledger-row__name">{item.name}</div>
-                        {item.note && <p className="ws-ledger-row__note">{item.note}</p>}
+                        <p className="ws-row__title">{item.name}</p>
+                        {item.note && <p className="ws-row__meta">{item.note}</p>}
                       </div>
-                      <span className="ws-ledger-row__figure ws-ledger-row__figure--covered">
-                        {item.figure}
-                      </span>
-                    </li>
+                      <span className="ws-cost-row__figure">{item.figure}</span>
+                    </motion.li>
                   ))}
-                </ul>
-              </div>
-
-              <div className="ws-ledger-col">
-                <h3 className="ws-section-label">{copy.oopColTitle}</h3>
-                <ul className="ws-ledger-list">
+                </motion.ul>
+              </section>
+              <section className="ws-cost-col" aria-label={copy.oopColTitle}>
+                <h3 className="ws-subhead">{copy.oopColTitle}</h3>
+                <motion.ul
+                  className="ws-rows"
+                  variants={wsListVariants}
+                  initial="hidden"
+                  animate="show"
+                >
                   {fundingLedger.outOfPocket.map((item) => (
-                    <li
+                    <motion.li
                       key={item.name}
-                      className="ws-ledger-row"
+                      variants={wsItemVariants}
+                      className="ws-row ws-cost-row"
                       data-testid="tab-output-row"
                     >
                       <div>
-                        <div className="ws-ledger-row__name">{item.name}</div>
-                        {item.note && <p className="ws-ledger-row__note">{item.note}</p>}
+                        <p className="ws-row__title">{item.name}</p>
+                        {item.note && <p className="ws-row__meta">{item.note}</p>}
                       </div>
-                      <span className="ws-ledger-row__figure ws-ledger-row__figure--oop">
-                        {item.figure}
-                      </span>
-                    </li>
+                      <span className="ws-cost-row__figure">{item.figure}</span>
+                    </motion.li>
                   ))}
-                </ul>
-                <p className="ws-ledger-row__note" style={{ marginTop: "6px" }}>
-                  {copy.oopDisclaimer}
-                </p>
-              </div>
+                </motion.ul>
+              </section>
             </div>
 
-            <div className="ws-costs-map-section" style={{ marginTop: "24px", display: "grid", gap: "18px" }}>
+            <p className="ws-note">
+              {copy.costsNote} {copy.oopDisclaimer}
+            </p>
+
+            <div className="ws-costs-map-section">
               <ScholarshipWorldMap
                 selectedSchemeId={activeFocusSchemeId}
                 compareSchemeIds={effectiveCompareIds}
@@ -3227,26 +4508,25 @@ export function AgentDetailView({
               />
             </div>
 
-            <div className="ws-costs-footer">
-              <span>{copy.sourceAsOf(bundle.costRows[0]?.asOfDate ?? "2026-11-20")}</span>
-              <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-                <Link href="/map" className="ws-inline-btn">
-                  {lang === "id"
-                    ? "Buka Peta & Perbandingan 15 Beasiswa"
-                    : "Explore All 15 Scholarships on Map"}
-                </Link>
-                {focusScheme?.officialUrl && (
-                  <a
-                    href={focusScheme.officialUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ws-picker__portal-link"
-                  >
-                    {copy.viewFundingPage}
-                  </a>
-                )}
-              </div>
-            </div>
+            <p className="ws-cost-links">
+              <span className="ws-row__meta">
+                {copy.sourceAsOf(bundle.costRows[0]?.asOfDate ?? "2026-11-20")}
+              </span>
+              <Link href="/map" className="ws-req-link">
+                {copy.livingCostsLink}
+              </Link>
+              {focusScheme?.officialUrl && (
+                <a
+                  href={focusScheme.officialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ws-req-link"
+                >
+                  {copy.viewFundingPage}
+                  <span className="sr-only"> {copy.newTabHint}</span>
+                </a>
+              )}
+            </p>
           </>
         )}
 
@@ -3256,20 +4536,18 @@ export function AgentDetailView({
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.docsTitle}</h2>
-                <p className="ws-panel__lead" data-testid="examiner-live-summary">
+                <p className="sr-only" data-testid="examiner-live-summary">
                   {liveExaminerSummary || copy.docsLead}
                 </p>
               </div>
-              <div className="ws-panel__provenance" data-testid="tab-header-chips">
-                <span className="ws-honesty-tag">
-                  {copy.docsReadyCount(readyDocsCount, documentKit.length)}
-                </span>
-                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
-              </div>
+              <span className="sr-only" data-testid="tab-header-chips">
+                {copy.docsReadyCount(readyDocsCount, documentKit.length)} · {capabilityChipLabel}
+              </span>
             </div>
 
-            <div className="ws-cv-audit">
-              <div>
+            <div className={`ws-cv-audit${(liveExaminerStrengths.length > 0 || bundle.examiner.wordCount > 0) ? "" : " ws-cv-audit--single"}`}>
+              {(liveExaminerStrengths.length > 0 || bundle.examiner.wordCount > 0) && (
+              <div className="ws-cv-audit__card">
                 <h3 className="ws-section-label">{copy.cvStrengthsHeading}</h3>
                 {liveExaminerStrengths.length > 0 ? (
                   <ul className="ws-cv-audit__ul">
@@ -3279,18 +4557,17 @@ export function AgentDetailView({
                   </ul>
                 ) : (
                   <p className="ws-ledger-row__note" style={{ margin: 0 }}>
-                    {bundle.examiner.wordCount > 0
-                      ? copy.docCountsLine(
-                          bundle.examiner.pageCount,
-                          bundle.examiner.wordCount,
-                          bundle.examiner.refereeCount,
-                        )
-                      : copy.cvLocalPrivacyNote}
+                    {copy.docCountsLine(
+                      bundle.examiner.pageCount,
+                      bundle.examiner.wordCount,
+                      bundle.examiner.refereeCount,
+                    )}
                   </p>
                 )}
               </div>
+              )}
 
-              <div>
+              <div className="ws-cv-audit__card">
                 <h3 className="ws-section-label">{copy.cvImprovementsHeading}</h3>
                 {liveExaminerImprovements.length > 0 ? (
                   <ul className="ws-cv-audit__ul">
@@ -3315,82 +4592,113 @@ export function AgentDetailView({
               </div>
             </div>
 
-            <ul className="ws-doc-list" data-testid="tab-row-list">
-              {documentKit.map((doc) => {
-                const currentState: DocStatus =
-                  docStatuses[doc.key] ??
-                  (dossier.documentsReady?.[doc.key] === true ? "ready" : "missing");
+            <p className="ws-doc-required-legend">
+              <span className="ws-doc-required-legend__mark" aria-hidden="true">
+                <span className="ws-doc-required-legend__paren">(</span>
+                <span className="ws-doc-required-star">*</span>
+                <span className="ws-doc-required-legend__paren">)</span>
+              </span>
+              <span>
+                {lang === "id"
+                  ? "Menandakan dokumen wajib untuk pendaftaran beasiswa ini."
+                  : "Indicates a required document for this scholarship application."}
+              </span>
+            </p>
 
+            <motion.ul
+              className="ws-doc-cards"
+              data-testid="tab-row-list"
+              variants={wsListVariants}
+              initial="hidden"
+              animate="show"
+            >
+              {documentKit.map((doc) => {
+                const choice: DocChoice = docChoiceFromDossier(dossier.documentsReady?.[doc.key]);
                 return (
-                  <li
+                  <motion.li
                     key={doc.key}
-                    className="ws-doc-card"
+                    variants={wsItemVariants}
+                    className="ws-doc-item-card"
                     data-swarm-id={`row-doc-${doc.key}`}
                     data-testid="tab-output-row"
                   >
-                    <div className="ws-doc-card__top">
-                      <div>
-                        <div className="ws-doc-card__title-row">
-                          <span className="ws-doc-card__title">{doc.title}</span>
-                          <span className="ws-doc-card__req">
-                            {doc.required ? copy.docRequired : copy.docConditional}
+                    <div className="ws-doc-item-card__top">
+                      <div className="ws-doc-item-card__info">
+                        <div className="ws-doc-item-card__title-row">
+                          <span className="ws-row__title">
+                            {doc.title}
+                            {doc.required && (
+                              <span
+                                className="ws-doc-required-star"
+                                title={copy.docRequired}
+                                aria-label={copy.docRequired}
+                              >
+                                *
+                              </span>
+                            )}
                           </span>
                         </div>
-                        <p className="ws-doc-card__tip">{doc.tip}</p>
+                        {doc.tip && <p className="ws-row__meta">{doc.tip}</p>}
                       </div>
 
                       <div
-                        className="ws-state-pills"
+                        className="ws-doc-seg-group"
                         role="group"
                         aria-label={doc.title}
                       >
-                        {(["missing", "in_progress", "ready"] as const).map((stateOption) => {
-                          const active = currentState === stateOption;
-                          const activeClass =
-                            active && stateOption === "missing"
-                              ? " ws-state-pill--missing"
-                              : active && stateOption === "in_progress"
-                                ? " ws-state-pill--progress"
-                                : active && stateOption === "ready"
-                                  ? " ws-state-pill--ready"
-                                  : "";
-                          const label =
-                            stateOption === "missing"
-                              ? copy.stateMissing
-                              : stateOption === "in_progress"
-                                ? copy.stateProgress
-                                : copy.stateReady;
+                        {(
+                          [
+                            { id: "ready" as const, label: copy.docReadyOption },
+                            { id: "unsure" as const, label: copy.docUnsureOption },
+                            { id: "not_yet" as const, label: copy.docNotYetOption },
+                          ] as const
+                        ).map((opt) => {
+                          const active = choice === opt.id;
                           return (
                             <button
-                              key={stateOption}
+                              key={opt.id}
                               type="button"
-                              className={`ws-state-pill${activeClass}`}
                               aria-pressed={active}
-                              onClick={() => updateDocStatus(doc.key, stateOption)}
+                              className={`ws-doc-seg-btn${active ? ` ws-doc-seg-btn--${opt.id}` : ""}`}
+                              onClick={() =>
+                                updateDossier((d) => {
+                                  d.documentsReady = {
+                                    ...d.documentsReady,
+                                    [doc.key]: dossierValueFromDocChoice(opt.id),
+                                  };
+                                })
+                              }
                             >
-                              {label}
+                              {opt.label}
                             </button>
                           );
                         })}
                       </div>
                     </div>
 
-                    <DocumentReviewWorkbench
-                      planKey={planSnapshot?.id || savedPlanId || activeFocusSchemeId}
-                      schemeId={activeFocusSchemeId}
-                      schemeName={focusScheme?.name ?? planName}
-                      docKey={doc.key}
-                      docLabel={doc.title}
-                      lang={lang}
-                      dossier={dossier}
-                      onReviewed={({ suggestedStatus }) =>
-                        updateDocStatus(doc.key, suggestedStatus)
-                      }
-                    />
-                  </li>
+                    <div className="ws-doc-row__review">
+                      <DocumentReviewWorkbench
+                        planKey={planSnapshot?.id || savedPlanId || activeFocusSchemeId}
+                        schemeId={activeFocusSchemeId}
+                        schemeName={focusScheme?.name ?? planName}
+                        docKey={doc.key}
+                        docLabel={doc.title}
+                        lang={lang}
+                        dossier={dossier}
+                        onReviewed={({ suggestedStatus }) =>
+                          updateDossier((d) => {
+                            d.documentsReady = {
+                              ...d.documentsReady,
+                              [doc.key]: suggestedStatus === "ready",
+                            };
+                          })
+                        }
+                      />
+                    </div>
+                  </motion.li>
                 );
               })}
-            </ul>
+            </motion.ul>
 
             <div className="ws-outreach-box">
               <div className="ws-outreach-box__head">
@@ -3399,7 +4707,7 @@ export function AgentDetailView({
                 </h3>
                 <button
                   type="button"
-                  className="ws-inline-btn"
+                  className="ws-todo-jump-pill"
                   onClick={() => void handleCopyOutreach()}
                   data-testid="copy-outreach-btn"
                 >
@@ -3417,66 +4725,90 @@ export function AgentDetailView({
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.communityTitle}</h2>
-                <p className="ws-panel__lead">{copy.communityLead}</p>
               </div>
-              <div className="ws-panel__provenance" data-testid="tab-header-chips">
-                <span className="ws-honesty-tag">{capabilityChipLabel}</span>
-              </div>
+              <span className="sr-only" data-testid="tab-header-chips">
+                {capabilityChipLabel}
+              </span>
             </div>
 
-            {officialChannels.length > 0 && (
-              <div>
-                <h3 className="ws-section-label">{copy.channelsHeading}</h3>
-                <div className="ws-channels-grid" data-testid="consul-official-channels">
-                  {officialChannels.map((channel) => (
-                    <a
-                      key={channel.url}
-                      href={channel.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="ws-channel-card"
-                    >
-                      <span className="ws-channel-card__title">{channel.title} ↗</span>
-                      <span className="ws-channel-card__domain">
-                        {copy.officialDomainLabel(channel.domain)}
-                      </span>
-                      <span className="ws-channel-card__note">{channel.note}</span>
-                    </a>
-                  ))}
+            <motion.div
+              className="ws-comm-sections"
+              variants={wsListVariants}
+              initial="hidden"
+              animate="show"
+            >
+              {officialChannels.length > 0 && (
+                <motion.section variants={wsItemVariants} className="ws-comm-card">
+                  <div className="ws-comm-card__head">
+                    <h3 className="ws-subhead">{copy.channelsHeading}</h3>
+                  </div>
+                  <ul className="ws-channels-grid" data-testid="consul-official-channels">
+                    {officialChannels.map((channel) => (
+                      <li key={channel.url} style={{ listStyle: "none" }}>
+                        <a
+                          href={channel.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ws-channel-card"
+                        >
+                          <div className="ws-channel-card__top">
+                            <span className="ws-channel-card__title">
+                              {channel.title}
+                              <span className="sr-only"> {copy.newTabHint}</span>
+                            </span>
+                            <span className="ws-channel-card__domain">{channel.domain}</span>
+                          </div>
+                          <p className="ws-channel-card__note" style={{ margin: 0 }}>
+                            {channel.note}
+                          </p>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="ws-scam-warning" role="note" style={{ margin: 0 }}>
+                    {lang === "id"
+                      ? copy.scamDefaultWarning
+                      : focusScheme?.scamNote || copy.scamDefaultWarning}
+                  </p>
+                </motion.section>
+              )}
+
+              <motion.section variants={wsItemVariants} className="ws-comm-card">
+                <div className="ws-comm-card__head">
+                  <h3 className="ws-subhead">{copy.pitfallsHeading}</h3>
                 </div>
-              </div>
-            )}
+                <ul className="ws-pitfall-list" data-testid="tab-row-list">
+                  {pitfalls.map((p) => (
+                    <li key={p.title} className="ws-pitfall-card" data-testid="tab-output-row">
+                      <span className="ws-pitfall-card__title">{p.title}</span>
+                      <p className="ws-pitfall-card__detail">{p.detail}</p>
+                    </li>
+                  ))}
+                </ul>
+              </motion.section>
 
-            <div className="ws-scam-warning" role="note">
-              {lang === "id"
-                ? copy.scamDefaultWarning
-                : focusScheme?.scamNote || copy.scamDefaultWarning}
-            </div>
-
-            <div>
-              <h3 className="ws-section-label">{copy.pitfallsHeading}</h3>
-              <ul className="ws-pitfall-list" data-testid="tab-row-list">
-                {pitfalls.map((p) => (
-                  <li key={p.title} className="ws-pitfall-card" data-testid="tab-output-row">
-                    <span className="ws-pitfall-card__title">{p.title}</span>
-                    <p className="ws-pitfall-card__detail">{p.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="ws-consul-notes" data-testid="consul-live-briefing">
-              <h3 className="ws-section-label" style={{ margin: 0 }}>
-                {copy.consulNotesHeading}
-              </h3>
-              <ul className="ws-consul-notes__list">
-                {consulNotes.map((note, idx) => (
-                  <li key={`consul-note-${idx}`}>{note}</li>
-                ))}
-              </ul>
-            </div>
+              <motion.section
+                variants={wsItemVariants}
+                className="ws-comm-card"
+                data-testid="consul-live-briefing"
+              >
+                <div className="ws-comm-card__head">
+                  <h3 className="ws-subhead">{copy.consulNotesHeading}</h3>
+                </div>
+                <ul className="ws-consul-notes-list">
+                  {consulNotes.map((note, idx) => (
+                    <li key={`consul-note-${idx}`} className="ws-consul-note-item">
+                      <p className="ws-row__meta" style={{ margin: 0, color: "#DCE6F2" }}>
+                        {note}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </motion.section>
+            </motion.div>
           </>
         )}
+        </motion.div>
       </section>
 
       {/* Explain Drawer (Accessible rule explanation dialog) */}
@@ -3526,6 +4858,7 @@ export function AgentDetailView({
           </p>
         </aside>
       )}
+      </div>
 
       {/* Flying Chatbot + Sorting Crew Overlay */}
       <FlyingChatbot

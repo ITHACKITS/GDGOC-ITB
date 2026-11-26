@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
+import http from "node:http";
+import https from "node:https";
 import path from "node:path";
 import {
   getCatalogue,
@@ -435,12 +437,14 @@ export function validateSafePublicUrl(rawUrl: string, baseUrl?: string): URL {
   return parsed;
 }
 
-async function assertPublicDnsResolution(hostname: string): Promise<void> {
+async function assertPublicDnsResolution(
+  hostname: string,
+): Promise<{ address: string; family: 4 | 6 }> {
   if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) {
     if (isBlockedIpv4(hostname)) {
       throw new SsrfValidationError("IP_BLOCKED", "Private or reserved IP addresses are blocked.");
     }
-    return;
+    return { address: hostname, family: 4 };
   }
 
   let records: Array<{ address: string; family: number }>;
@@ -468,47 +472,123 @@ async function assertPublicDnsResolution(hostname: string): Promise<void> {
       );
     }
   }
+
+  const chosen = records[0];
+  return {
+    address: chosen.address,
+    family: chosen.family === 6 ? 6 : 4,
+  };
 }
 
-async function readBodyWithByteCap(response: Response, maxBytes: number): Promise<string> {
-  if (!response.body) {
-    const text = await response.text();
-    return text.slice(0, maxBytes);
-  }
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
+/**
+ * IP-pinned HTTP(S) GET preventing DNS-rebinding TOCTOU between DNS validation and TCP connect.
+ * Preserves TLS SNI (`servername`) and Host header while strictly enforcing byte cap and timeout.
+ */
+function pinnedPublicGet(
+  targetUrl: URL,
+  pinned: { address: string; family: 4 | 6 },
+  signal: AbortSignal,
+  maxBytes: number,
+): Promise<{ status: number; headers: Headers; bodyText: string }> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finishResolve = (val: { status: number; headers: Headers; bodyText: string }) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const finishReject = (err: unknown) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
 
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!value) continue;
-      const remaining = maxBytes - totalBytes;
-      if (remaining <= 0) {
-        await reader.cancel();
-        break;
-      }
-      if (value.byteLength > remaining) {
-        chunks.push(value.subarray(0, remaining));
-        totalBytes += remaining;
-        await reader.cancel();
-        break;
-      }
-      chunks.push(value);
-      totalBytes += value.byteLength;
-    }
-  } finally {
-    reader.releaseLock();
-  }
+    const isHttps = targetUrl.protocol === "https:";
+    const mod = isHttps ? https : http;
+    const req = mod.request(
+      {
+        protocol: targetUrl.protocol,
+        hostname: targetUrl.hostname,
+        port: targetUrl.port || (isHttps ? 443 : 80),
+        path: `${targetUrl.pathname}${targetUrl.search}`,
+        method: "GET",
+        signal,
+        headers: {
+          Host: targetUrl.host,
+          "User-Agent": "OverseasCatalogInspector/1.0 (+https://overseas.id)",
+          Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
+          "Accept-Encoding": "identity",
+        },
+        ...(isHttps ? { servername: targetUrl.hostname } : {}),
+        lookup: (_host, opts, cb) => {
+          if (opts && typeof opts === "object" && "all" in opts && opts.all) {
+            (cb as (err: NodeJS.ErrnoException | null, addresses: Array<{ address: string; family: number }>) => void)(
+              null,
+              [{ address: pinned.address, family: pinned.family }],
+            );
+            return;
+          }
+          cb(null, pinned.address, pinned.family);
+        },
+      },
+      (res) => {
+        const respHeaders = new Headers();
+        for (const [k, v] of Object.entries(res.headers)) {
+          if (typeof v === "string") respHeaders.set(k, v);
+          else if (Array.isArray(v)) respHeaders.set(k, v.join(", "));
+        }
+        const status = res.statusCode ?? 0;
+        const chunks: Buffer[] = [];
+        let total = 0;
+        let ended = false;
+        let capped = false;
 
-  const merged = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    merged.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder("utf-8", { fatal: false }).decode(merged);
+        res.on("data", (chunk: Buffer) => {
+          const remaining = maxBytes - total;
+          if (remaining <= 0) {
+            capped = true;
+            res.destroy();
+            return;
+          }
+          if (chunk.length > remaining) {
+            chunks.push(chunk.subarray(0, remaining));
+            total += remaining;
+            capped = true;
+            res.destroy();
+            return;
+          }
+          chunks.push(chunk);
+          total += chunk.length;
+        });
+        res.on("end", () => {
+          ended = true;
+          finishResolve({
+            status,
+            headers: respHeaders,
+            bodyText: Buffer.concat(chunks).toString("utf8"),
+          });
+        });
+        res.on("close", () => {
+          if (signal.aborted) {
+            finishReject(signal.reason ?? new Error("FETCH_ABORTED"));
+            return;
+          }
+          if (ended || capped) {
+            finishResolve({
+              status,
+              headers: respHeaders,
+              bodyText: Buffer.concat(chunks).toString("utf8"),
+            });
+          } else {
+            finishReject(new Error("PREMATURE_STREAM_CLOSE"));
+          }
+        });
+        res.on("error", finishReject);
+      },
+    );
+    req.on("error", finishReject);
+    req.end();
+  });
 }
 
 function decodeHtmlEntities(raw: string): string {
@@ -667,20 +747,17 @@ export async function discoverScholarshipFromUrl(
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
-    let response: Response | null = null;
+    let response: { status: number; headers: Headers; bodyText: string } | null = null;
 
     for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop++) {
-      await assertPublicDnsResolution(currentUrl.hostname);
+      const pinned = await assertPublicDnsResolution(currentUrl.hostname);
 
-      response = await fetch(currentUrl.toString(), {
-        method: "GET",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: {
-          "User-Agent": "OverseasCatalogInspector/1.0 (+https://overseas.id)",
-          Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
-        },
-      });
+      response = await pinnedPublicGet(
+        currentUrl,
+        pinned,
+        controller.signal,
+        MAX_RESPONSE_BYTES,
+      );
 
       if (
         response.status === 301 ||
@@ -708,7 +785,7 @@ export async function discoverScholarshipFromUrl(
       throw new SsrfValidationError("FETCH_FAILED", "No response returned by remote server.");
     }
 
-    const html = await readBodyWithByteCap(response, MAX_RESPONSE_BYTES);
+    const html = response.bodyText;
     const meta = extractMetaMap(html);
 
     const safeImages: string[] = [];

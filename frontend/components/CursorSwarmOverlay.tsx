@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useLanguage } from "@/lib/i18n/use-language";
 import {
   SWARM_CREW,
+  normalizeSwarmField,
   planCursorSwarm,
   sampleCursor,
   selectionLabel,
@@ -26,25 +27,69 @@ const toRect = (el: Element): SwarmRect => {
   return { x: r.left, y: r.top, width: r.width, height: r.height };
 };
 
-// The elements a run is about: its rows by data-swarm-id; for a dossier field, the rule
-// rows in the matching area; else the open tab panel.
+const isVisibleTarget = (el: HTMLElement): boolean => {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+};
+
+// Resolve the exact DOM elements a run modified:
+// 1. Specific data-swarm-id (timeline stop, document row, specific rule row — never generic row-check-* for field edits)
+// 2. Exact data-swarm-field matches (matching rule rows + inline confirm rows + visible masthead profile chip)
+// 3. Area matches ONLY if no exact field element exists
+// 4. Focused profile/title fallback — never boxing the entire tabpanel of unrelated rules.
 export function resolveSwarmTargets(run: SortingCrewRun): HTMLElement[] {
   const found: HTMLElement[] = [];
+  const seen = new Set<HTMLElement>();
+  const add = (el: HTMLElement | null) => {
+    if (!el || seen.has(el) || !isVisibleTarget(el) || found.length >= 3) return;
+    seen.add(el);
+    found.push(el);
+  };
+
+  const canonicalField = normalizeSwarmField(run.field);
+
+  // 1. Explicit element IDs (skip generic row-check-* when a finer field edit like GPA/tests was requested)
   for (const id of run.targetSwarmIds) {
-    const el = document.querySelector<HTMLElement>(`[data-swarm-id="${CSS.escape(id)}"]`);
-    if (el) found.push(el);
+    if (canonicalField && canonicalField !== "focusScheme" && id.startsWith("row-check-")) {
+      continue;
+    }
+    add(document.querySelector<HTMLElement>(`[data-swarm-id="${CSS.escape(id)}"]`));
   }
+
+  // 2. Exact field-level elements: rule rows, inline confirm rows, and visible masthead profile chips
+  if (found.length === 0 && canonicalField) {
+    const escaped = CSS.escape(canonicalField);
+    document
+      .querySelectorAll<HTMLElement>(`.ws-rule-row[data-swarm-field="${escaped}"]`)
+      .forEach((el) => add(el));
+    document
+      .querySelectorAll<HTMLElement>(`.ws-confirm-row[data-swarm-field="${escaped}"]`)
+      .forEach((el) => add(el));
+    document
+      .querySelectorAll<HTMLElement>(`[data-swarm-chip="${escaped}"], [data-swarm-field="${escaped}"]`)
+      .forEach((el) => add(el));
+  }
+
+  // 3. Rule area fallback (only when no exact field-tagged element exists)
   if (found.length === 0) {
-    for (const area of swarmAreasForField(run.field)) {
+    for (const area of swarmAreasForField(canonicalField ?? run.field)) {
       document
         .querySelectorAll<HTMLElement>(`[data-swarm-area="${CSS.escape(area)}"]`)
-        .forEach((el) => found.length < 3 && found.push(el));
+        .forEach((el) => add(el));
     }
   }
+
+  // 4. Tight fallback to profile chips or plan title (never the entire tabpanel)
   if (found.length === 0) {
-    const panel = document.querySelector<HTMLElement>('[role="tabpanel"]') ?? document.querySelector<HTMLElement>("main");
-    if (panel) found.push(panel);
+    add(document.querySelector<HTMLElement>('[data-testid="detail-profile-chips"]'));
+    if (found.length === 0) {
+      add(document.querySelector<HTMLElement>('[data-testid="detail-plan-name"]'));
+    }
+    if (found.length === 0) {
+      add(document.querySelector<HTMLElement>('[role="tabpanel"]'));
+    }
   }
+
   return found.slice(0, 3);
 }
 

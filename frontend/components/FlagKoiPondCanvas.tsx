@@ -2,6 +2,13 @@
 
 import React, { useEffect, useRef } from "react";
 import type { TimeOfDayTheme } from "@/lib/time-theme";
+import {
+  buildFlagSwatchBackground,
+  flagRgbToCss,
+  flagRgbToVec3,
+  getCountryFlagKoiSpec,
+  type FlagKoiPattern,
+} from "../lib/country-flag-colors";
 import { resolveEffectiveDestination, type PlanSnapshot } from "./workspace-runtime";
 
 export interface HoveredKoiInfo {
@@ -92,6 +99,14 @@ export interface KoiVarietyMeta {
   varietyLabel: { en: string; id: string };
   tint: [number, number, number];
   swatchHex: string;
+  countryCode: string;
+  flagEnabled: boolean;
+  flagPrimary: [number, number, number];
+  flagSecondary: [number, number, number];
+  flagAccent: [number, number, number];
+  flagPattern: FlagKoiPattern;
+  flagSplitCrest: boolean;
+  flagSwatchCss: string;
 }
 
 export interface KoiContinentLegendEntry {
@@ -171,34 +186,6 @@ const COUNTRY_TO_CONTINENT: ReadonlyMap<string, KoiContinentLegendEntry> = (() =
   return map;
 })();
 
-const COUNTRY_TINT_NUANCE: Readonly<Record<string, readonly [number, number, number]>> = {
-  // East Asia (Kohaku)
-  JP: [1.01, 1.0, 1.0],
-  KR: [0.97, 1.01, 1.04],
-  CN: [1.04, 0.97, 0.94],
-  TW: [1.02, 0.99, 0.97],
-  // Southeast Asia (Pearl Ogon)
-  ID: [1.0, 0.99, 0.96],
-  SG: [0.96, 1.01, 1.03],
-  MY: [1.02, 1.0, 0.95],
-  // Europe (Asagi) — UK cool steel-blue vs Germany deep indigo vs Hungary warm amethyst
-  GB: [0.94, 0.99, 1.06],
-  DE: [0.9, 0.93, 1.01],
-  HU: [1.05, 0.94, 1.05],
-  NL: [0.98, 1.03, 1.04],
-  EU: [1.0, 1.01, 1.03],
-  FR: [0.96, 0.97, 1.05],
-  // North America (Yamabuki Ogon)
-  US: [1.01, 1.0, 0.98],
-  CA: [1.03, 0.96, 0.94],
-  // Oceania (Tasman Aqua Ogon)
-  AU: [0.78, 1.04, 1.08],
-  NZ: [0.74, 1.06, 1.02],
-  // Middle East & Türkiye (Ki-Utsuri)
-  TR: [1.05, 0.96, 0.9],
-  AE: [1.07, 1.0, 0.9],
-};
-
 function hashString(input: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
@@ -269,7 +256,9 @@ export function resolvePlanCountryCode(
 }
 
 /**
- * Deterministic 6-Continent Butterfly Koi Variety Mapping with subtle intra-continent nuance.
+ * Deterministic Country-Flag Butterfly Koi Mapping:
+ * Maps each destination country to its authentic national flag palette and watercolor pattern
+ * so every country swims with a visually distinct koi coloration.
  */
 export function getKoiVarietyMeta(
   destination: string | undefined,
@@ -279,8 +268,9 @@ export function getKoiVarietyMeta(
 ): KoiVarietyMeta {
   const countryCode = resolvePlanCountryCode(destination, focusSchemeId);
   const entry = countryCode !== "ANY" ? COUNTRY_TO_CONTINENT.get(countryCode) : undefined;
+  const flagSpec = countryCode !== "ANY" ? getCountryFlagKoiSpec(countryCode) : null;
 
-  if (!entry) {
+  if (!flagSpec) {
     const fallbackSeed = planId ? hashString(planId) : 0;
     const texIdx =
       index !== undefined
@@ -300,39 +290,45 @@ export function getKoiVarietyMeta(
       varietyLabel: { en: "Pond Wanderer", id: "Koi Penjelajah" },
       tint,
       swatchHex: "#B4BCC8",
+      countryCode: "ANY",
+      flagEnabled: false,
+      flagPrimary: [0.95, 0.95, 0.95],
+      flagSecondary: [0.85, 0.85, 0.85],
+      flagAccent: [0.75, 0.75, 0.75],
+      flagPattern: 0,
+      flagSplitCrest: false,
+      flagSwatchCss: rgbStr(180, 188, 200),
     };
   }
 
-  const countryNuance = COUNTRY_TINT_NUANCE[countryCode];
-  let r: number;
-  let g: number;
-  let b: number;
-  if (countryNuance) {
-    r = countryNuance[0];
-    g = countryNuance[1];
-    b = countryNuance[2];
-  } else {
-    const cSeed = hashString(countryCode);
-    r = entry.baseTint[0] * (1 + (hashUnitFromSeed(cSeed, 0) - 0.5) * 0.08);
-    g = entry.baseTint[1] * (1 + (hashUnitFromSeed(cSeed, 1) - 0.5) * 0.08);
-    b = entry.baseTint[2] * (1 + (hashUnitFromSeed(cSeed, 2) - 0.5) * 0.08);
-  }
-
+  let r = 1.0;
+  let g = 1.0;
+  let b = 1.0;
   if (planId) {
     const pSeed = hashString(`${countryCode}:${planId}`);
     const brightness = (hashUnitFromSeed(pSeed, 3) - 0.5) * 0.04;
-    r = clamp(r + (hashUnitFromSeed(pSeed, 0) - 0.5) * 0.04 + brightness, entry.baseTint[0] - 0.1, entry.baseTint[0] + 0.08);
-    g = clamp(g + (hashUnitFromSeed(pSeed, 1) - 0.5) * 0.04 + brightness, entry.baseTint[1] - 0.09, entry.baseTint[1] + 0.08);
-    b = clamp(b + (hashUnitFromSeed(pSeed, 2) - 0.5) * 0.04 + brightness, entry.baseTint[2] - 0.09, entry.baseTint[2] + 0.08);
+    r = clamp(1.0 + (hashUnitFromSeed(pSeed, 0) - 0.5) * 0.03 + brightness, 0.95, 1.05);
+    g = clamp(1.0 + (hashUnitFromSeed(pSeed, 1) - 0.5) * 0.03 + brightness, 0.95, 1.05);
+    b = clamp(1.0 + (hashUnitFromSeed(pSeed, 2) - 0.5) * 0.03 + brightness, 0.95, 1.05);
   }
 
   return {
-    texIdx: entry.texIdx,
-    continent: entry.continent,
-    continentLabel: entry.continentLabel,
-    varietyLabel: entry.varietyLabel,
+    // Use the neutral pearl-white watercolor butterfly koi sprite (texIdx = 1) as our
+    // high-resolution scale canvas so every country's flag pigment paints purely and vibrantly.
+    texIdx: 1,
+    continent: entry?.continent ?? "global",
+    continentLabel: entry?.continentLabel ?? flagSpec.countryName,
+    varietyLabel: flagSpec.varietyName,
     tint: [Number(r.toFixed(3)), Number(g.toFixed(3)), Number(b.toFixed(3))],
-    swatchHex: entry.swatchHex,
+    swatchHex: flagRgbToCss(flagSpec.colors[0]),
+    countryCode: flagSpec.code,
+    flagEnabled: true,
+    flagPrimary: flagRgbToVec3(flagSpec.colors[0]),
+    flagSecondary: flagRgbToVec3(flagSpec.colors[1]),
+    flagAccent: flagRgbToVec3(flagSpec.colors[2]),
+    flagPattern: flagSpec.pattern,
+    flagSplitCrest: Boolean(flagSpec.splitCrest),
+    flagSwatchCss: buildFlagSwatchBackground(flagSpec),
   };
 }
 
@@ -365,16 +361,104 @@ uniform sampler2D uTex;
 uniform float uShadow;
 uniform float uAlpha;
 uniform vec3 uTint;
+uniform float uFlagMode;
+uniform vec3 uFlagPrimary;
+uniform vec3 uFlagSecondary;
+uniform vec3 uFlagAccent;
+uniform float uFlagPattern;
+uniform float uFlagSplitCrest;
+uniform float uSeed;
 varying vec2 vUv;
 varying float vAlpha;
+
+vec3 computeFlagPigment(vec2 uv) {
+  float w1 = sin(uv.x * 13.0 + uv.y * 8.5 + uSeed) * 0.036;
+  float w2 = sin(uv.x * 29.0 - uv.y * 19.0 + uSeed * 1.7) * 0.022;
+  float w3 = sin(uv.x * 53.0 + uv.y * 37.0 - uSeed * 0.9) * 0.011;
+  float wobble = w1 + w2 + w3;
+  float wx = uv.x + wobble;
+  float wy = uv.y + wobble * 0.85;
+  float spineDist = abs(uv.y - 0.47);
+
+  if (uFlagPattern < 0.5) {
+    float headBody = smoothstep(0.47, 0.56, wx + (0.14 - spineDist * 0.55));
+    vec3 col = mix(uFlagSecondary, uFlagPrimary, headBody);
+    float finRoot = smoothstep(0.10, 0.24, spineDist) * (1.0 - smoothstep(0.24, 0.36, spineDist)) * smoothstep(0.32, 0.72, wx);
+    col = mix(col, uFlagAccent, finRoot * 0.35);
+    return col;
+  }
+
+  if (uFlagPattern < 1.5) {
+    float tHead = smoothstep(0.62, 0.71, wx);
+    float tTail = 1.0 - smoothstep(0.35, 0.45, wx);
+    vec3 col = mix(uFlagSecondary, uFlagPrimary, tHead);
+    col = mix(col, uFlagAccent, tTail);
+    return col;
+  }
+
+  if (uFlagPattern < 2.5) {
+    vec3 col = uFlagPrimary;
+    vec2 dHead = vec2((uv.x - 0.72) * 1.38, (uv.y - 0.47) * 1.88);
+    float rHead = length(dHead) + wobble * 0.95;
+    float crest = 1.0 - smoothstep(0.145, 0.195, rHead);
+
+    vec2 dMid = vec2((uv.x - 0.46) * 1.48, (uv.y - 0.47) * 2.35);
+    float rMid = length(dMid) + wobble * 1.05;
+    float midPatch = 1.0 - smoothstep(0.105, 0.165, rMid);
+
+    if (uFlagSplitCrest > 0.5) {
+      float splitHalf = smoothstep(-0.02, 0.02, (uv.y - 0.47) + sin(uv.x * 22.0) * 0.022);
+      vec3 crestCol = mix(uFlagSecondary, uFlagAccent, splitHalf);
+      col = mix(col, crestCol, max(crest, midPatch * 0.82));
+    } else {
+      col = mix(col, uFlagSecondary, max(crest, midPatch * 0.68));
+      float finTip = smoothstep(0.24, 0.42, spineDist) + (1.0 - smoothstep(0.08, 0.28, uv.x));
+      col = mix(col, uFlagAccent, clamp(finTip, 0.0, 1.0) * 0.30);
+    }
+    return col;
+  }
+
+  float canton = smoothstep(0.59, 0.67, wx);
+  float stripeWave = sin((wy - 0.47) * 34.0 + sin(uv.x * 10.0) * 0.8);
+  float stripeMask = smoothstep(-0.16, 0.16, stripeWave);
+  vec3 stripeCol = mix(uFlagAccent, uFlagSecondary, stripeMask);
+  float starGrid = sin(uv.x * 68.0) * sin(uv.y * 54.0);
+  float starFleck = smoothstep(0.76, 0.92, starGrid) * canton * (1.0 - smoothstep(0.15, 0.28, spineDist));
+  vec3 cantonCol = mix(uFlagPrimary, vec3(0.98, 0.99, 1.0), starFleck * 0.65);
+  return mix(stripeCol, cantonCol, canton);
+}
+
 void main() {
   vec4 t = texture2D(uTex, vUv);
   float a = vAlpha * uAlpha;
   if (uShadow > 0.5) {
     gl_FragColor = vec4(0.0, 0.0, 0.0, t.a * a);
-  } else {
-    gl_FragColor = vec4(t.rgb * uTint, t.a) * a;
+    return;
   }
+  if (uFlagMode > 0.5 && t.a > 0.002) {
+    vec3 unpremul = t.rgb / max(t.a, 0.002);
+    float lum = dot(unpremul, vec3(0.299, 0.587, 0.114));
+    float eyeMask = smoothstep(0.22, 0.44, lum);
+    float shade = clamp((lum - 0.14) / 0.84, 0.0, 1.0);
+    // Accentuate hand-painted watercolor scale grooves and fin veins from koi-white.png
+    float scaleRelief = clamp((lum - 0.68) * 1.65, -0.35, 0.35);
+
+    vec3 flagCol = computeFlagPigment(vUv);
+    float flagLum = dot(flagCol, vec3(0.299, 0.587, 0.114));
+    vec3 painterCol = mix(flagCol, vec3(flagLum), 0.08);
+
+    vec3 painted = painterCol * (0.38 + 0.72 * shade) + vec3(scaleRelief * 0.22);
+    float scaleSpec = pow(shade, 4.0) * (1.0 - flagLum) * 0.30;
+    painted += vec3(scaleSpec);
+
+    float finOuter = smoothstep(0.18, 0.44, abs(vUv.y - 0.47));
+    painted = mix(painted, mix(painted, vec3(0.96, 0.97, 0.99), 0.26), finOuter * 0.60);
+
+    vec3 finalRgb = mix(unpremul, clamp(painted * uTint, 0.0, 1.0), eyeMask);
+    gl_FragColor = vec4(finalRgb * t.a, t.a) * a;
+    return;
+  }
+  gl_FragColor = vec4(t.rgb * uTint, t.a) * a;
 }`;
 
 function compileShader(
@@ -406,6 +490,13 @@ interface KoiProgramBundle {
   uShadow: WebGLUniformLocation | null;
   uAlpha: WebGLUniformLocation | null;
   uTint: WebGLUniformLocation | null;
+  uFlagMode: WebGLUniformLocation | null;
+  uFlagPrimary: WebGLUniformLocation | null;
+  uFlagSecondary: WebGLUniformLocation | null;
+  uFlagAccent: WebGLUniformLocation | null;
+  uFlagPattern: WebGLUniformLocation | null;
+  uFlagSplitCrest: WebGLUniformLocation | null;
+  uSeed: WebGLUniformLocation | null;
 }
 
 function createKoiProgram(gl: WebGLRenderingContext): KoiProgramBundle | null {
@@ -435,6 +526,13 @@ function createKoiProgram(gl: WebGLRenderingContext): KoiProgramBundle | null {
     uShadow: gl.getUniformLocation(program, "uShadow"),
     uAlpha: gl.getUniformLocation(program, "uAlpha"),
     uTint: gl.getUniformLocation(program, "uTint"),
+    uFlagMode: gl.getUniformLocation(program, "uFlagMode"),
+    uFlagPrimary: gl.getUniformLocation(program, "uFlagPrimary"),
+    uFlagSecondary: gl.getUniformLocation(program, "uFlagSecondary"),
+    uFlagAccent: gl.getUniformLocation(program, "uFlagAccent"),
+    uFlagPattern: gl.getUniformLocation(program, "uFlagPattern"),
+    uFlagSplitCrest: gl.getUniformLocation(program, "uFlagSplitCrest"),
+    uSeed: gl.getUniformLocation(program, "uSeed"),
   };
 }
 
@@ -576,6 +674,12 @@ interface ButterflyKoiEntity {
   plan: PlanSnapshot;
   texIdx: number;
   tint: [number, number, number];
+  flagEnabled: boolean;
+  flagPrimary: [number, number, number];
+  flagSecondary: [number, number, number];
+  flagAccent: [number, number, number];
+  flagPattern: FlagKoiPattern;
+  flagSplitCrest: boolean;
   pts: Vec2[];
   rp: Vec2[];
   nx: Float32Array;
@@ -622,8 +726,7 @@ function createButterflyKoi(
   cellMask: Uint8Array,
   bodyStart: number,
   plan: PlanSnapshot,
-  texIdx: number,
-  tint: [number, number, number],
+  variety: KoiVarietyMeta,
   finWidthMul: number,
   cadenceMul: number,
   variationSeed: number,
@@ -651,8 +754,14 @@ function createButterflyKoi(
 
   return {
     plan,
-    texIdx,
-    tint,
+    texIdx: variety.texIdx,
+    tint: variety.tint,
+    flagEnabled: variety.flagEnabled,
+    flagPrimary: variety.flagPrimary,
+    flagSecondary: variety.flagSecondary,
+    flagAccent: variety.flagAccent,
+    flagPattern: variety.flagPattern,
+    flagSplitCrest: variety.flagSplitCrest,
     pts,
     rp: pts.map((p) => ({ ...p })),
     nx: new Float32Array(PE),
@@ -1495,8 +1604,7 @@ export function FlagKoiPondCanvas({
         mask,
         BODY_STARTS[texIdx] ?? 0.3,
         plan,
-        texIdx,
-        variety.tint,
+        variety,
         finWidthMul,
         cadenceMul,
         variationSeed,
@@ -1562,13 +1670,27 @@ export function FlagKoiPondCanvas({
         const plan = currentPlans[i];
         const existing = existingById.get(plan.id);
         if (existing) {
-          existing.plan = plan;
-          existing.tint = getKoiVarietyMeta(
+          const nextVariety = getKoiVarietyMeta(
             plan.answers.destination,
             plan.focusSchemeId,
             plan.id,
             i,
-          ).tint;
+          );
+          existing.plan = plan;
+          existing.tint = nextVariety.tint;
+          existing.flagEnabled = nextVariety.flagEnabled;
+          existing.flagPrimary = nextVariety.flagPrimary;
+          existing.flagSecondary = nextVariety.flagSecondary;
+          existing.flagAccent = nextVariety.flagAccent;
+          existing.flagPattern = nextVariety.flagPattern;
+          existing.flagSplitCrest = nextVariety.flagSplitCrest;
+          if (existing.texIdx !== nextVariety.texIdx) {
+            const nextTex = textures[nextVariety.texIdx];
+            if (nextTex) {
+              existing.texIdx = nextVariety.texIdx;
+              existing.tex = nextTex;
+            }
+          }
           nextKois.push(existing);
         } else {
           const created = spawnKoiForPlan(plan, i, currentPlans.length, baseLen, true);
@@ -1779,6 +1901,28 @@ export function FlagKoiPondCanvas({
       gl.uniform1f(koiProg.uShadow, isShadow ? 1 : 0);
       gl.uniform1f(koiProg.uAlpha, alpha);
       gl.uniform3f(koiProg.uTint, koi.tint[0], koi.tint[1], koi.tint[2]);
+      gl.uniform1f(koiProg.uFlagMode, koi.flagEnabled ? 1 : 0);
+      gl.uniform3f(
+        koiProg.uFlagPrimary,
+        koi.flagPrimary[0],
+        koi.flagPrimary[1],
+        koi.flagPrimary[2],
+      );
+      gl.uniform3f(
+        koiProg.uFlagSecondary,
+        koi.flagSecondary[0],
+        koi.flagSecondary[1],
+        koi.flagSecondary[2],
+      );
+      gl.uniform3f(
+        koiProg.uFlagAccent,
+        koi.flagAccent[0],
+        koi.flagAccent[1],
+        koi.flagAccent[2],
+      );
+      gl.uniform1f(koiProg.uFlagPattern, koi.flagPattern);
+      gl.uniform1f(koiProg.uFlagSplitCrest, koi.flagSplitCrest ? 1 : 0);
+      gl.uniform1f(koiProg.uSeed, koi.seed);
       gl.drawElements(gl.TRIANGLES, mesh.idxCount, gl.UNSIGNED_SHORT, 0);
     };
 

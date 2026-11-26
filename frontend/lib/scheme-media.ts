@@ -237,13 +237,52 @@ function inferCountryCode(schemeId?: string, destination?: string): string {
   return "ANY";
 }
 
+const SCHEME_PORTAL_SCREENSHOTS: Readonly<Record<string, string>> = {
+  "australia-awards": "/images/sources/australia-awards.png",
+  chevening: "/images/sources/chevening.png",
+  "daad-epos": "/images/sources/daad-epos.png",
+  "erasmus-mundus": "/images/sources/erasmus-mundus.png",
+  "fulbright-masters": "/images/sources/fulbright-masters.png",
+  "fulbright-phd": "/images/sources/fulbright-phd.png",
+  "gks-undergraduate": "/images/sources/gks-undergraduate.png",
+  "humphrey-fellowship": "/images/sources/humphrey-fellowship.png",
+  "lpdp-australia-awards": "/images/sources/lpdp-australia-awards.png",
+  "lpdp-share": "/images/sources/lpdp-share.png",
+  "lpdp-stem": "/images/sources/lpdp-stem.png",
+  "manaaki-nz": "/images/sources/manaaki-nz.png",
+  "mext-research": "/images/sources/mext-research.png",
+  "stipendium-hungaricum": "/images/sources/stipendium-hungaricum.png",
+  "turkiye-burslari": "/images/sources/turkiye-burslari.png",
+};
+
+export function getSchemePortalScreenshot(schemeId?: string): string | null {
+  if (!schemeId) return null;
+  const key = schemeId.trim().toLowerCase();
+  return SCHEME_PORTAL_SCREENSHOTS[key] ?? null;
+}
+
+function stableSchemeOffset(schemeId?: string): number {
+  if (!schemeId) return 0;
+  let hash = 0;
+  for (let i = 0; i < schemeId.length; i++) {
+    hash = (hash * 31 + schemeId.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
+
 export function getFallbackMediaForPlan(
   schemeId?: string,
   destination?: string,
 ): string[] {
   const code = inferCountryCode(schemeId, destination);
   const cards = COUNTRY_FALLBACK_GALLERIES[code] ?? COUNTRY_FALLBACK_GALLERIES.ANY;
-  return cards.slice(0, 3).map((card) => card.url);
+  const offset = cards.length > 0 ? stableSchemeOffset(schemeId) % cards.length : 0;
+  const rotated = cards.map((_, idx) => cards[(idx + offset) % cards.length].url);
+  const portalShot = getSchemePortalScreenshot(schemeId);
+  if (portalShot) {
+    return [portalShot, ...rotated.filter((u) => u !== portalShot)].slice(0, 3);
+  }
+  return rotated.slice(0, 3);
 }
 
 function isPrivateOrBlockedHostname(hostname: string): boolean {
@@ -484,9 +523,13 @@ export async function fetchSchemeMediaImages(params: {
     clearTimeout(timer);
   }
 
+  const portalShot = getSchemePortalScreenshot(params.schemeId);
+  const orderedCandidates = portalShot
+    ? [portalShot, ...extracted, ...fallbacks]
+    : [...extracted, ...fallbacks];
   const merged: string[] = [];
   const seen = new Set<string>();
-  for (const url of [...extracted, ...fallbacks]) {
+  for (const url of orderedCandidates) {
     if (seen.has(url)) continue;
     seen.add(url);
     merged.push(url);
