@@ -10,10 +10,12 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   getDocumentRubric,
   getSampleDraftForRubric,
 } from "@/lib/agents/document-rubrics";
+import { CvFolderDropzone } from "./CvFolderDropzone";
 import {
   deletePlanDocReview,
   loadPlanDocReviews,
@@ -30,6 +32,7 @@ export interface DocumentReviewWorkbenchProps {
   docLabel: string;
   lang: "en" | "id";
   dossier?: unknown;
+  statusSlot?: React.ReactNode;
   onReviewed?: (summary: { suggestedStatus: "in_progress" | "ready" }) => void;
 }
 
@@ -81,10 +84,12 @@ export function DocumentReviewWorkbench({
   docKey,
   docLabel,
   lang,
+  statusSlot,
   onReviewed,
 }: DocumentReviewWorkbenchProps) {
   const fileInputId = useId();
   const textareaId = useId();
+  const reducedMotion = useReducedMotion();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const rubric = useMemo(
@@ -115,10 +120,10 @@ export function DocumentReviewWorkbench({
     () =>
       lang === "id"
         ? {
-            toggleOpen: "Tinjau draf",
+            toggleOpen: "Ulasan Dokumen",
             toggleView: (met: number, total: number) =>
-              `Ulasan Examiner (${met}/${total} terpenuhi)`,
-            toggleClose: "Tutup panel ulasan",
+              `Ulasan Dokumen (${met}/${total} terpenuhi)`,
+            toggleClose: "Ulasan Dokumen",
             tabUpload: "Unggah berkas",
             tabPaste: "Tempel draf",
             loadSample: "Muat draf contoh",
@@ -132,7 +137,7 @@ export function DocumentReviewWorkbench({
               `${n} kata · Target ${min} hingga ${max} kata`,
             privacyNotice:
               "Data pribadi disensor sebelum diulas. Teks mentah tidak pernah disimpan.",
-            runCta: "Jalankan ulasan Examiner",
+            runCta: "Jalankan Ulasan Examiner",
             cancelEdit: "Batal",
             loadingMsg: "Examiner sedang membaca drafmu terhadap rubrik beasiswa...",
             modeLive: "AI Langsung",
@@ -151,10 +156,10 @@ export function DocumentReviewWorkbench({
               "Gagal menghubungi layanan ulasan dokumen. Silakan coba lagi.",
           }
         : {
-            toggleOpen: "Review a draft",
+            toggleOpen: "Document Review",
             toggleView: (met: number, total: number) =>
-              `Examiner review (${met}/${total} met)`,
-            toggleClose: "Close review panel",
+              `Document Review (${met}/${total} met)`,
+            toggleClose: "Document Review",
             tabUpload: "Upload file",
             tabPaste: "Paste draft",
             loadSample: "Load sample draft",
@@ -168,7 +173,7 @@ export function DocumentReviewWorkbench({
               `${n} words · Target ${min} to ${max} words`,
             privacyNotice:
               "Personal details are scrubbed before review. Raw text is never saved.",
-            runCta: "Run Examiner review",
+            runCta: "Run Examiner Review",
             cancelEdit: "Cancel",
             loadingMsg: "Examiner is reading your draft against the scholarship rubric...",
             modeLive: "Live AI",
@@ -334,6 +339,12 @@ export function DocumentReviewWorkbench({
       data-testid={`doc-review-workbench-${docKey}`}
     >
       <div className="drw-bar">
+        <span className="drw-rubric-tag">
+          {rubric.minWords}{" "}
+          {lang === "id" ? "hingga" : "to"} {rubric.maxWords}{" "}
+          {lang === "id" ? "kata" : "words"}
+        </span>
+
         <button
           type="button"
           className={`drw-toggle${review ? " drw-toggle--reviewed" : ""}${expanded ? " drw-toggle--open" : ""}`}
@@ -341,27 +352,50 @@ export function DocumentReviewWorkbench({
           onClick={() => setExpanded((prev) => !prev)}
           data-testid={`doc-review-toggle-${docKey}`}
         >
-          <span>
-            {expanded
-              ? copy.toggleClose
-              : review
-                ? copy.toggleView(metCount, totalCriteria)
-                : copy.toggleOpen}
+          <span className="drw-toggle__label">
+            {review ? copy.toggleView(metCount, totalCriteria) : copy.toggleOpen}
           </span>
+          <svg
+            className="drw-toggle__chevron"
+            width={15}
+            height={15}
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5.5 7.75 10 12.25 14.5 7.75" />
+          </svg>
         </button>
-
-        <span className="drw-rubric-tag">
-          {rubric.minWords}{" "}
-          {lang === "id" ? "hingga" : "to"} {rubric.maxWords}{" "}
-          {lang === "id" ? "kata" : "words"}
-        </span>
       </div>
 
-      {expanded && (
-        <div
-          className="drw-panel"
-          data-testid={`doc-review-panel-${docKey}`}
-        >
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            key={`doc-review-panel-${docKey}`}
+            className="drw-panel"
+            data-testid={`doc-review-panel-${docKey}`}
+            style={{ transformOrigin: "top right" }}
+            initial={
+              reducedMotion
+                ? { opacity: 1 }
+                : { opacity: 0, y: -6, scale: 0.98 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: -4, scale: 0.98 }
+            }
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
+            }
+          >
           {loading && (
             <div
               className="drw-loading"
@@ -428,23 +462,13 @@ export function DocumentReviewWorkbench({
 
               {inputMode === "upload" ? (
                 <div
-                  className={`drw-dropzone${dragActive ? " drw-dropzone--active" : ""}`}
+                  className="drw-folder-drop-wrap"
                   onDragOver={(e) => {
                     e.preventDefault();
                     setDragActive(true);
                   }}
                   onDragLeave={() => setDragActive(false)}
                   onDrop={handleDrop}
-                  onClick={() => fileInputRef.current?.click()}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={copy.dropTitle}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
                 >
                   <input
                     ref={fileInputRef}
@@ -457,7 +481,7 @@ export function DocumentReviewWorkbench({
                   />
                   {selectedFile ? (
                     <div
-                      className="drw-file-selected"
+                      className="drw-file-selected-card"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="drw-file-selected__meta">
@@ -491,10 +515,15 @@ export function DocumentReviewWorkbench({
                       </div>
                     </div>
                   ) : (
-                    <div className="drw-dropzone__prompt">
-                      <span className="drw-dropzone__title">{copy.dropTitle}</span>
-                      <span className="drw-dropzone__hint">{copy.dropHint}</span>
-                    </div>
+                    <CvFolderDropzone
+                      dragActive={dragActive}
+                      consent={true}
+                      lang={lang}
+                      titleOverride={copy.dropTitle}
+                      subtitleOverride={copy.dropHint}
+                      badgeOverride={lang === "id" ? "DOK" : "DOC"}
+                      onActivate={() => fileInputRef.current?.click()}
+                    />
                   )}
                 </div>
               ) : (
@@ -523,7 +552,6 @@ export function DocumentReviewWorkbench({
               )}
 
               <div className="drw-form-footer">
-                <p className="drw-privacy">{copy.privacyNotice}</p>
                 <div className="drw-form-actions">
                   {review && (
                     <button
@@ -653,8 +681,9 @@ export function DocumentReviewWorkbench({
               </div>
             </div>
           )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

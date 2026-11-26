@@ -425,7 +425,7 @@ export default function PlansPondPage() {
                       />
                     )}
                     <span className="pc-flag-pond-tooltip__cta">
-                      {isId ? "Buka →" : "Open →"}
+                      {isId ? "Buka" : "Open"}
                     </span>
                   </div>
                 </div>

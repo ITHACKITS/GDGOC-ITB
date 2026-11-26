@@ -103,7 +103,12 @@ export default function OfficeAgentDetailPage() {
                 // Read the latest saved run: the workspace may have saved answers since `session`.
                 const updated = markActiveRunTab(nextTab);
                 if (updated) setSession(updated);
-                router.replace(`/office/${nextTab}`, { scroll: false });
+                // Keep the dynamic route mounted so tab-pill & panel animations play smoothly.
+                if (typeof window !== "undefined") {
+                  window.history.replaceState(null, "", `/office/${nextTab}`);
+                } else {
+                  router.replace(`/office/${nextTab}`, { scroll: false });
+                }
               }}
             />
           )}

@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 export interface ThemedSelectOption {
   readonly value: string;
@@ -83,6 +84,7 @@ export function ThemedSelect({
   placeholder = "Select an option",
 }: ThemedSelectProps) {
   const reactId = useId();
+  const reducedMotion = useReducedMotion();
   const listboxId = `${id ?? `themed-select-${reactId}`}-listbox`;
 
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -340,52 +342,81 @@ export function ThemedSelect({
         </span>
       </button>
 
-      {open && (
-        <ul
-          ref={listboxRef}
-          id={listboxId}
-          role="listbox"
-          aria-label={ariaLabel}
-          className="pc-themed-select__menu"
-          data-placement={resolvedPlacement}
-          data-align={alignRight ? "right" : "left"}
-          data-testid={dataTestId ? `${dataTestId}-menu` : undefined}
-        >
-          {options.map((opt, idx) => {
-            const isSelected = opt.value === value;
-            const isActive = idx === activeIndex;
-            return (
-              <li
-                key={`${opt.value}-${idx}`}
-                id={optionId(idx)}
-                role="option"
-                aria-selected={isSelected}
-                aria-disabled={opt.disabled || undefined}
-                data-selected={isSelected ? "true" : undefined}
-                data-active={isActive ? "true" : undefined}
-                className="pc-themed-select__option"
-                onMouseEnter={() => {
-                  if (!opt.disabled) setActiveIndex(idx);
-                }}
-                onMouseDown={(event) => {
-                  // Prevent blur before click selection fires
-                  event.preventDefault();
-                }}
-                onClick={() => {
-                  if (!opt.disabled) selectIndex(idx);
-                }}
-              >
-                <span className="pc-themed-select__option-text">{opt.label}</span>
-                {isSelected && (
-                  <span className="pc-themed-select__check" aria-hidden="true">
-                    <CheckIcon />
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            key="themed-select-menu"
+            ref={listboxRef}
+            id={listboxId}
+            role="listbox"
+            aria-label={ariaLabel}
+            className="pc-themed-select__menu"
+            data-placement={resolvedPlacement}
+            data-align={alignRight ? "right" : "left"}
+            data-testid={dataTestId ? `${dataTestId}-menu` : undefined}
+            style={{
+              transformOrigin:
+                resolvedPlacement === "up"
+                  ? alignRight
+                    ? "bottom right"
+                    : "bottom left"
+                  : alignRight
+                    ? "top right"
+                    : "top left",
+            }}
+            initial={
+              reducedMotion
+                ? { opacity: 1 }
+                : { opacity: 0, y: resolvedPlacement === "up" ? 6 : -6, scale: 0.96 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: resolvedPlacement === "up" ? 4 : -4, scale: 0.97 }
+            }
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+            }
+          >
+            {options.map((opt, idx) => {
+              const isSelected = opt.value === value;
+              const isActive = idx === activeIndex;
+              return (
+                <li
+                  key={`${opt.value}-${idx}`}
+                  id={optionId(idx)}
+                  role="option"
+                  aria-selected={isSelected}
+                  aria-disabled={opt.disabled || undefined}
+                  data-selected={isSelected ? "true" : undefined}
+                  data-active={isActive ? "true" : undefined}
+                  className="pc-themed-select__option"
+                  onMouseEnter={() => {
+                    if (!opt.disabled) setActiveIndex(idx);
+                  }}
+                  onMouseDown={(event) => {
+                    // Prevent blur before click selection fires
+                    event.preventDefault();
+                  }}
+                  onClick={() => {
+                    if (!opt.disabled) selectIndex(idx);
+                  }}
+                >
+                  <span className="pc-themed-select__option-text">{opt.label}</span>
+                  {isSelected && (
+                    <span className="pc-themed-select__check" aria-hidden="true">
+                      <CheckIcon />
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
