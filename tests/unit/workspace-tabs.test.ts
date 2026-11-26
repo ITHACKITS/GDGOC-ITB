@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  clockTimeLabel,
   docChoiceFromDossier,
   dossierValueFromDocChoice,
   formatDayMonth,
   isUserActionMilestone,
   mergeDocumentKit,
   scopeLiveOutputs,
+  splitTitleTime,
   splitTodoItems,
   stageAnchorDate,
   testEntryFromAnswer,
@@ -253,5 +255,29 @@ describe("testEntryFromAnswer: more tests from the merged main branch", () => {
     expect(testEntryFromAnswer("PTE_ACADEMIC|95|2025-01-01")).toBeNull();
     expect(testEntryFromAnswer("DUOLINGO|165|2025-01-01")).toBeNull();
     expect(testEntryFromAnswer("JLPT|N6|2025-01-01")).toBeNull();
+  });
+});
+
+describe("deadline times", () => {
+  it("reads the local clock time of a cycle close and names the Indonesian zone", () => {
+    expect(clockTimeLabel("2026-07-31T23:59:00+07:00", "Asia/Jakarta")).toBe("23:59 WIB");
+    expect(clockTimeLabel("2026-10-06T12:00:00Z", "UTC")).toBe("12:00 UTC");
+  });
+
+  it("has no time for midnight starts or date-only values", () => {
+    expect(clockTimeLabel("2026-06-30T00:00:00+07:00", "Asia/Jakarta")).toBeNull();
+    expect(clockTimeLabel("2026-06-30", "Asia/Jakarta")).toBeNull();
+  });
+
+  it("splits a time written in a stage title out of the title", () => {
+    expect(splitTitleTime("Online registration and document arrival (23:59 WIB)")).toEqual({
+      title: "Online registration and document arrival",
+      time: "23:59 WIB",
+    });
+    expect(splitTitleTime("Unconditional UK university offer deadline (17:00 BST)")).toEqual({
+      title: "Unconditional UK university offer deadline",
+      time: "17:00 BST",
+    });
+    expect(splitTitleTime("Written exam results")).toEqual({ title: "Written exam results", time: null });
   });
 });

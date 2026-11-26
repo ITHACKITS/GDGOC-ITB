@@ -17,6 +17,9 @@ export interface CvFolderDropzoneProps {
   consent: boolean;
   lang: "en" | "id";
   onActivate: () => void;
+  titleOverride?: string;
+  subtitleOverride?: string;
+  badgeOverride?: string;
 }
 
 export interface CvFilePreviewCardProps {
@@ -67,15 +70,22 @@ export function CvFolderDropzone({
   consent,
   lang,
   onActivate,
+  titleOverride,
+  subtitleOverride,
+  badgeOverride,
 }: CvFolderDropzoneProps) {
   const rawId = useId();
   const clipId = `pc-cv-folder-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const isId = lang === "id";
 
-  const title = isId ? "Taruh CV kamu di sini" : "Drop your CV here";
-  const subtitle = isId
-    ? "PDF, DOCX, gambar, atau TXT · Tetap di browser kamu"
-    : "PDF, DOCX, image, or TXT · Stays in your browser";
+  const title =
+    titleOverride ?? (isId ? "Taruh CV kamu di sini" : "Drop your CV here");
+  const subtitle =
+    subtitleOverride ??
+    (isId
+      ? "PDF, DOCX, gambar, atau TXT · Tetap di browser kamu"
+      : "PDF, DOCX, image, or TXT · Stays in your browser");
+  const badgeText = badgeOverride ?? "CV";
 
   return (
     <div
@@ -210,7 +220,7 @@ export function CvFolderDropzone({
           </svg>
 
           <div className="pc-cv-folder__tab">
-            <span className="pc-cv-folder__tab-badge">CV</span>
+            <span className="pc-cv-folder__tab-badge">{badgeText}</span>
           </div>
 
           <div className="pc-cv-folder__pocket-footer">

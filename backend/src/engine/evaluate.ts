@@ -814,6 +814,7 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
       }
 
       const entered = dossier.tests ?? [];
+      const hasScoreRule = ctx.qualifyingTestsByArea.has(rule.area);
       if (entered.length === 0) {
         if (waiverUnknown) {
           return buildVerdict(rule, sourcesById, {
@@ -821,6 +822,15 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
             reasonCode: "WAIVER_UNKNOWN",
             inputsUsed: { hasUnconditionalLoA: null },
             inputsNeeded: ["flags.hasUnconditionalLoA", "tests"],
+          });
+        }
+        if (dossier.flags?.noEnglishTestYet === true) {
+          return buildVerdict(rule, sourcesById, {
+            status: "not_met",
+            reasonCode: hasScoreRule ? "DEPENDS_ON_SCORE" : "SCORE_BELOW_MIN",
+            inputsUsed: hasScoreRule
+              ? { qualifyingCount: 0 }
+              : { test: "No test taken yet", score: "none", minimum: "required minimum" },
           });
         }
         return buildVerdict(rule, sourcesById, {
@@ -832,7 +842,6 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
       }
 
       // Convention 6: evaluate validity ONLY over tests that met the score rule.
-      const hasScoreRule = ctx.qualifyingTestsByArea.has(rule.area);
       const pool = hasScoreRule ? (ctx.qualifyingTestsByArea.get(rule.area) ?? []) : entered;
 
       if (pool.length === 0) {
@@ -844,8 +853,9 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
             inputsNeeded: ["flags.hasUnconditionalLoA"],
           });
         }
+        const scoreRuleStatus = ctx.testRuleStatusByArea.get(rule.area);
         return buildVerdict(rule, sourcesById, {
-          status: "unknown",
+          status: scoreRuleStatus === "not_met" ? "not_met" : "unknown",
           reasonCode: "DEPENDS_ON_SCORE",
           inputsUsed: { qualifyingCount: 0 },
         });

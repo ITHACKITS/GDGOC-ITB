@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   getCurrentCycle,
   getProviderById,
@@ -23,7 +24,8 @@ import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { DocumentReviewWorkbench } from "./DocumentReviewWorkbench";
 import { LivingCostComparisonCard } from "./LivingCostComparisonCard";
 import { ScholarshipWorldMap } from "./ScholarshipWorldMap";
-import { WhatIfSimulatorCard } from "./WhatIfSimulatorCard";
+import { ThemedDatePicker } from "./ThemedDatePicker";
+import { ThemedSelect } from "./ThemedSelect";
 import {
   DriftingKoi,
   useIsReducedMotion,
@@ -49,8 +51,10 @@ import {
   type TabAgentId,
   type Verdict,
 } from "./workspace-runtime";
-import { DEFAULT_TODAY, markActiveRunFocus } from "./workspace-runtime";
+import { DEFAULT_TODAY } from "./workspace-runtime";
 import { ThumbnailCarousel } from "@/components/ui/thumbnail-carousel";
+import { AsciiArcSea } from "@/components/ui/AsciiArcSea";
+import { AsciiKoiProgress } from "@/components/ui/AsciiKoiProgress";
 import {
   Timeline,
   TimelineContent,
@@ -62,13 +66,15 @@ import {
   TimelineTitle,
 } from "@/components/ui/c-timeline-8-utils/timeline";
 import {
+  TEST_SCALES,
   docChoiceFromDossier,
+  clockTimeLabel,
   dossierValueFromDocChoice,
   formatDayMonth,
   mergeDocumentKit,
   isUserActionMilestone,
   scopeLiveOutputs,
-  splitTodoItems,
+  splitTitleTime,
   stageAnchorDate,
   testEntryFromAnswer,
   timelineActiveStep,
@@ -76,6 +82,7 @@ import {
   userFacingNotes,
   workEntryFromYears,
   type DocChoice,
+  type TypedTestName,
 } from "@/frontend/lib/workspace-tabs";
 import "@/styles/workspace-overhaul.css";
 
@@ -752,9 +759,9 @@ const DETAIL_COPY: Record<
     statConfirm: "To confirm",
     statMissing: "Missing",
     confirmBoxTitle: "Confirm missing details to update this check",
-    gapsHeading: "Gaps to address",
-    confirmHeading: "Items to confirm",
-    metHeading: "Requirements you meet",
+    gapsHeading: "Gaps to Address",
+    confirmHeading: "Items to Confirm",
+    metHeading: "Requirements You Meet",
     sourceBtn: "Source",
     hideSourceBtn: "Hide source",
     officialSourceLink: "Official source",
@@ -768,7 +775,7 @@ const DETAIL_COPY: Record<
     yesBtn: "Yes",
     noBtn: "No",
     applyBtn: "Apply",
-    todoTitle: "Action plan by horizon",
+    todoTitle: "Action Plan by Horizon",
     todoLead: "What to do next, most urgent first.",
     tasksDoneLabel: (done, total) => `${done} of ${total} tasks done`,
     todoProgressOf: (total) => `of ${total} done`,
@@ -776,12 +783,12 @@ const DETAIL_COPY: Record<
     filterAll: "All",
     filterOpen: "Remaining",
     filterDone: "Done",
-    horizonWeek: "This week",
-    horizonMonth: "Next 30 days",
-    horizonDeadline: "Before deadline",
+    horizonWeek: "This Week",
+    horizonMonth: "Next 30 Days",
+    horizonDeadline: "Before Deadline",
     completedTag: "Done",
     leadTimeUnverified: "Lead time unverified",
-    timelineTitle: "Phased application timeline",
+    timelineTitle: "Phased Application Timeline",
     timelineLead: "Dates from the last published cycle. The next cycle may move them.",
     timezoneLabel: "Timezone:",
     referenceNotice:
@@ -794,19 +801,19 @@ const DETAIL_COPY: Record<
       prep_milestone: "Prep milestone",
       confirmed: "Confirmed",
     },
-    costsTitle: "Funding coverage & estimated costs",
+    costsTitle: "Funding Coverage & Estimated Costs",
     coveredLegend: (n) => `Covered by scholarship (${n} items)`,
     oopLegend: (n) => `Estimated prep & out-of-pocket (${n} items)`,
-    coveredColTitle: "The scholarship pays",
-    oopColTitle: "You pay",
+    coveredColTitle: "The Scholarship Pays",
+    oopColTitle: "You Pay",
     oopDisclaimer: "Applicant estimates in local currency. Confirm current test and visa fees before paying.",
     sourceAsOf: (date) => `Dataset checked ${date}`,
     viewFundingPage: "Official funding page",
-    docsTitle: "Interactive document kit",
+    docsTitle: "Interactive Document Kit",
     docsLead: "Every document this scholarship asks for.",
     docsReadyCount: (ready, total) => `${ready} of ${total} ready`,
-    cvStrengthsHeading: "Detected CV strengths",
-    cvImprovementsHeading: "Suggested CV improvements",
+    cvStrengthsHeading: "Detected CV Strengths",
+    cvImprovementsHeading: "Suggested CV Improvements",
     cvLocalPrivacyNote:
       "Raw CV text is never saved to browser storage for privacy. Re-upload your CV on Stage 1 if you want a fresh text audit.",
     docCountsLine: (pages, words, referees) =>
@@ -816,15 +823,15 @@ const DETAIL_COPY: Record<
     stateMissing: "Missing",
     stateProgress: "In progress",
     stateReady: "Ready",
-    outreachTitle: "Copyable professor or referee outreach snippet",
+    outreachTitle: "Copyable Professor or Referee Outreach Snippet",
     copyTemplate: "Copy template",
     copiedLabel: "Copied",
-    communityTitle: "Official channels and common mistakes",
+    communityTitle: "Official Channels and Common Mistakes",
     communityLead: "Where to get official answers, and the mistakes applicants make most.",
-    channelsHeading: "Verified official channels",
+    channelsHeading: "Verified Official Channels",
     officialDomainLabel: (domain) => `Official domain: ${domain}`,
-    pitfallsHeading: "Common mistakes to avoid",
-    consulNotesHeading: "Practical preparation notes",
+    pitfallsHeading: "Common Mistakes to Avoid",
+    consulNotesHeading: "Practical Preparation Notes",
     scamDefaultWarning:
       "Official scholarship portals never charge broker or placement fees. Always submit directly through the official domain listed above.",
     ruleExplanationTitle: "Rule explanation",
@@ -912,9 +919,9 @@ const DETAIL_COPY: Record<
     statConfirm: "Perlu konfirmasi",
     statMissing: "Belum terpenuhi",
     confirmBoxTitle: "Lengkapi data yang belum terisi untuk memperbarui hasil cek",
-    gapsHeading: "Celah yang perlu ditangani",
-    confirmHeading: "Poin yang perlu dikonfirmasi",
-    metHeading: "Syarat yang sudah terpenuhi",
+    gapsHeading: "Celah yang Perlu Ditangani",
+    confirmHeading: "Poin yang Perlu Dikonfirmasi",
+    metHeading: "Syarat yang Sudah Terpenuhi",
     sourceBtn: "Sumber",
     hideSourceBtn: "Tutup sumber",
     officialSourceLink: "Sumber resmi",
@@ -928,7 +935,7 @@ const DETAIL_COPY: Record<
     yesBtn: "Ya",
     noBtn: "Tidak",
     applyBtn: "Simpan",
-    todoTitle: "Daftar tugas bertahap",
+    todoTitle: "Daftar Tugas Bertahap",
     todoLead: "Yang perlu dikerjakan berikutnya, dari yang paling mendesak.",
     tasksDoneLabel: (done, total) => `${done} dari ${total} tugas selesai`,
     todoProgressOf: (total) => `dari ${total} selesai`,
@@ -936,12 +943,12 @@ const DETAIL_COPY: Record<
     filterAll: "Semua",
     filterOpen: "Tersisa",
     filterDone: "Selesai",
-    horizonWeek: "Minggu ini",
-    horizonMonth: "30 hari ke depan",
-    horizonDeadline: "Sebelum tenggat",
+    horizonWeek: "Minggu Ini",
+    horizonMonth: "30 Hari ke Depan",
+    horizonDeadline: "Sebelum Tenggat",
     completedTag: "Selesai",
     leadTimeUnverified: "Estimasi waktu belum terverifikasi",
-    timelineTitle: "Linimasa tahapan pendaftaran",
+    timelineTitle: "Linimasa Tahapan Pendaftaran",
     timelineLead: "Tanggal dari siklus terakhir yang dipublikasikan. Siklus berikutnya bisa bergeser.",
     timezoneLabel: "Zona waktu:",
     referenceNotice:
@@ -954,19 +961,19 @@ const DETAIL_COPY: Record<
       prep_milestone: "Target persiapan",
       confirmed: "Terkonfirmasi",
     },
-    costsTitle: "Cakupan pendanaan & estimasi biaya",
+    costsTitle: "Cakupan Pendanaan & Estimasi Biaya",
     coveredLegend: (n) => `Ditanggung beasiswa (${n} komponen)`,
     oopLegend: (n) => `Estimasi biaya persiapan pribadi (${n} komponen)`,
-    coveredColTitle: "Ditanggung beasiswa",
-    oopColTitle: "Kamu bayar",
+    coveredColTitle: "Ditanggung Beasiswa",
+    oopColTitle: "Kamu Bayar",
     oopDisclaimer: "Estimasi pelamar dalam mata uang lokal. Cek tarif tes dan visa terbaru sebelum membayar.",
     sourceAsOf: (date) => `Dataset diperiksa ${date}`,
     viewFundingPage: "Halaman pendanaan resmi",
-    docsTitle: "Kit dokumen interaktif",
+    docsTitle: "Kit Dokumen Interaktif",
     docsLead: "Semua dokumen yang diminta beasiswa ini.",
     docsReadyCount: (ready, total) => `${ready} dari ${total} siap`,
-    cvStrengthsHeading: "Kekuatan CV terdeteksi",
-    cvImprovementsHeading: "Saran perbaikan CV",
+    cvStrengthsHeading: "Kekuatan CV Terdeteksi",
+    cvImprovementsHeading: "Saran Perbaikan CV",
     cvLocalPrivacyNote:
       "Teks CV mentah tidak pernah disimpan ke penyimpanan browser demi privasi. Unggah ulang CV di Tahap 1 bila ingin audit teks baru.",
     docCountsLine: (pages, words, referees) =>
@@ -976,15 +983,15 @@ const DETAIL_COPY: Record<
     stateMissing: "Belum ada",
     stateProgress: "Diproses",
     stateReady: "Siap",
-    outreachTitle: "Draf surel permintaan rekomendasi atau kontak profesor",
+    outreachTitle: "Draf Surel Permintaan Rekomendasi atau Kontak Profesor",
     copyTemplate: "Salin draf",
     copiedLabel: "Tersalin",
-    communityTitle: "Kanal resmi dan kesalahan umum",
+    communityTitle: "Kanal Resmi dan Kesalahan Umum",
     communityLead: "Tempat mendapat jawaban resmi, dan kesalahan yang paling sering dibuat pelamar.",
-    channelsHeading: "Kanal resmi terverifikasi",
+    channelsHeading: "Kanal Resmi Terverifikasi",
     officialDomainLabel: (domain) => `Domain resmi: ${domain}`,
-    pitfallsHeading: "Kesalahan umum yang perlu dihindari",
-    consulNotesHeading: "Catatan persiapan praktis",
+    pitfallsHeading: "Kesalahan Umum yang Perlu Dihindari",
+    consulNotesHeading: "Catatan Persiapan Praktis",
     scamDefaultWarning:
       "Portal beasiswa resmi tidak pernah memungut biaya perantara atau agen. Selalu daftar langsung melalui domain resmi di atas.",
     ruleExplanationTitle: "Penjelasan aturan",
@@ -1277,6 +1284,9 @@ function localizeRuleStatement(statement: string, lang: AppLanguage): string {
     .replace(/\bRequired documents\b/gi, "Dokumen yang dipersyaratkan");
 }
 
+/** Timeline horizon arc in its SVG viewBox (760 x 184); shared by the nodes and the ASCII sea. */
+const TIMELINE_ARC = { p0: [48, 148], p1: [380, 28], p2: [712, 148] } as const;
+
 export function AgentDetailView({
   mode,
   initialTab,
@@ -1291,10 +1301,12 @@ export function AgentDetailView({
   onDeletePlan,
 }: AgentDetailViewProps) {
   const reducedMotion = useIsReducedMotion();
+  const tablistId = useId();
   const { lang } = useLanguage();
   const copy = DETAIL_COPY[lang];
 
   const [activeTab, setActiveTab] = useState<TabAgentId>(initialTab);
+  const [tabDirection, setTabDirection] = useState<1 | -1>(1);
   const [dossier, setDossier] = useState<Dossier>(initialDossier);
   const [focusSchemeId, setFocusSchemeId] = useState<string | undefined>(
     initialFocusSchemeId,
@@ -1311,6 +1323,7 @@ export function AgentDetailView({
   const [explainTarget, setExplainTarget] = useState<ExplainTarget | null>(null);
   const [expandedRuleIds, setExpandedRuleIds] = useState<Record<string, boolean>>({});
   const [inlineDrafts, setInlineDrafts] = useState<Record<string, string>>({});
+  const [editingRuleIds, setEditingRuleIds] = useState<Record<string, boolean>>({});
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [copiedOutreach, setCopiedOutreach] = useState(false);
 
@@ -1345,6 +1358,30 @@ export function AgentDetailView({
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    const hasOpenEditor = Object.values(editingRuleIds).some(Boolean);
+    if (!hasOpenEditor) return;
+
+    const handlePointerDown = (e: MouseEvent | PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest(".ws-req-answered--open")) {
+        setEditingRuleIds({});
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setEditingRuleIds({});
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [editingRuleIds]);
 
   // Cross-plan contamination fix: mode="plan" reads ONLY from planSnapshot, never sessionStorage
   useEffect(() => {
@@ -1508,6 +1545,8 @@ export function AgentDetailView({
 
   const [flashTaskId, setFlashTaskId] = useState<string | null>(null);
   const [popTaskId, setPopTaskId] = useState<string | null>(null);
+  const [selectedTimelineIdx, setSelectedTimelineIdx] = useState<number>(0);
+  const [timelineSlideDir, setTimelineSlideDir] = useState<1 | -1>(1);
   const toggleTask = (taskId: string) => {
     toggleDoneStop(taskId);
     setPopTaskId(taskId);
@@ -1523,18 +1562,22 @@ export function AgentDetailView({
     window.setTimeout(() => setFlashTaskId((cur) => (cur === taskId ? null : cur)), 1400);
   };
 
-  const selectFocusScheme = (schemeId: string) => {
-    setFocusSchemeId(schemeId);
-    setInlineDrafts({});
-    setExpandedRuleIds({});
-    setExplainTarget(null);
-    if (mode === "office") markActiveRunFocus(schemeId);
-  };
-
   const handleSelectTab = (tabId: TabAgentId) => {
+    if (tabId !== activeTab) {
+      const prevIdx = TAB_AGENTS.findIndex((t) => t.id === activeTab);
+      const nextIdx = TAB_AGENTS.findIndex((t) => t.id === tabId);
+      if (prevIdx !== -1 && nextIdx !== -1) {
+        setTabDirection(nextIdx >= prevIdx ? 1 : -1);
+      }
+    }
     setActiveTab(tabId);
     setExplainTarget(null);
     onTabChangeUrl?.(tabId);
+    tabRefs.current[tabId]?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
   };
 
   const handleTabKeyDown = (
@@ -1692,11 +1735,25 @@ export function AgentDetailView({
       } else {
         const entry = testEntryFromAnswer(val);
         if (!entry) return;
+        const withIssued = {
+          ...entry,
+          issuedOn: entry.takenOn,
+          ...(entry.test === "IELTS" ? { lowestBand: entry.score } : {}),
+        };
         const sameTest = next.tests.findIndex((t) => t.test === entry.test);
         next.tests =
           sameTest >= 0
-            ? next.tests.map((t, i) => (i === sameTest ? { ...t, ...entry } : t))
-            : [...next.tests, entry];
+            ? next.tests.map((t, i) =>
+                i === sameTest
+                  ? {
+                      ...t,
+                      ...entry,
+                      issuedOn: entry.takenOn || t.issuedOn,
+                      ...(entry.test === "IELTS" && !t.lowestBand ? { lowestBand: entry.score } : {}),
+                    }
+                  : t,
+              )
+            : [...next.tests, withIssued];
         if (next.flags?.noEnglishTestYet) {
           next.flags = { ...next.flags, noEnglishTestYet: false };
         }
@@ -1805,7 +1862,30 @@ export function AgentDetailView({
     (activeTab === "community" && hasLiveCommunity);
 
   // Single-scholarship Check verdicts & counts
-  const focusVerdicts = focusEntry?.check.verdicts ?? [];
+  const isRuleNotMetByNoTestFlag = (v: Verdict): boolean => {
+    if (v.status !== "unknown") return false;
+    if (dossier.flags?.noEnglishTestYet !== true || dossier.tests.length > 0) return false;
+    const needed = v.inputsNeeded ?? [];
+    return needed.length > 0 && needed.every((f) => f === "tests" || f.startsWith("tests."));
+  };
+
+  const focusVerdicts = useMemo<Verdict[]>(() => {
+    const raw = focusEntry?.check.verdicts ?? [];
+    if (dossier.flags?.noEnglishTestYet !== true || dossier.tests.length > 0) {
+      return [...raw];
+    }
+    return raw.map((v) =>
+      isRuleNotMetByNoTestFlag(v)
+        ? {
+            ...v,
+            status: "not_met",
+            reasonCode: "SCORE_BELOW_MIN",
+            inputsNeeded: [],
+          }
+        : v,
+    );
+  }, [dossier.flags?.noEnglishTestYet, dossier.tests.length, focusEntry?.check.verdicts]);
+
   const focusCounts = countVerdictsByStatus(focusVerdicts);
   const gapVerdicts = focusVerdicts.filter((v) => v.status === "not_met" || v.status === "partly");
   const confirmVerdicts = focusVerdicts.filter((v) => v.status === "unknown");
@@ -1843,25 +1923,49 @@ export function AgentDetailView({
       });
     });
 
-    splitTodoItems(bundle.packingItems).actions.forEach((item) => {
-      const cleaned = cleanRepeatedListLabel(item.label);
-      const key = cleaned.toLowerCase();
+    //Deterministic gap/verify actions from backend packing list (with contextual answers from Check)
+    bundle.packingItems.forEach((item) => {
+      // Skip raw missing-input items; those are gated by the Check lock screen.
+      // However, if the user explicitly answered "Not sure" (DONT_KNOW), include it as a verification task!
+      if (item.kind === "find_out") {
+        const matchingVerdict = focusVerdicts.find((v) => v.ruleId === item.ruleId);
+        if (!matchingVerdict || matchingVerdict.reasonCode !== "DONT_KNOW") {
+          return;
+        }
+      }
+      const rawTitle =
+        (lang === "id" ? item.contextTitle?.id : item.contextTitle?.en) ??
+        cleanRepeatedListLabel(item.label);
+      const title = rawTitle.trim();
+      const key = title.toLowerCase();
       if (seenTitles.has(key)) return;
       seenTitles.add(key);
-      const isFindOut = /^find out:/i.test(cleaned);
+      const reason =
+        ((lang === "id" ? item.contextReason?.id : item.contextReason?.en) ?? "").trim();
+      const horizon: TaskHorizon =
+        item.suggestedHorizon ??
+        (item.area === "documents" || item.area === "experience"
+          ? "month"
+          : item.area === "commitments" || item.kind === "verify_official"
+            ? "deadline"
+            : "week");
       items.push({
         id: `todo-${item.actionId}`,
         swarmId: `row-todo-${item.actionId}`,
-        title: cleaned,
-        reason: "",
+        title,
+        reason,
         leadTime: item.leadTimeDays === null ? "" : item.leadTimeLabel,
-        horizon: isFindOut ? "week" : "month",
+        horizon,
       });
     });
 
-    if (items.length === 0 && focusScheme) {
-      items.push(
-        {
+    if (focusScheme) {
+      const hasWeek = items.some((i) => i.horizon === "week");
+      const hasMonth = items.some((i) => i.horizon === "month");
+      const hasDeadline = items.some((i) => i.horizon === "deadline");
+
+      if (!hasWeek && items.length === 0) {
+        items.push({
           id: "todo-default-portal",
           swarmId: "row-todo-default-portal",
           title:
@@ -1874,8 +1978,10 @@ export function AgentDetailView({
               : "Confirm current deadlines and forms directly on the official portal.",
           leadTime: "",
           horizon: "week",
-        },
-        {
+        });
+      }
+      if (!hasMonth && items.length <= 1) {
+        items.push({
           id: "todo-default-docs",
           swarmId: "row-todo-default-docs",
           title:
@@ -1888,8 +1994,10 @@ export function AgentDetailView({
               : "Sworn translations and signed reference letters typically require 2 to 3 weeks.",
           leadTime: "",
           horizon: "month",
-        },
-        {
+        });
+      }
+      if (!hasDeadline) {
+        items.push({
           id: "todo-default-submit",
           swarmId: "row-todo-default-submit",
           title:
@@ -1902,14 +2010,55 @@ export function AgentDetailView({
               : "Avoids last-day portal congestion and gives time to fix missing uploads.",
           leadTime: "",
           horizon: "deadline",
-        },
-      );
+        });
+      }
     }
 
     return items;
-  }, [bundle.packingItems, focusScheme, lang, livePlannerActions]);
+  }, [bundle.packingItems, focusScheme, focusVerdicts, lang, livePlannerActions]);
 
-  const openQuestionCount = splitTodoItems(bundle.packingItems).openQuestionCount;
+  const openQuestionCount = useMemo(() => {
+    const hasAnswerableControl = (v: Verdict): boolean => {
+      const needed = v.inputsNeeded ?? [];
+      if (needed.length === 0) return false;
+      const rule = getRuleById(v.ruleId);
+      const docKeys = needed
+        .filter((f) => f.startsWith("documentsReady."))
+        .map((f) => f.slice("documentsReady.".length));
+      if (
+        docKeys.length > 0 &&
+        rule?.params.type === "document_required" &&
+        rule.params.items.some((it) => docKeys.includes(it.key))
+      ) {
+        return true;
+      }
+      if (
+        (needed.includes("tests.issuedOn") ||
+          needed.includes("tests.takenOn") ||
+          needed.includes("tests.lowestBand")) &&
+        dossier.tests.length > 0
+      ) {
+        return true;
+      }
+      const handled = (f: string) =>
+        f.startsWith("documentsReady.") ||
+        ((f === "tests.issuedOn" || f === "tests.takenOn" || f === "tests.lowestBand") &&
+          dossier.tests.length > 0);
+      const rest = needed.filter((f) => !handled(f));
+      return bundle.needsAnswerQuestions.some(
+        (q) =>
+          rest.includes(q.field) ||
+          (q.field === "tests" && rest.some((f) => f.startsWith("tests"))) ||
+          (rest.length > 0 && q.ruleIds.includes(v.ruleId) && !q.field.startsWith("documentsReady.")),
+      );
+    };
+
+    return confirmVerdicts.filter(
+      (v) =>
+        (v.reasonCode === "INPUT_MISSING" || v.reasonCode === "WAIVER_UNKNOWN") &&
+        hasAnswerableControl(v),
+    ).length;
+  }, [bundle.needsAnswerQuestions, confirmVerdicts, dossier.tests.length]);
 
   // Tab 3: Timeline milestones combining real cycle stages + Telegraphist milestones
   const timelineMilestones = useMemo(() => {
@@ -1920,6 +2069,7 @@ export function AgentDetailView({
       detail: string;
       basis: "reference_cycle" | "prep_milestone" | "confirmed";
       endDate?: string;
+      facts?: Array<{ label: string; value: string; time?: string | null }>;
     }> = [];
 
     if (liveTelegraphistMilestones.length > 0) {
@@ -1940,18 +2090,33 @@ export function AgentDetailView({
           m.title.toLowerCase().includes(stage.label.toLowerCase().slice(0, 14)),
         );
         if (alreadyCovered) return;
-        const dateParts: string[] = [];
         const d = (iso: string) => formatDayMonth(iso, lang === "id" ? "id" : "en");
+        const { title: cleanTitle, time: titleTime } = splitTitleTime(stage.label);
+        const closesCycle = Boolean(stage.end && focusCycle.closeAt?.startsWith(stage.end));
+        const closeTime =
+          (closesCycle && focusCycle.closeAt
+            ? clockTimeLabel(focusCycle.closeAt, focusCycle.displayTimezone)
+            : null) ?? titleTime;
+        const facts: Array<{ label: string; value: string; time?: string | null }> = [];
         if (stage.start && stage.end) {
-          dateParts.push(
-            lang === "id" ? `${d(stage.start)} hingga ${d(stage.end)}` : `${d(stage.start)} to ${d(stage.end)}`,
-          );
+          facts.push({
+            label: closesCycle
+              ? lang === "id" ? "Pendaftaran" : "Registration"
+              : lang === "id" ? "Jadwal" : "Dates",
+            value: lang === "id" ? `${d(stage.start)} hingga ${d(stage.end)}` : `${d(stage.start)} to ${d(stage.end)}`,
+            time: closeTime ? (lang === "id" ? `ditutup ${closeTime}` : `closes ${closeTime}`) : null,
+          });
         } else if (stage.end) {
-          dateParts.push(lang === "id" ? `Batas ${d(stage.end)}` : `Closes ${d(stage.end)}`);
+          facts.push({
+            label: lang === "id" ? "Batas waktu" : "Deadline",
+            value: d(stage.end),
+            time: closeTime,
+          });
         }
         if (stage.resultsOn) {
-          dateParts.push(lang === "id" ? `Hasil ${d(stage.resultsOn)}` : `Results ${d(stage.resultsOn)}`);
+          facts.push({ label: lang === "id" ? "Pengumuman" : "Results", value: d(stage.resultsOn) });
         }
+        const dateParts = facts.map((f) => `${f.label}: ${f.value}${f.time ? `, ${f.time}` : ""}`);
         list.push({
           id: `tl-stage-${stage.id}`,
           anchor: formatStageAnchor(
@@ -1959,8 +2124,9 @@ export function AgentDetailView({
             stage.end ?? stageAnchorDate(stage) ?? undefined,
             lang,
           ),
-          title: stage.label,
+          title: cleanTitle,
           detail: dateParts.join("\n"),
+          facts,
           endDate: stage.end ?? stage.resultsOn ?? stage.start,
           basis: focusCycle.statusOverride === "open" ? "confirmed" : "reference_cycle",
         });
@@ -2027,6 +2193,28 @@ export function AgentDetailView({
 
     return list;
   }, [answers.startYear, focusCycle, lang, liveTelegraphistMilestones]);
+
+  useEffect(() => {
+    if (timelineMilestones.length === 0) return;
+    const active = timelineActiveStep(
+      timelineMilestones.map((m) => ({
+        endDate: m.endDate,
+        done: routeState.doneStopIds.includes(m.id),
+      })),
+      DEFAULT_TODAY,
+    );
+    const defaultIdx = Math.min(timelineMilestones.length - 1, Math.max(0, active));
+    setSelectedTimelineIdx(defaultIdx);
+  }, [activeFocusSchemeId, timelineMilestones.length]);
+
+  const selectTimelineMilestone = (nextIdx: number) => {
+    const total = timelineMilestones.length;
+    if (total === 0) return;
+    const clamped = Math.max(0, Math.min(total - 1, nextIdx));
+    if (clamped === selectedTimelineIdx) return;
+    setTimelineSlideDir(clamped > selectedTimelineIdx ? 1 : -1);
+    setSelectedTimelineIdx(clamped);
+  };
 
   // Tab 4: Two-sided Funding Ledger
   const fundingLedger = useMemo(() => {
@@ -2272,20 +2460,112 @@ export function AgentDetailView({
     return links;
   }, [activeFocusSchemeId, focusCycle?.sourceIds, focusProvider?.name, focusScheme, lang]);
 
-  // CV pills for Masthead — live dossier values always take precedence over initial CV extraction
-  // so chatbot edits (GPA, IELTS, Work) reflect immediately and give the cursor swarm an exact target.
-  const profileChips = useMemo(() => {
+  // CV circular dials (GPA & English test) + text chips for Masthead — live dossier values
+  // always take precedence over initial CV extraction so chatbot edits reflect immediately
+  // and give the cursor swarm an exact target.
+  const { profileDials, profileChips } = useMemo(() => {
+    const dials: Array<{
+      id: string;
+      label: string;
+      value: string;
+      scaleText: string;
+      ratio: number;
+      field: string;
+      ariaLabel: string;
+    }> = [];
     const chips: Array<{ label: string; field?: string }> = [];
+
     if (extractedProfile?.university) chips.push({ label: extractedProfile.university });
     if (extractedProfile?.major) chips.push({ label: extractedProfile.major });
+
     const gpaVal = dossier.degree?.gpa?.value ?? extractedProfile?.gpa;
-    if (gpaVal) chips.push({ label: copy.gpaChip(gpaVal), field: "degree.gpa" });
+    if (gpaVal) {
+      const rawScale = dossier.degree?.gpa?.scale ?? "4.0";
+      const num = Number.parseFloat(String(gpaVal));
+      const max = Number.parseFloat(String(rawScale)) || 4;
+      const ratio =
+        Number.isFinite(num) && max > 0 ? Math.min(1, Math.max(0.06, num / max)) : 0.75;
+      const gpaTitle = lang === "id" ? "IPK" : "GPA";
+      dials.push({
+        id: "gpa",
+        label: gpaTitle,
+        value: String(gpaVal),
+        scaleText: `/ ${rawScale}`,
+        ratio,
+        field: "degree.gpa",
+        ariaLabel: `${gpaTitle} ${gpaVal} / ${rawScale}`,
+      });
+    }
+
+    const resolveEnglishMeta = (rawName: string, rawScore: string) => {
+      const cleanName = rawName.replace(/_/g, " ").trim() || "IELTS";
+      let shortLabel = cleanName.toUpperCase();
+      let max = 9;
+      let scaleText = "/ 9.0";
+      if (/ielts/i.test(cleanName)) {
+        shortLabel = "IELTS";
+        max = 9;
+        scaleText = "/ 9.0";
+      } else if (/itp/i.test(cleanName)) {
+        shortLabel = "TOEFL ITP";
+        max = 677;
+        scaleText = "/ 677";
+      } else if (/toefl/i.test(cleanName)) {
+        shortLabel = "TOEFL iBT";
+        max = 120;
+        scaleText = "/ 120";
+      } else if (/pte/i.test(cleanName)) {
+        shortLabel = "PTE";
+        max = 90;
+        scaleText = "/ 90";
+      } else {
+        max = 100;
+        scaleText = "";
+      }
+      const num = Number.parseFloat(String(rawScore));
+      const ratio =
+        Number.isFinite(num) && max > 0 ? Math.min(1, Math.max(0.06, num / max)) : 0.75;
+      return {
+        shortLabel,
+        value: String(rawScore),
+        scaleText,
+        ratio,
+        ariaLabel: `${cleanName} ${rawScore}${scaleText ? ` ${scaleText}` : ""}`,
+      };
+    };
+
     if (dossier.tests.length > 0) {
       const topTest = dossier.tests[0];
-      chips.push({ label: `${topTest.test.replace(/_/g, " ")} ${topTest.score}`, field: "tests" });
+      const meta = resolveEnglishMeta(topTest.test, String(topTest.score));
+      dials.push({
+        id: "english",
+        label: meta.shortLabel,
+        value: meta.value,
+        scaleText: meta.scaleText,
+        ratio: meta.ratio,
+        field: "tests",
+        ariaLabel: meta.ariaLabel,
+      });
     } else if (extractedProfile?.englishScore) {
-      chips.push({ label: extractedProfile.englishScore, field: "tests" });
+      const m = /^([A-Za-z_ -]+?)\s*([0-9]+(?:\.[0-9]+)?)$/.exec(
+        extractedProfile.englishScore.trim(),
+      );
+      if (m) {
+        const meta = resolveEnglishMeta(m[1], m[2]);
+        dials.push({
+          id: "english",
+          label: meta.shortLabel,
+          value: meta.value,
+          scaleText: meta.scaleText,
+          ratio: meta.ratio,
+          field: "tests",
+          ariaLabel: meta.ariaLabel,
+        });
+      } else {
+        chips.push({ label: extractedProfile.englishScore, field: "tests" });
+      }
     }
+
     if (dossier.work.length > 0) {
       const totalMonths = dossier.work.reduce((acc, w) => {
         if (!w.start) return acc;
@@ -2302,8 +2582,15 @@ export function AgentDetailView({
         chips.push({ label: workLabel, field: "work" });
       }
     }
-    return chips;
-  }, [copy, dossier.degree?.gpa?.value, dossier.tests, dossier.work, extractedProfile, lang]);
+    return { profileDials: dials, profileChips: chips };
+  }, [
+    dossier.degree?.gpa?.scale,
+    dossier.degree?.gpa?.value,
+    dossier.tests,
+    dossier.work,
+    extractedProfile,
+    lang,
+  ]);
 
   // Single-scholarship plain summary line for Masthead
   const countryDisplay = localizeCountryName(
@@ -2397,8 +2684,59 @@ export function AgentDetailView({
     if (value.trim()) handleInlineAnswer(q, value);
   };
 
+  const resolveDossierQuestionValue = (q: QuestionDescriptor): string => {
+    if (inlineDrafts[q.id] !== undefined) return inlineDrafts[q.id];
+    if (q.field.startsWith("flags.")) {
+      const k = q.field.slice("flags.".length);
+      const val = dossier.flags?.[k];
+      return typeof val === "boolean" ? (val ? "yes" : "no") : "";
+    }
+    if (q.field.startsWith("commitments.")) {
+      const k = q.field.slice("commitments.".length);
+      const val = dossier.commitments?.[k];
+      return typeof val === "boolean" ? (val ? "yes" : "no") : "";
+    }
+    if (q.kind === "documents" && q.documentItems && q.documentItems.length > 0) {
+      const vals = q.documentItems.map((it) => dossier.documentsReady?.[it.key]);
+      if (vals.every((v) => v === true)) return "yes";
+      if (vals.some((v) => v === false)) return "no";
+      return "";
+    }
+    if (q.field.startsWith("documentsReady.")) {
+      const k = q.field.slice("documentsReady.".length);
+      const val = dossier.documentsReady?.[k];
+      return typeof val === "boolean" ? (val ? "yes" : "no") : "";
+    }
+    if (q.field === "citizenship") return dossier.citizenship ?? "";
+    if (q.field === "residenceCountry") return dossier.residenceCountry ?? "";
+    if (q.field === "birthDate") return dossier.birthDate ?? "";
+    if (q.field === "degree.gpa") return dossier.degree?.gpa?.value ? String(dossier.degree.gpa.value) : "";
+    if (q.field === "degree.level") return dossier.degree?.level ?? "";
+    if (q.field === "degree.completedOn") return dossier.degree?.completedOn ?? "";
+    if (q.field === "degree.firstCompletedOn") return dossier.degree?.firstCompletedOn ?? "";
+    if (q.field === "plan.level") return dossier.plan?.level ?? "";
+    if (q.field === "plan.studyLocation") return dossier.plan?.studyLocation ?? "";
+    if (q.field === "plan.criterion") return dossier.plan?.criterion ?? "";
+    if (q.field === "plan.track") return dossier.plan?.track ?? "";
+    if (q.field === "plan.plannedSubmission") return dossier.plan?.plannedSubmission ?? "";
+    if (q.field === "work") {
+      if (dossier.flags?.noPostGradWorkExperience) return "0";
+      if (dossier.work.length > 0) {
+        const totalMonths = dossier.work.reduce((acc, w) => {
+          if (!w.start) return acc;
+          const s = Date.parse(w.start);
+          const e = w.end ? Date.parse(w.end) : Date.now();
+          if (Number.isNaN(s) || Number.isNaN(e) || e < s) return acc;
+          return acc + Math.round((e - s) / (1000 * 60 * 60 * 24 * 30.4375));
+        }, 0);
+        return String(Math.round((totalMonths / 12) * 2) / 2);
+      }
+    }
+    return "";
+  };
+
   const renderInlineQuestionControl = (q: QuestionDescriptor) => {
-    const draftVal = inlineDrafts[q.id] ?? "";
+    const draftVal = resolveDossierQuestionValue(q);
     const label = localizeInputLabel(q.label, lang);
     const controlId = `req-${q.id}`;
     const caption = (
@@ -2421,18 +2759,19 @@ export function AgentDetailView({
           <label className="ws-req-control__label" htmlFor={controlId}>
             {copy.exclusionCaption}
           </label>
-          <select
+          <ThemedSelect
             id={controlId}
-            className="ws-req-input"
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={copy.exclusionCaption}
+            placeholder={copy.chooseOption}
             value={draftVal}
-            onChange={(e) => applyIfFilled(q, e.target.value)}
-          >
-            <option value="" disabled>
-              {copy.chooseOption}
-            </option>
-            <option value="no">{copy.exclusionNone}</option>
-            <option value="yes">{copy.exclusionSome}</option>
-          </select>
+            onChange={(val) => applyIfFilled(q, val)}
+            options={[
+              { value: "no", label: copy.exclusionNone },
+              { value: "yes", label: copy.exclusionSome },
+            ]}
+          />
         </div>
       );
     }
@@ -2443,18 +2782,19 @@ export function AgentDetailView({
           <label className="ws-req-control__label" htmlFor={controlId}>
             {copy.commitCaption}
           </label>
-          <select
+          <ThemedSelect
             id={controlId}
-            className="ws-req-input"
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={copy.commitCaption}
+            placeholder={copy.chooseOption}
             value={draftVal}
-            onChange={(e) => applyIfFilled(q, e.target.value)}
-          >
-            <option value="" disabled>
-              {copy.chooseOption}
-            </option>
-            <option value="yes">{copy.commitYes}</option>
-            <option value="no">{copy.noBtn}</option>
-          </select>
+            onChange={(val) => applyIfFilled(q, val)}
+            options={[
+              { value: "yes", label: copy.commitYes },
+              { value: "no", label: copy.noBtn },
+            ]}
+          />
         </div>
       );
     }
@@ -2463,18 +2803,19 @@ export function AgentDetailView({
       return (
         <div className="ws-req-control">
           {caption}
-          <select
+          <ThemedSelect
             id={controlId}
-            className="ws-req-input"
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={label}
+            placeholder={copy.chooseOption}
             value={draftVal}
-            onChange={(e) => applyIfFilled(q, e.target.value)}
-          >
-            <option value="" disabled>
-              {copy.chooseOption}
-            </option>
-            <option value="yes">{copy.yesBtn}</option>
-            <option value="no">{copy.noBtn}</option>
-          </select>
+            onChange={(val) => applyIfFilled(q, val)}
+            options={[
+              { value: "yes", label: copy.yesBtn },
+              { value: "no", label: copy.noBtn },
+            ]}
+          />
         </div>
       );
     }
@@ -2483,18 +2824,19 @@ export function AgentDetailView({
       return (
         <div className="ws-req-control">
           {caption}
-          <select
+          <ThemedSelect
             id={controlId}
-            className="ws-req-input"
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={label}
+            placeholder={copy.chooseOption}
             value={draftVal}
-            onChange={(e) => applyIfFilled(q, e.target.value)}
-          >
-            <option value="" disabled>
-              {copy.chooseOption}
-            </option>
-            <option value="ID">Indonesia</option>
-            <option value="OTHER">{lang === "id" ? "Negara lain" : "Another country"}</option>
-          </select>
+            onChange={(val) => applyIfFilled(q, val)}
+            options={[
+              { value: "ID", label: "Indonesia" },
+              { value: "OTHER", label: lang === "id" ? "Negara lain" : "Another country" },
+            ]}
+          />
         </div>
       );
     }
@@ -2503,21 +2845,19 @@ export function AgentDetailView({
       return (
         <div className="ws-req-control">
           {caption}
-          <select
+          <ThemedSelect
             id={controlId}
-            className="ws-req-input"
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={label}
+            placeholder={copy.chooseOption}
             value={draftVal}
-            onChange={(e) => applyIfFilled(q, e.target.value)}
-          >
-            <option value="" disabled>
-              {copy.chooseOption}
-            </option>
-            {q.options.map((opt) => (
-              <option key={opt} value={opt}>
-                {formatCriterionOptionLabel(opt, lang)}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => applyIfFilled(q, val)}
+            options={q.options.map((opt) => ({
+              value: opt,
+              label: formatCriterionOptionLabel(opt, lang),
+            }))}
+          />
         </div>
       );
     }
@@ -2527,41 +2867,50 @@ export function AgentDetailView({
       return (
         <div className="ws-req-control">
           {caption}
-          <input
+          <ThemedDatePicker
             id={controlId}
-            type="date"
-            className="ws-req-input"
+            ariaLabel={label}
+            lang={lang}
             value={draftVal}
             max={q.field === "plan.plannedSubmission" ? undefined : today}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (/^\d{4}-\d{2}-\d{2}$/.test(v)) applyIfFilled(q, v);
-              else setInlineDrafts((prev) => ({ ...prev, [q.id]: v }));
-            }}
+            onChange={(iso) => applyIfFilled(q, iso)}
           />
         </div>
       );
     }
 
     if (q.kind === "gpa") {
+      const commitGpa = (raw: string) => {
+        const n = Number.parseFloat(raw);
+        if (Number.isFinite(n) && n > 0 && n <= 4) {
+          handleInlineAnswer(q, n.toFixed(2));
+        }
+      };
       return (
         <div className="ws-req-control">
           {caption}
-          <input
-            id={controlId}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={4}
-            step={0.01}
-            className="ws-req-input ws-req-input--short"
-            value={draftVal}
-            onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))}
-            onBlur={(e) => {
-              const n = Number.parseFloat(e.target.value);
-              if (Number.isFinite(n) && n > 0 && n <= 4) handleInlineAnswer(q, n.toFixed(2));
-            }}
-          />
+          <div className="ws-req-inline-row">
+            <input
+              id={controlId}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={4}
+              step={0.01}
+              placeholder="3.50"
+              className="ws-req-input ws-req-input--short"
+              value={draftVal}
+              onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))}
+              onBlur={(e) => commitGpa(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitGpa((e.target as HTMLInputElement).value);
+                }
+              }}
+            />
+            <span className="ws-req-control__hint">/ 4.00</span>
+          </div>
         </div>
       );
     }
@@ -2570,17 +2919,30 @@ export function AgentDetailView({
       const testKey = `${q.id}:test`;
       const scoreKey = `${q.id}:score`;
       const dateKey = `${q.id}:date`;
-      const test = inlineDrafts[testKey] ?? "";
-      const score = inlineDrafts[scoreKey] ?? "";
-      const takenOn = inlineDrafts[dateKey] ?? "";
-      const scoreInput: Record<string, { min: number; max: number; step: number }> = {
-        IELTS: { min: 0, max: 9, step: 0.5 },
-        TOEFL_IBT: { min: 0, max: 120, step: 1 },
-        TOEFL_ITP: { min: 310, max: 677, step: 1 },
-        PTE_ACADEMIC: { min: 10, max: 90, step: 1 },
-        DUOLINGO: { min: 10, max: 160, step: 5 },
+      const firstDossierTest = dossier.tests[0];
+      const test =
+        inlineDrafts[testKey] ??
+        (dossier.flags?.noEnglishTestYet
+          ? "none"
+          : firstDossierTest?.test ?? "");
+      const score =
+        inlineDrafts[scoreKey] ??
+        (firstDossierTest && firstDossierTest.test === test
+          ? String(firstDossierTest.score)
+          : "");
+      const takenOn =
+        inlineDrafts[dateKey] ??
+        (firstDossierTest && firstDossierTest.test === test
+          ? firstDossierTest.takenOn ?? firstDossierTest.issuedOn ?? DEFAULT_TODAY
+          : DEFAULT_TODAY);
+      const scoreInput: Record<string, { min: number; max: number; step: number; placeholder: string }> = {
+        IELTS: { min: 0, max: 9, step: 0.5, placeholder: "0–9.0" },
+        TOEFL_IBT: { min: 0, max: 120, step: 1, placeholder: "0–120" },
+        TOEFL_ITP: { min: 310, max: 677, step: 1, placeholder: "310–677" },
+        PTE_ACADEMIC: { min: 10, max: 90, step: 1, placeholder: "10–90" },
+        DUOLINGO: { min: 10, max: 160, step: 5, placeholder: "10–160" },
       };
-      const range = scoreInput[test] ?? { min: 0, max: 120, step: 1 };
+      const range = scoreInput[test] ?? { min: 0, max: 120, step: 1, placeholder: copy.scoreLabel };
       const isJlpt = test === "JLPT";
       const notYet = test === "none";
       const tryApply = (next: { test?: string; score?: string; takenOn?: string }) => {
@@ -2589,107 +2951,132 @@ export function AgentDetailView({
           handleInlineAnswer(q, "none");
           return;
         }
-        const s = next.score ?? score;
-        const d = next.takenOn ?? takenOn;
-        const raw = `${t}|${s.trim()}|${d}`;
-        if (testEntryFromAnswer(raw)) handleInlineAnswer(q, raw);
+        const s = (next.score ?? score).trim();
+        const d = (next.takenOn ?? takenOn) || DEFAULT_TODAY;
+        const raw = `${t}|${s}|${d}`;
+        if (testEntryFromAnswer(raw)) {
+          handleInlineAnswer(q, raw);
+        }
       };
       return (
         <fieldset className="ws-req-control ws-req-control--group">
           <legend className="ws-req-control__label">{label}</legend>
-          <select
-            aria-label={copy.testTypeLabel}
-            className="ws-req-input"
+          <ThemedSelect
+            ariaLabel={copy.testTypeLabel}
+            variant="field"
+            className="ws-req-select"
+            placeholder={copy.testTypeLabel}
             value={test}
-            onChange={(e) => {
-              setInlineDrafts((prev) => ({ ...prev, [testKey]: e.target.value }));
-              tryApply({ test: e.target.value });
+            onChange={(val) => {
+              const defaultScore = val === "JLPT" && !/^N[1-5]$/.test(score) ? "" : score;
+              setInlineDrafts((prev) => ({
+                ...prev,
+                [testKey]: val,
+                ...(val === "JLPT" ? { [scoreKey]: defaultScore } : {}),
+                [dateKey]: prev[dateKey] || DEFAULT_TODAY,
+              }));
+              tryApply({ test: val, score: defaultScore, takenOn: takenOn || DEFAULT_TODAY });
             }}
-          >
-            <option value="" disabled>
-              {copy.testTypeLabel}
-            </option>
-            <option value="IELTS">IELTS</option>
-            <option value="TOEFL_IBT">TOEFL iBT</option>
-            <option value="TOEFL_ITP">TOEFL ITP</option>
-            <option value="PTE_ACADEMIC">PTE Academic</option>
-            <option value="DUOLINGO">Duolingo</option>
-            <option value="JLPT">JLPT</option>
-            <option value="none">{copy.noTestYet}</option>
-          </select>
-          {!notYet && isJlpt && (
-            <select
-              aria-label={copy.scoreLabel}
-              className="ws-req-input ws-req-input--short"
+            options={[
+              { value: "IELTS", label: "IELTS" },
+              { value: "TOEFL_IBT", label: "TOEFL iBT" },
+              { value: "TOEFL_ITP", label: "TOEFL ITP" },
+              { value: "PTE_ACADEMIC", label: "PTE Academic" },
+              { value: "DUOLINGO", label: "Duolingo" },
+              { value: "JLPT", label: "JLPT" },
+              { value: "none", label: copy.noTestYet },
+            ]}
+          />
+          {!notYet && Boolean(test) && isJlpt && (
+            <ThemedSelect
+              ariaLabel={copy.scoreLabel}
+              variant="field"
+              className="ws-req-select ws-req-select--short"
+              placeholder={copy.scoreLabel}
               value={score}
-              onChange={(e) => {
-                setInlineDrafts((prev) => ({ ...prev, [scoreKey]: e.target.value }));
-                tryApply({ score: e.target.value });
+              onChange={(val) => {
+                setInlineDrafts((prev) => ({ ...prev, [scoreKey]: val }));
+                tryApply({ score: val });
               }}
-            >
-              <option value="" disabled>
-                {copy.scoreLabel}
-              </option>
-              {["N1", "N2", "N3", "N4", "N5"].map((lvl) => (
-                <option key={lvl} value={lvl}>
-                  {lvl}
-                </option>
-              ))}
-            </select>
+              options={["N1", "N2", "N3", "N4", "N5"].map((lvl) => ({
+                value: lvl,
+                label: lvl,
+              }))}
+            />
           )}
-          {!notYet && !isJlpt && (
+          {!notYet && Boolean(test) && !isJlpt && (
             <input
               type="number"
               inputMode="decimal"
               aria-label={copy.scoreLabel}
-              placeholder={copy.scoreLabel}
+              placeholder={range.placeholder}
               min={range.min}
               max={range.max}
               step={range.step}
               className="ws-req-input ws-req-input--short"
               value={score}
-              onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [scoreKey]: e.target.value }))}
+              onChange={(e) => {
+                const nextScore = e.target.value;
+                setInlineDrafts((prev) => ({ ...prev, [scoreKey]: nextScore }));
+                if (test in TEST_SCALES && TEST_SCALES[test as TypedTestName].valid(nextScore.trim())) {
+                  tryApply({ score: nextScore });
+                }
+              }}
               onBlur={(e) => tryApply({ score: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  tryApply({ score: (e.target as HTMLInputElement).value });
+                }
+              }}
             />
           )}
-          {!notYet && (
-          <input
-            type="date"
-            aria-label={copy.takenOnLabel}
-            className="ws-req-input"
-            value={takenOn}
-            max={new Date().toISOString().slice(0, 10)}
-            onChange={(e) => {
-              setInlineDrafts((prev) => ({ ...prev, [dateKey]: e.target.value }));
-              tryApply({ takenOn: e.target.value });
-            }}
-          />
+          {!notYet && Boolean(test) && (
+            <ThemedDatePicker
+              ariaLabel={copy.takenOnLabel}
+              lang={lang}
+              value={takenOn}
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={(iso) => {
+                setInlineDrafts((prev) => ({ ...prev, [dateKey]: iso }));
+                tryApply({ takenOn: iso });
+              }}
+            />
           )}
         </fieldset>
       );
     }
 
     if (q.kind === "work") {
+      const commitWork = (raw: string) => {
+        const n = Number.parseFloat(raw);
+        if (Number.isFinite(n) && n >= 0) handleInlineAnswer(q, String(n));
+      };
       return (
         <div className="ws-req-control">
           {caption}
-          <input
-            id={controlId}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={40}
-            step={0.5}
-            placeholder={copy.yearsLabel}
-            className="ws-req-input ws-req-input--short"
-            value={draftVal}
-            onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))}
-            onBlur={(e) => {
-              const n = Number.parseFloat(e.target.value);
-              if (Number.isFinite(n) && n >= 0) handleInlineAnswer(q, String(n));
-            }}
-          />
-          <span className="ws-req-control__label">{copy.noWorkHint}</span>
+          <div className="ws-req-inline-row">
+            <input
+              id={controlId}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={40}
+              step={0.5}
+              placeholder={copy.yearsLabel}
+              className="ws-req-input ws-req-input--short"
+              value={draftVal}
+              onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))}
+              onBlur={(e) => commitWork(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitWork((e.target as HTMLInputElement).value);
+                }
+              }}
+            />
+            <span className="ws-req-control__label">{copy.noWorkHint}</span>
+          </div>
         </div>
       );
     }
@@ -2698,18 +3085,19 @@ export function AgentDetailView({
     return (
       <div className="ws-req-control">
         {caption}
-        <select
+        <ThemedSelect
           id={controlId}
-          className="ws-req-input"
+          variant="field"
+          className="ws-req-select"
+          ariaLabel={label}
+          placeholder={copy.chooseOption}
           value={draftVal}
-          onChange={(e) => applyIfFilled(q, e.target.value)}
-        >
-          <option value="" disabled>
-            {copy.chooseOption}
-          </option>
-          <option value="yes">{copy.yesBtn}</option>
-          <option value="no">{copy.noBtn}</option>
-        </select>
+          onChange={(val) => applyIfFilled(q, val)}
+          options={[
+            { value: "yes", label: copy.yesBtn },
+            { value: "no", label: copy.noBtn },
+          ]}
+        />
       </div>
     );
   };
@@ -2739,17 +3127,20 @@ export function AgentDetailView({
       for (const item of rule.params.items.filter((it) => docKeys.includes(it.key))) {
         const id = `req-doc-${v.ruleId}-${item.key}`;
         const current = dossier.documentsReady?.[item.key];
+        const labelText = localizeRuleStatement(item.label, lang);
         controls.push(
           <div key={id} className="ws-req-control">
             <label className="ws-req-control__label" htmlFor={id}>
-              {localizeRuleStatement(item.label, lang)}
+              {labelText}
             </label>
-            <select
+            <ThemedSelect
               id={id}
-              className="ws-req-input"
+              variant="field"
+              className="ws-req-select"
+              ariaLabel={labelText}
+              placeholder={copy.chooseOption}
               value={current === true ? "yes" : current === false ? "no" : current === null ? "unsure" : ""}
-              onChange={(e) => {
-                const val = e.target.value;
+              onChange={(val) => {
                 updateDossier((next) => {
                   next.documentsReady = {
                     ...next.documentsReady,
@@ -2757,14 +3148,12 @@ export function AgentDetailView({
                   };
                 });
               }}
-            >
-              <option value="" disabled>
-                {copy.chooseOption}
-              </option>
-              <option value="yes">{copy.docReadyOption}</option>
-              <option value="no">{copy.docNotYetOption}</option>
-              <option value="unsure">{copy.docUnsureOption}</option>
-            </select>
+              options={[
+                { value: "yes", label: copy.docReadyOption },
+                { value: "no", label: copy.docNotYetOption },
+                { value: "unsure", label: copy.docUnsureOption },
+              ]}
+            />
           </div>,
         );
       }
@@ -2779,24 +3168,25 @@ export function AgentDetailView({
     if (testDateField && dossier.tests.length > 0) {
       const id = `req-testdate-${v.ruleId}`;
       const first = dossier.tests[0];
+      const dateLabel =
+        testDateField === "issuedOn"
+          ? copy.certIssuedLabel(first.test.replace(/_/g, " "))
+          : copy.testTakenLabel(first.test.replace(/_/g, " "));
       controls.push(
         <div key={id} className="ws-req-control">
           <label className="ws-req-control__label" htmlFor={id}>
-            {testDateField === "issuedOn"
-              ? copy.certIssuedLabel(first.test.replace(/_/g, " "))
-              : copy.testTakenLabel(first.test.replace(/_/g, " "))}
+            {dateLabel}
           </label>
-          <input
+          <ThemedDatePicker
             id={id}
-            type="date"
-            className="ws-req-input"
+            ariaLabel={dateLabel}
+            lang={lang}
             max={new Date().toISOString().slice(0, 10)}
             value={first[testDateField] ?? ""}
-            onChange={(e) => {
-              const val = e.target.value;
+            onChange={(val) => {
               if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return;
               updateDossier((next) => {
-                next.tests = next.tests.map((t) => (t[testDateField] ? t : { ...t, [testDateField]: val }));
+                next.tests = next.tests.map((t) => ({ ...t, [testDateField]: val }));
               });
             }}
           />
@@ -2805,6 +3195,13 @@ export function AgentDetailView({
     }
     if (needed.includes("tests.lowestBand") && dossier.tests.length > 0) {
       const id = `req-band-${v.ruleId}`;
+      const commitLowestBand = (raw: string) => {
+        const n = Number.parseFloat(raw);
+        if (!Number.isFinite(n) || n < 0 || n > 9) return;
+        updateDossier((next) => {
+          next.tests = next.tests.map((t) => (t.test === "IELTS" ? { ...t, lowestBand: String(n) } : t));
+        });
+      };
       controls.push(
         <div key={id} className="ws-req-control">
           <label className="ws-req-control__label" htmlFor={id}>
@@ -2817,15 +3214,16 @@ export function AgentDetailView({
             min={0}
             max={9}
             step={0.5}
+            placeholder="0–9.0"
             className="ws-req-input ws-req-input--short"
-            value={inlineDrafts[id] ?? ""}
+            value={inlineDrafts[id] ?? dossier.tests.find((t) => t.test === "IELTS")?.lowestBand ?? ""}
             onChange={(e) => setInlineDrafts((prev) => ({ ...prev, [id]: e.target.value }))}
-            onBlur={(e) => {
-              const n = Number.parseFloat(e.target.value);
-              if (!Number.isFinite(n) || n < 0 || n > 9) return;
-              updateDossier((next) => {
-                next.tests = next.tests.map((t) => (t.test === "IELTS" ? { ...t, lowestBand: String(n) } : t));
-              });
+            onBlur={(e) => commitLowestBand(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitLowestBand((e.target as HTMLInputElement).value);
+              }
             }}
           />
         </div>,
@@ -2858,6 +3256,138 @@ export function AgentDetailView({
     return controls;
   };
 
+  // Build an inline edit control for a rule that has already been answered (met / gap / partly),
+  // so the applicant can always revise their answer without being locked out.
+  const renderEditableRuleControl = (v: Verdict): React.ReactNode | null => {
+    const rule = getRuleById(v.ruleId);
+    if (!rule) return null;
+    const p = rule.params;
+
+    if (p.type === "document_required") {
+      return (
+        <div className="ws-req-edit-stack">
+          {p.items.map((item) => {
+            const id = `req-doc-${v.ruleId}-${item.key}`;
+            const current = dossier.documentsReady?.[item.key];
+            const labelText = localizeRuleStatement(item.label, lang);
+            return (
+              <div key={id} className="ws-req-control">
+                <label className="ws-req-control__label" htmlFor={id}>
+                  {labelText}
+                </label>
+                <ThemedSelect
+                  id={id}
+                  variant="field"
+                  className="ws-req-select"
+                  ariaLabel={labelText}
+                  placeholder={copy.chooseOption}
+                  value={current === true ? "yes" : current === false ? "no" : current === null ? "unsure" : ""}
+                  onChange={(val) => {
+                    updateDossier((next) => {
+                      next.documentsReady = {
+                        ...next.documentsReady,
+                        [item.key]: val === "yes" ? true : val === "no" ? false : null,
+                      };
+                    });
+                  }}
+                  options={[
+                    { value: "yes", label: copy.docReadyOption },
+                    { value: "no", label: copy.docNotYetOption },
+                    { value: "unsure", label: copy.docUnsureOption },
+                  ]}
+                />
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    let q: QuestionDescriptor | null = null;
+    if (p.type === "citizenship_match") {
+      q = {
+        id: `edit-cit-${v.ruleId}`,
+        field: p.field,
+        label: p.field === "residenceCountry" ? "Current country of residence" : "Citizenship",
+        kind: "choice",
+        ruleIds: [v.ruleId],
+        section: "basics",
+      };
+    } else if (p.type === "age_cap") {
+      q = {
+        id: `edit-dob-${v.ruleId}`,
+        field: "birthDate",
+        label: "Date of birth",
+        kind: "date",
+        ruleIds: [v.ruleId],
+        section: "basics",
+      };
+    } else if (p.type === "gpa_min") {
+      q = {
+        id: `edit-gpa-${v.ruleId}`,
+        field: "degree.gpa",
+        label: "Undergraduate GPA (out of 4.00)",
+        kind: "gpa",
+        ruleIds: [v.ruleId],
+        section: "academics",
+      };
+    } else if (p.type === "degree_level") {
+      q = {
+        id: `edit-deg-${v.ruleId}`,
+        field: "degree.level",
+        label: "Highest completed degree",
+        kind: "choice",
+        options: [...p.accepted],
+        ruleIds: [v.ruleId],
+        section: "academics",
+      };
+    } else if (p.type === "test_requirement" || p.type === "date_valid_on") {
+      q = {
+        id: "need-tests",
+        field: "tests",
+        label: "Language test results",
+        kind: "tests",
+        ruleIds: [v.ruleId],
+        section: "language",
+      };
+    } else if (p.type === "work_months_min") {
+      q = {
+        id: `edit-work-${v.ruleId}`,
+        field: "work",
+        label: "Years of full-time work experience",
+        kind: "work",
+        ruleIds: [v.ruleId],
+        section: "work",
+      };
+    } else if (p.type === "boolean_flag") {
+      const isExclusion = p.expected === false && p.field.startsWith("flags.");
+      const isCommit = p.field.startsWith("commitments.");
+      q = {
+        id: `edit-flag-${v.ruleId}`,
+        field: p.field,
+        label: rule.statement,
+        kind: isCommit ? "commitment" : "yes_no_flag",
+        ruleIds: [v.ruleId],
+        section: isExclusion ? "exclusions" : isCommit ? "commitments" : "other",
+      };
+    } else if (p.type === "composite_or") {
+      const flagOption = p.options.find((o) => o.startsWith("flags.") || o.startsWith("commitments."));
+      if (flagOption) {
+        q = {
+          id: `edit-comp-${v.ruleId}`,
+          field: flagOption,
+          label: rule.statement,
+          kind: "yes_no_flag",
+          ruleIds: [v.ruleId],
+          section: "other",
+        };
+      }
+    }
+
+    if (!q) return null;
+    return renderInlineQuestionControl(q);
+  };
+
   const verdictKind = (v: Verdict): "met" | "confirm" | "gap" | "partly" | "other" =>
     v.status === "met"
       ? "met"
@@ -2871,18 +3401,26 @@ export function AgentDetailView({
 
   const renderRequirementRow = (v: Verdict) => {
     const rule = getRuleById(v.ruleId);
-    const rawReason = formatReasonLine(v);
+    const rawReason =
+      dossier.flags?.noEnglishTestYet &&
+      dossier.tests.length === 0 &&
+      (rule?.params.type === "test_requirement" || rule?.params.type === "date_valid_on")
+        ? lang === "id"
+          ? "Belum mengikuti tes bahasa. Jadwalkan sebelum tenggat pendaftaran."
+          : "Not taken yet. Schedule your language test before the deadline."
+        : formatReasonLine(v);
     const statement = localizeRuleStatement(rule?.statement ?? rawReason, lang);
     const reasonLine = localizeReasonLine(rawReason, lang);
-    const isExpanded = Boolean(expandedRuleIds[v.ruleId]);
-    const sourceUrl = v.source.url || focusScheme?.officialUrl || "";
     const swarmId = `row-rule-${v.ruleId}`;
     const kind = verdictKind(v);
     const rowControls = kind === "confirm" ? renderRowControls(v) : [];
+    const isEditing = Boolean(editingRuleIds[v.ruleId]);
+    const editControl = kind !== "confirm" && kind !== "other" ? renderEditableRuleControl(v) : null;
     return (
-      <li
+      <motion.li
         key={v.ruleId}
-        className={`ws-req-row ws-req-row--${kind}`}
+        variants={wsItemVariants}
+        className={`ws-req-row ws-req-row--${kind}${isEditing ? " ws-req-row--editing" : ""}`}
         data-swarm-id={swarmId}
         data-swarm-area={rule?.area}
         data-swarm-field={inferRuleSwarmField(rule)}
@@ -2890,18 +3428,8 @@ export function AgentDetailView({
       >
         <div className="ws-req-row__ask">
           <p className="ws-req-row__statement">
-            {statement}{" "}
-            {!v.verified && <span className="ws-req-row__unverified">{copy.unverified}</span>}{" "}
-            <button
-              type="button"
-              className="ws-req-link"
-              aria-expanded={isExpanded}
-              onClick={() =>
-                setExpandedRuleIds((prev) => ({ ...prev, [v.ruleId]: !prev[v.ruleId] }))
-              }
-            >
-              {isExpanded ? copy.hideSourceBtn : copy.sourceBtn}
-            </button>
+            <span className={`ws-req-swatch ws-req-swatch--${kind}`} aria-hidden="true" />
+            <span>{statement}</span>
             {slipsByRow[swarmId] && (
               <span className="pc-slip-badge" data-testid="row-slip-badge">
                 {" "}
@@ -2912,45 +3440,105 @@ export function AgentDetailView({
         </div>
 
         <div className="ws-req-row__answer">
-          {rowControls.length > 0
-            ? rowControls
-            : reasonLine && reasonLine !== statement && <p className="ws-req-row__reason">{reasonLine}</p>}
+          {rowControls.length > 0 ? (
+            rowControls
+          ) : (
+            <div className={`ws-req-answered${isEditing ? " ws-req-answered--open" : ""}`}>
+              <div className="ws-req-answered__head">
+                {reasonLine && reasonLine !== statement && (
+                  <p className="ws-req-row__reason">{reasonLine}</p>
+                )}
+                {editControl && (
+                  <button
+                    type="button"
+                    className={`ws-req-edit-btn${isEditing ? " ws-req-edit-btn--active" : ""}`}
+                    aria-expanded={isEditing}
+                    onClick={() =>
+                      setEditingRuleIds((prev) =>
+                        prev[v.ruleId] ? {} : { [v.ruleId]: true },
+                      )
+                    }
+                  >
+                    {isEditing
+                      ? lang === "id"
+                        ? "Tutup"
+                        : "Done"
+                      : lang === "id"
+                        ? "Ubah"
+                        : "Edit"}
+                  </button>
+                )}
+              </div>
+              <AnimatePresence>
+                {isEditing && editControl && (
+                  <motion.div
+                    key={`editor-${v.ruleId}`}
+                    className="ws-req-answered__editor"
+                    style={{ transformOrigin: "top right" }}
+                    initial={
+                      reducedMotion
+                        ? { opacity: 1 }
+                        : { opacity: 0, y: -6, scale: 0.96 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={
+                      reducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: -4, scale: 0.97 }
+                    }
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+                    }
+                  >
+                    {editControl}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
         </div>
-
-        {isExpanded && (
-          <div className="ws-req-row__source">
-            {rule?.sourceQuote && <blockquote>&ldquo;{rule.sourceQuote}&rdquo;</blockquote>}
-            <p>
-              {v.source.verifiedAt ? copy.verifiedOn(v.source.verifiedAt) : copy.notYetVerifiedByPerson}
-              {sourceUrl && (
-                <>
-                  {" · "}
-                  <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="ws-req-link">
-                    {copy.officialSourceLink}
-                    <span className="sr-only"> {copy.newTabHint}</span>
-                  </a>
-                </>
-              )}
-              {" · "}
-              <button
-                type="button"
-                className="ws-req-link"
-                onClick={() =>
-                  setExplainTarget({
-                    schemeName: focusScheme?.name ?? planName,
-                    officialUrl: sourceUrl,
-                    verdict: v,
-                  })
-                }
-              >
-                {copy.ruleExplanationTitle}
-              </button>
-            </p>
-          </div>
-        )}
-      </li>
+      </motion.li>
     );
   };
+
+  // Always defined: if reduced motion switches on mid-animation (the hook settles after mount),
+  // the rows still get a visible target instead of freezing at their hidden state.
+  const wsListVariants = useMemo(
+    () =>
+      reducedMotion
+        ? { hidden: { opacity: 1 }, show: { opacity: 1, transition: { duration: 0 } } }
+        : {
+            hidden: { opacity: 1 },
+            show: {
+              opacity: 1,
+              transition: {
+                staggerChildren: 0.032,
+                delayChildren: 0.02,
+              },
+            },
+          },
+    [reducedMotion],
+  );
+
+  const wsItemVariants = useMemo(
+    () =>
+      reducedMotion
+        ? { hidden: { opacity: 1, y: 0 }, show: { opacity: 1, y: 0, transition: { duration: 0 } } }
+        : {
+            hidden: { opacity: 0, y: 8 },
+            show: {
+              opacity: 1,
+              y: 0,
+              transition: {
+                duration: 0.22,
+                ease: [0.22, 1, 0.36, 1] as const,
+              },
+            },
+          },
+    [reducedMotion],
+  );
 
   const renderRequirementGroup = (
     heading: string,
@@ -2958,24 +3546,34 @@ export function AgentDetailView({
     key: "confirm" | "gap" | "met" | "other",
   ) => {
     if (verdicts.length === 0) return null;
-    const title = (
-      <>
-        <span className={`ws-req-swatch ws-req-swatch--${key}`} aria-hidden="true" />
-        {heading} <span className="ws-req-group__count">{verdicts.length}</span>
-      </>
-    );
     if (key === "other") {
       return (
         <details className="ws-req-group ws-req-group--folded" data-testid={`rule-group-${key}`}>
-          <summary className="ws-req-group__title">{title}</summary>
-          <ul className="ws-req-list">{verdicts.map(renderRequirementRow)}</ul>
+          <summary className="ws-req-group__title">
+            <span className={`ws-req-swatch ws-req-swatch--${key}`} aria-hidden="true" />
+            {heading} <span className="ws-req-group__count">{verdicts.length}</span>
+          </summary>
+          <motion.ul
+            className="ws-req-list"
+            variants={wsListVariants}
+            initial="hidden"
+            animate="show"
+          >
+            {verdicts.map(renderRequirementRow)}
+          </motion.ul>
         </details>
       );
     }
     return (
       <section className="ws-req-group" aria-label={heading} data-testid={`rule-group-${key}`}>
-        <h3 className="ws-req-group__title">{title}</h3>
-        <ul className="ws-req-list">{verdicts.map(renderRequirementRow)}</ul>
+        <motion.ul
+          className="ws-req-list"
+          variants={wsListVariants}
+          initial="hidden"
+          animate="show"
+        >
+          {verdicts.map(renderRequirementRow)}
+        </motion.ul>
       </section>
     );
   };
@@ -2988,19 +3586,37 @@ export function AgentDetailView({
         </div>
       )}
 
-      {/* Editorial Destination Photo Masthead (100% Focused on the Chosen Scholarship) */}
+      {/* Left Column: Sticky Hero Masthead (Judul -> Gambar -> Desc -> Actions) */}
       <section className="ws-masthead" aria-label={copy.ariaPlanSummary}>
-        <div className="ws-masthead__grid">
-          <div className="ws-masthead__editorial">
-            <h1
-              className="ws-masthead__title"
-              data-testid="detail-plan-name"
-              data-swarm-id={`row-check-${activeFocusSchemeId}`}
-              data-swarm-field="focusScheme"
-            >
-              {planName}
-            </h1>
+        <div className="ws-masthead__stack">
+          <h1
+            className="ws-masthead__title"
+            data-testid="detail-plan-name"
+            data-swarm-id={`row-check-${activeFocusSchemeId}`}
+            data-swarm-field="focusScheme"
+          >
+            {planName}
+          </h1>
 
+          <div className="ws-masthead__media" data-testid="destination-photo-masthead">
+            {carouselImages.length > 0 ? (
+              <ThumbnailCarousel
+                images={carouselImages}
+                label={copy.photosLabel}
+                thumbLabel={copy.goToPhoto}
+                onImageError={(src) =>
+                  setFailedImages((prev) => ({ ...prev, [src]: true }))
+                }
+              />
+            ) : (
+              <div className="ws-hero-frame__fallback">
+                <span className="ws-hero-frame__monogram">{effectiveDestination}</span>
+                <span>{countryDisplay}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="ws-masthead__desc">
             <p className="ws-masthead__provider">
               {focusProvider ? `${focusProvider.name}. ` : ""}
               {lang === "id"
@@ -3008,46 +3624,75 @@ export function AgentDetailView({
                 : `${countryDisplay}, ${localizeDegree(answers.degree, lang)}, ${answers.startYear} intake`}
             </p>
 
-            {focusVerdicts.length > 0 && (
-              <div className="ws-ledger" data-testid="rule-ledger">
-                <p className="ws-ledger__lead" aria-hidden="true">
-                  {copy.verdictLead(focusCounts.met, focusVerdicts.length)}
-                </p>
-                <div className="ws-ledger__ticks" aria-hidden="true">
-                  {[
-                    ...metVerdicts.map((v) => ["met", v.ruleId] as const),
-                    ...confirmVerdicts.map((v) => ["confirm", v.ruleId] as const),
-                    ...gapVerdicts.map((v) => ["gap", v.ruleId] as const),
-                    ...focusVerdicts
-                      .filter((v) => !["met", "unknown", "not_met", "partly"].includes(v.status))
-                      .map((v) => ["other", v.ruleId] as const),
-                  ].map(([kind, id], position) => (
-                    <span
-                      key={`${kind}-${id}`}
-                      className={`ws-ledger__tick ws-ledger__tick--${kind}`}
-                      style={{ "--i": position } as React.CSSProperties}
-                    />
-                  ))}
-                </div>
-                <ul className="ws-ledger__legend">
-                  <li className="ws-ledger__key ws-ledger__key--met">
-                    <strong>{focusCounts.met}</strong> {copy.statMet}
-                  </li>
-                  <li className="ws-ledger__key ws-ledger__key--confirm">
-                    <strong>{focusCounts.unknown}</strong> {copy.statConfirm}
-                  </li>
-                  <li className="ws-ledger__key ws-ledger__key--gap">
-                    <strong>{focusCounts.not_met + focusCounts.partly}</strong> {copy.statMissing}
-                  </li>
-                  {focusVerdicts.length - focusCounts.met - focusCounts.unknown - focusCounts.not_met - focusCounts.partly > 0 && (
-                    <li className="ws-ledger__key ws-ledger__key--other">
-                      <strong>
-                        {focusVerdicts.length - focusCounts.met - focusCounts.unknown - focusCounts.not_met - focusCounts.partly}
-                      </strong>{" "}
-                      {copy.statOther}
-                    </li>
-                  )}
-                </ul>
+            {(focusVerdicts.length > 0 || profileDials.length > 0) && (
+              <div className="ws-masthead__metrics-row">
+                {focusVerdicts.length > 0 && (
+                  <div className="ws-ledger" data-testid="rule-ledger">
+                    <p className="ws-ledger__lead" aria-hidden="true">
+                      {copy.verdictLead(focusCounts.met, focusVerdicts.length)}
+                    </p>
+                    <div className="ws-ledger__ticks" aria-hidden="true">
+                      {[
+                        ...metVerdicts.map((v) => ["met", v.ruleId] as const),
+                        ...confirmVerdicts.map((v) => ["confirm", v.ruleId] as const),
+                        ...gapVerdicts.map((v) => ["gap", v.ruleId] as const),
+                        ...focusVerdicts
+                          .filter((v) => !["met", "unknown", "not_met", "partly"].includes(v.status))
+                          .map((v) => ["other", v.ruleId] as const),
+                      ].map(([kind, id], position) => (
+                        <span
+                          key={`${kind}-${id}`}
+                          className={`ws-ledger__tick ws-ledger__tick--${kind}`}
+                          style={{ "--i": position } as React.CSSProperties}
+                        />
+                      ))}
+                    </div>
+                    <ul className="ws-ledger__legend">
+                      <li className="ws-ledger__key ws-ledger__key--met">
+                        <strong>{focusCounts.met}</strong> {copy.statMet}
+                      </li>
+                      <li className="ws-ledger__key ws-ledger__key--confirm">
+                        <strong>{focusCounts.unknown}</strong> {copy.statConfirm}
+                      </li>
+                      <li className="ws-ledger__key ws-ledger__key--gap">
+                        <strong>{focusCounts.not_met + focusCounts.partly}</strong> {copy.statMissing}
+                      </li>
+                      {focusVerdicts.length - focusCounts.met - focusCounts.unknown - focusCounts.not_met - focusCounts.partly > 0 && (
+                        <li className="ws-ledger__key ws-ledger__key--other">
+                          <strong>
+                            {focusVerdicts.length - focusCounts.met - focusCounts.unknown - focusCounts.not_met - focusCounts.partly}
+                          </strong>{" "}
+                          {copy.statOther}
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+
+                {profileDials.length > 0 && (
+                  <div
+                    className="ws-cv-seals"
+                    data-testid="detail-profile-chips"
+                    aria-label={copy.profileLead}
+                  >
+                    {profileDials.map((dial, idx) => (
+                      <div
+                        key={dial.id}
+                        className={`ws-cv-seal ws-cv-seal--${idx % 2 === 0 ? "sage" : "parch"}`}
+                        data-swarm-chip={dial.field}
+                        data-swarm-field={dial.field}
+                        role="group"
+                        aria-label={dial.ariaLabel}
+                      >
+                        <span className="ws-cv-seal__label">{dial.label}</span>
+                        <span className="ws-cv-seal__val">{dial.value}</span>
+                        {dial.scaleText && (
+                          <span className="ws-cv-seal__scale">{dial.scaleText}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -3062,7 +3707,10 @@ export function AgentDetailView({
             )}
 
             {profileChips.length > 0 && (
-              <p className="ws-masthead__profile" data-testid="detail-profile-chips">
+              <p
+                className="ws-masthead__profile"
+                {...(profileDials.length === 0 ? { "data-testid": "detail-profile-chips" } : {})}
+              >
                 {copy.profileLead}{" "}
                 {profileChips.map((chip, idx) => (
                   <React.Fragment key={`${chip.field ?? "meta"}-${chip.label}`}>
@@ -3095,22 +3743,77 @@ export function AgentDetailView({
               )}
               {copy.notEligibility}
             </p>
-          </div>
 
-          <div className="ws-masthead__media" data-testid="destination-photo-masthead">
-            {carouselImages.length > 0 ? (
-              <ThumbnailCarousel
-                images={carouselImages}
-                label={copy.photosLabel}
-                thumbLabel={copy.goToPhoto}
-                onImageError={(src) =>
-                  setFailedImages((prev) => ({ ...prev, [src]: true }))
-                }
-              />
-            ) : (
-              <div className="ws-hero-frame__fallback">
-                <span className="ws-hero-frame__monogram">{effectiveDestination}</span>
-                <span>{countryDisplay}</span>
+            <footer className="ws-pagefoot">
+              {mode === "office" ? (
+                <Link
+                  href="/start"
+                  transitionTypes={["nav-back"]}
+                  className="btn btn--secondary ws-pagefoot__btn"
+                  data-testid="summary-back-to-start"
+                >
+                  {copy.backToStart}
+                </Link>
+              ) : (
+                <Link href="/plans" className="btn btn--secondary ws-pagefoot__btn">
+                  {copy.backToPond}
+                </Link>
+              )}
+
+              {mode === "office" && (
+                <button
+                  type="button"
+                  className="btn btn--primary ws-pagefoot__btn ws-pagefoot__save"
+                  onClick={handleSavePlan}
+                  data-testid="save-plan-button"
+                >
+                  {savedPlanId ? copy.saved : copy.savePlan}
+                </button>
+              )}
+              {mode === "plan" && (
+                <button
+                  type="button"
+                  className="btn btn--secondary ws-pagefoot__btn"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  data-testid="delete-plan-trigger"
+                >
+                  {copy.deletePlan}
+                </button>
+              )}
+            </footer>
+
+            {/* Save Plan Limit Error & Confirmation Toast */}
+            {saveLimitReached && (
+              <p
+                role="alert"
+                style={{ margin: 0, fontWeight: 600 }}
+                data-testid="save-plan-limit-alert"
+              >
+                {copy.saveLimitError}
+              </p>
+            )}
+
+            {saveToastVisible && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="ws-save-toast"
+                data-testid="save-plan-toast"
+              >
+                <span>{copy.planSavedToast}</span>
+                <div className="pc-button-row">
+                  <Link href="/plans" className="btn btn--quiet">
+                    {copy.viewPlans}
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn--quiet"
+                    onClick={handleUndoSavePlan}
+                    data-testid="save-plan-undo"
+                  >
+                    {copy.undo}
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -3134,19 +3837,16 @@ export function AgentDetailView({
         cancelTestId="keep-plan-btn"
       />
 
-      {/* Clean Horizontal 6-Tab Navigation */}
-      <div
-        role="tablist"
-        aria-label={copy.ariaTabList}
-        className="ws-tablist"
-        data-testid="agent-tablist"
-      >
+      {/* Right Column: Sticky 6-Tab Navigation + Scrollable Form Panel */}
+      <div className="ws-main-col">
+        <div
+          role="tablist"
+          aria-label={copy.ariaTabList}
+          className="ws-tablist"
+          data-testid="agent-tablist"
+        >
         {TAB_AGENTS.map((tab, idx) => {
           const selected = tab.id === activeTab;
-          const badge =
-            tab.id === "examiner" && documentKit.length > 0
-                ? `${readyDocsCount}/${documentKit.length}`
-                : null;
           return (
             <button
               key={tab.id}
@@ -3164,8 +3864,21 @@ export function AgentDetailView({
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
               data-testid={`tab-${tab.id}`}
             >
-              <span>{copy.tabs[tab.id]}</span>
-              {badge && <span className="ws-tab__badge">{badge}</span>}
+              {selected && (
+                <motion.span
+                  layoutId={`ws-tab-pill-${tablistId}`}
+                  className="ws-tab__pill"
+                  aria-hidden="true"
+                  transition={
+                    reducedMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 460, damping: 36, mass: 0.85 }
+                  }
+                />
+              )}
+              <span className="ws-tab__content">
+                <span>{copy.tabs[tab.id]}</span>
+              </span>
             </button>
           );
         })}
@@ -3179,19 +3892,30 @@ export function AgentDetailView({
         data-testid={`tabpanel-${activeTab}`}
         className="ws-panel"
       >
+        <motion.div
+          key={activeTab}
+          className="ws-panel__motion"
+          initial={reducedMotion ? false : { opacity: 0, x: tabDirection * 18 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={
+            reducedMotion
+              ? { duration: 0 }
+              : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+          }
+        >
         {/* TAB 1: CHECK (Single-Scholarship Readiness Overview) */}
         {activeTab === "inspector" && (
           <>
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.checkTitle}</h2>
-                <p className="ws-panel__lead" data-testid="inspector-live-summary">
+                <p className="sr-only" data-testid="inspector-live-summary">
                   {liveInspectorSummary || copy.checkLead}
                 </p>
               </div>
-              <p className="ws-req-provenance" data-testid="tab-header-chips">
+              <span className="sr-only" data-testid="tab-header-chips">
                 {capabilityChipLabel}
-              </p>
+              </span>
             </div>
 
             {focusVerdicts.length === 0 ? (
@@ -3210,41 +3934,6 @@ export function AgentDetailView({
                 {renderRequirementGroup(copy.naHeading, otherVerdicts, "other")}
               </div>
             )}
-
-            <div className="ws-whatif">
-              <WhatIfSimulatorCard
-                dossier={dossier}
-                focusSchemeId={activeFocusSchemeId}
-                schemes={bundle.schemeChecks.map((entry) => entry.scheme)}
-                lang={lang}
-                onApplyToDossier={(nextDossier) => updateDossier((d) => Object.assign(d, nextDossier))}
-              />
-            </div>
-
-            {bundle.schemeChecks.length > 1 && (
-              <details className="ws-switch-scheme">
-                <summary className="ws-switch-scheme__summary">
-                  {copy.switchScholarshipLabel} ({bundle.schemeChecks.length})
-                </summary>
-                <ul className="ws-switch-scheme__list">
-                  {bundle.schemeChecks.map((entry) => {
-                    const isCurrent = entry.scheme.id === activeFocusSchemeId;
-                    return (
-                      <li key={entry.scheme.id}>
-                        <button
-                          type="button"
-                          className="ws-req-link"
-                          onClick={() => selectFocusScheme(entry.scheme.id)}
-                          aria-current={isCurrent ? "true" : undefined}
-                        >
-                          {entry.scheme.shortName}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </details>
-            )}
           </>
         )}
 
@@ -3254,137 +3943,201 @@ export function AgentDetailView({
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.todoTitle}</h2>
-                <p className="ws-panel__lead" data-testid="planner-live-summary">
+                <p className="sr-only" data-testid="planner-live-summary">
                   {livePlannerSummary || copy.todoLead}
                 </p>
               </div>
-              <p className="ws-req-provenance" data-testid="tab-header-chips">
+              <span className="sr-only" data-testid="tab-header-chips">
                 {capabilityChipLabel}
-              </p>
+              </span>
             </div>
 
-            {todoTasks.length > 0 &&
-              (() => {
-                const ordered = (["week", "month", "deadline"] as const).flatMap((h) =>
-                  todoTasks.filter((t) => t.horizon === h),
-                );
-                const progress = todoProgress(ordered, routeState.doneStopIds);
-                return (
-                  <div className="ws-todo-progress" aria-label={copy.tasksDoneLabel(progress.done, progress.total)}>
-                    <p className="ws-todo-progress__count" aria-live="polite">
-                      <strong key={progress.done} className="ws-todo-progress__num">
-                        {progress.done}
-                      </strong>{" "}
-                      {copy.todoProgressOf(progress.total)}
-                    </p>
-                    <ol className="ws-todo-progress__track">
-                      {ordered.map((t) => {
-                        const isDone = routeState.doneStopIds.includes(t.id);
-                        return (
-                          <li key={t.id}>
-                            <button
-                              type="button"
-                              className={`ws-todo-progress__seg${isDone ? " ws-todo-progress__seg--done" : ""}${
-                                t.id === progress.nextId ? " ws-todo-progress__seg--next" : ""
-                              }`}
-                              aria-label={copy.todoJumpTo(t.title, isDone)}
-                              title={t.title}
-                              onClick={() => jumpToTask(t.id)}
-                            />
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  </div>
-                );
-              })()}
+            {openQuestionCount > 0 ? (
+              <div
+                className="ws-todo-lock-card"
+                role="region"
+                aria-label={copy.openQuestionsRow(openQuestionCount)}
+                data-testid="tab-row-list"
+              >
+                <div className="ws-todo-lock-card__icon" aria-hidden="true">
+                  <svg
+                    width={22}
+                    height={22}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.9}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="4" y="11" width="16" height="10" rx="3" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </div>
+                <h3 className="ws-todo-lock-card__title" data-testid="tab-output-row">
+                  {lang === "id"
+                    ? "Lengkapi Data Persyaratan Terlebih Dahulu"
+                    : "Complete Your Requirement Details First"}
+                </h3>
+                <p className="ws-todo-lock-card__desc">
+                  {lang === "id"
+                    ? `Masih ada ${openQuestionCount} pertanyaan persyaratan yang belum diisi di tab Cek. Lengkapi seluruh data di tab Cek terlebih dahulu untuk membuka daftar tugas persiapanmu.`
+                    : `You still have ${openQuestionCount} unanswered requirement question${
+                        openQuestionCount === 1 ? "" : "s"
+                      } in Check. Fill in all requirement details first to unlock your action plan.`}
+                </p>
+                <button
+                  type="button"
+                  className="ws-todo-jump-pill"
+                  onClick={() => handleSelectTab("inspector")}
+                >
+                  <span>{copy.openQuestionsRow(openQuestionCount)}</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {todoTasks.length > 0 &&
+                  (() => {
+                    const ordered = (["week", "month", "deadline"] as const).flatMap((h) =>
+                      todoTasks.filter((t) => t.horizon === h),
+                    );
+                    const progress = todoProgress(ordered, routeState.doneStopIds);
+                    return (
+                      <div
+                        className="ws-todo-summary-card"
+                        aria-label={copy.tasksDoneLabel(progress.done, progress.total)}
+                      >
+                        {/* the pond shows progress; the count stays for screen readers only */}
+                        <p className="sr-only" aria-live="polite">
+                          {copy.tasksDoneLabel(progress.done, progress.total)}
+                        </p>
+                        <div className="ws-todo-progress__pond">
+                          <AsciiKoiProgress
+                            done={ordered.map((t) => routeState.doneStopIds.includes(t.id))}
+                            reducedMotion={Boolean(reducedMotion)}
+                          />
+                          <ol className="ws-todo-progress__track">
+                            {ordered.map((t) => {
+                              const isDone = routeState.doneStopIds.includes(t.id);
+                              return (
+                                <li key={t.id}>
+                                  <button
+                                    type="button"
+                                    className={`ws-todo-progress__seg${isDone ? " ws-todo-progress__seg--done" : ""}${
+                                      t.id === progress.nextId ? " ws-todo-progress__seg--next" : ""
+                                    }`}
+                                    aria-label={copy.todoJumpTo(t.title, isDone)}
+                                    title={t.title}
+                                    onClick={() => jumpToTask(t.id)}
+                                  />
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
-            <div className="ws-todo" data-testid="tab-row-list">
-              {openQuestionCount > 0 && (
-                <ul className="ws-rows">
-                  <li className="ws-row ws-todo-row">
-                    <button
-                      type="button"
-                      className="ws-req-link ws-todo-row__jump"
-                      onClick={() => handleSelectTab("inspector")}
-                    >
-                      {copy.openQuestionsRow(openQuestionCount)}
-                    </button>
-                  </li>
-                </ul>
-              )}
-              {(() => {
-                const groups = (
-                  [
-                    { id: "week" as const, label: copy.horizonWeek },
-                    { id: "month" as const, label: copy.horizonMonth },
-                    { id: "deadline" as const, label: copy.horizonDeadline },
-                  ] as const
-                )
-                  .map((group) => ({
-                    ...group,
-                    tasks: todoTasks.filter((t) => t.horizon === group.id),
-                  }))
-                  .filter((group) => group.tasks.length > 0);
-                return groups.map((group) => (
-                  <section key={group.id} className="ws-todo__group" aria-label={group.label}>
-                    {groups.length > 1 && <h3 className="ws-subhead">{group.label}</h3>}
-                    <ul className="ws-rows">
-                      {group.tasks.map((task) => {
-                        const checked = routeState.doneStopIds.includes(task.id);
-                        return (
-                          <li
-                            key={task.id}
-                            id={`todo-${task.id}`}
-                            className={`ws-row ws-todo-row${checked ? " ws-todo-row--done" : ""}${
-                              flashTaskId === task.id ? " ws-todo-row--flash" : ""
-                            }${popTaskId === task.id ? " ws-todo-row--pop" : ""}`}
-                            data-swarm-id={task.swarmId}
-                            data-testid="tab-output-row"
+                <div className="ws-todo" data-testid="tab-row-list">
+                  {(() => {
+                    const groups = (
+                      [
+                        { id: "week" as const, label: copy.horizonWeek },
+                        { id: "month" as const, label: copy.horizonMonth },
+                        { id: "deadline" as const, label: copy.horizonDeadline },
+                      ] as const
+                    )
+                      .map((group) => ({
+                        ...group,
+                        tasks: todoTasks.filter((t) => t.horizon === group.id),
+                      }))
+                      .filter((group) => group.tasks.length > 0);
+                    return groups.map((group) => {
+                      const doneInGroup = group.tasks.filter((t) =>
+                        routeState.doneStopIds.includes(t.id),
+                      ).length;
+                      return (
+                        <section key={group.id} className="ws-todo__group" aria-label={group.label}>
+                          <div className="ws-todo__group-head">
+                            <h3 className="ws-subhead">{group.label}</h3>
+                            <span className="ws-todo__group-count">
+                              {doneInGroup}/{group.tasks.length}
+                            </span>
+                          </div>
+                          <motion.ul
+                            className="ws-todo-cards"
+                            variants={wsListVariants}
+                            initial="hidden"
+                            animate="show"
                           >
-                            <label className="ws-todo-row__label">
-                              <input
-                                type="checkbox"
-                                className="ws-todo-row__check"
-                                checked={checked}
-                                onChange={() => toggleTask(task.id)}
-                              />
-                              <span>
-                                <span className="ws-row__title">{task.title}</span>
-                                {task.reason && <span className="ws-row__meta">{task.reason}</span>}
-                              </span>
-                            </label>
-                            {task.leadTime && !checked && (
-                              <span className="ws-row__meta">{task.leadTime}</span>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                ));
-              })()}
-            </div>
+                            {group.tasks.map((task) => {
+                              const checked = routeState.doneStopIds.includes(task.id);
+                              return (
+                                <motion.li
+                                  key={task.id}
+                                  variants={wsItemVariants}
+                                  layout={!reducedMotion}
+                                  id={`todo-${task.id}`}
+                                  className={`ws-todo-card ws-todo-row${checked ? " ws-todo-row--done" : ""}${
+                                    flashTaskId === task.id ? " ws-todo-row--flash" : ""
+                                  }${popTaskId === task.id ? " ws-todo-row--pop" : ""}`}
+                                  data-swarm-id={task.swarmId}
+                                  data-testid="tab-output-row"
+                                >
+                                  <label className="ws-todo-row__label">
+                                    <input
+                                      type="checkbox"
+                                      className="ws-todo-row__check"
+                                      checked={checked}
+                                      onChange={() => toggleTask(task.id)}
+                                    />
+                                    <span className="ws-todo-card__body">
+                                      <span className="ws-row__title">{task.title}</span>
+                                      {task.reason && <span className="ws-row__meta">{task.reason}</span>}
+                                    </span>
+                                  </label>
+                                  {task.leadTime && (
+                                    <span
+                                      className={`ws-todo-card__badge${checked ? " ws-todo-card__badge--done" : ""}`}
+                                    >
+                                      {task.leadTime}
+                                    </span>
+                                  )}
+                                </motion.li>
+                              );
+                            })}
+                          </motion.ul>
+                        </section>
+                      );
+                    });
+                  })()}
+                </div>
+              </>
+            )}
           </>
         )}
 
-        {/* TAB 3: TIMELINE (Visual Phased Milestone Spine) */}
+        {/* TAB 3: TIMELINE (Interactive Horizon Arc Dial Timeline) */}
         {activeTab === "telegraphist" && (
           <>
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.timelineTitle}</h2>
-                <p className="ws-panel__lead" data-testid="telegraphist-live-summary">
+                <p className="sr-only" data-testid="telegraphist-live-summary">
                   {liveTelegraphistSummary ||
                     (focusCycle?.statusOverride === "open" ? copy.confirmedNotice : copy.timelineLead)}
                 </p>
               </div>
-              <p className="ws-req-provenance" data-testid="tab-header-chips">
+              <span className="sr-only" data-testid="tab-header-chips">
                 {capabilityChipLabel}
-              </p>
+              </span>
             </div>
 
             {(() => {
+              const total = timelineMilestones.length;
+              if (total === 0) return null;
+              const focusIdx = Math.min(total - 1, Math.max(0, selectedTimelineIdx));
               const activeStep = timelineActiveStep(
                 timelineMilestones.map((m) => ({
                   endDate: m.endDate,
@@ -3392,47 +4145,268 @@ export function AgentDetailView({
                 })),
                 DEFAULT_TODAY,
               );
+              const focusMilestone = timelineMilestones[focusIdx];
+              const focusCanTick = isUserActionMilestone(focusMilestone.basis);
+
+              // Quadratic Bezier arc geometry: B(t) with P0=(48,148), P1=(380,28), P2=(712,148)
+              // At t=0.5 (apex): X=380 (50%), Y=88
+              const arcPoint = (t: number) => {
+                const u = 1 - t;
+                const x = u * u * 48 + 2 * u * t * 380 + t * t * 712;
+                const y = u * u * 148 + 2 * u * t * 28 + t * t * 148;
+                return {
+                  x,
+                  y,
+                  xPct: (x / 760) * 100,
+                  yPct: (y / 184) * 100,
+                };
+              };
+
+              const progressRatio =
+                total > 1
+                  ? Math.min(1, Math.max(0, Math.max(activeStep - 1, focusIdx) / (total - 1)))
+                  : 1;
+
               return (
-                <Timeline
-                  key={`${activeFocusSchemeId}-${activeStep}`}
-                  defaultValue={activeStep}
-                  orientation="horizontal"
+                <div
+                  className="ws-arc-tl"
+                  data-slot="timeline"
                   data-testid="tab-row-list"
+                  tabIndex={0}
+                  role="region"
+                  aria-label={copy.timelineTitle}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      selectTimelineMilestone(focusIdx - 1);
+                    } else if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      selectTimelineMilestone(focusIdx + 1);
+                    }
+                  }}
                 >
-                  {timelineMilestones.map((m, idx) => {
-                    const isDone = routeState.doneStopIds.includes(m.id);
-                    const canTick = isUserActionMilestone(m.basis);
-                    return (
-                      <TimelineItem
-                        key={m.id}
-                        step={idx + 1}
-                        data-swarm-id={`row-timeline-${m.id}`}
-                        data-testid="tab-output-row"
+                  {/* Interactive Swipeable Curved Horizon Arc with Side Chevron Arrows */}
+                  <div className="ws-arc-tl__stage-wrap">
+                    <button
+                      type="button"
+                      className="ws-arc-tl__side-arrow ws-arc-tl__side-arrow--left"
+                      disabled={focusIdx === 0}
+                      aria-label={lang === "id" ? "Tahap sebelumnya" : "Previous stage"}
+                      onClick={() => selectTimelineMilestone(focusIdx - 1)}
+                    >
+                      <svg
+                        width={18}
+                        height={18}
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
                       >
-                        <TimelineHeader>
-                          <TimelineSeparator />
-                          <TimelineDate dateTime={m.endDate}>{m.anchor}</TimelineDate>
-                          <TimelineTitle>{m.title}</TimelineTitle>
-                          <TimelineIndicator />
-                        </TimelineHeader>
-                        <TimelineContent>
-                          {m.detail}
-                          {canTick && (
-                            <label className="ws-tl-row__tick">
-                              <input
-                                type="checkbox"
-                                className="ws-todo-row__check"
-                                checked={isDone}
-                                onChange={() => toggleDoneStop(m.id)}
-                              />
-                              <span>{isDone ? copy.markedDone : copy.markDone}</span>
-                            </label>
-                          )}
-                        </TimelineContent>
-                      </TimelineItem>
-                    );
-                  })}
-                </Timeline>
+                        <path d="M12.5 4.5 7 10l5.5 5.5" />
+                      </svg>
+                    </button>
+
+                    <motion.div
+                      className="ws-arc-tl__stage"
+                      drag="x"
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={0.14}
+                      onDragEnd={(_, info) => {
+                        if (info.offset.x < -36 || info.velocity.x < -260) {
+                          selectTimelineMilestone(focusIdx + 1);
+                        } else if (info.offset.x > 36 || info.velocity.x > 260) {
+                          selectTimelineMilestone(focusIdx - 1);
+                        }
+                      }}
+                    >
+                      <AsciiArcSea
+                        arc={TIMELINE_ARC}
+                        viewWidth={760}
+                        viewHeight={184}
+                        progress={progressRatio}
+                        shipT={0.5}
+                        sailKey={focusIdx}
+                        sailDirection={timelineSlideDir}
+                        reducedMotion={Boolean(reducedMotion)}
+                      />
+                      <svg
+                        className="ws-arc-tl__svg"
+                        viewBox="0 0 760 184"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                      >
+                      </svg>
+
+                      <div className="ws-arc-tl__nodes">
+                        {timelineMilestones.map((m, idx) => {
+                          const delta = idx - focusIdx;
+                          const t = Math.max(0.03, Math.min(0.97, 0.5 + delta * 0.2));
+                          const pt = arcPoint(t);
+                          const isFocused = idx === focusIdx;
+                          const isDone =
+                            routeState.doneStopIds.includes(m.id) ||
+                            (m.endDate !== undefined && m.endDate < DEFAULT_TODAY) ||
+                            idx + 1 <= activeStep;
+                          const dist = Math.abs(delta);
+                          const scale = isFocused ? 1 : dist === 1 ? 0.88 : 0.76;
+                          const opacity = dist > 2 ? 0 : isFocused ? 1 : dist === 1 ? 0.78 : 0.48;
+
+                          return (
+                            <motion.button
+                              key={m.id}
+                              type="button"
+                              data-slot="timeline-item"
+                              data-completed={isDone || undefined}
+                              data-active={isFocused || undefined}
+                              data-swarm-id={`row-timeline-${m.id}`}
+                              data-testid="tab-output-row"
+                              aria-current={isFocused ? "step" : undefined}
+                              className={`ws-arc-node${isFocused ? " ws-arc-node--active" : ""}${
+                                isDone ? " ws-arc-node--done" : ""
+                              }`}
+                              initial={false}
+                              style={{ x: "-50%", y: "-100%" }}
+                              animate={{
+                                left: `${pt.xPct}%`,
+                                top: `${pt.yPct}%`,
+                                scale,
+                                opacity,
+                              }}
+                              transition={
+                                reducedMotion
+                                  ? { duration: 0 }
+                                  : { type: "spring", stiffness: 320, damping: 30, mass: 0.85 }
+                              }
+                              onClick={() => selectTimelineMilestone(idx)}
+                            >
+                              <span className="ws-arc-node__anchor">{m.anchor}</span>
+                              <span className="ws-arc-node__sub">
+                                {lang === "id" ? `Tahap ${idx + 1}` : `Step ${idx + 1}`}
+                              </span>
+                              <span className="ws-arc-node__dot" aria-hidden="true" />
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+
+                    <button
+                      type="button"
+                      className="ws-arc-tl__side-arrow ws-arc-tl__side-arrow--right"
+                      disabled={focusIdx === total - 1}
+                      aria-label={lang === "id" ? "Tahap berikutnya" : "Next stage"}
+                      onClick={() => selectTimelineMilestone(focusIdx + 1)}
+                    >
+                      <svg
+                        width={18}
+                        height={18}
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M7.5 4.5 13 10l-5.5 5.5" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {/* Center Active Milestone Spotlight Below the Apex */}
+                  <div className="ws-arc-tl__spotlight-wrap">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={focusMilestone.id}
+                        className="ws-arc-tl__spotlight"
+                        initial={
+                          reducedMotion
+                            ? false
+                            : { opacity: 0, x: timelineSlideDir * 28, y: 4 }
+                        }
+                        animate={{ opacity: 1, x: 0, y: 0 }}
+                        exit={
+                          reducedMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, x: timelineSlideDir * -28, y: 4 }
+                        }
+                        transition={
+                          reducedMotion
+                            ? { duration: 0 }
+                            : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+                        }
+                      >
+                        <h3 className="ws-arc-tl__spot-title">{focusMilestone.title}</h3>
+                        {focusMilestone.facts && focusMilestone.facts.length > 0 ? (
+                          <dl className="ws-arc-facts">
+                            {focusMilestone.facts.map((f) => (
+                              <div key={f.label} className="ws-arc-fact">
+                                <dt>{f.label}</dt>
+                                <dd>
+                                  <span className="ws-arc-fact__value">{f.value}</span>
+                                  {f.time && <span className="ws-arc-fact__time">{f.time}</span>}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        ) : (
+                          focusMilestone.detail && (
+                            <p className="ws-arc-tl__spot-detail">{focusMilestone.detail}</p>
+                          )
+                        )}
+                        {focusCanTick && (
+                          <label
+                            className={`ws-tl-pill-tick${
+                              routeState.doneStopIds.includes(focusMilestone.id)
+                                ? " ws-tl-pill-tick--done"
+                                : ""
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              className="ws-tl-pill-tick__input"
+                              checked={routeState.doneStopIds.includes(focusMilestone.id)}
+                              onChange={() => toggleDoneStop(focusMilestone.id)}
+                            />
+                            <span className="ws-tl-pill-tick__dot" aria-hidden="true" />
+                            <span>
+                              {routeState.doneStopIds.includes(focusMilestone.id)
+                                ? copy.markedDone
+                                : copy.markDone}
+                            </span>
+                          </label>
+                        )}
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Quick Step Dots Indicator */}
+                  <div className="ws-arc-tl__dots" role="tablist" aria-label={copy.timelineTitle}>
+                    {timelineMilestones.map((m, idx) => {
+                      const isFocused = idx === focusIdx;
+                      const isDone =
+                        routeState.doneStopIds.includes(m.id) ||
+                        (m.endDate !== undefined && m.endDate < DEFAULT_TODAY) ||
+                        idx + 1 <= activeStep;
+                      return (
+                        <button
+                          key={`dot-${m.id}`}
+                          type="button"
+                          role="tab"
+                          aria-selected={isFocused}
+                          aria-label={`${m.anchor}: ${m.title}`}
+                          className={`ws-arc-tl__dot-btn${
+                            isFocused ? " ws-arc-tl__dot-btn--active" : ""
+                          }${isDone ? " ws-arc-tl__dot-btn--done" : ""}`}
+                          onClick={() => selectTimelineMilestone(idx)}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })()}
 
@@ -3450,43 +4424,63 @@ export function AgentDetailView({
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.costsTitle}</h2>
-                <p className="ws-panel__lead" data-testid="cartographer-live-summary">
+                <p className="sr-only" data-testid="cartographer-live-summary">
                   {fundingLedger.summary}
                 </p>
               </div>
-              <p className="ws-req-provenance" data-testid="tab-header-chips">
+              <span className="sr-only" data-testid="tab-header-chips">
                 {capabilityChipLabel}
-              </p>
+              </span>
             </div>
 
             <div className="ws-cost-cols" data-testid="tab-row-list">
               <section className="ws-cost-col" aria-label={copy.coveredColTitle}>
                 <h3 className="ws-subhead">{copy.coveredColTitle}</h3>
-                <ul className="ws-rows">
+                <motion.ul
+                  className="ws-rows"
+                  variants={wsListVariants}
+                  initial="hidden"
+                  animate="show"
+                >
                   {fundingLedger.covered.map((item) => (
-                    <li key={item.name} className="ws-row ws-cost-row" data-testid="tab-output-row">
+                    <motion.li
+                      key={item.name}
+                      variants={wsItemVariants}
+                      className="ws-row ws-cost-row"
+                      data-testid="tab-output-row"
+                    >
                       <div>
                         <p className="ws-row__title">{item.name}</p>
                         {item.note && <p className="ws-row__meta">{item.note}</p>}
                       </div>
                       <span className="ws-cost-row__figure">{item.figure}</span>
-                    </li>
+                    </motion.li>
                   ))}
-                </ul>
+                </motion.ul>
               </section>
               <section className="ws-cost-col" aria-label={copy.oopColTitle}>
                 <h3 className="ws-subhead">{copy.oopColTitle}</h3>
-                <ul className="ws-rows">
+                <motion.ul
+                  className="ws-rows"
+                  variants={wsListVariants}
+                  initial="hidden"
+                  animate="show"
+                >
                   {fundingLedger.outOfPocket.map((item) => (
-                    <li key={item.name} className="ws-row ws-cost-row" data-testid="tab-output-row">
+                    <motion.li
+                      key={item.name}
+                      variants={wsItemVariants}
+                      className="ws-row ws-cost-row"
+                      data-testid="tab-output-row"
+                    >
                       <div>
                         <p className="ws-row__title">{item.name}</p>
                         {item.note && <p className="ws-row__meta">{item.note}</p>}
                       </div>
                       <span className="ws-cost-row__figure">{item.figure}</span>
-                    </li>
+                    </motion.li>
                   ))}
-                </ul>
+                </motion.ul>
               </section>
             </div>
 
@@ -3542,18 +4536,18 @@ export function AgentDetailView({
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.docsTitle}</h2>
-                <p className="ws-panel__lead" data-testid="examiner-live-summary">
+                <p className="sr-only" data-testid="examiner-live-summary">
                   {liveExaminerSummary || copy.docsLead}
                 </p>
               </div>
-              <p className="ws-req-provenance" data-testid="tab-header-chips">
+              <span className="sr-only" data-testid="tab-header-chips">
                 {copy.docsReadyCount(readyDocsCount, documentKit.length)} · {capabilityChipLabel}
-              </p>
+              </span>
             </div>
 
             <div className={`ws-cv-audit${(liveExaminerStrengths.length > 0 || bundle.examiner.wordCount > 0) ? "" : " ws-cv-audit--single"}`}>
               {(liveExaminerStrengths.length > 0 || bundle.examiner.wordCount > 0) && (
-              <div>
+              <div className="ws-cv-audit__card">
                 <h3 className="ws-section-label">{copy.cvStrengthsHeading}</h3>
                 {liveExaminerStrengths.length > 0 ? (
                   <ul className="ws-cv-audit__ul">
@@ -3563,19 +4557,17 @@ export function AgentDetailView({
                   </ul>
                 ) : (
                   <p className="ws-ledger-row__note" style={{ margin: 0 }}>
-                    {bundle.examiner.wordCount > 0
-                      ? copy.docCountsLine(
-                          bundle.examiner.pageCount,
-                          bundle.examiner.wordCount,
-                          bundle.examiner.refereeCount,
-                        )
-                      : copy.cvLocalPrivacyNote}
+                    {copy.docCountsLine(
+                      bundle.examiner.pageCount,
+                      bundle.examiner.wordCount,
+                      bundle.examiner.refereeCount,
+                    )}
                   </p>
                 )}
               </div>
               )}
 
-              <div>
+              <div className="ws-cv-audit__card">
                 <h3 className="ws-section-label">{copy.cvImprovementsHeading}</h3>
                 {liveExaminerImprovements.length > 0 ? (
                   <ul className="ws-cv-audit__ul">
@@ -3600,52 +4592,90 @@ export function AgentDetailView({
               </div>
             </div>
 
-            {!(liveExaminerStrengths.length > 0 || bundle.examiner.wordCount > 0) && <p className="ws-note">{copy.cvLocalPrivacyNote}</p>}
+            <p className="ws-doc-required-legend">
+              <span className="ws-doc-required-legend__mark" aria-hidden="true">
+                <span className="ws-doc-required-legend__paren">(</span>
+                <span className="ws-doc-required-star">*</span>
+                <span className="ws-doc-required-legend__paren">)</span>
+              </span>
+              <span>
+                {lang === "id"
+                  ? "Menandakan dokumen wajib untuk pendaftaran beasiswa ini."
+                  : "Indicates a required document for this scholarship application."}
+              </span>
+            </p>
 
-            <p className="ws-note">{copy.docScanTip}</p>
-
-            <ul className="ws-rows ws-doc-rows" data-testid="tab-row-list">
+            <motion.ul
+              className="ws-doc-cards"
+              data-testid="tab-row-list"
+              variants={wsListVariants}
+              initial="hidden"
+              animate="show"
+            >
               {documentKit.map((doc) => {
                 const choice: DocChoice = docChoiceFromDossier(dossier.documentsReady?.[doc.key]);
-                const selectId = `doc-state-${doc.key}`;
                 return (
-                  <li
+                  <motion.li
                     key={doc.key}
-                    className="ws-row ws-doc-row"
+                    variants={wsItemVariants}
+                    className="ws-doc-item-card"
                     data-swarm-id={`row-doc-${doc.key}`}
                     data-testid="tab-output-row"
                   >
-                    <div>
-                      <label className="ws-row__title" htmlFor={selectId}>
-                        {doc.title}
-                        <span className="ws-doc-row__req">
-                          {" "}
-                          {doc.required ? copy.docRequired : copy.docConditional}
-                        </span>
-                      </label>
-                      {doc.tip && <p className="ws-row__meta">{doc.tip}</p>}
+                    <div className="ws-doc-item-card__top">
+                      <div className="ws-doc-item-card__info">
+                        <div className="ws-doc-item-card__title-row">
+                          <span className="ws-row__title">
+                            {doc.title}
+                            {doc.required && (
+                              <span
+                                className="ws-doc-required-star"
+                                title={copy.docRequired}
+                                aria-label={copy.docRequired}
+                              >
+                                *
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        {doc.tip && <p className="ws-row__meta">{doc.tip}</p>}
+                      </div>
+
+                      <div
+                        className="ws-doc-seg-group"
+                        role="group"
+                        aria-label={doc.title}
+                      >
+                        {(
+                          [
+                            { id: "ready" as const, label: copy.docReadyOption },
+                            { id: "unsure" as const, label: copy.docUnsureOption },
+                            { id: "not_yet" as const, label: copy.docNotYetOption },
+                          ] as const
+                        ).map((opt) => {
+                          const active = choice === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              aria-pressed={active}
+                              className={`ws-doc-seg-btn${active ? ` ws-doc-seg-btn--${opt.id}` : ""}`}
+                              onClick={() =>
+                                updateDossier((d) => {
+                                  d.documentsReady = {
+                                    ...d.documentsReady,
+                                    [doc.key]: dossierValueFromDocChoice(opt.id),
+                                  };
+                                })
+                              }
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <select
-                      id={selectId}
-                      className="ws-req-input ws-doc-row__state"
-                      value={choice === "unset" ? "" : choice}
-                      onChange={(e) => {
-                        const next = e.target.value as Exclude<DocChoice, "unset">;
-                        updateDossier((d) => {
-                          d.documentsReady = {
-                            ...d.documentsReady,
-                            [doc.key]: dossierValueFromDocChoice(next),
-                          };
-                        });
-                      }}
-                    >
-                      <option value="" disabled>
-                        {copy.chooseOption}
-                      </option>
-                      <option value="ready">{copy.docReadyOption}</option>
-                      <option value="not_yet">{copy.docNotYetOption}</option>
-                      <option value="unsure">{copy.docUnsureOption}</option>
-                    </select>
+
                     <div className="ws-doc-row__review">
                       <DocumentReviewWorkbench
                         planKey={planSnapshot?.id || savedPlanId || activeFocusSchemeId}
@@ -3665,10 +4695,10 @@ export function AgentDetailView({
                         }
                       />
                     </div>
-                  </li>
+                  </motion.li>
                 );
               })}
-            </ul>
+            </motion.ul>
 
             <div className="ws-outreach-box">
               <div className="ws-outreach-box__head">
@@ -3677,7 +4707,7 @@ export function AgentDetailView({
                 </h3>
                 <button
                   type="button"
-                  className="ws-req-link"
+                  className="ws-todo-jump-pill"
                   onClick={() => void handleCopyOutreach()}
                   data-testid="copy-outreach-btn"
                 >
@@ -3695,153 +4725,91 @@ export function AgentDetailView({
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.communityTitle}</h2>
-                <p className="ws-panel__lead">{copy.communityLead}</p>
               </div>
-              <p className="ws-req-provenance" data-testid="tab-header-chips">
+              <span className="sr-only" data-testid="tab-header-chips">
                 {capabilityChipLabel}
-              </p>
+              </span>
             </div>
 
-            {officialChannels.length > 0 && (
-              <div>
-                <h3 className="ws-subhead">{copy.channelsHeading}</h3>
-                <ul className="ws-rows" data-testid="consul-official-channels">
-                  {officialChannels.map((channel) => (
-                    <li key={channel.url} className="ws-row ws-channel-row">
-                      <div>
+            <motion.div
+              className="ws-comm-sections"
+              variants={wsListVariants}
+              initial="hidden"
+              animate="show"
+            >
+              {officialChannels.length > 0 && (
+                <motion.section variants={wsItemVariants} className="ws-comm-card">
+                  <div className="ws-comm-card__head">
+                    <h3 className="ws-subhead">{copy.channelsHeading}</h3>
+                  </div>
+                  <ul className="ws-channels-grid" data-testid="consul-official-channels">
+                    {officialChannels.map((channel) => (
+                      <li key={channel.url} style={{ listStyle: "none" }}>
                         <a
                           href={channel.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="ws-req-link ws-channel-row__link"
+                          className="ws-channel-card"
                         >
-                          {channel.title}
-                          <span className="sr-only"> {copy.newTabHint}</span>
+                          <div className="ws-channel-card__top">
+                            <span className="ws-channel-card__title">
+                              {channel.title}
+                              <span className="sr-only"> {copy.newTabHint}</span>
+                            </span>
+                            <span className="ws-channel-card__domain">{channel.domain}</span>
+                          </div>
+                          <p className="ws-channel-card__note" style={{ margin: 0 }}>
+                            {channel.note}
+                          </p>
                         </a>
-                        <p className="ws-row__meta">
-                          {copy.officialDomainLabel(channel.domain)}. {channel.note}
-                        </p>
-                      </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="ws-scam-warning" role="note" style={{ margin: 0 }}>
+                    {lang === "id"
+                      ? copy.scamDefaultWarning
+                      : focusScheme?.scamNote || copy.scamDefaultWarning}
+                  </p>
+                </motion.section>
+              )}
+
+              <motion.section variants={wsItemVariants} className="ws-comm-card">
+                <div className="ws-comm-card__head">
+                  <h3 className="ws-subhead">{copy.pitfallsHeading}</h3>
+                </div>
+                <ul className="ws-pitfall-list" data-testid="tab-row-list">
+                  {pitfalls.map((p) => (
+                    <li key={p.title} className="ws-pitfall-card" data-testid="tab-output-row">
+                      <span className="ws-pitfall-card__title">{p.title}</span>
+                      <p className="ws-pitfall-card__detail">{p.detail}</p>
                     </li>
                   ))}
                 </ul>
-              </div>
-            )}
+              </motion.section>
 
-            <p className="ws-note" role="note">
-              {lang === "id"
-                ? copy.scamDefaultWarning
-                : focusScheme?.scamNote || copy.scamDefaultWarning}
-            </p>
-
-            <div>
-              <h3 className="ws-subhead">{copy.pitfallsHeading}</h3>
-              <ul className="ws-rows" data-testid="tab-row-list">
-                {pitfalls.map((p) => (
-                  <li key={p.title} className="ws-row ws-channel-row" data-testid="tab-output-row">
-                    <div>
-                      <p className="ws-row__title">{p.title}</p>
-                      <p className="ws-row__meta">{p.detail}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div data-testid="consul-live-briefing">
-              <h3 className="ws-subhead">{copy.consulNotesHeading}</h3>
-              <ul className="ws-rows">
-                {consulNotes.map((note, idx) => (
-                  <li key={`consul-note-${idx}`} className="ws-row ws-channel-row">
-                    <p className="ws-row__meta">{note}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
+              <motion.section
+                variants={wsItemVariants}
+                className="ws-comm-card"
+                data-testid="consul-live-briefing"
+              >
+                <div className="ws-comm-card__head">
+                  <h3 className="ws-subhead">{copy.consulNotesHeading}</h3>
+                </div>
+                <ul className="ws-consul-notes-list">
+                  {consulNotes.map((note, idx) => (
+                    <li key={`consul-note-${idx}`} className="ws-consul-note-item">
+                      <p className="ws-row__meta" style={{ margin: 0, color: "#DCE6F2" }}>
+                        {note}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </motion.section>
+            </motion.div>
           </>
         )}
+        </motion.div>
       </section>
-
-      <footer className="ws-pagefoot">
-        {mode === "office" ? (
-          <Link
-            href="/start"
-            transitionTypes={["nav-back"]}
-            className="btn btn--secondary ws-pagefoot__btn"
-            data-testid="summary-back-to-start"
-          >
-            {copy.backToStart}
-          </Link>
-        ) : (
-          <Link href="/plans" className="btn btn--secondary ws-pagefoot__btn">
-            {copy.backToPond}
-          </Link>
-        )}
-
-        {mode === "office" && (
-          <button
-            type="button"
-            className="btn btn--primary ws-pagefoot__btn ws-pagefoot__save"
-            onClick={handleSavePlan}
-            data-testid="save-plan-button"
-          >
-            {savedPlanId ? copy.saved : copy.savePlan}
-          </button>
-        )}
-        {mode === "plan" && (
-          <button
-            type="button"
-            className="btn btn--secondary ws-pagefoot__btn"
-            onClick={() => setConfirmDeleteOpen(true)}
-            data-testid="delete-plan-trigger"
-          >
-            {copy.deletePlan}
-          </button>
-        )}
-      </footer>
-
-      {/* Save Plan Limit Error & Confirmation Toast */}
-      {saveLimitReached && (
-        <p
-          role="alert"
-          style={{ margin: 0, fontWeight: 600 }}
-          data-testid="save-plan-limit-alert"
-        >
-          {copy.saveLimitError}
-        </p>
-      )}
-
-      {saveToastVisible && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="ws-panel"
-          style={{
-            padding: "14px 18px",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-          data-testid="save-plan-toast"
-        >
-          <span>{copy.planSavedToast}</span>
-          <div className="pc-button-row">
-            <Link href="/plans" className="btn btn--quiet">
-              {copy.viewPlans}
-            </Link>
-            <button
-              type="button"
-              className="btn btn--quiet"
-              onClick={handleUndoSavePlan}
-              data-testid="save-plan-undo"
-            >
-              {copy.undo}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Explain Drawer (Accessible rule explanation dialog) */}
       {explainTarget && (
@@ -3890,6 +4858,7 @@ export function AgentDetailView({
           </p>
         </aside>
       )}
+      </div>
 
       {/* Flying Chatbot + Sorting Crew Overlay */}
       <FlyingChatbot

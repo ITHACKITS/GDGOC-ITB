@@ -60,6 +60,55 @@ describe("Deterministic Planner (Packing list)", () => {
     const list = buildPackingList(check, lpdp, rules, allGood);
     expect(list.items).toEqual([]);
   });
+
+  it("derives contextual To-Do guidance for low test scores, no test taken yet, and missing documents without leaving DEPENDS_ON_SCORE unknown", () => {
+    const lpdp = getSchemeById("lpdp-share")!;
+    const rules = getRulesForScheme("lpdp-share");
+
+    // Case A: student took IELTS and scored 4.5 (below 6.0 minimum)
+    const lowScoreDossier: Dossier = {
+      ...DEMO_DOSSIER_D1,
+      tests: [{ test: "IELTS", score: "4.5", scale: "0-9", takenOn: "2025-05-01" }],
+      documentsReady: {
+        ktp: true,
+        diploma_or_skl: true,
+        transcript: false,
+        commitment_essay: false,
+      },
+      commitments: { lpdp_return_and_serve: true },
+    };
+    const lowCheck = runCheck("lpdp-share", lowScoreDossier, { asOfDate: AS_OF });
+    // Neither score nor validity rule stays "unknown" when a low score is entered
+    expect(lowCheck.verdicts.filter((v) => v.status === "unknown")).toEqual([]);
+
+    const lowPacking = buildPackingList(lowCheck, lpdp, rules, lowScoreDossier);
+    const testItem = lowPacking.items.find((i) => i.ruleId === "lpdp-test-accepted-min-umum")!;
+    expect(testItem).toBeDefined();
+    expect(testItem.suggestedHorizon).toBe("week");
+    expect(testItem.contextTitle?.en).toContain("4.5");
+    expect(testItem.contextTitle?.en).toContain("6.0");
+    expect(testItem.contextTitle?.id).toContain("4.5");
+    // Validity rule (DEPENDS_ON_SCORE) does not emit a duplicate language test action
+    expect(lowPacking.items.find((i) => i.ruleId === "lpdp-test-valid")).toBeUndefined();
+
+    const docItem = lowPacking.items.find((i) => i.ruleId === "lpdp-documents-core")!;
+    expect(docItem).toBeDefined();
+    expect(docItem.suggestedHorizon).toBe("month");
+    expect(docItem.contextTitle?.en).toContain("Prepare missing required documents:");
+
+    // Case B: student has not taken a language test yet (noEnglishTestYet: true)
+    const noTestDossier: Dossier = {
+      ...lowScoreDossier,
+      tests: [],
+      flags: { ...lowScoreDossier.flags, noEnglishTestYet: true },
+    };
+    const noTestCheck = runCheck("lpdp-share", noTestDossier, { asOfDate: AS_OF });
+    expect(noTestCheck.verdicts.filter((v) => v.status === "unknown")).toEqual([]);
+    const noTestPacking = buildPackingList(noTestCheck, lpdp, rules, noTestDossier);
+    const prepItem = noTestPacking.items.find((i) => i.ruleId === "lpdp-test-accepted-min-umum")!;
+    expect(prepItem.contextTitle?.en).toContain("Prepare for and take an accepted language test");
+    expect(prepItem.contextTitle?.id).toContain("Pelajari materi dan ikuti tes bahasa resmi");
+  });
 });
 
 describe("Deterministic Telegraphist (Postal route)", () => {

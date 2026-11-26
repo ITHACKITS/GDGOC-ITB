@@ -173,3 +173,30 @@ export function todoProgress(
   const next = tasks.find((t) => !doneSet.has(t.id));
   return { done, total: tasks.length, remaining: tasks.length - done, nextId: next ? next.id : null };
 }
+
+const ZONE_NAMES: Readonly<Record<string, string>> = {
+  "Asia/Jakarta": "WIB",
+  "Asia/Pontianak": "WIB",
+  "Asia/Makassar": "WITA",
+  "Asia/Jayapura": "WIT",
+  UTC: "UTC",
+  "Etc/UTC": "UTC",
+};
+
+/**
+ * "2026-07-31T23:59:00+07:00" + "Asia/Jakarta" -> "23:59 WIB". The clock time is read as written
+ * (the dataset stores it in the scheme's own offset). Midnight and date-only values have no time.
+ */
+export function clockTimeLabel(iso: string, timezone: string): string | null {
+  const m = /T(\d{2}):(\d{2})/.exec(iso);
+  if (!m) return null;
+  if (m[1] === "00" && m[2] === "00") return null;
+  return `${m[1]}:${m[2]} ${ZONE_NAMES[timezone] ?? timezone}`;
+}
+
+/** "Online registration (23:59 WIB)" -> { title: "Online registration", time: "23:59 WIB" }. */
+export function splitTitleTime(label: string): { title: string; time: string | null } {
+  const m = /\s*\((\d{1,2}:\d{2}\s*[A-Z]{2,5})\)\s*$/.exec(label);
+  if (!m) return { title: label, time: null };
+  return { title: label.slice(0, m.index).trim(), time: m[1].replace(/\s+/, " ") };
+}
