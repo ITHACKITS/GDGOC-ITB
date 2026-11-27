@@ -31,32 +31,32 @@ interface CurtainPalette {
  */
 const CURTAIN_PALETTES: Readonly<Record<TimeOfDayTheme, CurtainPalette>> = {
   morning: {
-    baseTile: [10, 29, 41],
-    altTile: [16, 44, 62],
-    mutedGlyph: [62, 122, 138],
-    ringHighlight: [198, 228, 214],
-    edgeSparkle: [255, 212, 128],
+    baseTile: [13, 29, 30],
+    altTile: [23, 49, 50],
+    mutedGlyph: [146, 158, 112],
+    ringHighlight: [255, 232, 181],
+    edgeSparkle: [250, 216, 101],
   },
   afternoon: {
-    baseTile: [10, 28, 60],
-    altTile: [16, 44, 88],
-    mutedGlyph: [60, 122, 184],
-    ringHighlight: [216, 244, 255],
-    edgeSparkle: [132, 220, 255],
+    baseTile: [8, 24, 44],
+    altTile: [19, 48, 84],
+    mutedGlyph: [74, 148, 204],
+    ringHighlight: [184, 240, 255],
+    edgeSparkle: [124, 224, 255],
   },
   evening: {
-    baseTile: [22, 16, 46],
-    altTile: [36, 24, 68],
-    mutedGlyph: [118, 86, 152],
-    ringHighlight: [248, 162, 128],
-    edgeSparkle: [255, 204, 132],
+    baseTile: [20, 14, 36],
+    altTile: [33, 24, 56],
+    mutedGlyph: [184, 96, 158],
+    ringHighlight: [255, 181, 223],
+    edgeSparkle: [255, 123, 194],
   },
   night: {
-    baseTile: [7, 13, 34],
-    altTile: [12, 22, 54],
-    mutedGlyph: [58, 102, 164],
-    ringHighlight: [224, 242, 255],
-    edgeSparkle: [148, 222, 255],
+    baseTile: [7, 17, 31],
+    altTile: [19, 38, 66],
+    mutedGlyph: [78, 122, 184],
+    ringHighlight: [198, 224, 245],
+    edgeSparkle: [154, 200, 248],
   },
 };
 
@@ -82,7 +82,7 @@ function getOrBuildTransitionAtlas(
   palette: CurtainPalette,
   dpr: number,
 ): HTMLCanvasElement {
-  const key = `${theme}:${dpr}`;
+  const key = `${theme}:${dpr}:v2`;
   const existing = cachedTransitionAtlases.get(key);
   if (existing) return existing;
 

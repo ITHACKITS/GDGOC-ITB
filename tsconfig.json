@@ -46,6 +46,7 @@
       "@/lib/antarctic-sea-mask": ["./frontend/lib/antarctic-sea-mask"],
       "@/lib/world-coastlines": ["./frontend/lib/world-coastlines"],
       "@/lib/cursor-swarm": ["./frontend/lib/cursor-swarm"],
+      "@/lib/voyage-audio": ["./frontend/lib/voyage-audio"],
       "@/lib/data": ["./backend/src/data"],
       "@/lib/data/*": ["./backend/src/data/*"],
       "@/lib/engine": ["./backend/src/engine"],

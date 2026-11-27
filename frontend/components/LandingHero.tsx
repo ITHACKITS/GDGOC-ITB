@@ -258,13 +258,53 @@ export function LandingHero({ startCta }: LandingHeroProps) {
             diveTrackRef={diveTrackRef}
           />
 
-          {/* Layer 2 (z-index: 10): Sinking Hero Stage positioned behind Foreground 3D ship/foliage for 3D parallax depth */}
+          {/* Layer 2 (z-index: 10 for title/logo behind ship; z-index: 14 for Start CTA in front of ship) */}
           <section className="pc-meadow-hero" aria-labelledby="landing-heading">
             <div className="pc-meadow-hero__stage" ref={heroStageRef}>
               <OverseasCompassLogo
                 className="pc-meadow-hero__logo"
                 testId="landing-overseas-logo"
               />
+              {/* Soap-bubble rim for the title. The glyph shape is made solid first (so overlapping
+                  letter contours never draw lines inside the letters), then: a thin, softly blurred
+                  white rim just outside, a faint glow just inside (the bubble's thickness), and a
+                  pink / cyan fringe nudged to either side like the rainbow edge of a bubble. */}
+              <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: "absolute" }}>
+                <defs>
+                  <filter id="pc-bubble-outline" x="-8%" y="-20%" width="116%" height="140%">
+                    <feComponentTransfer in="SourceAlpha" result="solid">
+                      <feFuncA type="linear" slope="40" intercept="0" />
+                    </feComponentTransfer>
+
+                    <feMorphology in="solid" operator="dilate" radius="1.75" result="grown" />
+                    <feComposite in="grown" in2="solid" operator="out" result="ring" />
+                    <feGaussianBlur in="ring" stdDeviation="0.45" result="ringSoft" />
+                    <feFlood floodColor="#FFFFFF" floodOpacity="0.98" />
+                    <feComposite in2="ringSoft" operator="in" result="rim" />
+
+                    <feOffset in="ringSoft" dx="1.15" dy="1.15" result="ringCyan" />
+                    <feFlood floodColor="#7CE0FF" floodOpacity="0.68" />
+                    <feComposite in2="ringCyan" operator="in" result="fringeCyan" />
+                    <feOffset in="ringSoft" dx="-1.15" dy="-1.15" result="ringPink" />
+                    <feFlood floodColor="#FF7BC2" floodOpacity="0.68" />
+                    <feComposite in2="ringPink" operator="in" result="fringePink" />
+
+                    <feMorphology in="solid" operator="erode" radius="2.2" result="core" />
+                    <feComposite in="solid" in2="core" operator="out" result="inner" />
+                    <feGaussianBlur in="inner" stdDeviation="1.05" result="innerSoft" />
+                    <feFlood floodColor="#FFFFFF" floodOpacity="0.58" />
+                    <feComposite in2="innerSoft" operator="in" result="innerGlow" />
+
+                    <feMerge>
+                      <feMergeNode in="SourceGraphic" />
+                      <feMergeNode in="innerGlow" />
+                      <feMergeNode in="fringePink" />
+                      <feMergeNode in="fringeCyan" />
+                      <feMergeNode in="rim" />
+                    </feMerge>
+                  </filter>
+                </defs>
+              </svg>
               <h1 id="landing-heading" className="pc-meadow-hero__title" data-testid="landing-hero-koi">
                 OVERSEAS
               </h1>
@@ -273,21 +313,21 @@ export function LandingHero({ startCta }: LandingHeroProps) {
                   ? "Temukan jalan kuliah ke luar negeri."
                   : "Find your way abroad."}
               </p>
+            </div>
 
-              <div className="pc-meadow-hero__cta" ref={heroCtaRef} data-pond-ui="true">
-                {lang === "id" ? (
-                  <Link
-                    href="/login"
-                    transitionTypes={["nav-forward"]}
-                    className="btn btn--primary"
-                    data-testid="landing-start-cta"
-                  >
-                    Mulai
-                  </Link>
-                ) : (
-                  startCta
-                )}
-              </div>
+            <div className="pc-meadow-hero__cta" ref={heroCtaRef} data-pond-ui="true">
+              {lang === "id" ? (
+                <Link
+                  href="/login"
+                  transitionTypes={["nav-forward"]}
+                  className="btn btn--primary"
+                  data-testid="landing-start-cta"
+                >
+                  Mulai
+                </Link>
+              ) : (
+                startCta
+              )}
             </div>
           </section>
 

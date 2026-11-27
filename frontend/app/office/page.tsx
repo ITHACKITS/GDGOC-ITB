@@ -14,6 +14,14 @@ import { PageTransition } from "@/components/PageTransition";
 import { useIsReducedMotion } from "@/components/PostcardArt";
 import { TopBar } from "@/components/TopBar";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
+import {
+  loadSoundEnabled,
+  playArrivalChime,
+  saveSoundEnabled,
+  startOceanAmbience,
+  type OceanAmbience,
+  type OceanMode,
+} from "@/lib/voyage-audio";
 import { getFallbackMediaForPlan, getSchemePortalScreenshot } from "@/lib/scheme-media";
 import { useTimeTheme } from "@/lib/time-theme";
 import "@/styles/workspace-overhaul.css";
@@ -43,6 +51,33 @@ type OfficePhase = "screening" | "selecting" | "delegating" | "complete";
 // These are minimum on-screen times, so a fast backend never cuts the story short;
 // a slow one simply keeps the ship sailing. `depart` and `arrive` match DEPART_S and
 // ARRIVE_S in public/agent-office/js/voyage.js.
+/** Progress dots in the voyage pill: home port → under way → landfall → docked. */
+const VOYAGE_TRACK_STEPS = [0, 1, 2, 3] as const;
+const VOYAGE_STEP: Record<VoyagePhase, number> = {
+  docked: 0,
+  departing: 1,
+  atSea: 1,
+  crossing: 1,
+  arriving: 2,
+  arrived: 3,
+};
+
+/** Little bubbles that rise and pop around the arrival caption as it appears. */
+const ARRIVAL_BUBBLES = [
+  { x: "8%", size: 10, delay: 80 },
+  { x: "22%", size: 6, delay: 220 },
+  { x: "47%", size: 12, delay: 140 },
+  { x: "68%", size: 7, delay: 300 },
+  { x: "84%", size: 9, delay: 60 },
+  { x: "94%", size: 5, delay: 260 },
+] as const;
+
+/** The voyage pill pops away first; the arrival caption bubbles up after it (matches CSS). */
+const ARRIVAL_CAPTION_DELAY_MS = 650;
+
+/** Length of the "film ending" played before opening the results; matches ws-film-end CSS. */
+const FILM_END_MS = 2600;
+
 const VOYAGE_TIMING_MS = {
   boardingMin: 6000, // from arrival on the page: crew walks aboard and is briefed
   depart: 4500, // gangway up, sails set, leaving the home island
@@ -109,53 +144,20 @@ function AnchorIcon({ size = 24 }: { size?: number }) {
   );
 }
 
-function VoyagePhaseIcon({ phase, size = 16 }: { phase: VoyagePhase; size?: number }) {
-  if (phase === "docked" || phase === "arrived") {
-    return <AnchorIcon size={size} />;
-  }
-  if (phase === "departing" || phase === "crossing") {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="M11 3.5v13.5"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-        />
-        <path d="M11 4.5C16.5 6.8 18.5 11.2 17.6 15.2H11V4.5Z" fill="currentColor" />
-        <path d="M9.2 6.8L4.8 15.2H9.2V6.8Z" fill="currentColor" fillOpacity="0.65" />
-        <path d="M3.5 17.5h17l-2.2 3H5.7l-2.2-3Z" fill="currentColor" />
-      </svg>
-    );
-  }
-  if (phase === "arriving") {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M9.5 20.5L10.6 9.5h2.8l1.1 11H9.5Z" fill="currentColor" />
-        <path d="M9 9.5h6l-1-3h-4l-1 3Z" fill="currentColor" fillOpacity="0.72" />
-        <path
-          d="M12 4v2.5M6.5 7.5L4.2 6.6M17.5 7.5l2.3-.9M6.5 20.5h11"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
+function SoundIcon({ on }: { on: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M2.5 10.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0"
-        stroke="currentColor"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      <path
-        d="M2.5 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0"
-        stroke="currentColor"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
+    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z" fill="currentColor" />
+      {on ? (
+        <path
+          d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+      ) : (
+        <path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      )}
     </svg>
   );
 }
@@ -1055,6 +1057,72 @@ export default function OfficePage() {
     [flushRemainingEventsSync, router],
   );
 
+  // Voyage sound: the ocean bed follows the voyage (harbor water while boarding and
+  // once docked, open sea in between), and a "ting" as the arrival caption bubbles up.
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const soundEnabledRef = useRef(true);
+  const ambienceRef = useRef<OceanAmbience | null>(null);
+  const oceanMode: OceanMode =
+    voyage === "docked" || voyage === "arrived" ? "harbor" : "sailing";
+  const initialOceanModeRef = useRef(oceanMode);
+
+  useEffect(() => {
+    const enabled = loadSoundEnabled();
+    soundEnabledRef.current = enabled;
+    setSoundEnabled(enabled);
+    ambienceRef.current = startOceanAmbience(initialOceanModeRef.current, enabled);
+    return () => {
+      ambienceRef.current?.stop();
+      ambienceRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    ambienceRef.current?.setMode(oceanMode);
+  }, [oceanMode]);
+
+  const toggleSound = useCallback(() => {
+    const next = !soundEnabledRef.current;
+    soundEnabledRef.current = next;
+    setSoundEnabled(next);
+    saveSoundEnabled(next);
+    ambienceRef.current?.setEnabled(next);
+  }, []);
+
+  useEffect(() => {
+    if (voyage !== "arrived") return;
+    const id = window.setTimeout(
+      () => {
+        if (soundEnabledRef.current) playArrivalChime();
+      },
+      reducedMotion ? 0 : ARRIVAL_CAPTION_DELAY_MS,
+    );
+    return () => window.clearTimeout(id);
+  }, [voyage, reducedMotion]);
+
+  // "Film ending" before the results: letterbox bars close in, the scene fades to
+  // black with an end title, then we navigate. Skipped under reduced motion.
+  const [endingCredits, setEndingCredits] = useState(false);
+  const endingTimerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (endingTimerRef.current !== null) window.clearTimeout(endingTimerRef.current);
+    },
+    [],
+  );
+  const playEndingThenOpenResults = useCallback(() => {
+    if (reducedMotion) {
+      enterSummaryView("inspector");
+      return;
+    }
+    if (endingTimerRef.current !== null) return;
+    setEndingCredits(true);
+    ambienceRef.current?.stop(FILM_END_MS / 1000);
+    endingTimerRef.current = window.setTimeout(() => {
+      enterSummaryView("inspector");
+    }, FILM_END_MS);
+  }, [enterSummaryView, reducedMotion]);
+
   const handleDeskClick = useCallback(
     (agentId: AgentId) => {
       // Only transition to Summary once the 4-tier agent dependency pipeline has completed
@@ -1203,19 +1271,51 @@ export default function OfficePage() {
             destinationCode={voyageTarget?.code ?? null}
             onDeskClick={handleDeskClick}
           />
+          <button
+            type="button"
+            className="pc-office-sound-toggle"
+            data-testid="office-sound-toggle"
+            aria-pressed={soundEnabled}
+            aria-label={
+              lang === "id"
+                ? soundEnabled
+                  ? "Matikan suara laut"
+                  : "Nyalakan suara laut"
+                : soundEnabled
+                  ? "Mute ocean sound"
+                  : "Unmute ocean sound"
+            }
+            onClick={toggleSound}
+          >
+            <SoundIcon on={soundEnabled} />
+          </button>
           <div className="pc-office-voyage-bar" data-voyage={voyage}>
             <div className="pc-office-voyage-strip">
-              <span className="pc-office-voyage-icon" aria-hidden="true">
-                <VoyagePhaseIcon phase={voyage} size={16} />
-              </span>
-              <p
-                className="pc-office-voyage-status"
-                data-testid="office-voyage-status"
-                data-voyage={voyage}
-                aria-live="polite"
-              >
-                {VOYAGE_STATUS[lang](voyage, voyageTarget?.place ?? "")}
-              </p>
+              <div className="pc-office-voyage-text">
+                <p
+                  className="pc-office-voyage-status"
+                  data-testid="office-voyage-status"
+                  data-voyage={voyage}
+                  aria-live="polite"
+                >
+                  {VOYAGE_STATUS[lang](voyage, voyageTarget?.place ?? "")}
+                </p>
+              </div>
+              <ol className="pc-office-voyage-track" aria-hidden="true">
+                {VOYAGE_TRACK_STEPS.map((step) => (
+                  <li
+                    key={step}
+                    className="pc-office-voyage-track__dot"
+                    data-state={
+                      step < VOYAGE_STEP[voyage]
+                        ? "done"
+                        : step === VOYAGE_STEP[voyage]
+                          ? "current"
+                          : "todo"
+                    }
+                  />
+                ))}
+              </ol>
               {voyage !== "atSea" && voyage !== "arrived" && (
                 <>
                   <span className="pc-office-voyage-divider" aria-hidden="true" />
@@ -1232,46 +1332,69 @@ export default function OfficePage() {
             </div>
           </div>
 
-          {voyage === "arrived" && (
-            <>
-            <div className="ws-arrival-backdrop" aria-hidden="true" />
+          {voyage === "arrived" && !endingCredits && (
             <section
               className="ws-arrival"
               data-testid="office-arrival-card"
               aria-labelledby="office-arrival-title"
             >
-              <div className="ws-arrival__icon" aria-hidden="true">
-                <AnchorIcon size={26} />
+              <span className="ws-arrival__bubbles" aria-hidden="true">
+                {ARRIVAL_BUBBLES.map((b, i) => (
+                  <span
+                    key={i}
+                    className="ws-arrival__bubble"
+                    style={
+                      {
+                        "--x": b.x,
+                        "--size": `${b.size}px`,
+                        "--delay": `${b.delay}ms`,
+                      } as React.CSSProperties
+                    }
+                  />
+                ))}
+              </span>
+              <span className="ws-arrival__icon" aria-hidden="true">
+                <AnchorIcon size={20} />
+              </span>
+              <div className="ws-arrival__text">
+                <h2 className="ws-arrival__title" id="office-arrival-title">
+                  {lang === "id"
+                    ? "Sudah sampai di destinasi"
+                    : "You've reached your destination"}
+                </h2>
+                <p className="ws-arrival__sub">
+                  {voyageTarget
+                    ? lang === "id"
+                      ? `Rencana ${voyageTarget.scheme} kamu sudah siap diperiksa.`
+                      : `Your ${voyageTarget.scheme} plan is ready to inspect.`
+                    : lang === "id"
+                      ? "Rencana beasiswa dari tim spesialis sudah siap diperiksa."
+                      : "Your scholarship plan is ready to inspect."}
+                </p>
               </div>
-
-              <h2 className="ws-arrival__title" id="office-arrival-title">
-                {lang === "id"
-                  ? "Sudah sampai di destinasi"
-                  : "You've reached your destination"}
-              </h2>
-
-              <p className="ws-arrival__sub">
-                {voyageTarget
-                  ? lang === "id"
-                    ? `Kapal berlabuh di ${voyageTarget.place}. Rencana ${voyageTarget.scheme} dari tim spesialis sudah siap diperiksa.`
-                    : `Docked in ${voyageTarget.place}. Your ${voyageTarget.scheme} plan is ready to inspect.`
-                  : lang === "id"
-                    ? "Rencana beasiswa dari tim spesialis sudah siap diperiksa."
-                    : "Your scholarship plan is ready to inspect."}
-              </p>
-
-              <div className="ws-arrival__actions">
-                <button
-                  type="button"
-                  className="btn btn--primary ws-arrival__cta"
-                  data-testid="office-open-summary-btn"
-                  onClick={() => enterSummaryView("inspector")}
-                >
-                  {lang === "id" ? "Lihat hasil" : OFFICE_CONTRACT_LABELS.openResults}
-                </button>
-              </div>
+              <button
+                type="button"
+                className="btn btn--primary ws-arrival__cta"
+                data-testid="office-open-summary-btn"
+                onClick={playEndingThenOpenResults}
+              >
+                {lang === "id" ? "Lihat hasil" : OFFICE_CONTRACT_LABELS.openResults}
+              </button>
             </section>
-            </>
+          )}
+
+          {endingCredits && (
+            <div className="ws-film-end" aria-hidden="true">
+              <div className="ws-film-end__vignette" />
+              <div className="ws-film-end__bar ws-film-end__bar--top" />
+              <div className="ws-film-end__bar ws-film-end__bar--bottom" />
+              <p className="ws-film-end__title">
+                {lang === "id" ? "Hasil" : "Result"}
+                <span className="ws-film-end__dot">.</span>
+                <span className="ws-film-end__dot">.</span>
+                <span className="ws-film-end__dot">.</span>
+              </p>
+            </div>
           )}
 
           {officePhase === "selecting" &&

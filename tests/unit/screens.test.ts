@@ -132,12 +132,11 @@ describe("Overseas Postcard Design System, Screen Budgets, Honesty Gates & Runti
 
     // Screen 6 (FlyingChatbot): privacy hint, scrub notice, stale hash, Sorting Crew disclosure
     expect(chatSrc).toContain("Ask or change this tab");
-    expect(chatSrc).toContain("No names, IDs or contacts.");
+    expect(chatSrc).toContain("No personal info.");
     expect(chatSrc).toContain("Some details were removed before sending.");
     expect(chatSrc).toContain("This changed since the Postmaster suggested it. Ask again.");
-    expect(chatSrc).toContain(
-      "Pointers are decoration. The app makes the change after you press Apply.",
-    );
+    expect(chatSrc).toContain("Changes apply only after you press Apply.");
+    expect(chatSrc).toContain("Not an eligibility decision.");
 
     // Screen 8 & 9 (/plans & /plans/[id]): pond chrome, list view, empty state, reviewer chip
     expect(pondSrc).toContain("Your plans");

@@ -16,6 +16,8 @@
 
 html {
   font-size: 100%;
+  /* No rubber-band bounce past the top/bottom of the page (Edge, Safari, trackpads) */
+  overscroll-behavior: none;
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
   scroll-padding-bottom: 5rem;
@@ -52,6 +54,7 @@ html {
 }
 body {
   margin: 0;
+  overscroll-behavior: none;
   background-color: var(--pc-ground, #090A0D);
   color: var(--pc-ink, #F4ECE0);
   font-family: var(--font-ui, var(--font-text));

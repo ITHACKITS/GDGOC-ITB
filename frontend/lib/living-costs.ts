@@ -176,8 +176,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 20,
     },
     housingNote: {
-      en: "Domestic benchmark shown (Bandung/Jakarta student boarding). Overseas LPDP SHARE stipends scale by host city tier.",
-      id: "Acuan dalam negeri ditampilkan (kos mahasiswa Bandung/Jakarta). Uang saku luar negeri LPDP SHARE menyesuaikan kota tujuan.",
+      en: "Bandung/Jakarta boarding benchmark; overseas stipend scales by host city tier.",
+      id: "Acuan kos Bandung/Jakarta; uang saku luar negeri menyesuaikan kota tujuan.",
     },
     sourceLabel: "LPDP Kemenkeu RI",
     sourceUrl: "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-share/beasiswa-share/",
@@ -210,8 +210,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 75,
     },
     housingNote: {
-      en: "Overseas STEM benchmark (Amsterdam/Delft). University-brokered student rooms keep rent near EUR 750-850; private studios run higher.",
-      id: "Acuan STEM luar negeri (Amsterdam/Delft). Kamar mahasiswa via kampus berkisar EUR 750-850; studio swasta lebih mahal.",
+      en: "Campus-brokered rooms ~EUR 750-850/mo; private studios cost more.",
+      id: "Kamar mahasiswa via kampus ~EUR 750-850/bln; studio swasta lebih mahal.",
     },
     sourceLabel: "LPDP STEM Official",
     sourceUrl:
@@ -245,8 +245,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 85,
     },
     housingNote: {
-      en: "London rate shown; cities outside London receive a lower stipend (approx. GBP 1,347) with lower private rent.",
-      id: "Tarif London ditampilkan; kota di luar London mendapat uang saku lebih rendah (sekitar GBP 1.347) dengan sewa kamar lebih ringan.",
+      en: "London rate shown; non-London stipend is ~GBP 1,347 with lower rent.",
+      id: "Tarif London; luar London ~GBP 1.347 dengan sewa kamar lebih ringan.",
     },
     sourceLabel: "Chevening UK FCDO",
     sourceUrl: "https://www.chevening.org/scholarship/indonesia/",
@@ -279,8 +279,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 108,
     },
     housingNote: {
-      en: "Metro-tier estimate (New York). Stipends vary by US city cost tier; shared student apartments in outer boroughs reduce rent noticeably.",
-      id: "Perkiraan kota metro (New York). Uang saku menyesuaikan tingkat biaya kota AS; apartemen berbagi mahasiswa menekan biaya sewa.",
+      en: "NYC metro tier; shared outer-borough apartments lower rent significantly.",
+      id: "Tarif metro NYC; apartemen berbagi di luar pusat kota menekan biaya sewa.",
     },
     sourceLabel: "AMINEF Indonesia",
     sourceUrl:
@@ -314,8 +314,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 85,
     },
     housingNote: {
-      en: "Paid fortnightly as Contribution to Living Expenses (CLE). Shared housing or ANU halls leave a steady monthly buffer; OSHC is covered separately.",
-      id: "Dibayarkan dua mingguan sebagai CLE. Rumah berbagi atau asrama kampus memberi sisa bulanan yang lega; asuransi OSHC ditanggung terpisah.",
+      en: "Paid fortnightly (CLE); shared housing or ANU halls leave a steady buffer.",
+      id: "Cair 2 mingguan (CLE); rumah berbagi atau asrama ANU menyisakan saldo aman.",
     },
     sourceLabel: "Australia Awards Indonesia",
     sourceUrl:
@@ -349,8 +349,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 55,
     },
     housingNote: {
-      en: "Tokyo rate includes JPY 2,000-3,000 regional supplement. National university dorms keep rent near JPY 35,000-60,000; private Tokyo apartments tighten budgets fast.",
-      id: "Tarif Tokyo mencakup tambahan wilayah JPY 2.000-3.000. Asrama kampus negeri menjaga sewa di kisaran JPY 35.000-60.000; apartemen swasta membuat anggaran jauh lebih ketat.",
+      en: "Includes Tokyo supplement; university dorms (~JPY 35k-60k) keep budget safe.",
+      id: "Termasuk tambahan Tokyo; asrama kampus (~JPY 35rb-60rb) jauh lebih hemat.",
     },
     sourceLabel: "Embassy of Japan in Indonesia",
     sourceUrl: "https://www.id.emb-japan.go.jp/itpr_id/sch_rs.html",
@@ -383,8 +383,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 50,
     },
     housingNote: {
-      en: "Master's rate shown (PhD stipend is EUR 1,300/mo). Securing a Studentenwerk dorm (EUR 350-450) turns Berlin/Munich into a surplus; private WG rooms run tighter.",
-      id: "Tarif S2 ditampilkan (uang saku S3 EUR 1.300/bln). Mendapat asrama Studentenwerk (EUR 350-450) membuat anggaran surplus; kamar WG swasta lebih ketat.",
+      en: "S2 rate (S3: EUR 1,300). Studentenwerk dorms (~EUR 350-450) create a surplus.",
+      id: "Tarif S2 (S3: EUR 1.300). Asrama Studentenwerk (~EUR 350-450) membuat surplus.",
     },
     sourceLabel: "DAAD EPOS Portal",
     sourceUrl: "https://www.daad.de/epos-info",
@@ -417,8 +417,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 90,
     },
     housingNote: {
-      en: "Melbourne shared housing sits slightly above Canberra, yet fortnightly CLE still leaves a comfortable monthly cushion for single students.",
-      id: "Sewa kamar berbagi di Melbourne sedikit lebih tinggi dari Canberra, namun tunjangan CLE tetap menyisakan ruang anggaran yang baik.",
+      en: "Melbourne rent exceeds Canberra, but fortnightly CLE still covers shared flats.",
+      id: "Sewa Melbourne di atas Canberra, namun CLE tetap cukup untuk kamar berbagi.",
     },
     sourceLabel: "Australia Awards & LPDP",
     sourceUrl:
@@ -452,8 +452,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 100,
     },
     housingNote: {
-      en: "Research-hub benchmark (Boston/Cambridge). Graduate university housing or shared 2-bedroom apartments keep costs below the stipend.",
-      id: "Acuan kota riset (Boston/Cambridge). Asrama pascasarjana atau apartemen berbagi menjaga pengeluaran di bawah uang saku.",
+      en: "Boston/Cambridge tier; graduate dorms or shared flats stay within stipend.",
+      id: "Tarif Boston/Cambridge; asrama kampus atau apartemen berbagi tetap tercukupi.",
     },
     sourceLabel: "AMINEF Deadlines & Programs",
     sourceUrl: "https://www.aminef.or.id/grants-for-indonesians/deadlines-timeline/",
@@ -486,8 +486,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 70,
     },
     housingNote: {
-      en: "Paid fortnightly (approx. NZD 531/week). Flatting with other students in Auckland keeps rent manageable; regional NZ cities cost less.",
-      id: "Dibayarkan dua mingguan (sekitar NZD 531/minggu). Berbagi flat mahasiswa di Auckland menjaga sewa terjangkau; kota lain di NZ lebih hemat.",
+      en: "Paid fortnightly (~NZD 531/wk); student flatting in Auckland keeps rent manageable.",
+      id: "Cair 2 mingguan (~NZD 531/mgg); berbagi flat di Auckland menjaga sewa terjangkau.",
     },
     sourceLabel: "MFAT / Kemdiktisaintek",
     sourceUrl:
@@ -521,8 +521,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 42,
     },
     housingNote: {
-      en: "Major dorm vs. rent swing: HUF 43,700 stipend + HUF 40,000 housing cap does not cover private Budapest rent ($420/mo). A free university dorm drops housing to $0 (reducing monthly gap to approx. $145).",
-      id: "Selisih besar antara asrama dan sewa swasta: uang saku HUF 43.700 + subsidi HUF 40.000 tidak menutup sewa apartemen Budapest ($420/bln). Asrama kampus gratis memangkas biaya sewa ke $0 (selisih bulanan turun ke sekitar $145).",
+      en: "Free campus dorm ($0 rent) is essential; stipend alone won't cover private flats.",
+      id: "Prioritaskan asrama gratis kampus; subsidi tidak cukup untuk apartemen swasta.",
     },
     sourceLabel: "Tempus / Kemdiktisaintek RI",
     sourceUrl:
@@ -556,8 +556,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 30,
     },
     housingNote: {
-      en: "Master's stipend benchmark shown; state dormitory (KYK) and partial cafeteria meals are provided directly. Moving into private flats in Ankara or Istanbul requires personal funds.",
-      id: "Acuan uang saku S2 ditampilkan; asrama negara (KYK) dan sebagian makan kantin disediakan langsung. Pindah ke apartemen swasta di Ankara/Istanbul memerlukan dana pribadi.",
+      en: "Free state dorm (KYK) & meals included; private flats require personal funds.",
+      id: "Sudah termasuk asrama negara (KYK) & makan; apartemen swasta butuh dana pribadi.",
     },
     sourceLabel: "YTB Türkiye Bursları",
     sourceUrl:
@@ -591,8 +591,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 75,
     },
     housingNote: {
-      en: "Barcelona semester benchmark shown. Because EMJM pays a flat EUR 1,400/mo across host countries, Southern/Central EU semesters build savings while Nordic/Paris semesters run tighter.",
-      id: "Acuan semester Barcelona ditampilkan. Karena EMJM memberi tarif rata EUR 1.400/bln lintas negara, semester di Eropa Selatan/Tengah lebih hemat dibanding Nordik atau Paris.",
+      en: "Flat EUR 1,400/mo across EU: Southern/Central EU saves more than Nordic/Paris.",
+      id: "Rata EUR 1.400/bln se-Eropa: Eropa Selatan/Tengah lebih hemat dari Nordik/Paris.",
     },
     sourceLabel: "European Commission Erasmus+",
     sourceUrl:
@@ -626,8 +626,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 50,
     },
     housingNote: {
-      en: "Campus dormitories keep housing near KRW 350,000-450,000/mo so the KRW 1,000,000 allowance covers essentials. Off-campus Seoul studios (one-room) require hefty deposits.",
-      id: "Asrama kampus menjaga biaya tinggal di kisaran KRW 350.000-450.000/bln sehingga uang saku KRW 1.000.000 mencukupi kebutuhan dasar. Studio swasta di Seoul membutuhkan deposit besar.",
+      en: "Campus dorms (~KRW 350k-450k/mo) fit the stipend; private studios need big deposits.",
+      id: "Asrama kampus (~KRW 350rb-450rb/bln) sesuai uang saku; studio luar butuh deposit besar.",
     },
     sourceLabel: "Korean Embassy / NIIED",
     sourceUrl: "https://id.mofa.go.kr/id-id/brd/m_2707/view.do?seq=761620",
@@ -664,8 +664,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 95,
     },
     housingNote: {
-      en: "Washington, D.C. / East Coast benchmark shown. Host campus placement determines exact monthly maintenance; shared housing preserves a healthy reserve.",
-      id: "Acuan Washington, D.C. / Pantai Timur ditampilkan. Kampus penempatan menentukan besaran tunjangan bulanan; tempat tinggal berbagi menjaga cadangan dana tetap aman.",
+      en: "Washington, D.C. tier; shared housing preserves a healthy monthly reserve.",
+      id: "Tarif Washington, D.C.; tempat tinggal berbagi menjaga cadangan bulanan tetap aman.",
     },
     sourceLabel: "AMINEF Humphrey Program",
     sourceUrl:

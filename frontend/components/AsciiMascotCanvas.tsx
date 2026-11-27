@@ -14,7 +14,7 @@ export interface AsciiMascotCanvasProps {
 }
 
 /**
- * Renders the 3D Clay Koi-Scholar Mascot (`/mascot-koi.png`) with a gentle
+ * Renders the 3D Overseas Mascot (`/logo-maskot/mascot-overseas.png`) with a gentle
  * floating hover-bob animation, natural silhouette drop-shadow, and rising water bubbles.
  */
 export function AsciiMascotCanvas({
@@ -56,7 +56,7 @@ export function AsciiMascotCanvas({
         </>
       )}
       <img
-        src="/mascot-koi.png"
+        src="/logo-maskot/mascot-overseas.png"
         alt=""
         width={displayW}
         height={displayH}

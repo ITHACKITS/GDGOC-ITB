@@ -196,7 +196,7 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
       data-pond-ui="true"
       data-time-theme={activeTheme}
     >
-      {/* Standalone Overseas Compass Emblem anchored in the top-left corner */}
+      {/* Standalone Overseas Emblem anchored in the top-left corner */}
       <Link
         href="/"
         className="pc-global-logo-link"
@@ -204,7 +204,10 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
         title="Overseas"
         data-testid="global-overseas-logo"
       >
-        <OverseasCompassLogo className="pc-global-logo-svg" />
+        <OverseasCompassLogo
+          className="pc-global-logo-svg"
+          src="/logo-maskot/logo-outline.png"
+        />
       </Link>
 
       {/* Semi-circular (border-radius: 999px) icon-only primary navigation capsule */}
