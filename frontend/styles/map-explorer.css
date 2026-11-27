@@ -1004,7 +1004,7 @@
 }
 
 .map-dossier__kpi[data-tier="surplus"] .map-dossier__kpi-value {
-  color: #48F596;
+  color: var(--map-accent);
 }
 
 .map-dossier__kpi[data-tier="tight"] .map-dossier__kpi-value {
@@ -1156,21 +1156,6 @@
   gap: 6px;
 }
 
-.lcc-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  line-height: 1.18;
-  color: var(--map-ink);
-}
-
-.lcc-subtitle {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: 0.88rem;
-  color: var(--map-ink-muted);
-}
-
 .lcc-badges {
   display: flex;
   flex-wrap: wrap;
@@ -1182,8 +1167,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
   border: 1px solid var(--map-border);
   background: var(--map-elevated);
   color: var(--map-ink);
@@ -1194,9 +1179,9 @@
 }
 
 .lcc-badge--surplus {
-  background: #163327;
-  border-color: #2D6146;
-  color: #48F596;
+  background: var(--map-accent-soft);
+  border-color: var(--map-accent);
+  color: var(--map-accent);
 }
 
 .lcc-badge--tight {
@@ -1209,6 +1194,21 @@
   background: #3E0404;
   border-color: #A63A32;
   color: #F29E8E;
+}
+
+/* Embedded (Cost tab) header: one row of city + coverage chips, controls on the right */
+.lcc-header--compact {
+  align-items: center;
+  padding-bottom: 12px;
+}
+
+.lcc-place {
+  margin-right: 4px;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--map-ink);
+  white-space: nowrap;
 }
 
 .lcc-header-controls {
@@ -1225,10 +1225,15 @@
   align-items: start;
 }
 
+.lcc-card--embedded .lcc-primary-grid {
+  align-items: stretch;
+}
+
 /* Visual Horizontal Comparison Bars */
 .lcc-bars-panel {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 14px;
 }
 
@@ -1310,31 +1315,54 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 15px;
-  border-radius: 12px;
-  border: 1px solid var(--map-border);
-  background: var(--map-elevated);
+  align-items: baseline;
+  gap: 8px 16px;
+  padding: 14px 0 12px;
+  border-top: 1px solid var(--map-border);
+  border-bottom: 1px solid var(--map-border-soft);
+  background: transparent;
+}
+
+.lcc-balance-box__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .lcc-balance-box__label {
   font-family: var(--font-ui);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
+  color: var(--map-ink);
+  font-weight: 700;
+}
+
+.lcc-balance-box__formula {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
   color: var(--map-ink-muted);
-  font-weight: 600;
+}
+
+.lcc-balance-box__figures {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
 }
 
 .lcc-balance-box__value {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-ui);
+  font-size: 1.45rem;
+  line-height: 1.15;
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.01em;
   color: var(--map-ink);
 }
 
 .lcc-balance-box[data-tier="surplus"] .lcc-balance-box__value {
-  color: #48F596;
+  color: var(--map-accent);
 }
 
 .lcc-balance-box[data-tier="tight"] .lcc-balance-box__value {
@@ -1350,23 +1378,7 @@
   font-family: var(--font-ui);
   font-size: 0.76rem;
   color: var(--map-ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.lcc-housing-note {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--map-border-soft);
-  background: var(--map-ground);
-  font-family: var(--font-ui);
-  font-size: 0.84rem;
-  line-height: 1.5;
-  color: var(--map-ink-muted);
-}
-
-.lcc-housing-note strong {
-  color: var(--map-ink);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* 5-Category Itemized Ledger */
@@ -1437,13 +1449,24 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  gap: 8px 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--map-border-soft);
+  align-items: baseline;
+  gap: 4px 12px;
+  padding-top: 2px;
   font-family: var(--font-ui);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
   color: var(--map-ink-muted);
+}
+
+.lcc-sources__ref {
+  min-width: 0;
+}
+
+.lcc-sources__stamp {
+  font-size: 0.72rem;
+  color: var(--map-ink-muted);
+  opacity: 0.82;
+  white-space: nowrap;
 }
 
 .lcc-source-link {
@@ -1697,7 +1720,7 @@
   font-weight: 700;
 }
 
-.lcc-net-cell[data-tier="surplus"] { color: #48F596; }
+.lcc-net-cell[data-tier="surplus"] { color: var(--map-accent); }
 .lcc-net-cell[data-tier="tight"] { color: #FAD865; }
 .lcc-net-cell[data-tier="gap"] { color: #F29E8E; }
 

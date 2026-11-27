@@ -35,8 +35,9 @@ export const metadata: Metadata = {
   title: t("site.name"),
   description: t("site.description"),
   icons: {
-    icon: "/icon.svg",
-    shortcut: "/icon.svg",
+    icon: "/logo-maskot/logo.png?v=2",
+    shortcut: "/logo-maskot/logo.png?v=2",
+    apple: "/logo-maskot/logo.png?v=2",
   },
 };
 

@@ -12,9 +12,10 @@
 }
 
 .pc-mascot-bubble {
-  --bubble-surface: #0D1B30;
-  --bubble-surface-hover: #132642;
-  --bubble-border: rgba(154, 200, 248, 0.34);
+  /* See-through glass: a faint tint over a blurred backdrop, like the agent name tags */
+  --bubble-surface: rgba(10, 14, 28, 0.2);
+  --bubble-surface-hover: rgba(10, 14, 28, 0.38);
+  --bubble-border: rgba(255, 255, 255, 0.34);
   --bubble-ink: #F4ECE0;
   --bubble-muted: #B9CEE8;
   --bubble-accent: #9AC8F8;
@@ -28,13 +29,18 @@
   display: flex;
   align-items: flex-start;
   gap: 2px;
-  border: 1px solid var(--bubble-border);
+  border: 0;
   border-radius: 16px;
   background-color: var(--bubble-surface);
   color: var(--bubble-ink);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  /* rim shared with the OVERSEAS title (--bubble-rim in postcard.css) plus a floating shadow */
   box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.44),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    var(--bubble-rim),
+    0 18px 36px rgba(0, 0, 0, 0.26),
+    0 6px 14px rgba(0, 0, 0, 0.16);
   box-sizing: border-box;
   z-index: 2;
   pointer-events: auto;
@@ -45,36 +51,36 @@
 }
 
 .pc-mascot-bubble[data-time-theme="morning"] {
-  --bubble-surface: #102424;
-  --bubble-surface-hover: #173132;
-  --bubble-border: rgba(250, 216, 101, 0.36);
+  --bubble-surface: rgba(10, 14, 28, 0.2);
+  --bubble-surface-hover: rgba(10, 14, 28, 0.38);
+  --bubble-border: rgba(250, 216, 101, 0.5);
   --bubble-ink: #FFFDF9;
   --bubble-muted: #D5E3DC;
   --bubble-accent: #FAD865;
 }
 
 .pc-mascot-bubble[data-time-theme="afternoon"] {
-  --bubble-surface: #0C223D;
-  --bubble-surface-hover: #133054;
-  --bubble-border: rgba(124, 224, 255, 0.36);
+  --bubble-surface: rgba(10, 14, 28, 0.2);
+  --bubble-surface-hover: rgba(10, 14, 28, 0.38);
+  --bubble-border: rgba(124, 224, 255, 0.5);
   --bubble-ink: #FFFFFF;
   --bubble-muted: #C6E0F5;
   --bubble-accent: #7CE0FF;
 }
 
 .pc-mascot-bubble[data-time-theme="evening"] {
-  --bubble-surface: #161026;
-  --bubble-surface-hover: #211838;
-  --bubble-border: rgba(255, 123, 194, 0.38);
+  --bubble-surface: rgba(10, 14, 28, 0.2);
+  --bubble-surface-hover: rgba(10, 14, 28, 0.38);
+  --bubble-border: rgba(255, 123, 194, 0.5);
   --bubble-ink: #FAF0E4;
   --bubble-muted: #D9C4DB;
   --bubble-accent: #FF7BC2;
 }
 
 .pc-mascot-bubble[data-time-theme="night"] {
-  --bubble-surface: #0D1B30;
-  --bubble-surface-hover: #132642;
-  --bubble-border: rgba(154, 200, 248, 0.34);
+  --bubble-surface: rgba(10, 14, 28, 0.2);
+  --bubble-surface-hover: rgba(10, 14, 28, 0.38);
+  --bubble-border: rgba(154, 200, 248, 0.5);
   --bubble-ink: #F4ECE0;
   --bubble-muted: #B9CEE8;
   --bubble-accent: #9AC8F8;
@@ -82,13 +88,14 @@
 
 .pc-mascot-bubble:has(.pc-mascot-bubble__action:hover) {
   background-color: var(--bubble-surface-hover);
-  border-color: var(--bubble-accent);
+  box-shadow:
+    var(--bubble-rim),
+    0 22px 42px rgba(0, 0, 0, 0.3),
+    0 8px 16px rgba(0, 0, 0, 0.18);
 }
 
 .pc-mascot-bubble:has(.pc-mascot-bubble__action:hover)::after {
   background-color: var(--bubble-surface-hover);
-  border-right-color: var(--bubble-accent);
-  border-bottom-color: var(--bubble-accent);
 }
 
 /* Crisp rotated square tail anchored toward Koi Scholar mascot */
@@ -100,8 +107,7 @@
   width: 10px;
   height: 10px;
   background-color: var(--bubble-surface);
-  border-right: 1px solid var(--bubble-border);
-  border-bottom: 1px solid var(--bubble-border);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
   transform: rotate(45deg);
   pointer-events: none;
   transition:

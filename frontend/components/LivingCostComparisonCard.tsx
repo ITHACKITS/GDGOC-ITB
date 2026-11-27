@@ -124,12 +124,12 @@ export function LivingCostComparisonCard({
 
   const tierText = (entry: ScholarshipLivingCost) => {
     if (entry.balanceTier === "surplus") {
-      return isId ? "● Surplus bulanan" : "● Monthly surplus";
+      return isId ? "Surplus bulanan" : "Monthly surplus";
     }
     if (entry.balanceTier === "tight") {
-      return isId ? "◐ Anggaran ketat" : "◐ Tight balance";
+      return isId ? "Anggaran ketat" : "Tight balance";
     }
-    return isId ? "◐ Perlu dana tambahan / asrama" : "◐ Top-up or dorm needed";
+    return isId ? "Perlu dana tambahan / asrama" : "Top-up or dorm needed";
   };
 
   // Visual 3-Column Side-by-Side Comparison Studio mode for /map (!embedded)
@@ -180,7 +180,6 @@ export function LivingCostComparisonCard({
                     onClick={() => handleTogglePeer(peer.schemeId)}
                     data-testid={`lcc-peer-chip-${peer.schemeId}`}
                   >
-                    {active ? "✓ " : "+ "}
                     {peer.shortName} ({peer.city})
                   </button>
                 );
@@ -245,7 +244,6 @@ export function LivingCostComparisonCard({
 
                   <div>
                     <span className={`lcc-badge lcc-badge--${col.balanceTier}`}>
-                      <span aria-hidden="true">{col.netMonthlyUsd >= 0 ? "●" : "◐"}</span>
                       {formatMoney(col.netMonthlyUsd, currency, { signed: true })}
                       <span>
                         ({formatMoney(col.netMonthlyUsd, altCurrency, { signed: true })})
@@ -367,22 +365,14 @@ export function LivingCostComparisonCard({
       }
       data-testid="living-cost-comparison-card"
     >
-      <header className="lcc-header">
+      {/* Scholarship name, country and degree already sit in the masthead beside this
+          card; the header keeps only what is new here: city, local currency, coverage. */}
+      <header className="lcc-header lcc-header--compact">
         <div className="lcc-title-group">
-          <h2 className="lcc-title">{primary.name}</h2>
-          <p className="lcc-subtitle">
-            {primary.city}, {localizeCountryName(primary.country, lang)} ({primary.currency})
-          </p>
           <div className="lcc-badges">
-            {primary.programBadge ? (
-              <span className="lcc-badge">{primary.programBadge[lang]}</span>
-            ) : (
-              primary.degreeLevels.map((lvl) => (
-                <span key={lvl} className="lcc-badge">
-                  {lvl}
-                </span>
-              ))
-            )}
+            <span className="lcc-place">
+              {primary.city} · {primary.currency}
+            </span>
             <span className="lcc-badge">
               {primary.tuitionCovered
                 ? isId
@@ -397,43 +387,10 @@ export function LivingCostComparisonCard({
             </span>
           </div>
         </div>
-
-        <div className="lcc-header-controls">
-          <div
-            className="map-segmented"
-            role="group"
-            aria-label={isId ? "Pilih mata uang" : "Select display currency"}
-          >
-            <button
-              type="button"
-              className="map-segmented__btn"
-              aria-pressed={currency === "IDR"}
-              onClick={() => onCurrencyChange("IDR")}
-              data-testid="lcc-currency-idr"
-            >
-              IDR
-            </button>
-            <button
-              type="button"
-              className="map-segmented__btn"
-              aria-pressed={currency === "USD"}
-              onClick={() => onCurrencyChange("USD")}
-              data-testid="lcc-currency-usd"
-            >
-              USD
-            </button>
-          </div>
-
-          <span className="map-disclosure-tag" data-testid="lcc-disclosure">
-            {isId
-              ? `Perkiraan · Belum diverifikasi (per ${primary.asOf})`
-              : `Estimated · Unverified (as of ${primary.asOf})`}
-          </span>
-        </div>
       </header>
 
       <div className="lcc-primary-grid">
-        {/* Left: Visual Stipend vs. Stacked Living-Cost Bar + Balance + Housing Note */}
+        {/* Left: stipend vs. living-cost bars, net balance, estimate tag + cost reference */}
         <div className="lcc-bars-panel">
           <div className="lcc-bar-block">
             <div className="lcc-bar-head">
@@ -489,32 +446,52 @@ export function LivingCostComparisonCard({
             data-tier={primary.balanceTier}
             data-testid="lcc-net-balance"
           >
-            <span className="lcc-balance-box__label">
-              {isId ? "Perkiraan selisih bersih bulanan" : "Estimated net monthly balance"}
-            </span>
-            <div>
+            <div className="lcc-balance-box__meta">
+              <span className="lcc-balance-box__label">
+                {isId ? "Selisih bersih bulanan" : "Net monthly balance"}
+              </span>
+              <span className="lcc-balance-box__formula">
+                {isId
+                  ? "Uang saku dikurangi estimasi biaya hidup"
+                  : "Monthly stipend minus estimated living cost"}
+              </span>
+            </div>
+            <div className="lcc-balance-box__figures">
               <span className="lcc-balance-box__value">
                 {formatMoney(primary.netMonthlyUsd, currency, { signed: true })}
               </span>
               <span className="lcc-balance-box__alt">
-                {formatMoney(primary.netMonthlyUsd, altCurrency, { signed: true })}{" "}
-                {isId ? "/ bulan" : "/ month"}
+                {formatMoney(primary.netMonthlyUsd, altCurrency, { signed: true })}
+                {isId ? " / bln" : " / mo"}
               </span>
             </div>
           </div>
 
-          <p className="lcc-housing-note">
-            <strong>{isId ? "Catatan tempat tinggal: " : "Housing note: "}</strong>
-            {primary.housingNote[lang]}
-          </p>
-
-          <p className="lcc-housing-note">
-            <strong>{isId ? "Cakupan kuliah: " : "Tuition coverage: "}</strong>
-            {primary.tuitionNote[lang]}
-          </p>
+          <div className="lcc-sources">
+            <span className="lcc-sources__ref">
+              {isId ? "Acuan: " : "Reference: "}
+              {isId
+                ? primary.costRefLabel.replace(/\bavg\b/gi, "rata-rata")
+                : primary.costRefLabel}
+              {" · "}
+              <a
+                href={primary.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="lcc-source-link"
+              >
+                {primary.sourceLabel}
+              </a>
+            </span>
+            <span className="lcc-sources__stamp" data-testid="lcc-disclosure">
+              {isId
+                ? `Estimasi belum diverifikasi · ${primary.asOf}`
+                : `Unverified estimate · ${primary.asOf}`}
+            </span>
+          </div>
         </div>
 
-        {/* Right: 5-Category Itemized Ledger + Cited Sources */}
+        {/* Right: 5-category itemized ledger */}
         <div className="lcc-ledger">
           <h3 className="lcc-ledger__title">
             {isId ? "Rincian bulanan per kategori" : "Monthly breakdown by category"}
@@ -533,23 +510,6 @@ export function LivingCostComparisonCard({
           <div className="lcc-ledger-row lcc-ledger-row--total">
             <span>{isId ? "Total biaya hidup bulanan" : "Total monthly living cost"}</span>
             <span>{formatMoney(primary.totalCostUsdMonthly, currency)}</span>
-          </div>
-
-          <div className="lcc-sources">
-            <span>
-              {isId ? "Acuan biaya: " : "Cost reference: "}
-              {isId
-                ? primary.costRefLabel.replace(/\bavg\b/gi, "rata-rata")
-                : primary.costRefLabel}
-            </span>
-            <a
-              href={primary.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="lcc-source-link"
-            >
-              {primary.sourceLabel}
-            </a>
           </div>
         </div>
       </div>
@@ -579,7 +539,6 @@ export function LivingCostComparisonCard({
                   onClick={() => handleTogglePeer(peer.schemeId)}
                   data-testid={`lcc-peer-chip-${peer.schemeId}`}
                 >
-                  {active ? "✓ " : "+ "}
                   {peer.shortName} ({peer.city})
                 </button>
               );
@@ -604,20 +563,6 @@ export function LivingCostComparisonCard({
                               {col.city}, {col.countryCode}
                             </span>
                           </div>
-                          {idx > 0 && (
-                            <button
-                              type="button"
-                              className="lcc-remove-btn"
-                              onClick={() => handleTogglePeer(col.schemeId)}
-                              aria-label={
-                                isId
-                                  ? `Hapus ${col.shortName} dari perbandingan`
-                                  : `Remove ${col.shortName} from comparison`
-                              }
-                            >
-                              {isId ? "Hapus" : "Remove"}
-                            </button>
-                          )}
                         </div>
                       </th>
                     ))}
@@ -698,15 +643,6 @@ export function LivingCostComparisonCard({
                         {col.city}, {localizeCountryName(col.country, lang)}
                       </span>
                     </div>
-                    {idx > 0 && (
-                      <button
-                        type="button"
-                        className="lcc-remove-btn"
-                        onClick={() => handleTogglePeer(col.schemeId)}
-                      >
-                        {isId ? "Hapus" : "Remove"}
-                      </button>
-                    )}
                   </div>
                   <div className="lcc-mobile-card__grid">
                     <div className="lcc-mobile-card__item">

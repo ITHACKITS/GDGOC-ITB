@@ -16,14 +16,16 @@ import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
 import { inferRuleSwarmField, normalizeSwarmField } from "@/lib/cursor-swarm";
 import { getFallbackMediaForPlan, getSchemePortalScreenshot } from "@/lib/scheme-media";
 import {
+  formatMoney,
+  getLivingCostByScheme,
   getSiblingSchemesForComparison,
   localizeCountryName,
   localizeDegree,
 } from "@/lib/living-costs";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { DocumentReviewWorkbench } from "./DocumentReviewWorkbench";
+import { ScoreMeter } from "./ScoreMeter";
 import { LivingCostComparisonCard } from "./LivingCostComparisonCard";
-import { ScholarshipWorldMap } from "./ScholarshipWorldMap";
 import { ThemedDatePicker } from "./ThemedDatePicker";
 import { ThemedSelect } from "./ThemedSelect";
 import {
@@ -249,6 +251,84 @@ const DEFAULT_OUT_OF_POCKET: { en: readonly LedgerEntry[]; id: readonly LedgerEn
     },
   ],
 };
+
+function convertOutOfPocketFigure(
+  rawFigure: string,
+  currency: "IDR" | "USD",
+  lang: AppLanguage,
+  schemeId?: string,
+): string {
+  const f = rawFigure.trim();
+  const toLabel = lang === "id" ? "hingga" : "to";
+
+  if (/3[.,]1\s*(?:M|jt)/i.test(f) && /3[.,]6\s*(?:M|jt)/i.test(f)) {
+    return currency === "USD"
+      ? `$195 ${toLabel} $230`
+      : lang === "id"
+        ? "Rp 3,1 jt hingga 3,6 jt"
+        : "Rp 3.1M to 3.6M";
+  }
+  if (/400\s*(?:k|rb)/i.test(f) && /1[.,]0\s*(?:M|jt)/i.test(f)) {
+    return currency === "USD"
+      ? `$25 ${toLabel} $65`
+      : lang === "id"
+        ? "Rp 400 rb hingga 1,0 jt"
+        : "Rp 400k to 1.0M";
+  }
+  if (/1[.,]0\s*(?:M|jt)/i.test(f) && /2[.,]5\s*(?:M|jt)/i.test(f)) {
+    return currency === "USD"
+      ? `$65 ${toLabel} $160`
+      : lang === "id"
+        ? "Rp 1,0 jt hingga 2,5 jt"
+        : "Rp 1.0M to 2.5M";
+  }
+  if (/1\s*(?:month|bulan)\s*(?:living|biaya)/i.test(f)) {
+    const schemeCost = schemeId ? getLivingCostByScheme(schemeId) : undefined;
+    if (schemeCost) {
+      return `~${formatMoney(schemeCost.totalCostUsdMonthly, currency)}`;
+    }
+  }
+
+  if (currency === "USD" && /\b(?:IDR|Rp)\b/i.test(f)) {
+    return f.replace(
+      /(?:IDR|Rp)\.?\s*(\d+(?:[.,]\d+)?)\s*(M|jt|juta|k|rb|ribu)?/gi,
+      (_match, numStr: string, unit?: string) => {
+        const val = Number.parseFloat(numStr.replace(",", "."));
+        if (!Number.isFinite(val)) return _match;
+        const u = (unit ?? "").toLowerCase();
+        const mult =
+          u === "m" || u === "jt" || u === "juta"
+            ? 1_000_000
+            : u === "k" || u === "rb" || u === "ribu"
+              ? 1_000
+              : val < 100
+                ? 1_000_000
+                : 1;
+        const usd = Math.max(5, Math.round((val * mult) / 15800 / 5) * 5);
+        return `$${usd.toLocaleString("en-US")}`;
+      },
+    );
+  }
+
+  if (currency === "IDR" && /(?:\bUSD\b|\$)/i.test(f)) {
+    return f.replace(
+      /(?:USD\s*|\$)(\d+(?:,\d{3})*(?:\.\d+)?)/gi,
+      (_match, numStr: string) => {
+        const val = Number.parseFloat(numStr.replace(/,/g, ""));
+        if (!Number.isFinite(val)) return _match;
+        const idr = val * 15800;
+        if (idr >= 1_000_000) {
+          const m = (idr / 1_000_000).toFixed(1).replace(/\.0$/, "");
+          return lang === "id" ? `IDR ${m.replace(".", ",")}jt` : `IDR ${m}M`;
+        }
+        const k = Math.round(idr / 10_000) * 10;
+        return lang === "id" ? `IDR ${k}rb` : `IDR ${k}k`;
+      },
+    );
+  }
+
+  return f;
+}
 
 const SCHEME_FUNDING_PROFILES: Readonly<Record<string, SchemeFundingProfile>> = {
   "lpdp-share": {
@@ -546,6 +626,7 @@ const DETAIL_COPY: Record<
     profileLead: string;
     statOther: string;
     verdictLead: (met: number, total: number) => string;
+    verdictLeadLabel: string;
     newTabHint: string;
     chooseOption: string;
     testTypeLabel: string;
@@ -646,7 +727,6 @@ const DETAIL_COPY: Record<
     oopLegend: (n: number) => string;
     coveredColTitle: string;
     oopColTitle: string;
-    oopDisclaimer: string;
     sourceAsOf: (date: string) => string;
     viewFundingPage: string;
     // Documents tab
@@ -703,6 +783,7 @@ const DETAIL_COPY: Record<
     profileLead: "From your CV:",
     statOther: "Not applicable",
     verdictLead: (met, total) => `${met} of ${total} requirements met`,
+    verdictLeadLabel: "requirements met",
     newTabHint: "(opens in a new tab)",
     chooseOption: "Choose",
     testTypeLabel: "Test",
@@ -730,7 +811,7 @@ const DETAIL_COPY: Record<
     docScanTip: "Scan each document as a clear PDF with all four corners visible, and add a sworn English translation where the portal asks for one.",
     reviewDraftLink: "Review a draft",
     openQuestionsRow: (n) => `Answer ${n} open question${n === 1 ? "" : "s"} in Check`,
-    costsNote: "Our summary of the published terms, not official figures. Confirm amounts on the funding page.",
+    costsNote: "Summary of published terms, not official figures. Check current amounts, test and visa fees before paying.",
     livingCostsLink: "Open the full map",
     photosLabel: "Destination photos",
     goToPhoto: (position, total) => `Show photo ${position} of ${total}`,
@@ -806,7 +887,6 @@ const DETAIL_COPY: Record<
     oopLegend: (n) => `Estimated prep & out-of-pocket (${n} items)`,
     coveredColTitle: "The Scholarship Pays",
     oopColTitle: "You Pay",
-    oopDisclaimer: "Applicant estimates in local currency. Confirm current test and visa fees before paying.",
     sourceAsOf: (date) => `Dataset checked ${date}`,
     viewFundingPage: "Official funding page",
     docsTitle: "Interactive Document Kit",
@@ -863,6 +943,7 @@ const DETAIL_COPY: Record<
     profileLead: "Dari CV kamu:",
     statOther: "Tidak berlaku",
     verdictLead: (met, total) => `${met} dari ${total} syarat terpenuhi`,
+    verdictLeadLabel: "syarat terpenuhi",
     newTabHint: "(terbuka di tab baru)",
     chooseOption: "Pilih",
     testTypeLabel: "Jenis tes",
@@ -890,7 +971,7 @@ const DETAIL_COPY: Record<
     docScanTip: "Pindai setiap dokumen jadi PDF yang jelas dengan keempat sudutnya terlihat, dan sertakan terjemahan tersumpah bila portal memintanya.",
     reviewDraftLink: "Tinjau draf",
     openQuestionsRow: (n) => `Jawab ${n} pertanyaan terbuka di Check`,
-    costsNote: "Ringkasan kami dari ketentuan yang dipublikasikan, bukan angka resmi. Pastikan nominalnya di halaman pendanaan.",
+    costsNote: "Ringkasan dari ketentuan resmi, bukan angka final. Cek nominal, tarif tes, dan visa terbaru sebelum membayar.",
     livingCostsLink: "Buka peta lengkap",
     photosLabel: "Foto tujuan",
     goToPhoto: (position, total) => `Tampilkan foto ${position} dari ${total}`,
@@ -966,7 +1047,6 @@ const DETAIL_COPY: Record<
     oopLegend: (n) => `Estimasi biaya persiapan pribadi (${n} komponen)`,
     coveredColTitle: "Ditanggung Beasiswa",
     oopColTitle: "Kamu Bayar",
-    oopDisclaimer: "Estimasi pelamar dalam mata uang lokal. Cek tarif tes dan visa terbaru sebelum membayar.",
     sourceAsOf: (date) => `Dataset diperiksa ${date}`,
     viewFundingPage: "Halaman pendanaan resmi",
     docsTitle: "Kit Dokumen Interaktif",
@@ -1035,6 +1115,45 @@ function normalizeMilestoneBasis(
     return val;
   }
   return "prep_milestone";
+}
+
+/** Last number in a string such as "6.5" or "IELTS 6.5"; null when there is none. */
+function lastNumberIn(raw: unknown): number | null {
+  if (typeof raw !== "string" && typeof raw !== "number") return null;
+  const matches = String(raw).match(/\d+(?:[.,]\d+)?/g);
+  if (!matches) return null;
+  const n = Number.parseFloat(matches[matches.length - 1].replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * The scholarship's minimum for a profile dial, taken from the verdict inputs the
+ * engine records (`minGpa` for the GPA rule, `minimum` for the English test rule).
+ * Returns null when the rules don't state one, or when it can't sit on this dial's
+ * scale (e.g. a minimum for a different test).
+ */
+function findDialMinimum(
+  dialId: string,
+  dialLabel: string,
+  max: number,
+  verdicts: readonly Verdict[],
+): number | null {
+  for (const v of verdicts) {
+    const inputs = (v as { inputsUsed?: Record<string, unknown> }).inputsUsed ?? {};
+    let min: number | null = null;
+    if (dialId === "gpa") {
+      min = lastNumberIn(inputs.minGpa);
+    } else if (dialId === "english" && inputs.minimum !== undefined) {
+      const test = typeof inputs.test === "string" ? inputs.test : String(inputs.minimum);
+      const sameTest = test
+        .toLowerCase()
+        .replace(/[^a-z]/g, "")
+        .includes(dialLabel.toLowerCase().split(" ")[0].replace(/[^a-z]/g, ""));
+      if (sameTest) min = lastNumberIn(inputs.minimum);
+    }
+    if (min !== null && min > 0 && min <= max) return min;
+  }
+  return null;
 }
 
 function nonEmptyStrings(list: unknown): string[] {
@@ -1887,13 +2006,49 @@ export function AgentDetailView({
   }, [dossier.flags?.noEnglishTestYet, dossier.tests.length, focusEntry?.check.verdicts]);
 
   const focusCounts = countVerdictsByStatus(focusVerdicts);
-  const gapVerdicts = focusVerdicts.filter((v) => v.status === "not_met" || v.status === "partly");
-  const confirmVerdicts = focusVerdicts.filter((v) => v.status === "unknown");
-  const metVerdicts = focusVerdicts.filter((v) => v.status === "met");
-
-  const otherVerdicts = focusVerdicts.filter(
-    (v) => v.status !== "met" && v.status !== "unknown" && v.status !== "not_met" && v.status !== "partly",
+  const confirmVerdicts = useMemo(
+    () => focusVerdicts.filter((v) => v.status === "unknown"),
+    [focusVerdicts],
   );
+
+  // Lock the visual row order per scholarship on first load so filling in or editing
+  // a requirement updates its status in place without jumping down to the bottom.
+  const stableRuleOrderRef = useRef<{ schemeId: string; order: Map<string, number> }>({
+    schemeId: "",
+    order: new Map(),
+  });
+
+  const orderedRequirementVerdicts = useMemo<Verdict[]>(() => {
+    const active = focusVerdicts.filter((v) => v.status !== "not_applicable");
+    if (
+      stableRuleOrderRef.current.schemeId !== activeFocusSchemeId ||
+      stableRuleOrderRef.current.order.size === 0
+    ) {
+      const initialSorted = [
+        ...active.filter((v) => v.status === "unknown"),
+        ...active.filter((v) => v.status === "not_met" || v.status === "partly"),
+        ...active.filter((v) => v.status === "met"),
+      ];
+      const map = new Map<string, number>();
+      initialSorted.forEach((v, idx) => map.set(v.ruleId, idx));
+      focusVerdicts.forEach((v) => {
+        if (!map.has(v.ruleId)) map.set(v.ruleId, map.size);
+      });
+      stableRuleOrderRef.current = { schemeId: activeFocusSchemeId, order: map };
+      return initialSorted;
+    }
+    const orderMap = stableRuleOrderRef.current.order;
+    for (const v of active) {
+      if (!orderMap.has(v.ruleId)) {
+        orderMap.set(v.ruleId, orderMap.size);
+      }
+    }
+    return [...active].sort(
+      (a, b) => (orderMap.get(a.ruleId) ?? 999) - (orderMap.get(b.ruleId) ?? 999),
+    );
+  }, [activeFocusSchemeId, focusVerdicts]);
+
+  const otherVerdicts = focusVerdicts.filter((v) => v.status === "not_applicable");
 
   // Tab 2: Unified deduplicated horizon tasks
   const todoTasks = useMemo(() => {
@@ -2251,9 +2406,17 @@ export function AgentDetailView({
     return {
       summary: liveCartographerSummary || base.summary[lang],
       covered,
-      outOfPocket,
+      outOfPocket: outOfPocket.map((entry) => ({
+        ...entry,
+        figure: convertOutOfPocketFigure(
+          entry.figure,
+          costCurrency,
+          lang,
+          activeFocusSchemeId,
+        ),
+      })),
     };
-  }, [activeFocusSchemeId, lang, liveCartographerItems, liveCartographerSummary]);
+  }, [activeFocusSchemeId, costCurrency, lang, liveCartographerItems, liveCartographerSummary]);
 
   // Tab 5: Structured Document Kit for chosen scheme
   const documentKit = useMemo(() => {
@@ -2470,6 +2633,9 @@ export function AgentDetailView({
       value: string;
       scaleText: string;
       ratio: number;
+      /** numeric score and the top of its scale, for the progress ring */
+      num: number;
+      max: number;
       field: string;
       ariaLabel: string;
     }> = [];
@@ -2492,6 +2658,8 @@ export function AgentDetailView({
         value: String(gpaVal),
         scaleText: `/ ${rawScale}`,
         ratio,
+        num,
+        max,
         field: "degree.gpa",
         ariaLabel: `${gpaTitle} ${gpaVal} / ${rawScale}`,
       });
@@ -2530,6 +2698,8 @@ export function AgentDetailView({
         value: String(rawScore),
         scaleText,
         ratio,
+        num,
+        max,
         ariaLabel: `${cleanName} ${rawScore}${scaleText ? ` ${scaleText}` : ""}`,
       };
     };
@@ -2543,6 +2713,8 @@ export function AgentDetailView({
         value: meta.value,
         scaleText: meta.scaleText,
         ratio: meta.ratio,
+        num: meta.num,
+        max: meta.max,
         field: "tests",
         ariaLabel: meta.ariaLabel,
       });
@@ -2558,6 +2730,8 @@ export function AgentDetailView({
           value: meta.value,
           scaleText: meta.scaleText,
           ratio: meta.ratio,
+          num: meta.num,
+          max: meta.max,
           field: "tests",
           ariaLabel: meta.ariaLabel,
         });
@@ -2591,6 +2765,24 @@ export function AgentDetailView({
     extractedProfile,
     lang,
   ]);
+
+  // Progress rings for the GPA / English dials: how full the score is on its scale,
+  // and where this scholarship's minimum sits (read from the rule verdicts' inputs).
+  const profileRings = useMemo(
+    () =>
+      profileDials.map((dial) => {
+        const minimum = findDialMinimum(dial.id, dial.label, dial.max, focusVerdicts);
+        const meets =
+          minimum === null || !Number.isFinite(dial.num) ? null : dial.num >= minimum;
+        return {
+          ...dial,
+          minimum,
+          minRatio: minimum === null ? null : Math.min(1, minimum / dial.max),
+          meets,
+        };
+      }),
+    [profileDials, focusVerdicts],
+  );
 
   // Single-scholarship plain summary line for Masthead
   const countryDisplay = localizeCountryName(
@@ -3256,8 +3448,8 @@ export function AgentDetailView({
     return controls;
   };
 
-  // Build an inline edit control for a rule that has already been answered (met / gap / partly),
-  // so the applicant can always revise their answer without being locked out.
+  // Build an inline edit control for any requirement row so the applicant can always revise
+  // or self-confirm every requirement on the Check tab without being locked out.
   const renderEditableRuleControl = (v: Verdict): React.ReactNode | null => {
     const rule = getRuleById(v.ruleId);
     if (!rule) return null;
@@ -3303,43 +3495,114 @@ export function AgentDetailView({
       );
     }
 
+    if (p.type === "manual_check") {
+      const manualKey = `manual_${rule.id}`;
+      const id = `req-manual-${rule.id}`;
+      const current = dossier.flags?.[manualKey];
+      const labelText = localizeRuleStatement(p.prompt || rule.statement, lang);
+      return (
+        <div className="ws-req-control">
+          <label className="ws-req-control__label" htmlFor={id}>
+            {labelText}
+          </label>
+          <ThemedSelect
+            id={id}
+            variant="field"
+            className="ws-req-select"
+            ariaLabel={labelText}
+            placeholder={copy.chooseOption}
+            value={current === true ? "yes" : current === false ? "no" : ""}
+            onChange={(val) => {
+              updateDossier((next) => {
+                const nextFlags = { ...(next.flags ?? {}) };
+                if (val === "yes") {
+                  nextFlags[manualKey] = true;
+                } else if (val === "no") {
+                  nextFlags[manualKey] = false;
+                } else {
+                  delete nextFlags[manualKey];
+                }
+                next.flags = nextFlags;
+              });
+            }}
+            options={[
+              { value: "yes", label: copy.yesBtn },
+              { value: "no", label: copy.noBtn },
+              { value: "unsure", label: copy.statConfirm },
+            ]}
+          />
+        </div>
+      );
+    }
+
     let q: QuestionDescriptor | null = null;
-    if (p.type === "citizenship_match") {
+    if (p.type === "enum_in") {
+      const field = p.field;
+      const contextOpts = p.allowedByContext
+        ? Array.from(new Set(Object.values(p.allowedByContext).flat()))
+        : [];
+      const options =
+        field === "citizenship" || field === "residenceCountry"
+          ? ["ID", "OTHER"]
+          : field === "degree.level"
+            ? ["D4", "S1", "S2", "S3", "OTHER"]
+            : field === "plan.level"
+              ? ["S2", "S3"]
+              : field === "plan.studyLocation"
+                ? ["domestic", "overseas"]
+                : p.allowed && p.allowed.length > 0
+                  ? [...p.allowed]
+                  : contextOpts.length > 0
+                    ? contextOpts
+                    : focusScheme?.criteria
+                      ? [...focusScheme.criteria]
+                      : ["S1", "S2", "S3"];
       q = {
-        id: `edit-cit-${v.ruleId}`,
-        field: p.field,
-        label: p.field === "residenceCountry" ? "Current country of residence" : "Citizenship",
-        kind: "choice",
+        id: `edit-enum-${v.ruleId}`,
+        field,
+        label:
+          field === "residenceCountry"
+            ? "Country of residence"
+            : field === "citizenship"
+              ? "Citizenship"
+              : field === "degree.level"
+                ? "Highest completed degree"
+                : field === "plan.level"
+                  ? "Target degree level"
+                  : field === "plan.studyLocation"
+                    ? "Study location"
+                    : field === "plan.criterion"
+                      ? "Scholarship criterion"
+                      : field === "plan.track"
+                        ? "Application track"
+                        : rule.statement,
+        kind: "select",
+        options,
         ruleIds: [v.ruleId],
-        section: "basics",
+        section:
+          field === "citizenship" || field === "residenceCountry"
+            ? "identity"
+            : field.startsWith("degree.")
+              ? "academic"
+              : "variant",
       };
-    } else if (p.type === "age_cap") {
+    } else if (p.type === "age_max_on_date" || p.type === "born_on_or_after") {
       q = {
         id: `edit-dob-${v.ruleId}`,
         field: "birthDate",
         label: "Date of birth",
         kind: "date",
         ruleIds: [v.ruleId],
-        section: "basics",
+        section: "identity",
       };
-    } else if (p.type === "gpa_min") {
+    } else if (p.type === "number_min") {
       q = {
         id: `edit-gpa-${v.ruleId}`,
         field: "degree.gpa",
-        label: "Undergraduate GPA (out of 4.00)",
+        label: "Grade point average (GPA / IPK)",
         kind: "gpa",
         ruleIds: [v.ruleId],
-        section: "academics",
-      };
-    } else if (p.type === "degree_level") {
-      q = {
-        id: `edit-deg-${v.ruleId}`,
-        field: "degree.level",
-        label: "Highest completed degree",
-        kind: "choice",
-        options: [...p.accepted],
-        ruleIds: [v.ruleId],
-        section: "academics",
+        section: "academic",
       };
     } else if (p.type === "test_requirement" || p.type === "date_valid_on") {
       q = {
@@ -3348,40 +3611,58 @@ export function AgentDetailView({
         label: "Language test results",
         kind: "tests",
         ruleIds: [v.ruleId],
-        section: "language",
+        section: "tests",
       };
-    } else if (p.type === "work_months_min") {
+    } else if (p.type === "hours_calculator") {
       q = {
         id: `edit-work-${v.ruleId}`,
         field: "work",
-        label: "Years of full-time work experience",
+        label: "Work experience periods",
         kind: "work",
         ruleIds: [v.ruleId],
-        section: "work",
+        section: "experience",
       };
-    } else if (p.type === "boolean_flag") {
-      const isExclusion = p.expected === false && p.field.startsWith("flags.");
-      const isCommit = p.field.startsWith("commitments.");
+    } else if (p.type === "years_since") {
+      const fieldPath =
+        p.field === "degreeCompletedOn" ? "degree.completedOn" : "degree.firstCompletedOn";
+      q = {
+        id: `edit-years-${v.ruleId}`,
+        field: fieldPath,
+        label:
+          p.field === "degreeCompletedOn"
+            ? "Degree completion date"
+            : "First academic degree completion date",
+        kind: "date",
+        ruleIds: [v.ruleId],
+        section: "academic",
+      };
+    } else if (p.type === "must_not") {
       q = {
         id: `edit-flag-${v.ruleId}`,
-        field: p.field,
-        label: rule.statement,
-        kind: isCommit ? "commitment" : "yes_no_flag",
+        field: `flags.${p.flag}`,
+        label: p.question || rule.statement,
+        kind: "yes_no_flag",
         ruleIds: [v.ruleId],
-        section: isExclusion ? "exclusions" : isCommit ? "commitments" : "other",
+        section: "exclusions",
       };
-    } else if (p.type === "composite_or") {
-      const flagOption = p.options.find((o) => o.startsWith("flags.") || o.startsWith("commitments."));
-      if (flagOption) {
-        q = {
-          id: `edit-comp-${v.ruleId}`,
-          field: flagOption,
-          label: rule.statement,
-          kind: "yes_no_flag",
-          ruleIds: [v.ruleId],
-          section: "other",
-        };
-      }
+    } else if (p.type === "commitment") {
+      q = {
+        id: `edit-commit-${v.ruleId}`,
+        field: `commitments.${p.key}`,
+        label: rule.statement,
+        kind: "commitment",
+        ruleIds: [v.ruleId],
+        section: "commitments",
+      };
+    } else if (p.type === "waiver_if") {
+      q = {
+        id: `edit-waiver-${v.ruleId}`,
+        field: `flags.${p.when.flag}`,
+        label: "Do you hold an Unconditional Letter of Acceptance?",
+        kind: "yes_no_flag",
+        ruleIds: [v.ruleId],
+        section: "tests",
+      };
     }
 
     if (!q) return null;
@@ -3415,7 +3696,7 @@ export function AgentDetailView({
     const kind = verdictKind(v);
     const rowControls = kind === "confirm" ? renderRowControls(v) : [];
     const isEditing = Boolean(editingRuleIds[v.ruleId]);
-    const editControl = kind !== "confirm" && kind !== "other" ? renderEditableRuleControl(v) : null;
+    const editControl = rowControls.length === 0 ? renderEditableRuleControl(v) : null;
     return (
       <motion.li
         key={v.ruleId}
@@ -3589,14 +3870,36 @@ export function AgentDetailView({
       {/* Left Column: Sticky Hero Masthead (Judul -> Gambar -> Desc -> Actions) */}
       <section className="ws-masthead" aria-label={copy.ariaPlanSummary}>
         <div className="ws-masthead__stack">
-          <h1
-            className="ws-masthead__title"
-            data-testid="detail-plan-name"
-            data-swarm-id={`row-check-${activeFocusSchemeId}`}
-            data-swarm-field="focusScheme"
-          >
-            {planName}
-          </h1>
+          {/* Header: title with the provider line under it, official site on the right */}
+          <header className="ws-masthead__head">
+            <div className="ws-masthead__heading">
+              <h1
+                className="ws-masthead__title"
+                data-testid="detail-plan-name"
+                data-swarm-id={`row-check-${activeFocusSchemeId}`}
+                data-swarm-field="focusScheme"
+              >
+                {planName}
+              </h1>
+              <p className="ws-masthead__provider">
+                {focusProvider ? `${focusProvider.name}. ` : ""}
+                {lang === "id"
+                  ? `${countryDisplay}, ${localizeDegree(answers.degree, lang)}, masuk ${answers.startYear}`
+                  : `${countryDisplay}, ${localizeDegree(answers.degree, lang)}, ${answers.startYear} intake`}
+              </p>
+            </div>
+            {focusScheme?.officialUrl && (
+              <a
+                href={focusScheme.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--secondary ws-masthead__site"
+              >
+                {copy.officialPortal}
+                <span className="sr-only"> {copy.newTabHint}</span>
+              </a>
+            )}
+          </header>
 
           <div className="ws-masthead__media" data-testid="destination-photo-masthead">
             {carouselImages.length > 0 ? (
@@ -3617,36 +3920,16 @@ export function AgentDetailView({
           </div>
 
           <div className="ws-masthead__desc">
-            <p className="ws-masthead__provider">
-              {focusProvider ? `${focusProvider.name}. ` : ""}
-              {lang === "id"
-                ? `${countryDisplay}, ${localizeDegree(answers.degree, lang)}, masuk ${answers.startYear}`
-                : `${countryDisplay}, ${localizeDegree(answers.degree, lang)}, ${answers.startYear} intake`}
-            </p>
-
             {(focusVerdicts.length > 0 || profileDials.length > 0) && (
               <div className="ws-masthead__metrics-row">
                 {focusVerdicts.length > 0 && (
                   <div className="ws-ledger" data-testid="rule-ledger">
                     <p className="ws-ledger__lead" aria-hidden="true">
-                      {copy.verdictLead(focusCounts.met, focusVerdicts.length)}
+                      <span className="ws-ledger__count">
+                        {focusCounts.met}/{focusVerdicts.length}
+                      </span>{" "}
+                      <span className="ws-ledger__count-label">{copy.verdictLeadLabel}</span>
                     </p>
-                    <div className="ws-ledger__ticks" aria-hidden="true">
-                      {[
-                        ...metVerdicts.map((v) => ["met", v.ruleId] as const),
-                        ...confirmVerdicts.map((v) => ["confirm", v.ruleId] as const),
-                        ...gapVerdicts.map((v) => ["gap", v.ruleId] as const),
-                        ...focusVerdicts
-                          .filter((v) => !["met", "unknown", "not_met", "partly"].includes(v.status))
-                          .map((v) => ["other", v.ruleId] as const),
-                      ].map(([kind, id], position) => (
-                        <span
-                          key={`${kind}-${id}`}
-                          className={`ws-ledger__tick ws-ledger__tick--${kind}`}
-                          style={{ "--i": position } as React.CSSProperties}
-                        />
-                      ))}
-                    </div>
                     <ul className="ws-ledger__legend">
                       <li className="ws-ledger__key ws-ledger__key--met">
                         <strong>{focusCounts.met}</strong> {copy.statMet}
@@ -3675,21 +3958,20 @@ export function AgentDetailView({
                     data-testid="detail-profile-chips"
                     aria-label={copy.profileLead}
                   >
-                    {profileDials.map((dial, idx) => (
-                      <div
+                    {profileRings.map((dial) => (
+                      <ScoreMeter
                         key={dial.id}
-                        className={`ws-cv-seal ws-cv-seal--${idx % 2 === 0 ? "sage" : "parch"}`}
-                        data-swarm-chip={dial.field}
-                        data-swarm-field={dial.field}
-                        role="group"
-                        aria-label={dial.ariaLabel}
-                      >
-                        <span className="ws-cv-seal__label">{dial.label}</span>
-                        <span className="ws-cv-seal__val">{dial.value}</span>
-                        {dial.scaleText && (
-                          <span className="ws-cv-seal__scale">{dial.scaleText}</span>
-                        )}
-                      </div>
+                        label={dial.label}
+                        value={dial.value}
+                        scaleText={dial.scaleText}
+                        ratio={dial.ratio}
+                        minRatio={dial.minRatio}
+                        minimum={dial.minimum}
+                        meets={dial.meets}
+                        lang={lang}
+                        ariaLabel={dial.ariaLabel}
+                        swarmField={dial.field}
+                      />
                     ))}
                   </div>
                 )}
@@ -3721,18 +4003,6 @@ export function AgentDetailView({
                   </React.Fragment>
                 ))}
               </p>
-            )}
-
-            {focusScheme?.officialUrl && (
-              <a
-                href={focusScheme.officialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn--secondary ws-masthead__site"
-              >
-                {copy.officialPortal}
-                <span className="sr-only"> {copy.newTabHint}</span>
-              </a>
             )}
 
             <p className="ws-masthead__honesty" data-testid="postmaster-summary-bar">
@@ -3928,9 +4198,7 @@ export function AgentDetailView({
                   <span>{copy.colRequirement}</span>
                   <span>{copy.colAnswer}</span>
                 </div>
-                {renderRequirementGroup(copy.confirmHeading, confirmVerdicts, "confirm")}
-                {renderRequirementGroup(copy.gapsHeading, gapVerdicts, "gap")}
-                {renderRequirementGroup(copy.metHeading, metVerdicts, "met")}
+                {renderRequirementGroup(copy.checkTitle, orderedRequirementVerdicts, "confirm")}
                 {renderRequirementGroup(copy.naHeading, otherVerdicts, "other")}
               </div>
             )}
@@ -4424,9 +4692,36 @@ export function AgentDetailView({
             <div className="ws-panel__head">
               <div>
                 <h2 className="ws-panel__title">{copy.costsTitle}</h2>
+                <p className="ws-panel__lead">{copy.costsNote}</p>
                 <p className="sr-only" data-testid="cartographer-live-summary">
                   {fundingLedger.summary}
                 </p>
+              </div>
+              <div className="lcc-header-controls">
+                <div
+                  className="map-segmented"
+                  role="group"
+                  aria-label={lang === "id" ? "Pilih mata uang" : "Select display currency"}
+                >
+                  <button
+                    type="button"
+                    className="map-segmented__btn"
+                    aria-pressed={costCurrency === "IDR"}
+                    onClick={() => setCostCurrency("IDR")}
+                    data-testid="lcc-currency-idr"
+                  >
+                    IDR
+                  </button>
+                  <button
+                    type="button"
+                    className="map-segmented__btn"
+                    aria-pressed={costCurrency === "USD"}
+                    onClick={() => setCostCurrency("USD")}
+                    data-testid="lcc-currency-usd"
+                  >
+                    USD
+                  </button>
+                </div>
               </div>
               <span className="sr-only" data-testid="tab-header-chips">
                 {capabilityChipLabel}
@@ -4484,19 +4779,7 @@ export function AgentDetailView({
               </section>
             </div>
 
-            <p className="ws-note">
-              {copy.costsNote} {copy.oopDisclaimer}
-            </p>
-
             <div className="ws-costs-map-section">
-              <ScholarshipWorldMap
-                selectedSchemeId={activeFocusSchemeId}
-                compareSchemeIds={effectiveCompareIds}
-                onToggleCompare={toggleCostCompare}
-                lang={lang}
-                currency={costCurrency}
-                compact
-              />
               <LivingCostComparisonCard
                 primarySchemeId={activeFocusSchemeId}
                 compareSchemeIds={effectiveCompareIds}

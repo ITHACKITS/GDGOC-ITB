@@ -1108,6 +1108,22 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
     }
 
     case "manual_check": {
+      const manualKey = `manual_${rule.id}`;
+      const manualVal = dossier.flags?.[manualKey];
+      if (manualVal === true) {
+        return buildVerdict(rule, sourcesById, {
+          status: "met",
+          reasonCode: "COMMITMENT_AFFIRMED",
+          inputsUsed: { prompt: p.prompt, confirmed: true },
+        });
+      }
+      if (manualVal === false) {
+        return buildVerdict(rule, sourcesById, {
+          status: "not_met",
+          reasonCode: "COMMITMENT_DECLINED",
+          inputsUsed: { prompt: p.prompt, confirmed: false },
+        });
+      }
       return buildVerdict(rule, sourcesById, {
         status: "unknown",
         reasonCode: "MANUAL_REVIEW",

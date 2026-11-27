@@ -509,7 +509,7 @@
   pointer-events: auto;
 }
 
-/* Unified Frosted-Glass Voyage Pill (exact match to Overseas TopBar navbar theme) */
+/* Voyage pill: status text and four progress dots (home port → under way → landfall → docked). */
 .pc-office-voyage-bar {
   position: absolute;
   top: 86px;
@@ -524,35 +524,120 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 14px 7px 12px;
+  padding: 8px 14px 8px 18px;
   border-radius: 999px;
-  border: none;
-  background: var(--ws-surface-grad);
-  background-color: var(--theme-card-bg);
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 60%),
+    rgba(14, 12, 30, 0.72);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
   color: #F4ECE0;
-  box-shadow: var(--ws-card-3d);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   pointer-events: auto;
 }
 
-.pc-office-voyage-icon {
+/* On arrival the pill pops like a bubble and is gone before the caption bubbles up. */
+.pc-office-voyage-bar[data-voyage="arrived"] {
+  animation: ws-voyage-bubble-pop 560ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+.pc-office-voyage-bar[data-voyage="arrived"] .pc-office-voyage-strip {
+  pointer-events: none;
+}
+
+@keyframes ws-voyage-bubble-pop {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+    filter: blur(0);
+  }
+  45% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.08, 0.94);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1.35);
+    filter: blur(6px);
+    visibility: hidden;
+  }
+}
+
+/* Ocean sound on/off, top right, level with the voyage pill */
+.pc-office-sound-toggle {
+  position: absolute;
+  top: 88px;
+  right: 24px;
+  z-index: 20;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--theme-accent);
-  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(14, 12, 30, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #F4ECE0;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.pc-office-sound-toggle:hover,
+.pc-office-sound-toggle:focus-visible {
+  background: rgba(14, 12, 30, 0.65);
+  border-color: var(--theme-accent);
+  outline: none;
+}
+
+.pc-office-sound-toggle[aria-pressed="false"] {
+  color: rgba(244, 236, 224, 0.55);
+}
+
+.pc-office-voyage-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .pc-office-voyage-status {
   margin: 0;
   color: #FFFFFF;
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.pc-office-voyage-track {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.pc-office-voyage-track__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background-color 300ms ease, width 300ms ease;
+}
+
+.pc-office-voyage-track__dot[data-state="done"] {
+  background: color-mix(in srgb, var(--theme-accent) 70%, transparent);
+}
+
+.pc-office-voyage-track__dot[data-state="current"] {
+  width: 16px;
+  background: var(--theme-accent);
 }
 
 .pc-office-voyage-divider {
@@ -586,89 +671,148 @@
   outline: none;
 }
 
-/* Arrival Dialog matching Overseas ConfirmDeleteModal exact frosted-glass language */
-.ws-arrival-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 94;
-  background-color: rgba(9, 10, 13, 0.56);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
+/* Arrival caption: a clear soap-bubble pill at the bottom (the docking scene stays
+   visible). It bubbles up only after the voyage pill has popped away
+   (--ws-arrival-delay = ARRIVAL_CAPTION_DELAY_MS in app/office/page.tsx), with a few
+   small bubbles rising off it and a "ting" (lib/voyage-audio.ts). */
 .ws-arrival {
+  --ws-arrival-delay: 650ms;
   position: fixed;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  bottom: 54px;
   z-index: 95;
-  width: min(440px, calc(100vw - 32px));
+  width: max-content;
+  max-width: calc(100vw - 32px);
   box-sizing: border-box;
-  padding: 28px 26px 24px;
-  border-radius: 32px;
-  border: none;
-  background: var(--ws-surface-grad);
-  background-color: var(--ws-surface);
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
-  box-shadow: var(--ws-card-3d);
+  padding: 8px 8px 8px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background:
+    radial-gradient(140% 160% at 15% -20%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 50%),
+    radial-gradient(120% 140% at 90% 130%, rgba(160, 220, 255, 0.1), rgba(160, 220, 255, 0) 55%),
+    rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(4px) saturate(130%);
+  -webkit-backdrop-filter: blur(4px) saturate(130%);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    inset 0 -8px 18px rgba(140, 200, 255, 0.1);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
   gap: 12px;
   color: #F4ECE0;
-  animation: ws-arrival-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  animation: ws-arrival-bubble 720ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--ws-arrival-delay) both;
+}
+
+.ws-arrival__bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ws-arrival__bubble {
+  position: absolute;
+  left: var(--x);
+  bottom: 50%;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.05) 60%);
+  opacity: 0;
+  animation: ws-arrival-bubble-rise 1300ms ease-out calc(var(--ws-arrival-delay) + var(--delay)) both;
 }
 
 .ws-arrival__icon {
+  flex: none;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 999px;
-  border: 1px solid var(--ws-hairline);
-  background-color: var(--ws-surface-sub);
   color: var(--theme-accent);
-  margin-bottom: 2px;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.5));
+}
+
+.ws-arrival__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
 .ws-arrival__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.4rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.25;
   color: #FFFFFF;
 }
 
 .ws-arrival__sub {
   margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: #DCE6F2;
-  max-width: 34ch;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: rgba(220, 230, 242, 0.82);
 }
 
-.ws-arrival__actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  margin-top: 8px;
-}
-
-.ws-arrival__cta {
-  min-width: 180px;
+/* compact CTA: overrides the .btn height so it sits inside the pill */
+.btn.ws-arrival__cta {
+  flex: none;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 14px;
   border-radius: 999px;
-  padding: 0 26px;
+  font-size: 0.8rem;
+  margin-left: 4px;
 }
 
-@keyframes ws-arrival-in {
-  from {
+@keyframes ws-arrival-bubble {
+  0% {
     opacity: 0;
-    transform: translate(-50%, calc(-50% + 14px)) scale(0.98);
+    transform: translateX(-50%) translateY(18px) scale(0.3);
+    border-radius: 999px;
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-4px) scale(1.06, 0.96);
+  }
+  75% {
+    transform: translateX(-50%) translateY(0) scale(0.98, 1.03);
+  }
+  100% {
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes ws-arrival-bubble-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.4);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.7;
+    transform: translateY(-46px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-52px) scale(1.5);
+  }
+}
+
+@media (max-width: 640px) {
+  .ws-arrival {
+    border-radius: 22px;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+    bottom: 40px;
+  }
+  .ws-arrival__icon {
+    display: none;
   }
 }
 
@@ -676,15 +820,127 @@
   .ws-arrival {
     animation: none;
   }
+  .pc-office-voyage-bar[data-voyage="arrived"] {
+    animation: none;
+    visibility: hidden;
+  }
+  .ws-arrival__bubbles {
+    display: none;
+  }
 }
 
 :root[data-motion="reduced"] .ws-arrival {
   animation: none;
 }
 
+:root[data-motion="reduced"] .pc-office-voyage-bar[data-voyage="arrived"] {
+  animation: none;
+  visibility: hidden;
+}
+
+:root[data-motion="reduced"] .ws-arrival__bubbles {
+  display: none;
+}
+
+/* "Film ending" played before opening the results (total 2600ms = FILM_END_MS):
+   letterbox bars close in, a vignette swallows the scene, an end title appears,
+   then everything fades to black. */
+.ws-film-end {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: all;
+  overflow: hidden;
+  animation: ws-film-end-black 2600ms ease-in forwards;
+}
+
+.ws-film-end__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 0%, transparent 30%, rgba(0, 0, 0, 0.92) 75%);
+  animation: ws-film-end-vignette 1600ms ease-in both;
+}
+
+.ws-film-end__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50vh;
+  background: #000;
+  animation: ws-film-end-bar 1500ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.ws-film-end__bar--top {
+  top: 0;
+  transform-origin: top;
+}
+
+.ws-film-end__bar--bottom {
+  bottom: 0;
+  transform-origin: bottom;
+}
+
+.ws-film-end__title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  color: #F4ECE0;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  letter-spacing: 0.08em;
+  animation: ws-film-end-title 900ms ease-out 1000ms both;
+}
+
+/* "Result" then the three dots appear one by one (the dots keep their space while
+   hidden, so the word doesn't shift as they come in). */
+.ws-film-end__dot {
+  opacity: 0;
+  animation: ws-film-end-dot 200ms ease-out forwards;
+}
+
+.ws-film-end__dot:nth-child(1) { animation-delay: 1500ms; }
+.ws-film-end__dot:nth-child(2) { animation-delay: 1800ms; }
+.ws-film-end__dot:nth-child(3) { animation-delay: 2100ms; }
+
+@keyframes ws-film-end-dot {
+  to { opacity: 1; }
+}
+
+@keyframes ws-film-end-bar {
+  /* letterbox first (cinema widescreen), then shut completely */
+  0% { transform: scaleY(0); }
+  40% { transform: scaleY(0.24); }
+  55% { transform: scaleY(0.24); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes ws-film-end-vignette {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ws-film-end-title {
+  from { opacity: 0; filter: blur(6px); letter-spacing: 0.3em; }
+  to { opacity: 1; filter: blur(0); }
+}
+
+@keyframes ws-film-end-black {
+  0%, 85% { background-color: transparent; }
+  100% { background-color: #000; }
+}
+
 @media (max-width: 640px) {
   .pc-office-voyage-bar {
     top: 76px;
+  }
+
+  .pc-office-sound-toggle {
+    top: 128px;
+    right: 16px;
   }
 
   .pc-office-voyage-strip {
@@ -693,7 +949,8 @@
     padding: 6px 12px;
   }
 
-  .pc-office-voyage-divider {
+  .pc-office-voyage-divider,
+  .pc-office-voyage-track {
     display: none;
   }
 
@@ -767,6 +1024,7 @@
 
 .pc-main:has(.ws-workspace) {
   max-width: 1420px;
+  padding-bottom: 28px;
 }
 
 .ws-workspace {
@@ -777,7 +1035,7 @@
   width: 100%;
   max-width: 1380px;
   margin: 0 auto;
-  padding-bottom: 88px;
+  padding-bottom: 8px;
   position: relative;
   z-index: 2;
 }
@@ -806,7 +1064,22 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  padding: 16px 18px;
+  padding: 24px; /* same as the .ws-panel card beside it */
+}
+
+.ws-masthead__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ws-masthead__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .ws-masthead__desc {
@@ -856,238 +1129,173 @@
   margin-top: 2px;
 }
 
-/* Tactile 3D Dark Circular Medallions for GPA & IELTS */
+/* GPA & English test (components/ScoreMeter.tsx): label, value, a thin bar filled to
+   the score and a tick at the scholarship's minimum. Green when the score meets it,
+   amber when it falls short, neutral when no minimum is stated. */
 .ws-cv-seals {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 22px;
   flex-shrink: 0;
 }
 
-.ws-cv-seal {
-  --seal-accent: #DDE3CC;
-  position: relative;
-  width: 66px;
-  height: 66px;
-  border-radius: 50%;
-  background: var(--ws-surface-grad);
-  background-color: var(--ws-surface-solid);
-  color: #F4ECE0;
-  box-shadow:
-    inset 0 6px 12px rgba(255, 255, 255, 0.06),
-    inset 0 0 0 1px rgba(244, 236, 224, 0.14),
-    0 4px 0 var(--ws-3d-edge),
-    0 10px 18px rgba(9, 10, 13, 0.48);
+.ws-score {
+  --score-color: #DDE3CC;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 1px;
-  flex-shrink: 0;
-  user-select: none;
-  box-sizing: border-box;
-  padding: 6px;
-  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+  gap: 4px;
+  width: 104px;
 }
 
-.ws-cv-seal--parch {
-  --seal-accent: #EFDDA8;
+.ws-score[data-state="met"] {
+  --score-color: var(--theme-accent);
 }
 
-.ws-cv-seal:hover {
-  transform: translateY(-1.5px);
+.ws-score[data-state="short"] {
+  --score-color: #F2C063;
 }
 
-/* Subtle concentric inner bevel ring */
-.ws-cv-seal::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  border: 1px solid rgba(244, 236, 224, 0.08);
-  pointer-events: none;
-}
-
-.ws-cv-seal__label {
+.ws-score__label {
   font-family: var(--font-ui);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #B4BCC8;
+}
+
+.ws-score__value {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-score__scale {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #8C97A8;
+}
+
+.ws-score__bar {
+  position: relative;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(244, 236, 224, 0.12);
+}
+
+.ws-score__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--score-color);
+}
+
+.ws-score__min {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #F4ECE0;
+}
+
+/* the minimum's number, small and grey, right under its tick */
+.ws-score__min-num {
+  position: absolute;
+  top: 9px;
+  transform: translateX(-50%);
   font-size: 0.62rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--seal-accent);
-  line-height: 1.05;
-}
-
-.ws-cv-seal__val {
-  font-family: var(--font-display);
-  font-size: 1.16rem;
-  font-weight: 700;
-  color: #F4ECE0;
-  line-height: 1.02;
-  font-variant-numeric: tabular-nums;
-}
-
-.ws-cv-seal__scale {
-  font-family: var(--font-mono);
-  font-size: 0.54rem;
-  font-weight: 500;
-  color: #B4BCC8;
   line-height: 1;
-  margin-top: 1px;
+  color: #8C97A8;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ws-cv-seal {
-    transition: none;
-  }
+.ws-score[data-has-min="true"] {
+  padding-bottom: 12px;
 }
 
 .ws-ledger__lead {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
   margin: 0;
-  font-family: var(--font-text);
-  font-size: 0.94rem;
-  font-weight: 600;
+  font-family: var(--font-ui);
   color: #F4ECE0;
 }
 
-.ws-ledger__ticks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+/* "5/10" large and bold, "requirements met" smaller beside it */
+.ws-ledger__count {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
 }
 
-.ws-ledger__tick {
-  --stamp-fill: #D8C4A9;
-  --stamp-ink: #2B2218;
-  position: relative;
-  width: 21px;
-  height: 27px;
-  padding: 3px;
-  box-sizing: border-box;
-  background-color: var(--stamp-fill);
-  color: var(--stamp-ink);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    radial-gradient(circle 2.1px at 50% 50%, transparent 96%, #000) 0 0 / 5.5px 5.5px round;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    radial-gradient(circle 2.1px at 50% 50%, transparent 96%, #000) 0 0 / 5.5px 5.5px round;
-  animation: ws-stamp-land 280ms var(--ease-stamp) backwards;
-  animation-delay: calc(var(--i, 0) * 45ms);
-  transition: opacity 180ms var(--ease-out);
-}
-
-/* inner frame of the stamp */
-.ws-ledger__tick::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1px solid currentColor;
-  opacity: 0.4;
-}
-
-.ws-ledger__tick--met {
-  --stamp-fill: #DDE3CC;
-  --stamp-ink: #3F4A2A;
-}
-
-.ws-ledger__tick--confirm {
-  --stamp-fill: #EFDDA8;
-  --stamp-ink: #5A430F;
-}
-
-.ws-ledger__tick--gap {
-  --stamp-fill: #F0D3CA;
-  --stamp-ink: #853D2E;
-}
-
-/* not applicable: an unfilled space where a stamp would go */
-.ws-ledger__tick--other {
-  background-color: transparent;
+.ws-ledger__count-label {
+  font-size: 0.82rem;
+  font-weight: 600;
   color: #B4BCC8;
-  background-image: none;
-}
-
-.ws-ledger__tick--other::before {
-  inset: 0;
-  border-style: dashed;
-  opacity: 0.55;
-}
-
-@keyframes ws-stamp-land {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(1.14) rotate(-3deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ws-ledger__tick {
-    animation: none;
-  }
 }
 
 .ws-ledger__legend {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.78rem;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
   color: #B4BCC8;
+  white-space: nowrap;
 }
 
 .ws-ledger__key {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  align-items: baseline;
+  gap: 4px;
   cursor: default;
+  white-space: nowrap;
 }
 
-.ws-ledger__key::before {
-  content: "";
-  width: 9px;
-  height: 11px;
-  border-radius: 1px;
-  background-color: var(--key-fill, #D8C4A9);
-}
-
-.ws-ledger__key--met {
-  --key-fill: #DDE3CC;
-}
-
-.ws-ledger__key--confirm {
-  --key-fill: #EFDDA8;
-}
-
-.ws-ledger__key--gap {
-  --key-fill: #F0D3CA;
-}
-
-.ws-ledger__key--other::before {
-  background-color: transparent;
-  border: 1px dashed #B4BCC8;
+.ws-ledger__key + .ws-ledger__key::before {
+  content: "·";
+  margin: 0 8px;
+  color: #B4BCC8;
+  opacity: 0.55;
+  font-weight: 700;
 }
 
 .ws-ledger__key strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
   font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   color: #F4ECE0;
 }
 
-@media (hover: hover) {
-  .ws-ledger:has(.ws-ledger__key--met:hover) .ws-ledger__tick:not(.ws-ledger__tick--met),
-  .ws-ledger:has(.ws-ledger__key--confirm:hover) .ws-ledger__tick:not(.ws-ledger__tick--confirm),
-  .ws-ledger:has(.ws-ledger__key--gap:hover) .ws-ledger__tick:not(.ws-ledger__tick--gap),
-  .ws-ledger:has(.ws-ledger__key--other:hover) .ws-ledger__tick:not(.ws-ledger__tick--other) {
-    opacity: 0.25;
-  }
+.ws-ledger__key--met strong {
+  color: var(--theme-accent);
+}
+
+.ws-ledger__key--confirm strong {
+  color: #FAD865;
+}
+
+.ws-ledger__key--gap strong {
+  color: #F29E8E;
 }
 
 .ws-masthead__brief {
@@ -1123,14 +1331,19 @@
   color: #B4BCC8;
 }
 
-/* .pc-page .btn forces a 999px pill; this selector outranks it. */
+/* Pill, like buttons on the other pages (this selector outranks .pc-page .btn). */
 .ws-masthead .btn.ws-masthead__site {
-  margin-top: 2px;
+  flex: none;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.85rem;
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
-/* Photo block: thumbnail carousel (components/ui/thumbnail-carousel.tsx). */
+/* Photo block: looping coverflow carousel (components/ui/thumbnail-carousel.tsx). */
 .ws-masthead__media {
   display: flex;
   align-items: center;
@@ -1141,42 +1354,70 @@
 }
 
 .ws-carousel {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   width: 100%;
-  max-width: 320px;
-  margin: 0 auto;
   min-width: 0;
-  padding: 0;
+  margin: 0 auto;
+  padding: 6px 0;
   box-sizing: border-box;
   user-select: none;
+  outline: none;
 }
 
-.ws-carousel__viewport {
-  overflow: hidden;
-  padding-block: 0;
+.ws-carousel:focus-visible .ws-carousel__slide[data-position="center"] {
+  box-shadow: 0 0 0 3px var(--theme-accent), 0 18px 30px rgba(0, 0, 0, 0.45);
 }
 
-.ws-carousel__track {
-  display: flex;
+/* Coverflow: the centre photo flat and in front, its neighbours leaning back on each side */
+.ws-carousel__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  perspective: 900px;
   touch-action: pan-y;
-  cursor: grab;
-}
-
-.ws-carousel__track:active {
-  cursor: grabbing;
 }
 
 .ws-carousel__slide {
-  position: relative;
-  flex: 0 0 100%;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 50%;
   aspect-ratio: 4 / 3;
   box-sizing: border-box;
   border: 4px solid #D8C4A9;
-  border-radius: 4px;
+  border-radius: 6px;
   overflow: hidden;
   background-color: var(--ws-surface-solid);
+  transform-style: preserve-3d;
+  transition:
+    transform 700ms cubic-bezier(0.22, 0.8, 0.25, 1),
+    opacity 700ms ease,
+    filter 700ms ease;
+  will-change: transform;
+}
+
+.ws-carousel__slide[data-position="center"] {
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.45);
+}
+
+.ws-carousel__slide[data-position="left"] {
+  z-index: 2;
+  transform: translate(-110%, -50%) rotateY(42deg) scale(0.82);
+  filter: brightness(0.6);
+}
+
+.ws-carousel__slide[data-position="right"] {
+  z-index: 2;
+  transform: translate(10%, -50%) rotateY(-42deg) scale(0.82);
+  filter: brightness(0.6);
+}
+
+.ws-carousel__slide[data-position="hidden"] {
+  z-index: 1;
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .ws-carousel__img {
@@ -1189,56 +1430,24 @@
   pointer-events: none;
 }
 
-.ws-carousel__thumbs {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  padding: 2px 4px;
-  overflow-x: auto;
-}
-
-.ws-carousel__thumb {
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 32px;
+.ws-carousel__side-btn {
+  position: absolute;
+  inset: 0;
   padding: 0;
   border: 0;
-  border-radius: 3px;
-  overflow: hidden;
-  background: none;
+  background: transparent;
   cursor: pointer;
-  opacity: 0.6;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 240ms var(--ease-out), opacity 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
-}
-
-.ws-carousel__thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  pointer-events: none;
-}
-
-.ws-carousel__thumb[aria-current="true"] {
-  opacity: 1;
-  outline: 2px solid #D8C4A9;
-  outline-offset: 2px;
-}
-
-.ws-carousel__thumb:active {
-  transform: scale(0.96);
 }
 
 @media (hover: hover) {
-  .ws-carousel__thumb:hover {
-    opacity: 0.92;
+  .ws-carousel__slide[data-position="left"]:hover,
+  .ws-carousel__slide[data-position="right"]:hover {
+    filter: brightness(0.8);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ws-carousel__thumb {
+  .ws-carousel__slide {
     transition: none;
   }
 }
@@ -1280,8 +1489,12 @@
 .ws-pagefoot .btn.ws-pagefoot__btn {
   flex: 1 1 auto;
   justify-content: center;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 0.9rem;
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: 999px;
 }
 
 .ws-save-toast {
@@ -2142,7 +2355,7 @@
   color: #F4ECE0;
 }
 
-/* Costs tab: embedded living-cost map and comparison */
+/* Costs tab: embedded living-cost comparison */
 .ws-costs-map-section {
   display: grid;
   gap: 18px;
@@ -2171,7 +2384,7 @@
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid rgba(244, 236, 224, 0.35);
-  border-radius: 6px;
+  border-radius: 999px;
   background: none;
   color: #F4ECE0;
   font: inherit;

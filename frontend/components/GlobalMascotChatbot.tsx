@@ -547,7 +547,7 @@ export function GlobalMascotChatbot() {
           aria-expanded={open}
           data-testid="global-mascot-trigger"
         >
-          <AsciiMascotCanvas size={96} isOpen={open} interactive={false} />
+          <AsciiMascotCanvas size={102} isOpen={open} interactive={false} />
         </button>
       </div>
 
@@ -563,7 +563,7 @@ export function GlobalMascotChatbot() {
         >
           <div className="pc-mascot-chat-panel__header">
             <div className="pc-mascot-chat-panel__brand">
-              <AsciiMascotCanvas size={36} isOpen={true} interactive={false} />
+              <AsciiMascotCanvas size={38} isOpen={true} interactive={false} />
               <div className="pc-mascot-chat-panel__titles">
                 <h2 className="pc-mascot-chat-panel__title">Koi</h2>
                 <span className="pc-mascot-chat-panel__subtitle">

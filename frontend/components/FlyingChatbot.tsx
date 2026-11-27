@@ -678,7 +678,7 @@ export function FlyingChatbot({
             aria-label={panelTitle}
             data-testid="flying-chatbot-trigger"
           >
-            <AsciiMascotCanvas size={88} isOpen={open} interactive={false} />
+            <AsciiMascotCanvas size={102} isOpen={open} interactive={false} />
             <span className="pc-sr-only">
               {showPlanReviewer ? reviewLabel : panelTitle}
             </span>
@@ -700,12 +700,13 @@ export function FlyingChatbot({
               alignItems: "center",
               justifyContent: "space-between",
               gap: "8px",
-              marginBottom: "12px",
+              marginBottom: "6px",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <AsciiMascotCanvas size={44} isOpen={true} interactive={false} />
-              <h2 style={{ fontSize: "var(--type-20)" }}>{panelTitle}</h2>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <AsciiMascotCanvas size={38} isOpen={true} interactive={false} />
+              <h2 style={{ fontSize: "var(--type-16)" }}>{panelTitle}</h2>
+              <span className="pc-chip">{isId ? "Buatan AI" : "AI-made"}</span>
             </div>
             <button
               type="button"
@@ -718,22 +719,23 @@ export function FlyingChatbot({
             </button>
           </div>
 
-          <div className="pc-chip-row" style={{ marginBottom: "12px" }}>
-            <span className="pc-chip">{isId ? "Buatan AI" : "AI-made"}</span>
-            {simulatedMode && (
-              <span className="pc-chip">{isId ? "Simulasi" : "Simulated"}</span>
-            )}
-            {showPlanReviewer && (
-              <button
-                type="button"
-                className="pc-chip pc-chip--choice"
-                onClick={handleRunReview}
-                data-testid="review-this-plan-chip"
-              >
-                {reviewLabel}
-              </button>
-            )}
-          </div>
+          {(simulatedMode || showPlanReviewer) && (
+            <div className="pc-chip-row" style={{ marginBottom: "6px" }}>
+              {simulatedMode && (
+                <span className="pc-chip">{isId ? "Simulasi" : "Simulated"}</span>
+              )}
+              {showPlanReviewer && (
+                <button
+                  type="button"
+                  className="pc-chip pc-chip--choice"
+                  onClick={handleRunReview}
+                  data-testid="review-this-plan-chip"
+                >
+                  {reviewLabel}
+                </button>
+              )}
+            </div>
+          )}
 
           <div
             ref={messagesBoxRef}
@@ -741,7 +743,7 @@ export function FlyingChatbot({
               maxHeight: "300px",
               overflowY: "auto",
               paddingRight: "2px",
-              marginBottom: "10px",
+              marginBottom: "6px",
             }}
             data-testid="flying-chatbot-scroll"
           >
@@ -960,7 +962,7 @@ export function FlyingChatbot({
             </p>
           )}
 
-          <form onSubmit={handleSend} style={{ display: "flex", gap: "8px", marginBottom: "10px" }}>
+          <form onSubmit={handleSend} style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
             <input
               ref={inputRef}
               type="text"
@@ -983,18 +985,10 @@ export function FlyingChatbot({
             </button>
           </form>
 
-          <p style={{ margin: "0 0 6px", fontSize: "var(--type-14)" }}>
+          <p className="pc-chat-panel__note">
             {isId
-              ? "Jangan sertakan nama, nomor identitas, atau kontak."
-              : "No names, IDs or contacts."}
-          </p>
-          <p style={{ margin: "0 0 4px", fontSize: "var(--type-14)" }}>
-            {isId
-              ? "Penunjuk hanyalah dekorasi. Aplikasi menerapkan perubahan setelah kamu menekan Terapkan."
-              : "Pointers are decoration. The app makes the change after you press Apply."}
-          </p>
-          <p style={{ margin: 0, fontSize: "var(--type-14)" }}>
-            {isId ? "Bukan keputusan kelayakan." : "Not an eligibility decision."}
+              ? "Jangan sertakan data pribadi. Perubahan hanya berlaku setelah kamu menekan Terapkan. Bukan keputusan kelayakan."
+              : "No personal info. Changes apply only after you press Apply. Not an eligibility decision."}
           </p>
         </aside>
       )}

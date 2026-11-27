@@ -328,18 +328,18 @@ code {
 }
 
 .pc-global-logo-link {
-  position: fixed;
-  top: 18px;
-  left: 24px;
+  position: absolute;
+  top: 16px;
+  left: 22px;
   z-index: 46;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   color: #F4ECE0;
   text-decoration: none;
-  border-radius: 999px;
+  border-radius: 12px;
   transition: transform 180ms ease, color 180ms ease;
 }
 
@@ -349,23 +349,23 @@ code {
 }
 
 .pc-global-logo-svg {
-  width: 38px;
-  height: 38px;
+  width: 48px;
+  height: 48px;
   display: block;
   filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.72));
 }
 
 @media (max-width: 640px) {
   .pc-global-logo-link {
-    top: 16px;
+    top: 14px;
     left: 14px;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
   }
 
   .pc-global-logo-svg {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
   }
 }
 
@@ -1368,7 +1368,22 @@ code {
   transform: translateY(1px) scale(0.98);
 }
 
-/* Sleek minimalist smoked-glass pill Start CTA with crisp white outline (surface + bottom climax) */
+/* The OVERSEAS title's bubble rim as box-shadows, shared by the glass Start button, mascot bubble
+   and chat panel: a thin soft white rim just outside, a pink / cyan fringe nudged to either
+   side, and a faint glow just inside. The "soft" variant is for small pieces inside the panel. */
+:root {
+  --bubble-rim:
+    0 0 1.5px 1px rgba(255, 255, 255, 0.85),
+    -1px -1px 2px rgba(255, 176, 220, 0.45),
+    1px 1px 2px rgba(143, 220, 255, 0.45),
+    inset 0 0 5px rgba(255, 255, 255, 0.28);
+  --bubble-rim-soft:
+    0 0 1px 0.5px rgba(255, 255, 255, 0.55),
+    inset 0 0 4px rgba(255, 255, 255, 0.16);
+}
+
+/* Start CTA (hero, dive-bottom and colophon): the same see-through blurred glass as the
+   mascot speech bubble, with a rim tinted by the time-of-day accent. */
 .pc-meadow-landing .pc-meadow-hero__cta .btn--primary,
 .pc-meadow-landing .pc-dive-bottom-cta .btn--primary,
 .pc-meadow-landing .pc-colophon__start-climax .btn--primary {
@@ -1376,13 +1391,17 @@ code {
   padding: 0 42px;
   font-weight: 600;
   letter-spacing: 0.03em;
-  background-color: #090A0D;
-  background: rgba(9, 10, 13, 0.64);
+  background: rgba(10, 14, 28, 0.2);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   backdrop-filter: blur(14px) saturate(140%);
   color: #FFFFFF;
-  border: 1.5px solid rgba(255, 255, 255, 0.88);
-  text-shadow: none;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  border: 0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  /* rim shared with the OVERSEAS title (--bubble-rim) plus a floating shadow */
+  box-shadow:
+    var(--bubble-rim),
+    0 16px 30px rgba(0, 0, 0, 0.26),
+    0 6px 12px rgba(0, 0, 0, 0.16);
   transition:
     transform 160ms ease-out,
     background-color 160ms ease-out,
@@ -1397,7 +1416,7 @@ code {
   outline-offset: 4px;
   box-shadow:
     0 0 0 3px #090A0D,
-    0 8px 24px rgba(0, 0, 0, 0.36);
+    0 10px 28px rgba(0, 0, 0, 0.2);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1405,12 +1424,13 @@ code {
   .pc-meadow-landing .pc-meadow-hero__cta .btn--primary:hover:not(:disabled):not([aria-disabled="true"]),
   .pc-meadow-landing .pc-dive-bottom-cta .btn--primary:hover:not(:disabled):not([aria-disabled="true"]),
   .pc-meadow-landing .pc-colophon__start-climax .btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
-    background-color: #0F1117;
-    background: rgba(15, 17, 23, 0.78);
+    background: rgba(10, 14, 28, 0.38);
     color: #FFFFFF;
-    border-color: #FFFFFF;
-    transform: translateY(-1px);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44);
+    transform: translateY(-3px);
+    box-shadow:
+      var(--bubble-rim),
+      0 24px 40px rgba(0, 0, 0, 0.3),
+      0 10px 16px rgba(0, 0, 0, 0.18);
   }
 }
 
@@ -1418,7 +1438,9 @@ code {
 .pc-meadow-landing .pc-dive-bottom-cta .btn--primary:active:not(:disabled):not([aria-disabled="true"]),
 .pc-meadow-landing .pc-colophon__start-climax .btn--primary:active:not(:disabled):not([aria-disabled="true"]) {
   transform: translateY(0);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+  box-shadow:
+    var(--bubble-rim),
+    0 8px 16px rgba(0, 0, 0, 0.22);
 }
 
 .pc-meadow-main {
@@ -1444,18 +1466,20 @@ code {
   cursor: crosshair;
 }
 
-/* Split-surface sticky scenic hero — Compass Logo + OVERSEAS + Start centered dead-center */
+/* Split-surface sticky scenic hero — Compass Logo + OVERSEAS (z-index: 10, behind ship)
+   + Start CTA (z-index: 14, in front of ship) centered dead-center */
 .pc-meadow-hero {
   position: relative;
-  z-index: 10;
   height: 100%;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 18px;
   padding: 24px 20px;
   box-sizing: border-box;
+  pointer-events: none;
 }
 
 .pc-meadow-hero__stage {
@@ -1540,8 +1564,8 @@ code {
 }
 
 .pc-meadow-hero__logo {
-  width: clamp(88px, 10.5vw, 124px);
-  height: clamp(88px, 10.5vw, 124px);
+  width: clamp(148px, 16.5vw, 210px);
+  height: clamp(110px, 12.5vw, 158px);
   color: var(--land-title);
   filter: drop-shadow(0 2px 14px rgba(9, 10, 13, 0.72));
   flex-shrink: 0;
@@ -1550,23 +1574,65 @@ code {
 .pc-meadow-hero__title {
   margin: 0;
   font-family: var(--font-source-serif), Georgia, serif;
-  color: var(--land-title);
+  /* Soap-bubble lettering: a translucent glass body with top/bottom specular curves,
+     iridescent tint, crisp bright rim, and refractive depth shadow for legibility on bright skies. */
+  color: transparent;
+  background:
+    radial-gradient(125% 95% at 20% 12%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.24) 44%, rgba(255, 255, 255, 0) 72%),
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.22) 38%,
+      rgba(255, 255, 255, 0.28) 70%,
+      rgba(255, 255, 255, 0.76) 100%),
+    linear-gradient(115deg,
+      rgba(255, 170, 220, 0.56) 0%,
+      rgba(150, 215, 255, 0.52) 30%,
+      rgba(190, 255, 220, 0.48) 55%,
+      rgba(255, 235, 160, 0.52) 78%,
+      rgba(255, 170, 220, 0.56) 100%);
+  background-size: 100% 100%, 100% 100%, 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
   font-weight: 700;
   font-size: clamp(2.2rem, 8.2vw, 6.4rem);
   line-height: 0.96;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-align: center;
-  text-shadow: var(--land-title-shadow);
+  /* crisp bubble rim + refractive ocean shadow so glass letters pop against bright clouds/snow */
+  filter:
+    url(#pc-bubble-outline)
+    drop-shadow(0 2px 5px rgba(7, 17, 31, 0.65))
+    drop-shadow(0 8px 20px rgba(7, 17, 31, 0.48))
+    drop-shadow(0 0 10px rgba(190, 230, 255, 0.62));
+  animation: pc-bubble-title-shimmer 9s ease-in-out infinite alternate;
   user-select: none;
 }
 
+@keyframes pc-bubble-title-shimmer {
+  from {
+    background-position: 0 0, 0 0, 0% 0;
+  }
+  to {
+    background-position: 0 0, 0 0, 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-meadow-hero__title {
+    animation: none;
+  }
+}
+
 .pc-meadow-hero__cta {
+  position: relative;
+  z-index: 14;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   pointer-events: auto;
   cursor: default;
+  will-change: transform, opacity;
 }
 
 @media (max-width: 640px) {
@@ -1585,8 +1651,8 @@ code {
   }
 
   .pc-meadow-hero__logo {
-    width: 76px;
-    height: 76px;
+    width: 124px;
+    height: 94px;
   }
 
   .pc-meadow-hero__cta {
@@ -2651,16 +2717,19 @@ code {
   display: flex;
   flex-direction: column;
   z-index: 49;
-  border: 1px solid var(--mascot-border);
+  border: 0;
   border-radius: 20px;
   background-color: var(--mascot-surface);
-  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
   color: var(--mascot-ink);
   padding: 14px;
   box-sizing: border-box;
+  /* rim shared with the OVERSEAS title (--bubble-rim) plus a floating shadow */
   box-shadow:
-    0 22px 48px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    var(--bubble-rim),
+    0 26px 54px rgba(0, 0, 0, 0.3),
+    0 10px 20px rgba(0, 0, 0, 0.18);
 }
 
 .pc-mascot-chat-panel[data-time-theme="morning"] {
@@ -2711,6 +2780,17 @@ code {
   --mascot-accent-ink: #07111F;
 }
 
+/* See-through glass like the mascot speech bubble: a faint tint over a blurred backdrop, a rim
+   tinted by the time-of-day accent. These override the solid per-theme surfaces above. */
+.pc-mascot-chat-panel,
+.pc-mascot-chat-panel[data-time-theme] {
+  --mascot-surface: rgba(10, 14, 28, 0.2);
+  --mascot-surface-solid: rgba(10, 14, 28, 0.2);
+  --mascot-input-bg: rgba(255, 255, 255, 0.1);
+  --mascot-border: color-mix(in srgb, var(--mascot-accent) 50%, rgba(255, 255, 255, 0.3));
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
 /* Subtle speech-bubble tail pointing down to the floating Koi Scholar mascot */
 .pc-mascot-chat-panel::after {
   content: "";
@@ -2720,8 +2800,7 @@ code {
   width: 13px;
   height: 13px;
   background-color: var(--mascot-surface-solid);
-  border-right: 1px solid var(--mascot-border);
-  border-bottom: 1px solid var(--mascot-border);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
   transform: rotate(45deg);
   pointer-events: none;
 }
@@ -2733,7 +2812,7 @@ code {
   gap: 8px;
   padding-bottom: 10px;
   margin-bottom: 10px;
-  border-bottom: 1px solid rgba(244, 236, 224, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .pc-mascot-chat-panel__brand {
@@ -2828,7 +2907,8 @@ code {
   padding: 10px 13px;
   border-radius: 16px 16px 16px 4px;
   background-color: var(--mascot-input-bg);
-  border: 1px solid var(--mascot-border);
+  border: 0;
+  box-shadow: var(--bubble-rim-soft), 0 6px 14px rgba(0, 0, 0, 0.14);
   color: var(--mascot-ink);
 }
 
@@ -2842,9 +2922,10 @@ code {
   max-width: 82%;
   padding: 8px 13px;
   border-radius: 16px 16px 4px 16px;
-  background-color: var(--mascot-accent);
-  color: var(--mascot-accent-ink);
+  background-color: color-mix(in srgb, var(--mascot-accent) 38%, transparent);
+  color: #FFFFFF;
   border: 0;
+  box-shadow: var(--bubble-rim-soft), 0 6px 14px rgba(0, 0, 0, 0.16);
 }
 
 .pc-mascot-chat-turn__text {
@@ -2880,7 +2961,8 @@ code {
   text-decoration: none;
   box-sizing: border-box;
   background-color: var(--mascot-input-bg);
-  border: 1px solid var(--mascot-border);
+  border: 0;
+  box-shadow: var(--bubble-rim-soft), 0 5px 12px rgba(0, 0, 0, 0.14);
   color: var(--mascot-ink);
   cursor: pointer;
   transition:
@@ -2891,7 +2973,6 @@ code {
 
 .pc-mascot-starter-pill:hover {
   background-color: var(--mascot-accent);
-  border-color: var(--mascot-accent);
   color: var(--mascot-accent-ink);
 }
 
@@ -2908,12 +2989,16 @@ code {
   padding: 4px 5px 4px 14px;
   border-radius: 999px;
   background-color: var(--mascot-input-bg);
-  border: 1px solid var(--mascot-border);
-  transition: border-color 150ms ease, background-color 150ms ease;
+  border: 0;
+  box-shadow: var(--bubble-rim-soft), 0 5px 12px rgba(0, 0, 0, 0.14);
+  transition: box-shadow 150ms ease, background-color 150ms ease;
 }
 
 .pc-mascot-chat-panel__form:focus-within {
-  border-color: var(--mascot-accent);
+  box-shadow:
+    var(--bubble-rim-soft),
+    0 0 0 2px color-mix(in srgb, var(--mascot-accent) 70%, transparent),
+    0 5px 12px rgba(0, 0, 0, 0.14);
 }
 
 .pc-mascot-chat-panel__input {
@@ -2969,19 +3054,135 @@ code {
   bottom: 24px;
   right: 24px;
   width: min(26rem, calc(100vw - 32px));
-  max-height: calc(100vh - 96px);
-  overflow-y: auto;
+  /* fixed size: a longer conversation scrolls inside the panel instead of growing it */
+  height: min(24.5rem, calc(100vh - 96px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 45;
+  /* See-through glass with the OVERSEAS bubble rim, same as the Koi chat on the other pages */
+  border: 0;
+  border-radius: 20px;
+  background-color: rgba(10, 14, 28, 0.2);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  color: #F4ECE0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  padding: 12px 14px;
+  box-sizing: border-box;
+  box-shadow:
+    var(--bubble-rim),
+    0 26px 54px rgba(0, 0, 0, 0.3),
+    0 10px 20px rgba(0, 0, 0, 0.18);
+}
+
+/* messages take the spare height and scroll; the header, form and note keep their size */
+.pc-chat-panel > * {
+  flex: 0 0 auto;
+}
+
+.pc-chat-panel > [data-testid="flying-chatbot-scroll"] {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto !important;
   scrollbar-width: thin;
   scrollbar-color: rgba(244, 236, 224, 0.18) transparent;
-  z-index: 45;
-  border: 1px solid var(--theme-border);
-  border-radius: var(--radius-card);
-  background-color: var(--theme-card-solid);
-  backdrop-filter: blur(16px);
-  color: #F4ECE0;
-  padding: 20px;
-  box-sizing: border-box;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  /* room for the chips' rim and shadow, which an overflow box would otherwise clip */
+  padding: 4px 6px 10px 4px !important;
+}
+
+.pc-chat-panel__note {
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: #B9CEE8;
+}
+
+/* pieces inside the glass panel */
+.pc-chat-panel .pc-chip {
+  border: 0;
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: var(--bubble-rim-soft), 0 5px 12px rgba(0, 0, 0, 0.14);
+}
+
+.pc-chat-panel .pc-chip--choice:hover {
+  background-color: var(--theme-accent);
+  color: var(--theme-accent-ink);
+  text-shadow: none;
+}
+
+.pc-chat-panel .pc-input {
+  border: 0;
+  border-radius: 999px;
+  min-height: 0;
+  padding: 6px 14px;
+  font-size: var(--type-14);
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: var(--bubble-rim-soft), 0 5px 12px rgba(0, 0, 0, 0.14);
+}
+
+.pc-chat-panel .pc-input:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--bubble-rim-soft),
+    0 0 0 2px color-mix(in srgb, var(--theme-accent) 70%, transparent),
+    0 5px 12px rgba(0, 0, 0, 0.14);
+}
+
+.pc-chat-panel .pc-input::placeholder {
+  color: #B9CEE8;
+  opacity: 0.8;
+}
+
+/* smaller chips, input and buttons so the answer area gets the room */
+.pc-chat-panel .pc-chip {
+  padding: 2px 10px;
+  font-size: 0.75rem;
+}
+
+.pc-chat-panel .pc-chip--choice {
+  min-height: 28px;
+  padding: 0 12px;
+}
+
+.pc-chat-panel .btn--secondary,
+.pc-chat-panel .btn--quiet:not(.btn--icon) {
+  min-height: 0;
+  height: 32px;
+  padding: 0 14px;
+  font-size: var(--type-14);
+}
+
+.pc-chat-panel .btn--icon {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.pc-chat-panel .btn--secondary {
+  border: 0;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  box-shadow: var(--bubble-rim-soft), 0 5px 12px rgba(0, 0, 0, 0.14);
+}
+
+.pc-chat-panel .btn--secondary:hover:not(:disabled) {
+  background-color: var(--theme-accent);
+  color: var(--theme-accent-ink);
+  text-shadow: none;
+}
+
+/* the chat turns carry an inline divider colour */
+.pc-chat-panel [data-testid^="chat-turn-"],
+.pc-chat-panel [data-testid="flying-chatbot-typing"] {
+  border-bottom-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.pc-chat-panel .pc-proposal {
+  border-top-color: rgba(255, 255, 255, 0.18);
 }
 
 .pc-proposal {

@@ -60,7 +60,9 @@ export function resolveSwarmTargets(run: SortingCrewRun): HTMLElement[] {
   if (found.length === 0 && canonicalField) {
     const escaped = CSS.escape(canonicalField);
     document
-      .querySelectorAll<HTMLElement>(`.ws-rule-row[data-swarm-field="${escaped}"]`)
+      .querySelectorAll<HTMLElement>(
+        `.ws-req-row[data-swarm-field="${escaped}"], .ws-rule-row[data-swarm-field="${escaped}"]`,
+      )
       .forEach((el) => add(el));
     document
       .querySelectorAll<HTMLElement>(`.ws-confirm-row[data-swarm-field="${escaped}"]`)

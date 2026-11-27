@@ -3392,6 +3392,8 @@ export function MeadowLakeWorldCanvas({
           hStageRef.current.style.pointerEvents = heroSubmerged ? "none" : "";
         }
         if (hCtaRef?.current) {
+          hCtaRef.current.style.transform = `translate3d(0, ${sinkY.toFixed(1)}px, 0) scale(${heroScale.toFixed(4)})`;
+          hCtaRef.current.style.opacity = heroOpacity.toFixed(3);
           hCtaRef.current.style.pointerEvents = heroSubmerged ? "none" : "auto";
           hCtaRef.current.style.visibility = heroOpacity <= 0.01 ? "hidden" : "visible";
           if (prevHeroSubmerged !== heroSubmerged) {

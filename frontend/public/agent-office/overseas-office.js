@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ROLES, animateAgent, buildStatusIndicator, softBox } from './js/agents.js';
-import { buildGraph, makeRoute, routeBetween, routeAt } from './js/nav.js';
+import { buildGraph, makeRoute, routeBetween, routeAt, shortestPath } from './js/nav.js';
 import { officeMap } from './js/office-map.js';
 import { buildShip, GANGWAY_X } from './js/ship-scene.js';
 import { buildCrewMember } from './js/crew.js';
 import { applyTheme } from './js/themes.js';
 
-const AGENT_SCALE = 0.8; // the pirate crew, a little larger than the old office characters
+const AGENT_SCALE = 1.2; // the pirate crew: large enough to read at the default camera distance
 const WALK_SPEED = 19.0;
 
 const THEME_MAP = {
@@ -190,7 +190,7 @@ scene.add(world);
 
 const camera = new THREE.PerspectiveCamera(30, vw() / Math.max(1, vh()), 1, 4000);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(-24, -1, -16);
+controls.target.set(-12, -4, -20);
 // Soft, gliding orbit: low damping factor, gentler rotate and zoom speeds.
 controls.enableDamping = true;
 controls.dampingFactor = 0.055;
@@ -601,7 +601,7 @@ const agents = OVERSEAS_AGENTS.map((spec, idx) => {
   tagBtn.dataset.agentId = spec.agentId;
   tagBtn.dataset.status = 'idle';
   tagBtn.setAttribute('aria-label', `Inspect ${spec.displayName} (${spec.tabLabel})`);
-  tagBtn.innerHTML = `<span class="agent-tag__dot"></span><span class="agent-tag__name">${spec.displayName}</span><span class="agent-tag__role">${spec.tabLabel}</span>`;
+  tagBtn.innerHTML = `<span class="agent-tag__name">${spec.displayName}</span><span class="agent-tag__role">${spec.tabLabel}</span>`;
   tagBtn.addEventListener('click', () => notifyOpenAgent(spec.agentId));
   tagBtn.addEventListener('mouseenter', () => setHoveredAgent(spec.agentId));
   tagBtn.addEventListener('mouseleave', () => setHoveredAgent(null));
@@ -968,6 +968,47 @@ function reverseFromProgress(route, s) {
   return makeRoute(pts);
 }
 
+function nodeKeyAt(pt) {
+  for (const key of Object.keys(NODES)) {
+    const n = NODES[key];
+    if (Math.hypot(n[0] - pt[0], n[1] - pt[1]) < 0.01) return key;
+  }
+  return null;
+}
+
+// A new destination while still walking: carry on from where the agent stands to the
+// nearest corridor node on the current route (ahead if there is one, else behind),
+// then take the corridors to the new spot. Routing from `a.at` instead would snap the
+// agent back to the spot it set off from and replay the whole walk.
+function rerouteFromWalk(a, spotId) {
+  const { P, L } = a.route;
+  const cur = routeAt(a.route, a.s);
+  const Z = SPOTS[spotId];
+  const toSpot = (fromKey, pts) => {
+    for (const key of shortestPath(NODES, adj, fromKey, Z.node)) pts.push(NODES[key]);
+    pts.push(...Z.path);
+    return makeRoute(pts);
+  };
+
+  for (let i = 0; i < P.length; i++) {
+    if (L[i] < a.s) continue;
+    const key = nodeKeyAt(P[i]);
+    if (!key) continue;
+    const pts = [[cur.x, cur.z]];
+    for (let j = 0; j <= i; j++) if (L[j] >= a.s) pts.push(P[j]);
+    return toSpot(key, pts);
+  }
+  for (let i = P.length - 1; i >= 0; i--) {
+    if (L[i] >= a.s) continue;
+    const key = nodeKeyAt(P[i]);
+    if (!key) continue;
+    const pts = [[cur.x, cur.z]];
+    for (let j = P.length - 1; j >= i; j--) if (L[j] < a.s) pts.push(P[j]);
+    return toSpot(key, pts);
+  }
+  return null;
+}
+
 function sendAgentToSpot(a, spotId) {
   if (!SPOTS[spotId]) return;
   a.routeStopLen = null;
@@ -990,6 +1031,14 @@ function sendAgentToSpot(a, spotId) {
     return;
   }
   try {
+    if (a.route) {
+      const fromHere = rerouteFromWalk(a, spotId);
+      if (fromHere) {
+        a.route = fromHere;
+        a.s = 0;
+        return;
+      }
+    }
     const startSpot = SPOTS[a.at] ? a.at : a.homeSpot;
     a.route = routeBetween(SPOTS, NODES, adj, startSpot, spotId);
     a.s = 0;
@@ -1247,10 +1296,11 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 
 // Exact responsive camera framing from Agent Office
-// The ship (bow, masts and sea) is larger than the old office, so the camera sits further back.
-// Low enough to see the horizon, the far mountains and the sky above the ship.
+// Default POV: a three-quarter view from above the starboard side, close enough that the
+// whole hull fills the frame and the crew reads clearly (the island fills the background).
+
 const CAMERA_FOV = 38;
-const BASE_OFF = new THREE.Vector3(30, 60, 212);
+const BASE_OFF = new THREE.Vector3(36.8, 102.2, 173.2);
 const PORTRAIT_OFF = new THREE.Vector3(170, 60, -10);
 
 function resize() {
@@ -1270,7 +1320,7 @@ function resize() {
   controls.update();
 }
 
-window.addEventListener('resize', resize);
+window.addEventListener("resize", resize);
 resize();
 
 // 3D -> 2D tag projection + screen-space collision avoidance
@@ -1571,7 +1621,7 @@ function renderFrame() {
 
     const pt = projectToScreen(
       a.root.position.x,
-      a.top + 5.2 * AGENT_SCALE + a.root.position.y,
+      a.top + 3.6 * AGENT_SCALE + a.root.position.y,
       a.root.position.z,
     );
     const tagVisible = pt !== null;
@@ -1625,7 +1675,7 @@ function renderFrame() {
   }
 
   // De-overlap all visible 3D agent tags cleanly in 2D screen space (generous breathing room)
-  separateScreenBoxes(visibleTags, 14, 12, 118);
+  separateScreenBoxes(visibleTags, 8, 5, 118);
 
   // Show at most 1 highest-priority speech bubble (hovered > active working > postmaster)
   // so the deck stays calm and readable with ZERO overlapping boxes.
