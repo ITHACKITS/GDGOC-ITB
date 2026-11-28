@@ -3940,14 +3940,6 @@ export function AgentDetailView({
                       <li className="ws-ledger__key ws-ledger__key--gap">
                         <strong>{focusCounts.not_met + focusCounts.partly}</strong> {copy.statMissing}
                       </li>
-                      {focusVerdicts.length - focusCounts.met - focusCounts.unknown - focusCounts.not_met - focusCounts.partly > 0 && (
-                        <li className="ws-ledger__key ws-ledger__key--other">
-                          <strong>
-                            {focusVerdicts.length - focusCounts.met - focusCounts.unknown - focusCounts.not_met - focusCounts.partly}
-                          </strong>{" "}
-                          {copy.statOther}
-                        </li>
-                      )}
                     </ul>
                   </div>
                 )}
