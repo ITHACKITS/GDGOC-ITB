@@ -61,7 +61,7 @@ describe("Deterministic Planner (Packing list)", () => {
     expect(list.items).toEqual([]);
   });
 
-  it("derives contextual To-Do guidance for low test scores, no test taken yet, and missing documents without leaving DEPENDS_ON_SCORE unknown", () => {
+  it("derives contextual To-Do guidance for low test scores, no test taken yet, and missing documents while keeping DEPENDS_ON_SCORE honest", () => {
     const lpdp = getSchemeById("lpdp-share")!;
     const rules = getRulesForScheme("lpdp-share");
 
@@ -78,8 +78,10 @@ describe("Deterministic Planner (Packing list)", () => {
       commitments: { lpdp_return_and_serve: true },
     };
     const lowCheck = runCheck("lpdp-share", lowScoreDossier, { asOfDate: AS_OF });
-    // Neither score nor validity rule stays "unknown" when a low score is entered
-    expect(lowCheck.verdicts.filter((v) => v.status === "unknown")).toEqual([]);
+    // Convention 6: score rule is not_met; validity rule stays unknown (DEPENDS_ON_SCORE) until a score qualifies
+    expect(lowCheck.verdicts.filter((v) => v.status === "unknown").map((v) => v.ruleId)).toEqual([
+      "lpdp-test-valid",
+    ]);
 
     const lowPacking = buildPackingList(lowCheck, lpdp, rules, lowScoreDossier);
     const testItem = lowPacking.items.find((i) => i.ruleId === "lpdp-test-accepted-min-umum")!;
@@ -88,8 +90,11 @@ describe("Deterministic Planner (Packing list)", () => {
     expect(testItem.contextTitle?.en).toContain("4.5");
     expect(testItem.contextTitle?.en).toContain("6.0");
     expect(testItem.contextTitle?.id).toContain("4.5");
-    // Validity rule (DEPENDS_ON_SCORE) does not emit a duplicate language test action
-    expect(lowPacking.items.find((i) => i.ruleId === "lpdp-test-valid")).toBeUndefined();
+    // Validity rule (DEPENDS_ON_SCORE) emits its own prepare/verify action id without duplicating the score rule's id
+    const validityItem = lowPacking.items.find((i) => i.ruleId === "lpdp-test-valid");
+    expect(validityItem).toBeDefined();
+    expect(validityItem!.actionId).toBe("prepare-lpdp-test-valid");
+    expect(validityItem!.actionId).not.toBe(testItem.actionId);
 
     const docItem = lowPacking.items.find((i) => i.ruleId === "lpdp-documents-core")!;
     expect(docItem).toBeDefined();
@@ -103,7 +108,7 @@ describe("Deterministic Planner (Packing list)", () => {
       flags: { ...lowScoreDossier.flags, noEnglishTestYet: true },
     };
     const noTestCheck = runCheck("lpdp-share", noTestDossier, { asOfDate: AS_OF });
-    expect(noTestCheck.verdicts.filter((v) => v.status === "unknown")).toEqual([]);
+    expect(noTestCheck.verdicts.find((v) => v.ruleId === "lpdp-test-accepted-min-umum")?.status).toBe("not_met");
     const noTestPacking = buildPackingList(noTestCheck, lpdp, rules, noTestDossier);
     const prepItem = noTestPacking.items.find((i) => i.ruleId === "lpdp-test-accepted-min-umum")!;
     expect(prepItem.contextTitle?.en).toContain("Prepare for and take an accepted language test");

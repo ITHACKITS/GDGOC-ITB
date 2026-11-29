@@ -264,7 +264,15 @@ describe("Golden suite: CYCLE, STALE, TZ (G-CYC-1..G-CYC-8, G-STALE-1, G-TZ-1)",
     expect(cycleStatus(daadCyc, "2026-11-20T00:00:00Z")).toBe("unconfirmed");
     const fulWithoutOverride: Cycle = { ...fulCyc };
     delete fulWithoutOverride.statusOverride;
-    expect(cycleStatus(fulWithoutOverride, "2027-01-10T00:00:00Z")).toBe("unconfirmed");
+    // G-CYC-7 (W10): a close date alone counts as open only within 120 days of the close; further out
+    // the opening is unknown, so it stays unconfirmed (the route still shows the dated deadline).
+    expect(cycleStatus(fulWithoutOverride, "2027-01-10T00:00:00Z")).toBe("open");
+    expect(cycleStatus(fulWithoutOverride, "2026-08-01T00:00:00Z")).toBe("unconfirmed");
+    expect(cycleStatus(fulWithoutOverride, "2027-02-16T00:00:00Z")).toBe("closed");
+    // An explicit provider override still wins.
+    expect(
+      cycleStatus({ ...fulWithoutOverride, statusOverride: "unconfirmed" }, "2027-01-10T00:00:00Z"),
+    ).toBe("unconfirmed");
     const pastOpenOnly: Cycle = {
       id: "past-open-only",
       schemeId: "lpdp-share",

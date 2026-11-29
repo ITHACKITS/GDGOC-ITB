@@ -44,9 +44,32 @@ describe("CV extraction, rules accuracy, and multi-agent regression suite", () =
     const prefill = parseCvPrefill(
       `${ARYA_CV_TEXT}\nStudy Objective: Applying for PhD in ANY (2028 intake).`,
     );
-    expect(prefill.detected.degreeLevel).toBe("S1");
+    // Degree level is never defaulted: S1 (a real cue) or unknown are fine, S2/S3 are not.
+    expect([undefined, "S1"]).toContain(prefill.detected.degreeLevel);
     expect(prefill.detected.gpa?.value).toBe("3.95");
     expect(prefill.detected.workYears).toBeUndefined();
+  });
+
+  it("cv-analyze never reports S2/S3 as the prior degree for the same CV", async () => {
+    const res = await cvAnalyzePost(
+      new Request("http://localhost:3000/api/cv-analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "http://localhost:3000" },
+        body: JSON.stringify({
+          consent: true,
+          lang: "en",
+          fileName: "arya.txt",
+          rawText: `${ARYA_CV_TEXT}
+Study Objective: Applying for PhD in ANY (2028 intake).`,
+          round: 1,
+        }),
+      }),
+    );
+    const data = (await res.json()) as {
+      extractedProfile: { degreeLevel: string | null };
+      questions: Array<{ id: string }>;
+    };
+    expect([null, undefined, "S1"]).toContain(data.extractedProfile.degreeLevel);
   });
 
   it("rejects CID-shifted single-character PDF gibberish in isReadableExtractedText", () => {
@@ -139,6 +162,12 @@ describe("CV extraction, rules accuracy, and multi-agent regression suite", () =
           graduationYear: "2028",
           scholarshipCriterion: "umum",
           hasLoA: "No",
+          citizenship: "WNI",
+          degreeLevel: "S1",
+          // Test details are never defaulted: the student states them (or says she does not know).
+          testDate: "Not sure",
+          testIssuedDate: "Not sure",
+          lowestBand: "Not sure",
         },
       }),
     });
@@ -303,6 +332,10 @@ describe("CV extraction, rules accuracy, and multi-agent regression suite", () =
       graduationYear: 2028,
       scholarshipCriterion: "umum",
       hasUnconditionalLoA: false,
+      degreeLevel: "S1",
+      englishTestTakenOn: null,
+      englishTestIssuedOn: null,
+      ieltsLowestBand: null,
     });
     expect(gaps.suggestedQuestions).toHaveLength(0);
   });
