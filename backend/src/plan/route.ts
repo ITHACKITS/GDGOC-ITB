@@ -94,7 +94,13 @@ export function buildPostalRoute(input: BuildPostalRouteInput): PostalRouteResul
   for (const entry of input.entries) {
     const { scheme, cycle } = entry;
     const status: CycleStatus = cycleStatus(cycle, input.nowIso);
-    const isClosedOrUnconfirmed = status === "closed" || status === "unconfirmed";
+    // An unconfirmed cycle whose published close date is still ahead keeps that real deadline as a
+    // dated stop ("closes <date>") without claiming the window is open; only past or undated cycles
+    // become a "Last cycle (reference)" stop.
+    const futureCloseOnly =
+      status === "unconfirmed" && Boolean(cycle.closeAt) && cycle.closeAt!.slice(0, 10) >= asOfDate;
+    const isClosedOrUnconfirmed =
+      status === "closed" || (status === "unconfirmed" && !futureCloseOnly);
 
     if (isClosedOrUnconfirmed) {
       referenceStops.push({
@@ -133,7 +139,9 @@ export function buildPostalRoute(input: BuildPostalRouteInput): PostalRouteResul
           schemeId: scheme.id,
           cycleId: cycle.id,
           kind: "deadline",
-          label: `${scheme.shortName}: application closes (${cycle.label})`,
+          label: futureCloseOnly
+            ? `${scheme.shortName}: application closes (${cycle.label}; opening date not published)`
+            : `${scheme.shortName}: application closes (${cycle.label})`,
           date: closeDate,
           state: computeDatedState(stopId, closeDate, asOfDate, doneSet),
           dashed: !doneSet.has(stopId) && closeDate >= asOfDate,

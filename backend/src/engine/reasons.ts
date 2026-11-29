@@ -196,7 +196,7 @@ export const REASON_TEMPLATES: Record<ReasonCode, ReasonFormatter> = {
   YEARS_BELOW_MIN: (v) =>
     `${str(v.inputsUsed.years)} completed years between ${str(v.inputsUsed.date)} and ${str(v.referenceDate)}. Minimum: ${str(v.inputsUsed.minYears)} years.`,
   YEARS_ABOVE_MAX: (v) =>
-    `${str(v.inputsUsed.years)} completed years between ${str(v.inputsUsed.date)} and ${str(v.referenceDate)}. Maximum: ${str(v.inputsUsed.maxYears)} years.`,
+    `More than ${str(v.inputsUsed.maxYears)} years between ${str(v.inputsUsed.date)} and ${str(v.referenceDate)} (${str(v.inputsUsed.years)} full years elapsed). Maximum: ${str(v.inputsUsed.maxYears)} years.`,
   HOURS_AND_SPAN_MET: (v) => {
     const excluded = Number(v.inputsUsed.excludedBeforeDegreeHours ?? 0);
     const exclNote =

@@ -123,6 +123,9 @@ export function calendarMonthsSpan(start: IsoDate, end: IsoDate): number {
   return Math.max(0, months);
 }
 
+/** A cycle with only a close date is treated as open within this many days before the close. */
+export const CLOSE_ONLY_OPEN_WINDOW_DAYS = 120;
+
 /**
  * Pure cycle status derivation per spec §0.13 item 10 and G-CYC-1..G-CYC-8.
  * `nowIso` may be an IsoDateTime (with offset/Z) or an IsoDate (interpreted as 00:00:00Z).
@@ -142,10 +145,18 @@ export function cycleStatus(cycle: Cycle, nowIso: string): CycleStatus {
   if (closeMs !== null && now >= closeMs) {
     return "closed";
   }
+  // Open when the opening date has passed, or the provider says so (override). A close date ALONE
+  // (no open date, no override) counts as open only inside the last CLOSE_ONLY_OPEN_WINDOW_DAYS before
+  // the close: a far-off close date does not prove that the window has opened, so it stays
+  // "unconfirmed" (the route still shows its real deadline; see buildPostalRoute).
   if (
     closeMs !== null &&
     (openMs === null || openMs <= now) &&
-    (openMs !== null || cycle.statusOverride === "open")
+    cycle.statusOverride !== "unconfirmed" &&
+    cycle.statusOverride !== "expected" &&
+    (openMs !== null ||
+      cycle.statusOverride === "open" ||
+      closeMs - now <= CLOSE_ONLY_OPEN_WINDOW_DAYS * MS_PER_DAY)
   ) {
     return "open";
   }

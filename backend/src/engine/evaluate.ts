@@ -201,6 +201,39 @@ function getOrdinalScale(accepted: { scale: string; ordinal?: string[] }): reado
   return null;
 }
 
+/**
+ * Picks the accepted scale a score without `scale` must belong to, by range containment.
+ * Returns null unless exactly one candidate range holds the score (unparseable ranges never match).
+ */
+function inferScaleByMagnitude<T extends { scale: string }>(
+  candidates: readonly T[],
+  rawScore: string,
+): T | null {
+  const trimmed = rawScore.trim().replace(",", ".");
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
+  const score = Number(trimmed);
+  const holding = candidates.filter((c) => {
+    const m = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(c.scale);
+    return m !== null && score >= Number(m[1]) && score <= Number(m[2]);
+  });
+  return holding.length === 1 ? holding[0] : null;
+}
+
+/**
+ * "At least N years" and "no more than N years" use exact date arithmetic, not completed years:
+ * a degree finished 6y11m ago is more than 6 years old. 29 Feb rolls to 28 Feb (see `shiftYears`).
+ * Fractional limits keep the completed-years comparison.
+ */
+function belowMinYears(from: IsoDate, anchor: IsoDate, years: number, minYears: number): boolean {
+  if (!Number.isInteger(minYears)) return years < minYears;
+  return anchor < shiftYears(from, minYears);
+}
+
+function aboveMaxYears(from: IsoDate, anchor: IsoDate, years: number, maxYears: number): boolean {
+  if (!Number.isInteger(maxYears)) return years > maxYears;
+  return anchor > shiftYears(from, maxYears);
+}
+
 function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
   const { scheme, cycle, dossier, sourcesById } = ctx;
 
@@ -643,12 +676,19 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
         let matchedAcc = candidates[0];
         if (candidates.length > 1) {
           if (!t.scale) {
-            scaleAmbiguousDetail = { test: t.test, score: t.score };
-            continue;
+            // Infer the scale from the magnitude only when exactly one accepted scale can hold the score
+            // (TOEFL iBT 105 can only be 0-120; 5.5 fits both 0-120 and 1.0-6.0, so it stays ambiguous).
+            const inferred = inferScaleByMagnitude(candidates, t.score);
+            if (!inferred) {
+              scaleAmbiguousDetail = { test: t.test, score: t.score };
+              continue;
+            }
+            matchedAcc = inferred;
+          } else {
+            const byScale = candidates.find((a) => a.scale === t.scale);
+            if (!byScale) continue;
+            matchedAcc = byScale;
           }
-          const byScale = candidates.find((a) => a.scale === t.scale);
-          if (!byScale) continue;
-          matchedAcc = byScale;
         } else if (t.scale && matchedAcc.scale !== t.scale) {
           continue;
         }
@@ -814,7 +854,6 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
       }
 
       const entered = dossier.tests ?? [];
-      const hasScoreRule = ctx.qualifyingTestsByArea.has(rule.area);
       if (entered.length === 0) {
         if (waiverUnknown) {
           return buildVerdict(rule, sourcesById, {
@@ -822,15 +861,6 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
             reasonCode: "WAIVER_UNKNOWN",
             inputsUsed: { hasUnconditionalLoA: null },
             inputsNeeded: ["flags.hasUnconditionalLoA", "tests"],
-          });
-        }
-        if (dossier.flags?.noEnglishTestYet === true) {
-          return buildVerdict(rule, sourcesById, {
-            status: "not_met",
-            reasonCode: hasScoreRule ? "DEPENDS_ON_SCORE" : "SCORE_BELOW_MIN",
-            inputsUsed: hasScoreRule
-              ? { qualifyingCount: 0 }
-              : { test: "No test taken yet", score: "none", minimum: "required minimum" },
           });
         }
         return buildVerdict(rule, sourcesById, {
@@ -842,6 +872,7 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
       }
 
       // Convention 6: evaluate validity ONLY over tests that met the score rule.
+      const hasScoreRule = ctx.qualifyingTestsByArea.has(rule.area);
       const pool = hasScoreRule ? (ctx.qualifyingTestsByArea.get(rule.area) ?? []) : entered;
 
       if (pool.length === 0) {
@@ -853,9 +884,8 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
             inputsNeeded: ["flags.hasUnconditionalLoA"],
           });
         }
-        const scoreRuleStatus = ctx.testRuleStatusByArea.get(rule.area);
         return buildVerdict(rule, sourcesById, {
-          status: scoreRuleStatus === "not_met" ? "not_met" : "unknown",
+          status: "unknown",
           reasonCode: "DEPENDS_ON_SCORE",
           inputsUsed: { qualifyingCount: 0 },
         });
@@ -1241,7 +1271,7 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
           referenceDate: anchor,
         });
       }
-      if (p.minYears !== undefined && years < p.minYears) {
+      if (p.minYears !== undefined && belowMinYears(dateVal, anchor, years, p.minYears)) {
         return buildVerdict(rule, sourcesById, {
           status: "not_met",
           reasonCode: "YEARS_BELOW_MIN",
@@ -1249,7 +1279,7 @@ function evaluateSingleRule(rule: Rule, ctx: RuleEvalContext): Verdict {
           referenceDate: anchor,
         });
       }
-      if (p.maxYears !== undefined && years > p.maxYears) {
+      if (p.maxYears !== undefined && aboveMaxYears(dateVal, anchor, years, p.maxYears)) {
         return buildVerdict(rule, sourcesById, {
           status: "not_met",
           reasonCode: "YEARS_ABOVE_MAX",

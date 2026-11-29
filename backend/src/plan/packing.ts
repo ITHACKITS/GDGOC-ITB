@@ -468,10 +468,6 @@ export function buildPackingList(
     if (verdict.status === "met" || verdict.status === "not_applicable") {
       continue;
     }
-    if (verdict.reasonCode === "DEPENDS_ON_SCORE") {
-      // Already covered by the score rule's gap action; avoid duplicate unactionable item.
-      continue;
-    }
 
     const rule = rulesById.get(verdict.ruleId);
     if (!rule) continue;
@@ -523,6 +519,44 @@ export function buildPackingList(
 
     // Case 2: Unknown caused by manual review, unencoded criterion, or unsupported scale.
     if (verdict.status === "unknown") {
+      if (verdict.reasonCode === "DEPENDS_ON_SCORE") {
+        // The validity or band rule cannot be judged until a test score qualifies. It is listed as a
+        // prepare/verify item (own action id, never the score rule's), so the student sees that this
+        // rule is still open and what it says; the score rule's own action raises the score.
+        const prepareId = `prepare-${verdict.ruleId}`;
+        const prepareEstimate =
+          typeof estimates[prepareId] === "number" && estimates[prepareId] >= 0
+            ? estimates[prepareId]
+            : null;
+        items.push({
+          actionId: prepareId,
+          ruleId: verdict.ruleId,
+          schemeId: check.schemeId,
+          area: verdict.area,
+          kind: "verify_official",
+          verdictStatus: "unknown",
+          label: `Prepare and verify once your score qualifies: ${rule.statement}`,
+          contextTitle: {
+            en: `Prepare and verify once your score qualifies: ${rule.statement}`,
+            id: `Siapkan dan verifikasi setelah skor tesmu memenuhi syarat: ${rule.statement}`,
+          },
+          contextReason: {
+            en: `This rule can only be judged after a qualifying test score; raise the score first, then confirm it on the official ${scheme.shortName} page.`,
+            id: `Syarat ini baru bisa dinilai setelah skor tes memenuhi; naikkan skor dulu, lalu pastikan di halaman resmi ${scheme.shortName}.`,
+          },
+          suggestedHorizon: "deadline",
+          changesVerdictTo: rule.gapAction?.changesVerdictTo ?? "met",
+          leadTimeDays: null,
+          leadTimeSourceId: null,
+          leadTimeLabel: "Lead time not verified",
+          userEstimateDays: prepareEstimate,
+          dependsOn: rule.gapAction?.dependsOn ?? [],
+          linkTarget: "official",
+          officialUrl: verdict.source.url ?? scheme.officialUrl,
+          checkedOn: check.evaluatedOn,
+        });
+        continue;
+      }
       const actionId = rule.gapAction?.id ?? `verify-${verdict.ruleId}`;
       const label =
         verdict.reasonCode === "NOT_ENCODED_FOR_CRITERION"
