@@ -13,8 +13,8 @@
 
 .pc-mascot-bubble {
   /* See-through glass: a faint tint over a blurred backdrop, like the agent name tags */
-  --bubble-surface: rgba(10, 14, 28, 0.2);
-  --bubble-surface-hover: rgba(10, 14, 28, 0.38);
+  --bubble-surface: rgba(9, 10, 13, 0.2);
+  --bubble-surface-hover: rgba(9, 10, 13, 0.38);
   --bubble-border: rgba(255, 255, 255, 0.34);
   --bubble-ink: #F4ECE0;
   --bubble-muted: #B9CEE8;
@@ -51,8 +51,8 @@
 }
 
 .pc-mascot-bubble[data-time-theme="morning"] {
-  --bubble-surface: rgba(10, 14, 28, 0.2);
-  --bubble-surface-hover: rgba(10, 14, 28, 0.38);
+  --bubble-surface: rgba(9, 10, 13, 0.2);
+  --bubble-surface-hover: rgba(9, 10, 13, 0.38);
   --bubble-border: rgba(250, 216, 101, 0.5);
   --bubble-ink: #FFFDF9;
   --bubble-muted: #D5E3DC;
@@ -60,8 +60,8 @@
 }
 
 .pc-mascot-bubble[data-time-theme="afternoon"] {
-  --bubble-surface: rgba(10, 14, 28, 0.2);
-  --bubble-surface-hover: rgba(10, 14, 28, 0.38);
+  --bubble-surface: rgba(9, 10, 13, 0.2);
+  --bubble-surface-hover: rgba(9, 10, 13, 0.38);
   --bubble-border: rgba(124, 224, 255, 0.5);
   --bubble-ink: #FFFFFF;
   --bubble-muted: #C6E0F5;
@@ -69,8 +69,8 @@
 }
 
 .pc-mascot-bubble[data-time-theme="evening"] {
-  --bubble-surface: rgba(10, 14, 28, 0.2);
-  --bubble-surface-hover: rgba(10, 14, 28, 0.38);
+  --bubble-surface: rgba(9, 10, 13, 0.2);
+  --bubble-surface-hover: rgba(9, 10, 13, 0.38);
   --bubble-border: rgba(255, 123, 194, 0.5);
   --bubble-ink: #FAF0E4;
   --bubble-muted: #D9C4DB;
@@ -78,8 +78,8 @@
 }
 
 .pc-mascot-bubble[data-time-theme="night"] {
-  --bubble-surface: rgba(10, 14, 28, 0.2);
-  --bubble-surface-hover: rgba(10, 14, 28, 0.38);
+  --bubble-surface: rgba(9, 10, 13, 0.2);
+  --bubble-surface-hover: rgba(9, 10, 13, 0.38);
   --bubble-border: rgba(154, 200, 248, 0.5);
   --bubble-ink: #F4ECE0;
   --bubble-muted: #B9CEE8;

@@ -7,7 +7,7 @@ import {
   type AgentStatusWord,
   type KoiPattern,
   type TabAgentId,
-} from "./workspace-runtime";
+} from "./workspace-static";
 
 const PATTERN_HEX: Record<
   KoiPattern,

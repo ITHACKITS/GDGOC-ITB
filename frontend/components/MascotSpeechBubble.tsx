@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { AppLanguage } from "@/lib/i18n/use-language";
 import type { TimeOfDayTheme } from "@/lib/time-theme";
 import {
   getMascotBubbleCopy,
   getMascotBubbleStorageKey,
 } from "@/lib/mascot-bubbles";
+import { bubbleCoversControl, collectPageControlBoxes } from "../lib/mascot-avoid";
 import "../styles/mascot-bubble.css";
 
 export interface MascotSpeechBubbleProps {
@@ -36,6 +37,8 @@ export function MascotSpeechBubble({
 
   const [mounted, setMounted] = useState(false);
   const [dismissed, setDismissed] = useState(true);
+  const [avoiding, setAvoiding] = useState(false);
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -50,7 +53,49 @@ export function MascotSpeechBubble({
     }
   }, [storageKey]);
 
-  if (!mounted || dismissed) {
+  const visible = mounted && !dismissed;
+
+  // Step aside whenever the bubble would sit on a page control (primary buttons included), so it
+  // never covers a button or intercepts its clicks. Re-checked on layout changes.
+  useEffect(() => {
+    if (!visible) return;
+    let frame = 0;
+    let timer = 0;
+    const check = () => {
+      const el = bubbleRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const covers = bubbleCoversControl(
+        { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+        collectPageControlBoxes(document),
+      );
+      setAvoiding((prev) => (prev === covers ? prev : covers));
+    };
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        window.cancelAnimationFrame(frame);
+        frame = window.requestAnimationFrame(check);
+      }, 90);
+    };
+    schedule();
+    const late = window.setTimeout(check, 900);
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, true);
+    const observer =
+      typeof MutationObserver === "undefined" ? null : new MutationObserver(schedule);
+    observer?.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(late);
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
+      observer?.disconnect();
+    };
+  }, [visible, routeKey, text]);
+
+  if (!visible) {
     return null;
   }
 
@@ -70,7 +115,10 @@ export function MascotSpeechBubble({
   return (
     <div
       key={routeKey}
+      ref={bubbleRef}
       className="pc-mascot-bubble"
+      data-avoiding={avoiding ? "true" : undefined}
+      style={avoiding ? { visibility: "hidden", pointerEvents: "none" } : undefined}
       role="status"
       aria-live="off"
       data-time-theme={theme}

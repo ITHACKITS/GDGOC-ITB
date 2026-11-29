@@ -12,6 +12,7 @@ import {
   applyProposalToState,
   buildReplayChatTurn,
   computeSnapshotHash,
+  getToday,
   guardAssistantText,
   runDeterministicPlanReview,
   scrubUserMessage,
@@ -337,6 +338,7 @@ export function FlyingChatbot({
           dossier,
           focusSchemeId,
           routeState,
+          today: getToday(),
           lang,
         }),
       });
@@ -419,7 +421,7 @@ export function FlyingChatbot({
         body: JSON.stringify({
           plan: planSnapshot,
           ...(liveCtx.liveSummary ? { liveSummary: liveCtx.liveSummary } : {}),
-          today: "2026-11-20",
+          today: getToday(),
           lang,
         }),
       });
@@ -710,7 +712,7 @@ export function FlyingChatbot({
             </div>
             <button
               type="button"
-              className="btn btn--quiet btn--icon"
+              className="pc-chat-panel__close"
               onClick={() => setOpen(false)}
               aria-label={isId ? "Tutup obrolan" : "Close chat"}
               data-testid="flying-chatbot-close"

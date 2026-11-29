@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AsciiCreatureBackdropCanvas } from "./AsciiCreatureBackdropCanvas";
+import { LazyAsciiCreatureBackdropCanvas as AsciiCreatureBackdropCanvas } from "./lazy";
 import { TopBar } from "./TopBar";
 import { ScholarshipWorldMap } from "./ScholarshipWorldMap";
 import { COST_CATEGORIES, LivingCostComparisonCard } from "./LivingCostComparisonCard";

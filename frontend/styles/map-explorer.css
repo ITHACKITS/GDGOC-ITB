@@ -401,6 +401,11 @@
   cursor: grabbing;
 }
 
+/* Phones: a taller stage leaves ocean bands for the floating controls and room to fan out dense pins */
+.swm-card:not(.swm-card--compact) .swm-stage {
+  aspect-ratio: 4 / 3;
+}
+
 @media (min-width: 641px) {
   .swm-card:not(.swm-card--compact) .swm-stage {
     aspect-ratio: 16 / 10;
@@ -686,6 +691,25 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+/* Hairline from a city to its pin when the pin had to move to keep its tap target clear */
+.swm-leaders {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.swm-leader {
+  stroke: var(--map-ink);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+}
+
+.swm-leader-anchor {
+  fill: var(--map-ink);
+  fill-opacity: 0.6;
 }
 
 /* Native HTML button pins for crisp 44x44 tap targets and keyboard focus */

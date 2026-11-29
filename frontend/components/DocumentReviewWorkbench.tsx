@@ -38,6 +38,9 @@ export interface DocumentReviewWorkbenchProps {
 
 type InputMode = "upload" | "paste";
 
+/** The draft behind the last review. Kept in memory only (never stored) so Rerun can run it again. */
+type ReviewDraft = { mode: "paste"; text: string } | { mode: "upload"; file: File };
+
 const MAX_CLIENT_FILE_BYTES = 4 * 1024 * 1024; // 4 MB
 const ACCEPT_ATTR = ".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown";
 
@@ -106,6 +109,7 @@ export function DocumentReviewWorkbench({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [review, setReview] = useState<StoredDocumentReview | null>(null);
   const [editingDraft, setEditingDraft] = useState(false);
+  const [lastDraft, setLastDraft] = useState<ReviewDraft | null>(null);
 
   // Load persisted structured review summary on mount or when plan/doc changes
   useEffect(() => {
@@ -144,6 +148,7 @@ export function DocumentReviewWorkbench({
             modeDeterministic: "Cek rubrik",
             scrubbedChip: "Data pribadi disensor",
             reReview: "Ulas ulang",
+            editDraft: "Ubah draf",
             clearReview: "Hapus ulasan",
             criteriaHeading: "Penilaian per kriteria rubrik",
             strengthsHeading: "Yang sudah kuat",
@@ -180,6 +185,7 @@ export function DocumentReviewWorkbench({
             modeDeterministic: "Rubric check",
             scrubbedChip: "Personal details scrubbed",
             reReview: "Re-review",
+            editDraft: "Edit draft",
             clearReview: "Clear review",
             criteriaHeading: "Rubric criterion ledger",
             strengthsHeading: "What works",
@@ -237,7 +243,7 @@ export function DocumentReviewWorkbench({
     }
   }
 
-  async function handleRunReview() {
+  function handleRunReview() {
     setErrorMsg(null);
 
     if (inputMode === "upload" && !selectedFile) {
@@ -248,13 +254,41 @@ export function DocumentReviewWorkbench({
       setErrorMsg(copy.emptyInput);
       return;
     }
+    const draft: ReviewDraft =
+      inputMode === "upload" && selectedFile
+        ? { mode: "upload", file: selectedFile }
+        : { mode: "paste", text: pastedText };
+    return submitDraft(draft);
+  }
 
+  /** Run the review again with the draft behind the last result (no empty editor, no retyping). */
+  function handleRerun() {
+    setErrorMsg(null);
+    if (lastDraft) return submitDraft(lastDraft);
+    setEditingDraft(true);
+  }
+
+  /** Open the editor with the last draft filled in so it can be changed before the next run. */
+  function handleEditDraft() {
+    setErrorMsg(null);
+    if (lastDraft?.mode === "paste") {
+      setInputMode("paste");
+      setPastedText(lastDraft.text);
+      setSelectedFile(null);
+    } else if (lastDraft?.mode === "upload") {
+      setInputMode("upload");
+      setSelectedFile(lastDraft.file);
+    }
+    setEditingDraft(true);
+  }
+
+  async function submitDraft(draft: ReviewDraft) {
     setLoading(true);
     try {
       let res: Response;
-      if (inputMode === "upload" && selectedFile) {
+      if (draft.mode === "upload") {
         const form = new FormData();
-        form.append("file", selectedFile);
+        form.append("file", draft.file);
         form.append("schemeId", schemeId);
         form.append("docKey", docKey);
         form.append("docLabel", docLabel);
@@ -271,7 +305,7 @@ export function DocumentReviewWorkbench({
             schemeId,
             docKey,
             docLabel,
-            text: pastedText,
+            text: draft.text,
             lang,
           }),
         });
@@ -311,6 +345,7 @@ export function DocumentReviewWorkbench({
 
       savePlanDocReview(planKey, docKey, stored);
       setReview(stored);
+      setLastDraft(draft);
       setEditingDraft(false);
       setSelectedFile(null);
       setPastedText("");
@@ -325,6 +360,7 @@ export function DocumentReviewWorkbench({
   function handleClearReview() {
     deletePlanDocReview(planKey, docKey);
     setReview(null);
+    setLastDraft(null);
     setEditingDraft(false);
     setSelectedFile(null);
     setPastedText("");
@@ -614,14 +650,23 @@ export function DocumentReviewWorkbench({
                   <button
                     type="button"
                     className="drw-quiet-btn"
-                    onClick={() => {
-                      setEditingDraft(true);
-                      setErrorMsg(null);
-                    }}
+                    onClick={handleRerun}
+                    disabled={loading}
                     data-testid={`doc-review-rerun-${docKey}`}
                   >
                     {copy.reReview}
                   </button>
+                  {lastDraft && (
+                    <button
+                      type="button"
+                      className="drw-quiet-btn"
+                      onClick={handleEditDraft}
+                      disabled={loading}
+                      data-testid={`doc-review-edit-${docKey}`}
+                    >
+                      {copy.editDraft}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="drw-quiet-btn drw-quiet-btn--danger"

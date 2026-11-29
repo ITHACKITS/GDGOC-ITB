@@ -238,21 +238,21 @@ function inferCountryCode(schemeId?: string, destination?: string): string {
 }
 
 const SCHEME_PORTAL_SCREENSHOTS: Readonly<Record<string, string>> = {
-  "australia-awards": "/images/sources/australia-awards.png",
-  chevening: "/images/sources/chevening.png",
-  "daad-epos": "/images/sources/daad-epos.png",
-  "erasmus-mundus": "/images/sources/erasmus-mundus.png",
-  "fulbright-masters": "/images/sources/fulbright-masters.png",
-  "fulbright-phd": "/images/sources/fulbright-phd.png",
-  "gks-undergraduate": "/images/sources/gks-undergraduate.png",
-  "humphrey-fellowship": "/images/sources/humphrey-fellowship.png",
-  "lpdp-australia-awards": "/images/sources/lpdp-australia-awards.png",
-  "lpdp-share": "/images/sources/lpdp-share.png",
-  "lpdp-stem": "/images/sources/lpdp-stem.png",
-  "manaaki-nz": "/images/sources/manaaki-nz.png",
-  "mext-research": "/images/sources/mext-research.png",
-  "stipendium-hungaricum": "/images/sources/stipendium-hungaricum.png",
-  "turkiye-burslari": "/images/sources/turkiye-burslari.png",
+  "australia-awards": "/images/sources/australia-awards.webp",
+  chevening: "/images/sources/chevening.webp",
+  "daad-epos": "/images/sources/daad-epos.webp",
+  "erasmus-mundus": "/images/sources/erasmus-mundus.webp",
+  "fulbright-masters": "/images/sources/fulbright-masters.webp",
+  "fulbright-phd": "/images/sources/fulbright-phd.webp",
+  "gks-undergraduate": "/images/sources/gks-undergraduate.webp",
+  "humphrey-fellowship": "/images/sources/humphrey-fellowship.webp",
+  "lpdp-australia-awards": "/images/sources/lpdp-australia-awards.webp",
+  "lpdp-share": "/images/sources/lpdp-share.webp",
+  "lpdp-stem": "/images/sources/lpdp-stem.webp",
+  "manaaki-nz": "/images/sources/manaaki-nz.webp",
+  "mext-research": "/images/sources/mext-research.webp",
+  "stipendium-hungaricum": "/images/sources/stipendium-hungaricum.webp",
+  "turkiye-burslari": "/images/sources/turkiye-burslari.webp",
 };
 
 export function getSchemePortalScreenshot(schemeId?: string): string | null {
@@ -531,10 +531,25 @@ export async function fetchSchemeMediaImages(params: {
   const seen = new Set<string>();
   for (const url of orderedCandidates) {
     if (seen.has(url)) continue;
+    // The page's Content-Security-Policy only lets first-party and Wikimedia images load, so a portal
+    // image the browser must refuse is never offered (it only produced console errors and a broken tile).
+    if (!isImageHostAllowedByCsp(url)) continue;
     seen.add(url);
     merged.push(url);
     if (merged.length === 3) break;
   }
 
   return merged;
+}
+
+const CSP_IMAGE_HOSTS: readonly string[] = ["upload.wikimedia.org"];
+
+/** Same rule as `img-src` in frontend/next.config.ts: relative or data/blob URLs, or an allowed host. */
+export function isImageHostAllowedByCsp(url: string): boolean {
+  if (url.startsWith("/") || url.startsWith("data:") || url.startsWith("blob:")) return true;
+  try {
+    return CSP_IMAGE_HOSTS.includes(new URL(url).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
 }

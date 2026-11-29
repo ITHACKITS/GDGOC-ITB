@@ -43,7 +43,7 @@ const CINEMA_STAGES: readonly CinemaStage[] = [
     },
     actionLabel: { en: "Open /start", id: "Buka /start" },
     videoSrc: "/videos/walkthrough/step-1-start-cv.mp4",
-    posterSrc: "/images/walkthrough/step-1-start-cv.png",
+    posterSrc: "/images/walkthrough/step-1-start-cv.webp",
     alt: {
       en: "Overseas /start screen featuring the Overseas Folder CV Dropzone, instant PDF/image preview, UU PDP consent, and quick missing-detail checks",
       id: "Tampilan /start Overseas dengan Dropzone Folder CV, pratinjau langsung PDF/gambar, persetujuan UU PDP, dan cek data singkat",
@@ -59,15 +59,15 @@ const CINEMA_STAGES: readonly CinemaStage[] = [
       id: "Saring CV di 3D Agent Office",
     },
     body: {
-      en: "Watch the 3D Agent Office conference room as the Inspector screens your CV against curated and admin-added scholarships first. Compare options inside the 42/58 master-detail Scholarship Scheme Picker before launching the six agents.",
-      id: "Pantau ruang rapat 3D Agent Office saat Inspector menyaring CV terhadap daftar beasiswa terkurasi dan skema tambahan admin lebih dulu. Bandingkan pilihan pada Pemilih Skema Beasiswa 42/58 sebelum menjalankan enam agen.",
+      en: "Watch the seven crew agents board the 3D Agent Office ship. The Inspector screens your CV against curated and admin-added scholarships first. Compare the matches in the Scholarship Scheme Picker before you launch the agents.",
+      id: "Lihat tujuh agen awak naik ke kapal 3D Agent Office. Inspector menyaring CV terhadap daftar beasiswa terkurasi dan skema tambahan admin lebih dulu. Bandingkan hasilnya di Pemilih Skema Beasiswa sebelum menjalankan agen.",
     },
     actionLabel: { en: "Open /office", id: "Buka /office" },
     videoSrc: "/videos/walkthrough/step-2-agent-office.mp4",
-    posterSrc: "/images/walkthrough/step-2-agent-office.png",
+    posterSrc: "/images/walkthrough/step-2-agent-office.webp",
     alt: {
-      en: "Overseas /office screen showing the 3D Agent Office conference room and 42/58 master-detail Scholarship Scheme Picker",
-      id: "Tampilan /office Overseas dengan ruang rapat 3D Agent Office dan Pemilih Skema Beasiswa master-detail 42/58",
+      en: "Overseas /office screen showing the 3D Agent Office ship with seven crew agents, then the Scholarship Scheme Picker",
+      id: "Tampilan /office Overseas dengan kapal 3D Agent Office dan tujuh agen awak, lalu Pemilih Skema Beasiswa",
     },
   },
   {
@@ -76,19 +76,19 @@ const CINEMA_STAGES: readonly CinemaStage[] = [
     route: "/office/inspector",
     shortLabel: { en: "Inspect", id: "Analisis" },
     title: {
-      en: "Inspect six focused tabs and Apply-gated chat",
-      id: "Tinjau enam tab fokus dan chat dengan Apply",
+      en: "Review your plan in the scholarship workspace",
+      id: "Tinjau rencana di ruang kerja beasiswa",
     },
     body: {
-      en: "Explore Check, To do, Timeline, Costs with an interactive World Map and living-cost comparison, Documents with real file upload and AI Examiner rubric review, and Community, paired with Apply-gated Postmaster chat.",
-      id: "Telusuri tab Cek, Tugas, Linimasa, Biaya dengan Peta Dunia interaktif dan perbandingan biaya hidup, Dokumen dengan unggah berkas dan ulasan rubrik AI Examiner, serta Komunitas bersama chat Postmaster yang hanya menyimpan setelah tombol Apply.",
+      en: "Start with the scholarship summary and how many requirements you meet. Then open Check for the requirement list, Costs for what the scholarship pays and what you pay, and Documents for your document kit.",
+      id: "Mulai dari ringkasan beasiswa dan jumlah syarat yang sudah kamu penuhi. Lalu buka Cek untuk daftar syarat, Biaya untuk apa yang ditanggung beasiswa dan apa yang kamu bayar, serta Dokumen untuk paket dokumenmu.",
     },
     actionLabel: { en: "Open /office/inspector", id: "Buka /office/inspector" },
     videoSrc: "/videos/walkthrough/step-3-summary-tabs.mp4",
-    posterSrc: "/images/walkthrough/step-3-summary-tabs.png",
+    posterSrc: "/images/walkthrough/step-3-summary-tabs.webp",
     alt: {
-      en: "Overseas /office/inspector workspace showing six tabs including interactive Costs map, Documents Examiner rubric, and Apply-gated Postmaster chat",
-      id: "Ruang kerja /office/inspector Overseas menampilkan enam tab termasuk peta Biaya interaktif, rubrik Dokumen Examiner, dan chat Postmaster dengan tombol Apply",
+      en: "Overseas /office/inspector workspace showing the scholarship summary, then the Check, Costs and Documents tabs",
+      id: "Ruang kerja /office/inspector Overseas menampilkan ringkasan beasiswa, lalu tab Cek, Biaya, dan Dokumen",
     },
   },
   {
@@ -97,23 +97,23 @@ const CINEMA_STAGES: readonly CinemaStage[] = [
     route: "/plans",
     shortLabel: { en: "Plans", id: "Rencana" },
     title: {
-      en: "Save Koi plans, Folder Archives, and explore /map",
-      id: "Simpan rencana Koi, Arsip Folder, dan jelajahi /map",
+      en: "Save Reef Shark plans, Folder Archives, and explore /map",
+      id: "Simpan rencana Hiu Karang, Arsip Folder, dan jelajahi /map",
     },
     body: {
-      en: "Keep saved scholarships locally in the WebGL Butterfly Koi Pond view, switch to the Photo Folder Archive list view to compare plans, or open the interactive 15-scholarship /map Living-Cost Explorer.",
-      id: "Simpan beasiswa secara lokal dalam tampilan Kolam Koi Kupu-Kupu WebGL, beralih ke daftar Arsip Folder Foto untuk membandingkan rencana, atau buka penjelajah 15 beasiswa interaktif di /map.",
+      en: "Keep saved scholarships locally in the WebGL Reef Shark Pond view, switch to the Photo Folder Archive list view to compare plans, or open the interactive 15-scholarship /map Living-Cost Explorer.",
+      id: "Simpan beasiswa secara lokal dalam tampilan Kolam Hiu Karang WebGL, beralih ke daftar Arsip Folder Foto untuk membandingkan rencana, atau buka penjelajah 15 beasiswa interaktif di /map.",
     },
     actionLabel: { en: "Open /plans", id: "Buka /plans" },
     videoSrc: "/videos/walkthrough/step-4-plans-pond.mp4",
-    posterSrc: "/images/walkthrough/step-4-plans-pond.png",
+    posterSrc: "/images/walkthrough/step-4-plans-pond.webp",
     alt: {
-      en: "Overseas /plans screen showing WebGL Butterfly Koi Pond, Photo Folder Archive list view, and /map Living-Cost Explorer link",
-      id: "Tampilan /plans Overseas menampilkan Kolam Koi Kupu-Kupu WebGL, tampilan Arsip Folder Foto, dan tautan Penjelajah Biaya Hidup /map",
+      en: "Overseas /plans screen showing WebGL Reef Shark Pond, Photo Folder Archive list view, and /map Living-Cost Explorer link",
+      id: "Tampilan /plans Overseas menampilkan Kolam Hiu Karang WebGL, tampilan Arsip Folder Foto, dan tautan Penjelajah Biaya Hidup /map",
     },
     foldersVideo: {
       videoSrc: "/videos/walkthrough/step-4-plans-folders.mp4",
-      posterSrc: "/images/walkthrough/step-5-plans-folders.png",
+      posterSrc: "/images/walkthrough/step-5-plans-folders.webp",
       alt: {
         en: "Overseas /plans Photo Folder Archive list view with hovering photo cards, country filter, and /map Living-Cost Explorer",
         id: "Tampilan Arsip Folder Foto /plans Overseas dengan kartu foto melayang, filter negara, dan akses Penjelajah Biaya Hidup /map",
@@ -407,6 +407,7 @@ export function LandingWalkthrough({ lang }: LandingWalkthroughProps) {
                   width={1280}
                   height={800}
                   className="pc-cinema__media"
+                  decoding="async"
                 />
                 <p className="pc-cinema__fallback-note">
                   {lang === "id"
@@ -630,6 +631,7 @@ export function LandingWalkthrough({ lang }: LandingWalkthroughProps) {
                     width={1280}
                     height={800}
                     className="pc-cinema-lightbox__media"
+                    decoding="async"
                   />
                   <p className="pc-cinema__fallback-note">
                     {lang === "id"

@@ -16,6 +16,7 @@ import {
   WORLD_BORDERS_SVG_PATH,
   WORLD_LAND_SVG_PATH,
 } from "@/lib/world-coastlines";
+import { layoutPins, type PinRect } from "../lib/pin-layout";
 import "../styles/map-explorer.css";
 
 export interface ScholarshipWorldMapProps {
@@ -46,21 +47,11 @@ const MAX_VIEWBOX_W = 1000;
 /** Indonesia origin beacon (Jakarta / Bandung) for scholarship flight trajectories. */
 const ORIGIN_COORDS = projectEquirectangular(-6.92, 107.62);
 
-/**
- * Tiny visual fan offsets ONLY in global view so dense metro clusters
- * (US East Coast, Western Europe, SE Australia) stay cleanly clickable.
- * Zooming into any region snaps pins back to exact equirectangular coordinates.
- */
-const GLOBAL_VIEW_NUDGE: Readonly<Record<string, readonly [number, number]>> = {
-  "fulbright-phd": [9, -8],
-  "fulbright-masters": [0, 1],
-  "humphrey-fellowship": [-9, 9],
-  chevening: [-8, -2],
-  "lpdp-stem": [4, -7],
-  "daad-epos": [10, 1],
-  "australia-awards": [7, -6],
-  "lpdp-australia-awards": [-7, 7],
-};
+/** Tap target edge (px) plus a 2px gutter, so neighbouring pins never share a pixel. */
+const PIN_TAP_PX = 44;
+const PIN_SPACING_PX = PIN_TAP_PX + 2;
+/** A pin pushed further than this from its city gets a leader line back to it. */
+const LEADER_MIN_PX = 6;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return true;
@@ -184,6 +175,8 @@ export function ScholarshipWorldMap({
     hasMoved: boolean;
   } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [overlayRects, setOverlayRects] = useState<readonly PinRect[]>([]);
 
   const cancelAnimation = useCallback(() => {
     if (animRafRef.current) {
@@ -197,8 +190,31 @@ export function ScholarshipWorldMap({
     const el = stageRef.current;
     if (!el) return;
 
+    // Floating chips, legend and zoom buttons sit over the stage; pins keep clear of them.
+    const measureOverlays = () => {
+      const stageRect = el.getBoundingClientRect();
+      const rects: PinRect[] = [];
+      el.querySelectorAll<HTMLElement>("[data-pin-obstacle]").forEach((node) => {
+        const r = node.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        rects.push({
+          left: r.left - stageRect.left,
+          top: r.top - stageRect.top,
+          right: r.right - stageRect.left,
+          bottom: r.bottom - stageRect.top,
+        });
+      });
+      setOverlayRects(rects);
+    };
+
     const syncAspect = (width: number, height: number) => {
       if (width <= 0 || height <= 0) return;
+      setStageSize((prev) =>
+        Math.abs(prev.w - width) < 0.5 && Math.abs(prev.h - height) < 0.5
+          ? prev
+          : { w: width, h: height },
+      );
+      measureOverlays();
       const nextAspect = width / height;
       if (Math.abs(nextAspect - stageAspectRef.current) < 0.005) return;
       stageAspectRef.current = nextAspect;
@@ -209,14 +225,15 @@ export function ScholarshipWorldMap({
     syncAspect(rect.width, rect.height);
 
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        syncAspect(entry.contentRect.width, entry.contentRect.height);
-      }
+    // Also fires when an overlay control resizes (e.g. chips wrap), so always read the stage itself.
+    const observer = new ResizeObserver(() => {
+      const box = el.getBoundingClientRect();
+      syncAspect(box.width, box.height);
     });
     observer.observe(el);
+    el.querySelectorAll<HTMLElement>("[data-pin-obstacle]").forEach((node) => observer.observe(node));
     return () => observer.disconnect();
-  }, [compact]);
+  }, [compact, lang]);
 
   const animateToViewBox = useCallback(
     (rawTarget: ViewBoxState) => {
@@ -369,7 +386,6 @@ export function ScholarshipWorldMap({
   const isSelectedCompared = compareSet.has(selectedEntry.schemeId);
 
   const isZoomedIn = viewBox.w <= 560;
-  const isGlobalScale = viewBox.w >= 900;
   const canZoomIn = viewBox.w > MIN_VIEWBOX_W + 2;
   const canZoomOut = viewBox.w < MAX_VIEWBOX_W - 2;
 
@@ -392,10 +408,7 @@ export function ScholarshipWorldMap({
 
     for (const entry of visibleEntries) {
       const projected = projectEquirectangular(entry.lat, entry.lon);
-      const nudge = isGlobalScale ? GLOBAL_VIEW_NUDGE[entry.schemeId] : undefined;
-      const px = projected.x + (nudge ? nudge[0] : 0);
-      const py = projected.y + (nudge ? nudge[1] : 0);
-      const d = buildFlightArcPath(px, py);
+      const d = buildFlightArcPath(projected.x, projected.y);
       if (!d) continue;
 
       if (entry.schemeId === selectedEntry.schemeId) {
@@ -407,7 +420,32 @@ export function ScholarshipWorldMap({
       }
     }
     return { ghost, compared, selectedArc };
-  }, [visibleEntries, isGlobalScale, selectedEntry.schemeId, compareSet]);
+  }, [visibleEntries, selectedEntry.schemeId, compareSet]);
+
+  // Pins in screen pixels: true city anchor, then a collision-free spot for the tap target.
+  const pinPlacements = useMemo(() => {
+    const anchors: { id: string; x: number; y: number }[] = [];
+    for (const entry of visibleEntries) {
+      const projected = projectEquirectangular(entry.lat, entry.lon);
+      const leftPct = ((projected.x - viewBox.x) / viewBox.w) * 100;
+      const topPct = ((projected.y - viewBox.y) / viewBox.h) * 100;
+      if (leftPct < -6 || leftPct > 106 || topPct < -6 || topPct > 106) continue;
+      anchors.push({
+        id: entry.schemeId,
+        x: (leftPct / 100) * stageSize.w,
+        y: (topPct / 100) * stageSize.h,
+      });
+    }
+    const spots = layoutPins(anchors, stageSize, PIN_SPACING_PX, overlayRects);
+    return new Map(
+      anchors.map((a) => {
+        const spot = spots.get(a.id) ?? a;
+        return [a.id, { anchorX: a.x, anchorY: a.y, x: spot.x, y: spot.y }] as const;
+      }),
+    );
+  }, [visibleEntries, viewBox, stageSize, overlayRects]);
+
+  const pinPct = (px: number, total: number) => (total > 0 ? (px / total) * 100 : 0);
 
   return (
     <section
@@ -604,18 +642,29 @@ export function ScholarshipWorldMap({
         </svg>
 
         <div className="swm-pin-layer">
+          {stageSize.w > 0 && (
+            <svg
+              className="swm-leaders"
+              width={stageSize.w}
+              height={stageSize.h}
+              viewBox={`0 0 ${stageSize.w} ${stageSize.h}`}
+              aria-hidden="true"
+            >
+              {[...pinPlacements].map(([id, p]) =>
+                Math.hypot(p.x - p.anchorX, p.y - p.anchorY) < LEADER_MIN_PX ? null : (
+                  <g key={`leader-${id}`}>
+                    <line x1={p.anchorX} y1={p.anchorY} x2={p.x} y2={p.y} className="swm-leader" />
+                    <circle cx={p.anchorX} cy={p.anchorY} r="2" className="swm-leader-anchor" />
+                  </g>
+                ),
+              )}
+            </svg>
+          )}
           {visibleEntries.map((entry) => {
-            const projected = projectEquirectangular(entry.lat, entry.lon);
-            const nudge = isGlobalScale ? GLOBAL_VIEW_NUDGE[entry.schemeId] : undefined;
-            const px = projected.x + (nudge ? nudge[0] : 0);
-            const py = projected.y + (nudge ? nudge[1] : 0);
-
-            const leftPct = ((px - viewBox.x) / viewBox.w) * 100;
-            const topPct = ((py - viewBox.y) / viewBox.h) * 100;
-
-            if (leftPct < -6 || leftPct > 106 || topPct < -6 || topPct > 106) {
-              return null;
-            }
+            const placement = pinPlacements.get(entry.schemeId);
+            if (!placement) return null;
+            const leftPct = pinPct(placement.x, stageSize.w);
+            const topPct = pinPct(placement.y, stageSize.h);
 
             const isSelected = entry.schemeId === selectedEntry.schemeId;
             const isCompared = compareSet.has(entry.schemeId) && !isSelected;
@@ -651,7 +700,7 @@ export function ScholarshipWorldMap({
         {!compact && (
           <>
             <div
-              className="swm-floating-regions"
+              className="swm-floating-regions" data-pin-obstacle=""
               role="group"
               aria-label={isId ? "Fokus wilayah peta" : "Map region zoom"}
             >
@@ -669,7 +718,7 @@ export function ScholarshipWorldMap({
               ))}
             </div>
 
-            <div className="swm-floating-legend" aria-hidden="true">
+            <div className="swm-floating-legend" data-pin-obstacle="" aria-hidden="true">
               <span className="swm-legend__item">
                 <span className="swm-dot swm-dot--surplus" />
                 Surplus
@@ -691,7 +740,7 @@ export function ScholarshipWorldMap({
         )}
 
         <div
-          className="swm-zoom-controls"
+          className="swm-zoom-controls" data-pin-obstacle=""
           role="group"
           aria-label={isId ? "Kontrol perbesaran peta" : "Map zoom controls"}
         >

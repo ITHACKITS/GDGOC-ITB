@@ -12,6 +12,10 @@ import {
   getSourceById,
 } from "@/lib/data";
 import { formatReasonLine } from "@/lib/engine/reasons";
+import {
+  buildDossierTestFromAnswer,
+  extractLabeledTestDates,
+} from "@/lib/agents/english-test";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
 import { inferRuleSwarmField, normalizeSwarmField } from "@/lib/cursor-swarm";
 import { getFallbackMediaForPlan, getSchemePortalScreenshot } from "@/lib/scheme-media";
@@ -40,6 +44,7 @@ import {
   computeAgentOutputs,
   countVerdictsByStatus,
   formatAutoPlanName,
+  getToday,
   loadActiveRunSession,
   removePlanSnapshot,
   resolveEffectiveDestination,
@@ -402,13 +407,13 @@ const SCHEME_FUNDING_PROFILES: Readonly<Record<string, SchemeFundingProfile>> = 
     covered: {
       en: [
         { name: "Entrance & tuition fees", figure: "Full exemption", note: "Waived at Japanese national universities." },
-        { name: "Monthly MEXT stipend", figure: "JPY 143k to 145k/mo", note: "Research student, Master, or Doctoral tier." },
+        { name: "Monthly MEXT stipend", figure: "JPY 143,000 / 144,000 / 145,000 per month", note: "Research student / Master / Doctoral tier." },
         { name: "Round-trip airfare", figure: "Economy return", note: "International ticket to and from Japan." },
         { name: "Post-study return bond", figure: "None required", note: "MEXT does not impose a mandatory return bond." },
       ],
       id: [
         { name: "Biaya masuk & SPP", figure: "Bebas penuh", note: "Dibebaskan di universitas negeri Jepang." },
-        { name: "Uang saku bulanan MEXT", figure: "JPY 143rb hingga 145rb/bln", note: "Sesuai jenjang riset, S2, atau S3." },
+        { name: "Uang saku bulanan MEXT", figure: "JPY 143.000 / 144.000 / 145.000 per bulan", note: "Mahasiswa riset / S2 / S3." },
         { name: "Tiket pesawat PP", figure: "Ekonomi PP", note: "Tiket internasional keberangkatan dan kepulangan." },
         { name: "Ikatan dinas wajib", figure: "Tidak ada", note: "MEXT tidak mewajibkan ikatan dinas." },
       ],
@@ -1812,67 +1817,85 @@ export function AgentDetailView({
         track: val || q.options?.[0] || "non_targeted",
       };
     } else if (q.field === "plan.plannedSubmission") {
+      if (!val) return;
       next.plan = {
         ...next.plan,
-        plannedSubmission: val || `${answers.startYear - 1}-10-01`,
+        plannedSubmission: val,
       };
     } else if (q.field === "citizenship") {
       next.citizenship = val === "OTHER" ? "OTHER" : "ID";
     } else if (q.field === "residenceCountry") {
       next.residenceCountry = val === "OTHER" ? "OTHER" : "ID";
     } else if (q.field === "birthDate") {
-      next.birthDate = val || "2000-06-15";
+      if (!val) return;
+      next.birthDate = val;
     } else if (q.field === "degree.gpa") {
+      if (!val) return;
       next.degree = {
         ...(next.degree ?? {}),
-        level: next.degree?.level ?? "S1",
-        gpa: { value: val || "3.50", scale: "4.0" },
+        gpa: { value: val, scale: "4.0" },
       };
     } else if (q.field === "degree.level") {
+      if (!val) return;
       next.degree = {
         ...(next.degree ?? {}),
-        level: val || "S1",
+        level: val,
       };
     } else if (q.field === "degree.completedOn") {
-      const completedDate = val || "2024-07-15";
+      if (!val) return;
+      const completedDate = val;
       next.degree = {
         ...(next.degree ?? {}),
-        level: next.degree?.level ?? "S1",
         completedOn: completedDate,
         firstCompletedOn: next.degree?.firstCompletedOn ?? completedDate,
       };
     } else if (q.field === "degree.firstCompletedOn") {
+      if (!val) return;
       next.degree = {
         ...(next.degree ?? {}),
-        level: next.degree?.level ?? "S1",
-        firstCompletedOn: val || "2024-07-15",
+        firstCompletedOn: val,
       };
     } else if (q.field === "tests") {
       if (val === "none") {
         next.tests = [];
         next.flags = { ...(next.flags ?? {}), noEnglishTestYet: true };
       } else {
-        const entry = testEntryFromAnswer(val);
-        if (!entry) return;
-        const withIssued = {
-          ...entry,
-          issuedOn: entry.takenOn,
-          ...(entry.test === "IELTS" ? { lowestBand: entry.score } : {}),
-        };
-        const sameTest = next.tests.findIndex((t) => t.test === entry.test);
-        next.tests =
-          sameTest >= 0
-            ? next.tests.map((t, i) =>
-                i === sameTest
-                  ? {
-                      ...t,
-                      ...entry,
-                      issuedOn: entry.takenOn || t.issuedOn,
-                      ...(entry.test === "IELTS" && !t.lowestBand ? { lowestBand: entry.score } : {}),
-                    }
-                  : t,
-              )
-            : [...next.tests, withIssued];
+        // Dates and the IELTS lowest band are stored only when the student typed/picked them.
+        let entry: Dossier["tests"][number] | null = buildDossierTestFromAnswer(
+          val,
+          extractLabeledTestDates(val),
+        );
+        if (!entry) {
+          const parsedStructured = testEntryFromAnswer(val);
+          if (parsedStructured) {
+            entry = {
+              test: parsedStructured.test,
+              score: parsedStructured.score,
+              scale: parsedStructured.scale,
+              ...(parsedStructured.takenOn
+                ? { takenOn: parsedStructured.takenOn, issuedOn: parsedStructured.takenOn }
+                : {}),
+            };
+          }
+        }
+        if (!entry) {
+          const bareNumM = /^\s*(\d+(?:\.\d+)?)\s*$/.exec(val);
+          const scoreNum = bareNumM ? Number.parseFloat(bareNumM[1]) : Number.NaN;
+          if (Number.isFinite(scoreNum) && scoreNum >= 310 && scoreNum <= 677) {
+            entry = { test: "TOEFL_ITP", score: String(Math.round(scoreNum)), scale: "310-677" };
+          } else if (Number.isFinite(scoreNum) && scoreNum > 9 && scoreNum <= 120) {
+            entry = { test: "TOEFL_IBT", score: String(Math.round(scoreNum)), scale: "0-120" };
+          } else if (Number.isFinite(scoreNum) && scoreNum >= 1 && scoreNum <= 9) {
+            entry = { test: "IELTS", score: String(scoreNum), scale: "0-9" };
+          }
+        }
+        if (!entry) {
+          return;
+        }
+        next.tests = [
+          ...next.tests.filter((t) => t.test !== entry.test),
+          entry,
+        ];
         if (next.flags?.noEnglishTestYet) {
           next.flags = { ...next.flags, noEnglishTestYet: false };
         }
@@ -1882,10 +1905,21 @@ export function AgentDetailView({
       if (years === 0) {
         next.work = [];
         next.flags = { ...(next.flags ?? {}), noPostGradWorkExperience: true };
-      } else {
-        const period = workEntryFromYears(years, DEFAULT_TODAY);
-        if (!period) return;
-        next.work = [{ ...period, hoursPerWeek: 40, type: "full_time" }];
+      } else if (Number.isFinite(years) && years > 0) {
+        const clampedYears = Math.min(30, years);
+        // The question asks for full-time years, counted back from the real current date.
+        const endIso = getToday();
+        const endMs = Date.parse(`${endIso}T00:00:00Z`);
+        const days = Math.max(30, Math.round(clampedYears * 365));
+        const startIso = new Date(endMs - days * 86_400_000).toISOString().slice(0, 10);
+        next.work = [
+          {
+            start: startIso,
+            end: endIso,
+            hoursPerWeek: 40,
+            type: "full_time",
+          },
+        ];
         if (next.flags?.noPostGradWorkExperience) {
           next.flags = { ...next.flags, noPostGradWorkExperience: false };
         }
@@ -2013,40 +2047,56 @@ export function AgentDetailView({
 
   // Lock the visual row order per scholarship on first load so filling in or editing
   // a requirement updates its status in place without jumping down to the bottom.
-  const stableRuleOrderRef = useRef<{ schemeId: string; order: Map<string, number> }>({
-    schemeId: "",
-    order: new Map(),
-  });
+  const [stableRuleOrder, setStableRuleOrder] = useState<{
+    schemeId: string;
+    order: ReadonlyMap<string, number>;
+  }>({ schemeId: "", order: new Map() });
+
+  const activeFocusVerdicts = useMemo(
+    () => focusVerdicts.filter((v) => v.status !== "not_applicable"),
+    [focusVerdicts],
+  );
+
+  const needsInitialRuleOrder =
+    stableRuleOrder.schemeId !== activeFocusSchemeId || stableRuleOrder.order.size === 0;
+  const hasNewRuleIds =
+    !needsInitialRuleOrder &&
+    activeFocusVerdicts.some((v) => !stableRuleOrder.order.has(v.ruleId));
+
+  if (needsInitialRuleOrder && activeFocusVerdicts.length > 0) {
+    const initialSorted = [
+      ...activeFocusVerdicts.filter((v) => v.status === "unknown"),
+      ...activeFocusVerdicts.filter((v) => v.status === "not_met" || v.status === "partly"),
+      ...activeFocusVerdicts.filter((v) => v.status === "met"),
+    ];
+    const map = new Map<string, number>();
+    initialSorted.forEach((v, idx) => map.set(v.ruleId, idx));
+    focusVerdicts.forEach((v) => {
+      if (!map.has(v.ruleId)) map.set(v.ruleId, map.size);
+    });
+    setStableRuleOrder({ schemeId: activeFocusSchemeId, order: map });
+  } else if (hasNewRuleIds) {
+    const nextMap = new Map(stableRuleOrder.order);
+    for (const v of activeFocusVerdicts) {
+      if (!nextMap.has(v.ruleId)) nextMap.set(v.ruleId, nextMap.size);
+    }
+    setStableRuleOrder({ schemeId: activeFocusSchemeId, order: nextMap });
+  }
 
   const orderedRequirementVerdicts = useMemo<Verdict[]>(() => {
-    const active = focusVerdicts.filter((v) => v.status !== "not_applicable");
-    if (
-      stableRuleOrderRef.current.schemeId !== activeFocusSchemeId ||
-      stableRuleOrderRef.current.order.size === 0
-    ) {
-      const initialSorted = [
-        ...active.filter((v) => v.status === "unknown"),
-        ...active.filter((v) => v.status === "not_met" || v.status === "partly"),
-        ...active.filter((v) => v.status === "met"),
+    if (stableRuleOrder.schemeId !== activeFocusSchemeId || stableRuleOrder.order.size === 0) {
+      return [
+        ...activeFocusVerdicts.filter((v) => v.status === "unknown"),
+        ...activeFocusVerdicts.filter((v) => v.status === "not_met" || v.status === "partly"),
+        ...activeFocusVerdicts.filter((v) => v.status === "met"),
       ];
-      const map = new Map<string, number>();
-      initialSorted.forEach((v, idx) => map.set(v.ruleId, idx));
-      focusVerdicts.forEach((v) => {
-        if (!map.has(v.ruleId)) map.set(v.ruleId, map.size);
-      });
-      stableRuleOrderRef.current = { schemeId: activeFocusSchemeId, order: map };
-      return initialSorted;
     }
-    const orderMap = stableRuleOrderRef.current.order;
-    for (const v of active) {
-      if (!orderMap.has(v.ruleId)) {
-        orderMap.set(v.ruleId, orderMap.size);
-      }
-    }
-    return [...active].sort(
-      (a, b) => (orderMap.get(a.ruleId) ?? 999) - (orderMap.get(b.ruleId) ?? 999),
+    return [...activeFocusVerdicts].sort(
+      (a, b) =>
+        (stableRuleOrder.order.get(a.ruleId) ?? 999) -
+        (stableRuleOrder.order.get(b.ruleId) ?? 999),
     );
-  }, [activeFocusSchemeId, focusVerdicts]);
+  }, [activeFocusSchemeId, activeFocusVerdicts, stableRuleOrder]);
 
   const otherVerdicts = focusVerdicts.filter((v) => v.status === "not_applicable");
 
@@ -2114,63 +2164,8 @@ export function AgentDetailView({
       });
     });
 
-    if (focusScheme) {
-      const hasWeek = items.some((i) => i.horizon === "week");
-      const hasMonth = items.some((i) => i.horizon === "month");
-      const hasDeadline = items.some((i) => i.horizon === "deadline");
-
-      if (!hasWeek && items.length === 0) {
-        items.push({
-          id: "todo-default-portal",
-          swarmId: "row-todo-default-portal",
-          title:
-            lang === "id"
-              ? `Buat akun dan periksa panduan resmi ${focusScheme.shortName}`
-              : `Open an account and verify the official ${focusScheme.shortName} handbook`,
-          reason:
-            lang === "id"
-              ? "Pastikan seluruh tenggat dan formulir terbaru langsung dari portal resmi."
-              : "Confirm current deadlines and forms directly on the official portal.",
-          leadTime: "",
-          horizon: "week",
-        });
-      }
-      if (!hasMonth && items.length <= 1) {
-        items.push({
-          id: "todo-default-docs",
-          swarmId: "row-todo-default-docs",
-          title:
-            lang === "id"
-              ? "Siapkan transkrip, ijazah tersumpah, dan hubungi 2 pemberi rekomendasi"
-              : "Gather certified transcripts, diploma scans, and brief 2 referees",
-          reason:
-            lang === "id"
-              ? "Pengurusan terjemahan tersumpah dan surat rekomendasi membutuhkan 2 hingga 3 minggu."
-              : "Sworn translations and signed reference letters typically require 2 to 3 weeks.",
-          leadTime: "",
-          horizon: "month",
-        });
-      }
-      if (!hasDeadline) {
-        items.push({
-          id: "todo-default-submit",
-          swarmId: "row-todo-default-submit",
-          title:
-            lang === "id"
-              ? "Periksa ulang seluruh PDF dan kirim minimal 48 jam sebelum tenggat"
-              : "Proofread essays, verify PDFs, and submit at least 48 hours early",
-          reason:
-            lang === "id"
-              ? "Menghindari kendala antrean server di hari terakhir pendaftaran."
-              : "Avoids last-day portal congestion and gives time to fix missing uploads.",
-          leadTime: "",
-          horizon: "deadline",
-        });
-      }
-    }
-
     return items;
-  }, [bundle.packingItems, focusScheme, focusVerdicts, lang, livePlannerActions]);
+  }, [bundle.packingItems, focusVerdicts, lang, livePlannerActions]);
 
   const openQuestionCount = useMemo(() => {
     const hasAnswerableControl = (v: Verdict): boolean => {
@@ -3055,7 +3050,7 @@ export function AgentDetailView({
     }
 
     if (q.kind === "date") {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getToday();
       return (
         <div className="ws-req-control">
           {caption}
@@ -4298,6 +4293,14 @@ export function AgentDetailView({
                       </div>
                     );
                   })()}
+
+                {todoTasks.length === 0 && (
+                  <p className="ws-panel__lead" data-testid="planner-empty">
+                    {lang === "id"
+                      ? "Belum ada tugas dari aturan yang dicek. Tidak ada kriteria yang masih kurang atau belum diketahui untuk skema ini. Tugas muncul di sini ketika ada syarat yang belum terpenuhi atau belum bisa dinilai."
+                      : "No tasks from the rules checked so far. No criterion for this scheme is currently unmet or unknown. Tasks appear here when a requirement is not met or cannot be judged yet."}
+                  </p>
+                )}
 
                 <div className="ws-todo" data-testid="tab-row-list">
                   {(() => {

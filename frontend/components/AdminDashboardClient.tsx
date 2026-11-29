@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import "@/styles/admin-broadsheet.css";
-import { AsciiCreatureBackdropCanvas } from "./AsciiCreatureBackdropCanvas";
+import { LazyAsciiCreatureBackdropCanvas as AsciiCreatureBackdropCanvas } from "./lazy";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { TopBar } from "./TopBar";
 import { useLanguage } from "@/lib/i18n/use-language";

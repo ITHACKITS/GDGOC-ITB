@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import "@/styles/about-almanac.css";
-import { AsciiCreatureBackdropCanvas } from "./AsciiCreatureBackdropCanvas";
+import { LazyAsciiCreatureBackdropCanvas as AsciiCreatureBackdropCanvas } from "./lazy";
 import { DeleteMyDataButton } from "./DeleteMyDataButton";
 import { TopBar } from "./TopBar";
 import { useLanguage } from "@/lib/i18n/use-language";
@@ -226,7 +226,7 @@ export function AboutMonographClient({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="almanac-source-card__frame"
-                  aria-label={`Open official ${src.name} website`}
+                  title={`Open official ${src.name} website`}
                 >
                   <div className="almanac-source-card__bar">
                     <span className="about-tabular almanac-source-card__domain">{src.domain}</span>

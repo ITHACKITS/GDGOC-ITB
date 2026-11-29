@@ -40,7 +40,8 @@ export function saveLanguage(lang: AppLanguage): void {
     // Ignore storage quota or private browsing errors
   }
   try {
-    if (typeof document !== "undefined" && document.documentElement) {
+    // The pseudo-locale build (lang="en-XA") must keep its tag; only real locales are switched.
+    if (typeof document !== "undefined" && document.documentElement && document.documentElement.lang !== "en-XA") {
       document.documentElement.lang = next;
     }
   } catch {
@@ -75,7 +76,7 @@ export function useLanguage(): {
           : loadSavedLanguage();
       langRef.current = resolved;
       setLangState(resolved);
-      if (typeof document !== "undefined" && document.documentElement) {
+      if (typeof document !== "undefined" && document.documentElement && document.documentElement.lang !== "en-XA") {
         document.documentElement.lang = resolved;
       }
     };

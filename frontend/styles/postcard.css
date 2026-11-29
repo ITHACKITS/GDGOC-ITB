@@ -1374,8 +1374,8 @@ code {
 :root {
   --bubble-rim:
     0 0 1.5px 1px rgba(255, 255, 255, 0.85),
-    -1px -1px 2px rgba(255, 176, 220, 0.45),
-    1px 1px 2px rgba(143, 220, 255, 0.45),
+    -1px -1px 2px rgba(255, 181, 223, 0.45),
+    1px 1px 2px rgba(124, 224, 255, 0.45),
     inset 0 0 5px rgba(255, 255, 255, 0.28);
   --bubble-rim-soft:
     0 0 1px 0.5px rgba(255, 255, 255, 0.55),
@@ -1391,7 +1391,7 @@ code {
   padding: 0 42px;
   font-weight: 600;
   letter-spacing: 0.03em;
-  background: rgba(10, 14, 28, 0.2);
+  background: rgba(11, 22, 38, 0.2);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   backdrop-filter: blur(14px) saturate(140%);
   color: #FFFFFF;
@@ -1424,7 +1424,7 @@ code {
   .pc-meadow-landing .pc-meadow-hero__cta .btn--primary:hover:not(:disabled):not([aria-disabled="true"]),
   .pc-meadow-landing .pc-dive-bottom-cta .btn--primary:hover:not(:disabled):not([aria-disabled="true"]),
   .pc-meadow-landing .pc-colophon__start-climax .btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
-    background: rgba(10, 14, 28, 0.38);
+    background: rgba(11, 22, 38, 0.38);
     color: #FFFFFF;
     transform: translateY(-3px);
     box-shadow:
@@ -1595,11 +1595,11 @@ code {
       rgba(255, 255, 255, 0.28) 70%,
       rgba(255, 255, 255, 0.76) 100%),
     linear-gradient(115deg,
-      rgba(255, 170, 220, 0.56) 0%,
-      rgba(150, 215, 255, 0.52) 30%,
-      rgba(190, 255, 220, 0.48) 55%,
-      rgba(255, 235, 160, 0.52) 78%,
-      rgba(255, 170, 220, 0.56) 100%);
+      rgba(255, 181, 223, 0.56) 0%,
+      rgba(154, 200, 248, 0.52) 30%,
+      rgba(216, 244, 238, 0.48) 55%,
+      rgba(253, 230, 138, 0.52) 78%,
+      rgba(255, 181, 223, 0.56) 100%);
   background-size: 100% 100%, 100% 100%, 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -1614,7 +1614,7 @@ code {
     url(#pc-bubble-outline)
     drop-shadow(0 2px 5px rgba(7, 17, 31, 0.65))
     drop-shadow(0 8px 20px rgba(7, 17, 31, 0.48))
-    drop-shadow(0 0 10px rgba(190, 230, 255, 0.62));
+    drop-shadow(0 0 10px rgba(198, 230, 252, 0.62));
   animation: pc-bubble-title-shimmer 9s ease-in-out infinite alternate;
   user-select: none;
 }
@@ -2794,10 +2794,10 @@ code {
    tinted by the time-of-day accent. These override the solid per-theme surfaces above. */
 .pc-mascot-chat-panel,
 .pc-mascot-chat-panel[data-time-theme] {
-  --mascot-surface: rgba(10, 14, 28, 0.2);
-  --mascot-surface-solid: rgba(10, 14, 28, 0.2);
+  --mascot-surface: rgba(11, 22, 38, 0.2);
+  --mascot-surface-solid: rgba(11, 22, 38, 0.2);
   --mascot-input-bg: rgba(255, 255, 255, 0.1);
-  --mascot-border: color-mix(in srgb, var(--mascot-accent) 50%, rgba(255, 255, 255, 0.3));
+  --mascot-border: rgba(255, 255, 255, 0.38);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
@@ -2932,7 +2932,7 @@ code {
   max-width: 82%;
   padding: 8px 13px;
   border-radius: 16px 16px 4px 16px;
-  background-color: color-mix(in srgb, var(--mascot-accent) 38%, transparent);
+  background-color: rgba(154, 200, 248, 0.38);
   color: #FFFFFF;
   border: 0;
   box-shadow: var(--bubble-rim-soft), 0 6px 14px rgba(0, 0, 0, 0.16);
@@ -3007,7 +3007,7 @@ code {
 .pc-mascot-chat-panel__form:focus-within {
   box-shadow:
     var(--bubble-rim-soft),
-    0 0 0 2px color-mix(in srgb, var(--mascot-accent) 70%, transparent),
+    0 0 0 2px var(--mascot-accent),
     0 5px 12px rgba(0, 0, 0, 0.14);
 }
 
@@ -3073,7 +3073,7 @@ code {
   /* See-through glass with the OVERSEAS bubble rim, same as the Koi chat on the other pages */
   border: 0;
   border-radius: 20px;
-  background-color: rgba(10, 14, 28, 0.2);
+  background-color: rgba(11, 22, 38, 0.2);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   backdrop-filter: blur(16px) saturate(140%);
   color: #F4ECE0;
@@ -3136,7 +3136,7 @@ code {
   outline: none;
   box-shadow:
     var(--bubble-rim-soft),
-    0 0 0 2px color-mix(in srgb, var(--theme-accent) 70%, transparent),
+    0 0 0 2px var(--theme-accent),
     0 5px 12px rgba(0, 0, 0, 0.14);
 }
 
@@ -3157,18 +3157,33 @@ code {
 }
 
 .pc-chat-panel .btn--secondary,
-.pc-chat-panel .btn--quiet:not(.btn--icon) {
+.pc-chat-panel .btn--quiet:not(.pc-chat-panel__close) {
   min-height: 0;
   height: 32px;
   padding: 0 14px;
   font-size: var(--type-14);
 }
 
-.pc-chat-panel .btn--icon {
+.pc-chat-panel__close {
   width: 28px;
   height: 28px;
   min-width: 28px;
   min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  color: #B9CEE8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.pc-chat-panel__close:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
 }
 
 .pc-chat-panel .btn--secondary {

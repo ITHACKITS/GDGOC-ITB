@@ -15,14 +15,13 @@ import {
 import { useLanguage } from "@/lib/i18n/use-language";
 import { OverseasCompassLogo } from "./OverseasLogo";
 import { LucideIcon } from "./PostcardArt";
-import {
-  ACCOUNT_STORAGE_KEY,
-  clearActiveRunSession,
-  loadActiveRunSession,
-  loadPrefs,
-  saveMotionMode,
-  type TabAgentId,
-} from "./workspace-runtime";
+import type { TabAgentId } from "./workspace-runtime";
+
+// The workspace runtime pulls zod, the rules engine and the dataset (hundreds of KB). The top bar renders on
+// every page, so it loads that code on demand instead of statically (audit F15).
+const ACCOUNT_STORAGE_KEY = "overseas.account";
+const loadRuntime = () => import("./workspace-runtime");
+const loadLocalStorageApi = () => import("@/lib/storage/local");
 
 export interface TopBarProps {
   contextLink?: {
@@ -133,7 +132,7 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
     }
     try {
       window.localStorage.removeItem(ACCOUNT_STORAGE_KEY);
-      clearActiveRunSession();
+      (await loadRuntime()).clearActiveRunSession();
     } catch {
       // ignore
     }
@@ -143,15 +142,25 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
   };
 
   useEffect(() => {
-    const prefs = loadPrefs();
-    setMotionMode(prefs.motionMode);
-    if (typeof document !== "undefined") {
-      document.documentElement.setAttribute("data-motion", prefs.motionMode);
-    }
+    let cancelled = false;
+    void loadLocalStorageApi().then((m) => {
+      if (cancelled) return;
+      const prefs = m.loadPrefs();
+      setMotionMode(prefs.motionMode);
+      if (typeof document !== "undefined") {
+        document.documentElement.setAttribute("data-motion", prefs.motionMode);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
-    const syncRunStage = () => {
+    let cancelled = false;
+    const syncRunStage = async () => {
+      const { loadActiveRunSession } = await loadRuntime();
+      if (cancelled) return;
       const session = loadActiveRunSession();
       if (!session) {
         setRunStage("none");
@@ -166,19 +175,23 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
         setSummaryTab(session.lastTab ?? "inspector");
       }
     };
-    syncRunStage();
-    window.addEventListener("storage", syncRunStage);
-    window.addEventListener("overseas-active-run-updated", syncRunStage);
+    const onChange = () => {
+      void syncRunStage();
+    };
+    onChange();
+    window.addEventListener("storage", onChange);
+    window.addEventListener("overseas-active-run-updated", onChange);
     return () => {
-      window.removeEventListener("storage", syncRunStage);
-      window.removeEventListener("overseas-active-run-updated", syncRunStage);
+      cancelled = true;
+      window.removeEventListener("storage", onChange);
+      window.removeEventListener("overseas-active-run-updated", onChange);
     };
   }, [pathname]);
 
   const toggleMotion = () => {
     const next = motionMode === "full" ? "reduced" : "full";
     setMotionMode(next);
-    saveMotionMode(next);
+    void loadLocalStorageApi().then((m) => m.saveMotionMode(next));
     if (typeof document !== "undefined") {
       document.documentElement.setAttribute("data-motion", next);
     }
@@ -439,8 +452,8 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
           data-testid="topbar-lang-toggle"
           aria-label={
             lang === "en"
-              ? "Switch language to Indonesian"
-              : "Switch language to English"
+              ? "EN. Switch language to Indonesian"
+              : "ID. Switch language to English"
           }
           title={
             lang === "en"

@@ -210,8 +210,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 75,
     },
     housingNote: {
-      en: "Campus-brokered rooms ~EUR 750-850/mo; private studios cost more.",
-      id: "Kamar mahasiswa via kampus ~EUR 750-850/bln; studio swasta lebih mahal.",
+      en: "Illustrative Amsterdam/Delft benchmark, not a scheme rule; campus rooms ~EUR 750-850/mo, private studios cost more.",
+      id: "Acuan ilustrasi Amsterdam/Delft, bukan aturan skema; kamar via kampus ~EUR 750-850/bln, studio swasta lebih mahal.",
     },
     sourceLabel: "LPDP STEM Official",
     sourceUrl:
@@ -339,8 +339,10 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       id: "Biaya ujian masuk, pendaftaran, dan kuliah penuh ditanggung, termasuk tiket pesawat pulang-pergi.",
     },
     currency: "JPY",
-    localStipendMonthly: "JPY 146,000",
-    stipendUsdMonthly: 975,
+    // Embassy of Japan page (data/dataset/schemes.json): JPY 143,000 research / 144,000 master's /
+    // 145,000 doctoral. This table models the Master's tier (degreeLevels S2 and S3), so 144,000.
+    localStipendMonthly: "JPY 144,000",
+    stipendUsdMonthly: 962,
     costsUsd: {
       rent: 460,
       food: 270,
@@ -349,8 +351,8 @@ export const LIVING_COSTS: readonly ScholarshipLivingCost[] = [
       booksAndMisc: 55,
     },
     housingNote: {
-      en: "Includes Tokyo supplement; university dorms (~JPY 35k-60k) keep budget safe.",
-      id: "Termasuk tambahan Tokyo; asrama kampus (~JPY 35rb-60rb) jauh lebih hemat.",
+      en: "National university dorms (~JPY 35k-60k) keep budget safe; private Tokyo flats tighten it fast.",
+      id: "Asrama kampus negeri (~JPY 35rb-60rb) jauh lebih hemat; apartemen swasta Tokyo cepat menguras anggaran.",
     },
     sourceLabel: "Embassy of Japan in Indonesia",
     sourceUrl: "https://www.id.emb-japan.go.jp/itpr_id/sch_rs.html",
@@ -754,68 +756,4 @@ export function formatMoney(
   return `${prefix}Rp ${idr.toLocaleString("id-ID")}`;
 }
 
-const COUNTRY_NAME_ID: Readonly<Record<string, string>> = {
-  "United Kingdom": "Inggris",
-  UK: "Inggris",
-  GB: "Inggris",
-  Germany: "Jerman",
-  DE: "Jerman",
-  Japan: "Jepang",
-  JP: "Jepang",
-  "South Korea": "Korea Selatan",
-  KR: "Korea Selatan",
-  Netherlands: "Belanda",
-  NL: "Belanda",
-  "United States": "Amerika Serikat",
-  US: "Amerika Serikat",
-  USA: "Amerika Serikat",
-  Singapore: "Singapura",
-  SG: "Singapura",
-  Australia: "Australia",
-  AU: "Australia",
-  "New Zealand": "Selandia Baru",
-  NZ: "Selandia Baru",
-  Taiwan: "Taiwan",
-  TW: "Taiwan",
-  Sweden: "Swedia",
-  SE: "Swedia",
-  Hungary: "Hungaria",
-  HU: "Hungaria",
-  "Türkiye": "Turki",
-  Turkey: "Turki",
-  TR: "Turki",
-  Indonesia: "Indonesia",
-  ID: "Indonesia",
-  Europe: "Eropa",
-  EU: "Eropa",
-  "European Union": "Uni Eropa",
-  "Global / Multi-Country": "Global / Multi-Negara",
-  Global: "Global",
-};
-
-export function localizeCountryName(country: string, lang: "en" | "id"): string {
-  if (lang !== "id") return country;
-  const trimmed = country.trim();
-  if (COUNTRY_NAME_ID[trimmed]) return COUNTRY_NAME_ID[trimmed];
-  return trimmed
-    .replace(/\bUnited Kingdom\b/g, "Inggris")
-    .replace(/\bUnited States\b/g, "Amerika Serikat")
-    .replace(/\bGermany\b/g, "Jerman")
-    .replace(/\bJapan\b/g, "Jepang")
-    .replace(/\bSouth Korea\b/g, "Korea Selatan")
-    .replace(/\bNetherlands\b/g, "Belanda")
-    .replace(/\bSingapore\b/g, "Singapura")
-    .replace(/\bNew Zealand\b/g, "Selandia Baru")
-    .replace(/\bSweden\b/g, "Swedia")
-    .replace(/\bHungary\b/g, "Hungaria")
-    .replace(/\bEurope\b/g, "Eropa");
-}
-
-export function localizeDegree(degree: string, lang: "en" | "id"): string {
-  if (lang !== "id") return degree;
-  const lower = degree.trim().toLowerCase();
-  if (lower === "master" || lower === "masters" || lower === "s2") return "Magister (S2)";
-  if (lower === "phd" || lower === "doctoral" || lower === "doctorate" || lower === "s3") return "Doktor (S3)";
-  if (lower === "bachelor" || lower === "undergraduate" || lower === "s1") return "Sarjana (S1)";
-  return degree;
-}
+export { localizeCountryName, localizeDegree } from "./localize-light";

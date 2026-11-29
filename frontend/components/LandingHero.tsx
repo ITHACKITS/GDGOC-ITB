@@ -3,11 +3,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/use-language";
-import { MeadowLakeWorldCanvas } from "./MeadowLakeWorldCanvas";
+import { LazyMeadowLakeWorldCanvas as MeadowLakeWorldCanvas } from "./lazy";
 import { OverseasCompassLogo } from "./OverseasLogo";
 import { LandingWalkthrough } from "./LandingWalkthrough";
 import { LandingFooter } from "./LandingFooter";
-import { loadPrefs } from "./workspace-runtime";
+import { loadMotionModeFast } from "@/lib/storage/prefs-light";
 import {
   TIME_THEME_META,
   getCurrentTimeOfDay,
@@ -59,9 +59,9 @@ export function LandingHero({ startCta }: LandingHeroProps) {
   }, []);
 
   useIsomorphicLayoutEffect(() => {
-    const prefs = loadPrefs();
+    const motionMode = loadMotionModeFast();
     if (typeof document !== "undefined") {
-      document.documentElement.setAttribute("data-motion", prefs.motionMode);
+      document.documentElement.setAttribute("data-motion", motionMode);
     }
 
     const detected = getCurrentTimeOfDay();
@@ -100,10 +100,11 @@ export function LandingHero({ startCta }: LandingHeroProps) {
         ? `Sky theme: ${activeMeta.label} (live clock, ${activeMeta.timeRange}). Click to preview.`
         : `Sky theme: ${activeMeta.label} preview (${activeMeta.timeRange}). Click to cycle.`;
 
+  // WCAG 2.5.3 (label in name): the accessible name must start with the visible text "EN / ID".
   const langButtonLabel =
     lang === "id"
-      ? "Bahasa: Indonesia. Klik untuk ganti ke English."
-      : "Language: English. Click to switch to Indonesian.";
+      ? "EN / ID. Bahasa: Indonesia. Klik untuk ganti ke English."
+      : "EN / ID. Language: English. Click to switch to Indonesian.";
 
   const cycleTheme = () => {
     const next = nextThemePreference(themePref, liveTheme);
@@ -173,6 +174,8 @@ export function LandingHero({ startCta }: LandingHeroProps) {
           <span
             className="pc-sky-clock"
             data-testid="landing-live-clock"
+            role="timer"
+            aria-live="off"
             aria-label={lang === "id" ? "Waktu lokal saat ini" : "Current local time"}
           >
             {clockText}

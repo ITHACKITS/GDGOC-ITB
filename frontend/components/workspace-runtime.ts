@@ -19,6 +19,7 @@ import {
   type Scheme,
   type Verdict,
 } from "@/lib/data";
+import { inspectCvText, parseCvPrefill, splitStudentAnswers } from "@/lib/agents/cv-extract";
 import { inputsNeeded, runCheck, type QuestionDescriptor } from "@/lib/engine";
 import { formatReasonLine } from "@/lib/engine/reasons";
 import { buildPackingList, type PackingItem } from "@/lib/plan/packing";
@@ -26,18 +27,8 @@ import { buildPostalRoute } from "@/lib/plan/route";
 import { deleteAllLocalData, loadPrefs, saveMotionMode } from "@/lib/storage/local";
 import { getFallbackMediaForPlan } from "@/lib/scheme-media";
 
-export type AgentId =
-  | "postmaster"
-  | "inspector"
-  | "planner"
-  | "telegraphist"
-  | "cartographer"
-  | "examiner"
-  | "community";
-
-export type TabAgentId = Exclude<AgentId, "postmaster">;
-
-export type KoiPattern = "vermilion" | "harbour" | "teal" | "gold";
+import type { AgentId, KoiPattern, TabAgentId, AgentStatusWord } from "./workspace-static";
+export type { AgentId, KoiPattern, TabAgentId, AgentStatusWord } from "./workspace-static";
 
 export interface StartAnswers {
   destination: string;
@@ -61,8 +52,6 @@ export type OfficeEvent =
   | { type: "message"; from: AgentId; to: AgentId; text: string }
   | { type: "done"; agent: AgentId; ms: number; result: unknown }
   | { type: "error"; agent: AgentId; reason: string };
-
-export type AgentStatusWord = "Waiting" | "Working" | "Done" | "Error";
 
 export type ActiveRunStage = "office" | "summary";
 
@@ -194,139 +183,44 @@ export interface PlanReviewResult {
   aiRecommendation?: string;
 }
 
-export const ACCOUNT_STORAGE_KEY = "overseas.account";
-export const PLANS_STORAGE_KEY = "overseas.plans";
-export const ACTIVE_RUN_SESSION_KEY = "overseas.active_run";
-export const LIVE_OUTPUTS_SESSION_KEY = "overseas.live_outputs";
-export const EXTRACTED_PROFILE_SESSION_KEY = "overseas.extracted_profile";
-export const DEMO_ACCOUNT_EMAIL = "arya@overseas.id";
-export const MAX_SAVED_PLANS = 20;
-export const DEFAULT_TODAY: IsoDate = "2026-08-28";
+import {
+  ACCOUNT_STORAGE_KEY,
+  PLANS_STORAGE_KEY,
+  ACTIVE_RUN_SESSION_KEY,
+  LIVE_OUTPUTS_SESSION_KEY,
+  EXTRACTED_PROFILE_SESSION_KEY,
+  DEMO_ACCOUNT_EMAIL,
+  MAX_SAVED_PLANS,
+  getToday,
+  AGENT_ROSTER,
+  KNOWN_AGENT_IDS,
+  isTabAgentId,
+  patternForDestination,
+  labelForDestination,
+  resolveEffectiveDestination,
+} from "./workspace-static";
 
-export const COUNTRY_OPTIONS: readonly { label: string; code: string; pattern: KoiPattern }[] = [
-  { label: "Any", code: "ANY", pattern: "vermilion" },
-  { label: "UK", code: "GB", pattern: "harbour" },
-  { label: "US", code: "US", pattern: "vermilion" },
-  { label: "Australia", code: "AU", pattern: "teal" },
-  { label: "Japan", code: "JP", pattern: "vermilion" },
-  { label: "Germany", code: "DE", pattern: "gold" },
-  { label: "New Zealand", code: "NZ", pattern: "teal" },
-  { label: "Hungary", code: "HU", pattern: "gold" },
-  { label: "Türkiye", code: "TR", pattern: "vermilion" },
-  { label: "Europe", code: "EU", pattern: "harbour" },
-  { label: "South Korea", code: "KR", pattern: "harbour" },
-  { label: "Indonesia", code: "ID", pattern: "teal" },
-];
-
-export interface AgentMeta {
-  id: AgentId;
-  displayName: string;
-  tabLabel: string | null;
-  capability: "Rules engine" | "AI assistant";
-  color: KoiPattern;
-  shuttered?: boolean;
-}
-
-export const AGENT_ROSTER: readonly AgentMeta[] = [
-  {
-    id: "postmaster",
-    displayName: "Postmaster",
-    tabLabel: null,
-    capability: "AI assistant",
-    color: "harbour",
-  },
-  {
-    id: "inspector",
-    displayName: "Inspector",
-    tabLabel: "Check",
-    capability: "Rules engine",
-    color: "teal",
-  },
-  {
-    id: "planner",
-    displayName: "Planner",
-    tabLabel: "To do",
-    capability: "Rules engine",
-    color: "vermilion",
-  },
-  {
-    id: "telegraphist",
-    displayName: "Telegraphist",
-    tabLabel: "Timeline",
-    capability: "Rules engine",
-    color: "gold",
-  },
-  {
-    id: "cartographer",
-    displayName: "Cartographer",
-    tabLabel: "Costs",
-    capability: "Rules engine",
-    color: "harbour",
-  },
-  {
-    id: "examiner",
-    displayName: "Examiner",
-    tabLabel: "Documents",
-    capability: "AI assistant",
-    color: "vermilion",
-  },
-  {
-    id: "community",
-    displayName: "Consul",
-    tabLabel: "Community",
-    capability: "Rules engine",
-    color: "teal",
-    shuttered: true,
-  },
-];
-
-export interface TabAgentMeta extends Omit<AgentMeta, "id" | "tabLabel"> {
-  id: TabAgentId;
-  tabLabel: string;
-}
-
-export const TAB_AGENTS: readonly TabAgentMeta[] = AGENT_ROSTER.filter(
-  (a): a is TabAgentMeta => a.id !== "postmaster" && a.tabLabel !== null,
-);
-
-const KNOWN_AGENT_IDS = new Set<string>(AGENT_ROSTER.map((a) => a.id));
-
-export function isTabAgentId(val: string): val is TabAgentId {
-  return TAB_AGENTS.some((a) => a.id === val);
-}
-
-export function patternForDestination(destCode: string): KoiPattern {
-  const found = COUNTRY_OPTIONS.find((c) => c.code === destCode || c.label === destCode);
-  return found?.pattern ?? "vermilion";
-}
-
-export function labelForDestination(destCode: string): string {
-  const found = COUNTRY_OPTIONS.find((c) => c.code === destCode || c.label === destCode);
-  if (!found || found.code === "ANY") return "Abroad";
-  return found.label;
-}
-
-export function resolveEffectiveDestination(
-  answersDestination: string,
-  focusSchemeId?: string,
-): string {
-  const upper = (answersDestination || "ANY").toUpperCase();
-  const scheme = focusSchemeId ? getSchemeById(focusSchemeId) : undefined;
-  if (scheme) {
-    const specificDest = scheme.destinations.find((d) => d !== "GLOBAL");
-    if (specificDest) {
-      const isGlobalDual = scheme.destinations.includes("GLOBAL");
-      if (!isGlobalDual) {
-        return specificDest;
-      }
-      if (upper === "ANY" || upper === "ALL" || upper === "GLOBAL") {
-        return specificDest;
-      }
-      return upper;
-    }
-  }
-  return upper === "ALL" || upper === "GLOBAL" ? "ANY" : upper;
-}
+export {
+  ACCOUNT_STORAGE_KEY,
+  PLANS_STORAGE_KEY,
+  ACTIVE_RUN_SESSION_KEY,
+  LIVE_OUTPUTS_SESSION_KEY,
+  EXTRACTED_PROFILE_SESSION_KEY,
+  DEMO_ACCOUNT_EMAIL,
+  MAX_SAVED_PLANS,
+  DEFAULT_TODAY,
+  getToday,
+  setTodayOverride,
+  COUNTRY_OPTIONS,
+  AGENT_ROSTER,
+  TAB_AGENTS,
+  KNOWN_AGENT_IDS,
+  isTabAgentId,
+  patternForDestination,
+  labelForDestination,
+  resolveEffectiveDestination,
+} from "./workspace-static";
+export type { AgentMeta, TabAgentMeta } from "./workspace-static";
 
 export function formatAutoPlanName(
   answers: StartAnswers,
@@ -708,9 +602,10 @@ export function buildDossierFromStartAnswers(
         ? `${answers.graduationYear}-07-01`
         : undefined;
   if (answerCompletedOn && !next.degree?.completedOn) {
+    // The prior degree level is never guessed from the target level; it stays unknown until the
+    // CV or a follow-up answer states it.
     next.degree = {
       ...(next.degree ?? {}),
-      level: next.degree?.level ?? (planLevel === "S3" ? "S2" : "S1"),
       completedOn: answerCompletedOn,
       firstCompletedOn: next.degree?.firstCompletedOn ?? answerCompletedOn,
     };
@@ -723,22 +618,9 @@ export function buildDossierFromStartAnswers(
       ...(next.flags ?? {}),
       noPostGradWorkExperience: true,
     };
-  } else if (
-    typeof answers.workYears === "number" &&
-    answers.workYears > 0 &&
-    (!next.work || next.work.length === 0)
-  ) {
-    const clamped = Math.min(20, Math.max(1, Math.round(answers.workYears)));
-    const startYear = Math.max(2016, 2026 - clamped);
-    next.work = [
-      {
-        start: `${startYear}-01`,
-        end: "2026-01",
-        hoursPerWeek: 40,
-        type: "full_time",
-      },
-    ];
   }
+  // A bare "N years of work" answer is not a work period: start, end and hours per week are not
+  // invented, so work rules stay unknown and the office asks for real periods.
 
   if (typeof answers.hasUnconditionalLoA === "boolean") {
     next.flags = {
@@ -747,108 +629,29 @@ export function buildDossierFromStartAnswers(
     };
   }
 
-  // Optional deterministic CV prefill when CV text is provided
+  // Optional deterministic CV prefill when CV text is provided. Uses the same section-aware
+  // extractor as /api/cv-analyze: no test dates, no lowest band copied from the overall score, no
+  // work period, no degree level without a cue.
   if (cvText && cvText.trim().length > 0) {
-    const gpaMatch =
-      /(?:GPA|IPK|CGPA)\s*[:=-]?\s*([0-3]\.\d{1,2}|4\.0{1,2})(?:\s*\/\s*4\.0{1,2})?/i.exec(
-        cvText,
-      ) ?? /\b([23]\.\d{2})\s*\/\s*4\.0{1,2}\b/.exec(cvText);
-    if (gpaMatch && !next.degree?.gpa?.value) {
-      next.degree = {
-        ...(next.degree ?? {}),
-        level: next.degree?.level ?? (planLevel === "S3" ? "S2" : "S1"),
-        gpa: { value: gpaMatch[1], scale: "4.0" },
-      };
+    const prefill = parseCvPrefill(cvText);
+    const patch = prefill.patch;
+    if (patch.degree) {
+      const merged = { ...(next.degree ?? {}) };
+      if (patch.degree.gpa && !merged.gpa?.value) merged.gpa = patch.degree.gpa;
+      if (patch.degree.level && !merged.level) merged.level = patch.degree.level;
+      next.degree = merged;
     }
-
-    if (!next.degree?.completedOn) {
-      const gradMatch =
-        /\b(?:graduated|graduation(?:\s+year)?|class\s+of|lulus(?:an)?(?:\s+tahun)?)\s*[:=-]?\s*(199\d|20[0-2]\d)\b/i.exec(
-          cvText,
-        );
-      if (gradMatch) {
-        next.degree = {
-          ...(next.degree ?? {}),
-          level: next.degree?.level ?? (planLevel === "S3" ? "S2" : "S1"),
-          completedOn: `${gradMatch[1]}-07-01`,
-        };
-      }
+    if (next.tests.length === 0 && patch.tests && patch.tests.length > 0) {
+      next.tests = [...patch.tests];
     }
-
-    if (next.tests.length === 0) {
-      const ieltsMatch = /\bIELTS(?:\s+Academic)?\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i.exec(cvText);
-      const toeflIbtMatch =
-        /\bTOEFL(?:[\s_-]+iBT)?\s*[:=-]?\s*(1[01]\d|[6-9]\d|120)\b/i.exec(cvText);
-      const toeflItpMatch = /\bTOEFL[\s_-]+ITP\s*[:=-]?\s*([456]\d{2})\b/i.exec(cvText);
-
-      const parsedTests = [];
-      if (ieltsMatch) {
-        const minBandMatch =
-          /\b(?:lowest\s+band|min(?:imum)?(?:\s+band)?|each\s+band)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i.exec(
-            cvText,
-          );
-        parsedTests.push({
-          test: "IELTS",
-          score: ieltsMatch[1],
-          scale: "0-9",
-          lowestBand: minBandMatch ? minBandMatch[1] : ieltsMatch[1],
-          takenOn: "2026-03-15",
-          issuedOn: "2026-03-28",
-        });
-      }
-      if (toeflIbtMatch) {
-        parsedTests.push({
-          test: "TOEFL_IBT",
-          score: toeflIbtMatch[1],
-          scale: "0-120",
-          takenOn: "2026-03-15",
-          issuedOn: "2026-03-28",
-        });
-      }
-      if (toeflItpMatch) {
-        parsedTests.push({
-          test: "TOEFL_ITP",
-          score: toeflItpMatch[1],
-          scale: "310-677",
-          takenOn: "2026-03-15",
-          issuedOn: "2026-03-28",
-        });
-      }
-      if (parsedTests.length > 0) {
-        next.tests = parsedTests;
-      }
+    if (patch.citizenship && !next.citizenship) {
+      next.citizenship = patch.citizenship;
     }
-
-    if (!next.work || next.work.length === 0) {
-      const workMatch =
-        /\b(\d{1,2})\+?\s+(?:years?|yrs?|tahun)\s+(?:of\s+)?(?:full[- ]time\s+)?(?:work|professional|industry|research)\s+experience\b/i.exec(
-          cvText,
-        );
-      if (workMatch) {
-        const yrs = Math.min(20, Math.max(1, Number(workMatch[1])));
-        const startYear = Math.max(2016, 2026 - yrs);
-        next.work = [
-          {
-            start: `${startYear}-01`,
-            end: "2026-01",
-            hoursPerWeek: 40,
-            type: "full_time",
-          },
-        ];
-      }
-    }
-
-    if (next.flags?.hasUnconditionalLoA === undefined) {
-      if (
-        /\b(?:unconditional\s+(?:loa|offer|letter\s+of\s+acceptance)|loa\s+unconditional)\b/i.test(
-          cvText,
-        ) &&
-        !/\b(?:no|without|not\s+yet|belum)\s+(?:an?\s+)?(?:unconditional\s+)?(?:loa|offer)\b/i.test(
-          cvText,
-        )
-      ) {
-        next.flags = { ...(next.flags ?? {}), hasUnconditionalLoA: true };
-      }
+    if (
+      next.flags?.hasUnconditionalLoA === undefined &&
+      typeof patch.flags?.hasUnconditionalLoA === "boolean"
+    ) {
+      next.flags = { ...(next.flags ?? {}), hasUnconditionalLoA: patch.flags.hasUnconditionalLoA };
     }
   }
 
@@ -876,70 +679,55 @@ export function filterSchemesForAnswers(answers: StartAnswers): Scheme[] {
 }
 
 export function buildExaminerResult(cvText: string, pageCount: number): ExaminerResult {
-  const words = countWords(cvText);
-  if (!cvText.trim()) {
+  // Same section rules as the server Examiner (inspectCvText), so the Documents tab fallback and the
+  // SSE result agree: only text of the uploaded CV is searched, never the lines built from answers.
+  const cvOnly = splitStudentAnswers(cvText).cv;
+  const words = countWords(cvOnly);
+  if (!cvOnly.trim()) {
+    const none = (id: string, section: string): ExaminerSectionCheck => ({
+      id,
+      section,
+      state: "cannot verify",
+      quote: "No CV loaded in this session.",
+    });
     return {
       pageCount: 0,
       wordCount: 0,
       refereeCount: 0,
       hasCv: false,
       sections: [
-        {
-          id: "sec-education",
-          section: "Education history",
-          state: "cannot verify",
-          quote: "No CV loaded in this session.",
-        },
-        {
-          id: "sec-experience",
-          section: "Work and research experience",
-          state: "cannot verify",
-          quote: "No CV loaded in this session.",
-        },
-        {
-          id: "sec-referees",
-          section: "Academic or professional referees",
-          state: "cannot verify",
-          quote: "No CV loaded in this session.",
-        },
+        none("sec-education", "Education history"),
+        none("sec-experience", "Work and research experience"),
+        none("sec-referees", "Academic or professional referees"),
       ],
     };
   }
 
-  const refereeMatches = cvText.match(/\b(?:referee|reference|professor|supervisor|dr\.)\b/gi);
-  const refereeCount = refereeMatches ? Math.min(4, refereeMatches.length) : 0;
-
-  const findQuote = (pattern: RegExp, fallbackLabel: string): ExaminerSectionCheck => {
-    const m = pattern.exec(cvText);
-    if (!m) {
-      return {
-        id: `sec-${fallbackLabel.toLowerCase().replace(/\s+/g, "-")}`,
-        section: fallbackLabel,
-        state: "cannot verify",
-        quote: "Section heading or quote not found in extracted text.",
-      };
-    }
-    const idx = m.index;
-    const snippet = cvText.slice(Math.max(0, idx - 12), Math.min(cvText.length, idx + 76)).trim();
-    return {
-      id: `sec-${fallbackLabel.toLowerCase().replace(/\s+/g, "-")}`,
-      section: fallbackLabel,
-      state: "Checked",
-      quote: `"${snippet}"`,
-    };
+  const server = inspectCvText(cvOnly, true);
+  const labels: Record<string, string> = {
+    "sec-education": "Education history",
+    "sec-experience": "Work experience",
+    "sec-language": "Language proficiency",
+    "sec-referees": "Referees",
   };
+  const sections: ExaminerSectionCheck[] = server.sections
+    .filter((sec) => sec.id in labels)
+    .map((sec) => ({
+      id: sec.id,
+      section: labels[sec.id],
+      state: sec.status === "Checked" ? "Checked" : "cannot verify",
+      quote:
+        sec.status === "Checked" && sec.exactQuote
+          ? `"${sec.exactQuote}"`
+          : "Section heading or quote not found in extracted text.",
+    }));
 
   return {
     pageCount: Math.max(1, pageCount || 1),
     wordCount: words,
-    refereeCount,
+    refereeCount: server.refereeCount,
     hasCv: true,
-    sections: [
-      findQuote(/\b(?:education|pendidikan|bachelor|sarjana|master|university|universitas|institut|gpa|ipk|degree|s1|s2)\b/i, "Education history"),
-      findQuote(/\b(?:experience|pengalaman|research|riset|engineer|specialist|intern|work|project|proyek|organisasi)\b/i, "Work experience"),
-      findQuote(/\b(?:ielts|toefl|jlpt|testdaf|pte|duolingo|toeic|cefr)\b/i, "Language proficiency"),
-      findQuote(/\b(?:referee|references|rekomendasi|supervisor|professor|prof\.|dr\.)\b/i, "Referees"),
-    ],
+    sections,
   };
 }
 
@@ -1010,7 +798,7 @@ export function computeAgentOutputs(params: {
   cvPageCount?: number;
   today?: IsoDate;
 }): AgentOutputsBundle {
-  const today = params.today ?? DEFAULT_TODAY;
+  const today = params.today ?? getToday();
   const matchingSchemes = filterSchemesForAnswers(params.answers);
   if (
     params.focusSchemeId &&
@@ -1436,7 +1224,7 @@ export function savePlanSnapshot(
     id: snapshot.id ?? `plan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name: snapshot.name || formatAutoPlanName(normalizedAnswers, snapshot.focusSchemeId),
     pattern: snapshot.pattern ?? patternForDestination(effectiveDestination),
-    createdAt: snapshot.createdAt ?? DEFAULT_TODAY,
+    createdAt: snapshot.createdAt ?? getToday(),
     answers: normalizedAnswers,
     dossier: snapshot.dossier,
     focusSchemeId: snapshot.focusSchemeId,
@@ -1590,8 +1378,6 @@ function buildDemoSeedDossier(destination: string, idSuffix?: string): Dossier {
         test: "IELTS",
         score: "7.5",
         scale: "0-9",
-        lowestBand: "7.0",
-        takenOn: "2026-03-15",
       },
     ],
     actionEstimates: {},
@@ -1830,7 +1616,17 @@ export function buildReplayChatTurn(params: {
   // IELTS / language test proposal
   if (/\b(?:ielts|toefl|english|bahasa(?:\s+inggris)?|test)\b/i.test(lower)) {
     const scoreMatch = /\b([5-9](?:\.[05])?)\b/.exec(params.userText);
-    const nextScore = scoreMatch ? scoreMatch[1] : "7.0";
+    if (!scoreMatch) {
+      return {
+        id: `turn-${Date.now()}`,
+        role: "assistant",
+        text: isId
+          ? "Sebutkan skornya (misalnya IELTS 7.0) agar saya bisa mengusulkan perubahan. Saya tidak menebak skor."
+          : "Tell me the score (for example IELTS 7.0) and I can propose the change. I do not guess scores.",
+        simulated: true,
+      };
+    }
+    const nextScore = scoreMatch[1];
     const oldTest = params.dossier.tests?.[0]
       ? `${params.dossier.tests[0].test} ${params.dossier.tests[0].score}`
       : isId
@@ -1850,8 +1646,8 @@ export function buildReplayChatTurn(params: {
           targetSwarmId: `row-check-${params.focusSchemeId}`,
           beforeText: isId ? `Tes: ${oldTest}` : `Tests: ${oldTest}`,
           afterText: isId
-            ? `Tes: IELTS ${nextScore} (band terendah 6.5)`
-            : `Tests: IELTS ${nextScore} (lowest band 6.5)`,
+            ? `Tes: IELTS ${nextScore}`
+            : `Tests: IELTS ${nextScore}`,
           baseHash,
           payload: {
             field: "tests",
@@ -1860,8 +1656,6 @@ export function buildReplayChatTurn(params: {
                 test: "IELTS",
                 score: nextScore,
                 scale: "0-9",
-                lowestBand: "6.5",
-                takenOn: "2026-04-01",
               },
             ],
           },
@@ -1991,13 +1785,12 @@ export function applyProposalToState(params: {
           )
           .map((item) => ({
             test: String(item.test ?? "IELTS") as Dossier["tests"][number]["test"],
-            score: String(item.score ?? "7.0"),
+            score: String(item.score ?? ""),
             scale: String(item.scale ?? "0-9"),
             ...(typeof item.lowestBand === "string"
               ? { lowestBand: item.lowestBand }
               : {}),
-            takenOn:
-              typeof item.takenOn === "string" ? item.takenOn : "2026-04-01",
+            ...(typeof item.takenOn === "string" ? { takenOn: item.takenOn } : {}),
             ...(typeof item.issuedOn === "string"
               ? { issuedOn: item.issuedOn }
               : {}),
@@ -2010,8 +1803,6 @@ export function applyProposalToState(params: {
             test: "IELTS",
             score,
             scale: "0-9",
-            lowestBand: "6.5",
-            takenOn: "2026-04-01",
           },
         ];
       } else if (field === "flags.hasUnconditionalLoA") {
@@ -2072,7 +1863,7 @@ export function applyProposalToState(params: {
 
 export function runDeterministicPlanReview(
   plan: PlanSnapshot,
-  today: IsoDate = DEFAULT_TODAY,
+  today: IsoDate = getToday(),
   lang: "en" | "id" = "en",
 ): PlanReviewResult {
   const isId = lang === "id";

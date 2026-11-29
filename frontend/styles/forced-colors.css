@@ -18,6 +18,20 @@
     color: CanvasText;
   }
 
+  /* /login and /register: the pane is authored light-on-dark; report system colours for every text node. */
+  .pc-auth-form-pane :is(h1, h2, h3, p, label, span, legend, li, small, div) {
+    color: CanvasText !important;
+  }
+  .pc-auth-form-pane a {
+    color: CanvasText !important;
+    text-decoration: underline;
+  }
+  /* A colour transition from the authored colour made the computed value flicker mid-audit (flaky axe run). */
+  .pc-auth-form-pane,
+  .pc-auth-form-pane * {
+    transition: none !important;
+  }
+
   .filter-btn,
   .filter-btn[aria-pressed="true"] {
     color: ButtonText;

@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { OverseasCompassLogo } from "./OverseasLogo";
-import { AntarcticFooterCanvas } from "./AntarcticFooterCanvas";
-import { ACCOUNT_STORAGE_KEY, clearActiveRunSession } from "./workspace-runtime";
+import { LazyAntarcticFooterCanvas as AntarcticFooterCanvas } from "./lazy";
+import { ACCOUNT_STORAGE_KEY } from "./workspace-static";
 import type { TimeOfDayTheme } from "@/lib/time-theme";
 import "@/styles/antarctic-footer.css";
 
@@ -101,7 +101,7 @@ export function LandingFooter({
     }
     try {
       window.localStorage.removeItem(ACCOUNT_STORAGE_KEY);
-      clearActiveRunSession();
+      void import("./workspace-runtime").then((m) => m.clearActiveRunSession());
     } catch {
       // ignore storage error
     }
