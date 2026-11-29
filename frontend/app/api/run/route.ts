@@ -1,3 +1,4 @@
+import { withRequestGeminiKey } from "@/frontend/lib/gemini-key";
 import crypto from "node:crypto";
 import {
   enforceRateLimit,
@@ -657,7 +658,12 @@ function computeDeterministicForRequest(
   return deterministic;
 }
 
+// AI runs on the caller's own Gemini key (set in their profile); without one it stays offline.
 export async function POST(request: Request): Promise<Response> {
+  return withRequestGeminiKey(request, () => handlePost(request));
+}
+
+async function handlePost(request: Request): Promise<Response> {
   const csrfErr = verifySameOrigin(request);
   if (csrfErr) return csrfErr;
 

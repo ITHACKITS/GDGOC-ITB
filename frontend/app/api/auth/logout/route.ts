@@ -4,6 +4,7 @@ import {
   getAdminSessionFromRequest,
   getUserSessionFromRequest,
 } from "@/frontend/lib/auth-server";
+import { clearGeminiKeyCookie } from "@/frontend/lib/gemini-key";
 import {
   ADMIN_SESSION_COOKIE,
   USER_SESSION_COOKIE,
@@ -27,6 +28,8 @@ export async function POST(request: Request): Promise<Response> {
   const headers = new Headers(NO_STORE_HEADERS);
   headers.append("Set-Cookie", clearCookieHeader(USER_SESSION_COOKIE, "Lax", request));
   headers.append("Set-Cookie", clearCookieHeader(ADMIN_SESSION_COOKIE, "Strict", request));
+  // The Gemini key belongs to the session: signing out forgets it in this browser too.
+  headers.append("Set-Cookie", clearGeminiKeyCookie(request));
 
   return Response.json({ ok: true }, { status: 200, headers });
 }

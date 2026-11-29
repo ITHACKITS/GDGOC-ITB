@@ -224,6 +224,23 @@ export default function LoginPage() {
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
+  // Already signed in (e.g. came back via Home → Start): skip the form and carry on.
+  // Signing out is only done from the navbar's logout button.
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { authenticated?: boolean; isAdmin?: boolean } | null) => {
+        if (!active || !data?.authenticated) return;
+        const params = new URLSearchParams(window.location.search);
+        router.replace(data.isAdmin && !params.get("next") ? "/admin" : safeNextPath(params.get("next")));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting) return;

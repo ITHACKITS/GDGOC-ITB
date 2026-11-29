@@ -16,7 +16,7 @@ export default function HomePage() {
         honestyLabels={["Unverified", "AI-made", "No percent scores"]}
         startCta={
           <Link
-            href="/login"
+            href="/start"
             transitionTypes={["nav-forward"]}
             className="btn btn--primary"
             data-testid="landing-start-cta"

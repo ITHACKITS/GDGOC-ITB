@@ -2,8 +2,14 @@
  * Live Google Gemini server client with an env-overridable model cascade, per-model cooldowns
  * (429 retryDelay honoured, 404 long cooldown, 503 one jittered retry) and a global
  * "all models cooling down" short-circuit that exposes an offline flag.
- * Reads `process.env.GEMINI_API_KEY` at runtime and never hardcodes credentials.
+ * Web requests run inside `runWithGeminiKey`, which carries the signed-in user's own key (or
+ * none, so the AI stays off until they add one in their profile). Outside such a scope
+ * (scripts, the standalone backend, tests) it falls back to `process.env.GEMINI_API_KEY`.
+ * Never hardcodes credentials.
  */
+
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 
 /** Default chain (verified against Google docs 2026-11-25). Override with GEMINI_MODELS="a,b,c". */
 // Lite models first: live evals (accuracy-final.md B1) showed gemini-3.6-flash spending the output
@@ -61,6 +67,21 @@ type CooldownReason = "rate_limited" | "not_found" | "unavailable";
 interface Cooldown {
   readonly until: number;
   readonly reason: CooldownReason;
+}
+
+/** The key a web request brings: the user's own, or null when they have not added one. */
+const keyScope = new AsyncLocalStorage<{ key: string | null; tag: string }>();
+
+/** Runs `fn` with this request's Gemini key; every call inside uses it (and only it). */
+export function runWithGeminiKey<T>(key: string | null, fn: () => T): T {
+  const clean = key?.trim() || null;
+  const tag = clean ? createHash("sha256").update(clean).digest("hex").slice(0, 12) : "none";
+  return keyScope.run({ key: clean, tag }, fn);
+}
+
+/** Cooldowns are per key: one user's exhausted quota must not switch the AI off for others. */
+function slot(model: string): string {
+  return `${keyScope.getStore()?.tag ?? "env"}|${model}`;
 }
 
 const cooldowns = new Map<string, Cooldown>();
@@ -134,6 +155,8 @@ export function isLlmKillSwitchOn(): boolean {
 
 export function getGeminiApiKey(): string | null {
   if (isLlmKillSwitchOn()) return null;
+  const scoped = keyScope.getStore();
+  if (scoped) return scoped.key;
   const key = process.env.GEMINI_API_KEY?.trim();
   return key && key.length > 0 ? key : null;
 }
@@ -154,20 +177,20 @@ export function getLastSuccessfulGeminiModel(): string {
 }
 
 function activeCooldown(model: string, now: number): Cooldown | null {
-  const entry = cooldowns.get(model);
+  const entry = cooldowns.get(slot(model));
   if (!entry) return null;
   if (now >= entry.until) {
-    cooldowns.delete(model);
+    cooldowns.delete(slot(model));
     return null;
   }
   return entry;
 }
 
 function setCooldown(model: string, ms: number, reason: CooldownReason): void {
-  const prev = cooldowns.get(model);
+  const prev = cooldowns.get(slot(model));
   const until = Date.now() + ms;
   if (prev && prev.until > until) return;
-  cooldowns.set(model, { until, reason });
+  cooldowns.set(slot(model), { until, reason });
 }
 
 const FAILURE_WINDOW_MS = 60_000;
@@ -177,9 +200,9 @@ const SHORT_FAILURE_COOLDOWN_MS = 5_000;
 /** Counts a transient failure: first ones cool the model only briefly, repeated ones for longer. */
 function noteTransientFailure(model: string): void {
   const now = Date.now();
-  const prev = failures.get(model);
+  const prev = failures.get(slot(model));
   const count = prev && now - prev.last < FAILURE_WINDOW_MS ? prev.count + 1 : 1;
-  failures.set(model, { count, last: now });
+  failures.set(slot(model), { count, last: now });
   setCooldown(
     model,
     count >= FAILURES_BEFORE_LONG_COOLDOWN ? FAILURE_COOLDOWN_MS : SHORT_FAILURE_COOLDOWN_MS,
@@ -462,7 +485,7 @@ async function runCascade<T>(
           const data = (await res.json()) as GeminiGenerateResponse;
           const parsed = parse(extractTextFromResponse(data));
           if (parsed !== null) {
-            failures.delete(model);
+            failures.delete(slot(model));
             lastSuccessfulModel = model;
             return parsed;
           }

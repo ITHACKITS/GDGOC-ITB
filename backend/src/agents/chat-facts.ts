@@ -417,8 +417,8 @@ export function answerChatDeterministically(params: {
       return {
         text:
           lang === "id"
-            ? `Halo! Saya Koi. Tanyakan soal ${scheme.shortName} atau beasiswa lain, misalnya tenggat, IPK minimal, tes bahasa, atau dokumen.`
-            : `Hi! I'm Koi. Ask me about ${scheme.shortName} or other scholarships, for example deadlines, minimum GPA, language tests, or documents.`,
+            ? `Halo! Saya Whelo. Tanyakan soal ${scheme.shortName} atau beasiswa lain, misalnya tenggat, IPK minimal, tes bahasa, atau dokumen.`
+            : `Hi! I'm Whelo. Ask me about ${scheme.shortName} or other scholarships, for example deadlines, minimum GPA, language tests, or documents.`,
         citations: [],
         abstained: false,
         schemeId: scheme.id,

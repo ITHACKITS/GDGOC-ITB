@@ -321,7 +321,7 @@ export function LandingHero({ startCta }: LandingHeroProps) {
             <div className="pc-meadow-hero__cta" ref={heroCtaRef} data-pond-ui="true">
               {lang === "id" ? (
                 <Link
-                  href="/login"
+                  href="/start"
                   transitionTypes={["nav-forward"]}
                   className="btn btn--primary"
                   data-testid="landing-start-cta"

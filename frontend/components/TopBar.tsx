@@ -14,6 +14,7 @@ import {
 } from "@/lib/time-theme";
 import { useLanguage } from "@/lib/i18n/use-language";
 import { OverseasCompassLogo } from "./OverseasLogo";
+import { ProfileMenu } from "./ProfileMenu";
 import { LucideIcon } from "./PostcardArt";
 import type { TabAgentId } from "./workspace-runtime";
 
@@ -463,6 +464,8 @@ export function TopBar({ contextLink, secondaryLink }: TopBarProps) {
         >
           {lang === "id" ? "ID" : "EN"}
         </button>
+
+        {isSignedIn && <ProfileMenu lang={lang} />}
 
         {isSignedIn && (
           <button
