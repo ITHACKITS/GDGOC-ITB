@@ -3,33 +3,32 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AsciiCreatureBackdropCanvas } from "@/components/AsciiCreatureBackdropCanvas";
-import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
 import {
-  FlagKoiPondCanvas,
-  getKoiVarietyMeta,
-  resolvePlanCountryCode,
-  type HoveredKoiInfo,
-} from "@/components/FlagKoiPondCanvas";
+  LazyAsciiCreatureBackdropCanvas as AsciiCreatureBackdropCanvas,
+  LazyFlagKoiPondCanvas as FlagKoiPondCanvas,
+} from "@/components/lazy";
+import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
+import { getKoiVarietyMeta, resolvePlanCountryCode } from "../../lib/koi-meta";
+import type { HoveredKoiInfo } from "@/components/FlagKoiPondCanvas";
 import { PageTransition } from "@/components/PageTransition";
 import { PlanFolderCard } from "@/components/PlanFolderCard";
 import { StatusLamp, useIsReducedMotion } from "@/components/PostcardArt";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { TopBar } from "@/components/TopBar";
 import { useLanguage } from "@/lib/i18n/use-language";
-import { localizeCountryName, localizeDegree } from "@/lib/living-costs";
+import { localizeCountryName, localizeDegree } from "../../lib/localize-light";
 import { getFallbackMediaForPlan } from "@/lib/scheme-media";
 import { useTimeTheme } from "@/lib/time-theme";
 import {
   ACCOUNT_STORAGE_KEY,
   COUNTRY_OPTIONS,
   DEMO_ACCOUNT_EMAIL,
-  deleteAllWorkspaceData,
-  loadSavedPlans,
-  removePlanSnapshot,
-  seedDemoAccountForEmail,
-  type PlanSnapshot,
-} from "@/components/workspace-runtime";
+} from "@/components/workspace-static";
+import type { PlanSnapshot } from "@/components/workspace-runtime";
+
+// The runtime (rules engine, dataset, zod) is only needed after hydration to read and edit saved
+// plans, so it loads on demand and stays out of the first-load JavaScript of this route.
+const loadWorkspaceRuntime = () => import("@/components/workspace-runtime");
 
 function getCountryLabel(code: string, lang: "en" | "id" = "en"): string {
   const base = COUNTRY_OPTIONS.find((c) => c.code === code)?.label ?? code;
@@ -59,6 +58,7 @@ export default function PlansPondPage() {
   >(null);
 
   useEffect(() => {
+    let demoRequested = false;
     if (typeof window !== "undefined") {
       const demoParam = new URLSearchParams(window.location.search)
         .get("demo")
@@ -78,7 +78,7 @@ export default function PlansPondPage() {
         } catch {
           // Ignore storage errors in restricted browsers
         }
-        seedDemoAccountForEmail(DEMO_ACCOUNT_EMAIL);
+        demoRequested = true;
         try {
           window.history.replaceState(null, "", "/plans");
         } catch {
@@ -86,7 +86,15 @@ export default function PlansPondPage() {
         }
       }
     }
-    setPlans(loadSavedPlans());
+    let cancelled = false;
+    void loadWorkspaceRuntime().then((rt) => {
+      if (cancelled) return;
+      if (demoRequested) rt.seedDemoAccountForEmail(DEMO_ACCOUNT_EMAIL);
+      setPlans(rt.loadSavedPlans());
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const availableCountries = useMemo(() => {
@@ -118,21 +126,23 @@ export default function PlansPondPage() {
   );
 
   const handleDeleteOne = (planId: string) => {
-    removePlanSnapshot(planId);
-    const next = loadSavedPlans();
-    setPlans(next);
-    if (hoveredKoi?.plan.id === planId) setHoveredKoi(null);
-    if (focusedId === planId) setFocusedId(null);
-    if (
-      countryFilter !== "ALL" &&
-      !next.some((p) => p.answers.destination === countryFilter)
-    ) {
-      setCountryFilter("ALL");
-    }
+    void loadWorkspaceRuntime().then((rt) => {
+      rt.removePlanSnapshot(planId);
+      const next = rt.loadSavedPlans();
+      setPlans(next);
+      if (hoveredKoi?.plan.id === planId) setHoveredKoi(null);
+      if (focusedId === planId) setFocusedId(null);
+      if (
+        countryFilter !== "ALL" &&
+        !next.some((p) => p.answers.destination === countryFilter)
+      ) {
+        setCountryFilter("ALL");
+      }
+    });
   };
 
   const handleDeleteMyData = () => {
-    deleteAllWorkspaceData();
+    void loadWorkspaceRuntime().then((rt) => rt.deleteAllWorkspaceData());
     setPlans([]);
     setHoveredKoi(null);
     setFocusedId(null);

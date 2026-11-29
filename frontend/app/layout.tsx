@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { htmlLang, t } from "@/lib/i18n";
 import { AsciiPageTransition } from "@/components/AsciiPageTransition";
-import { GlobalMascotChatbot } from "@/components/GlobalMascotChatbot";
+import { LazyGlobalMascotChatbot as GlobalMascotChatbot } from "@/components/lazy";
 
 const pixelify = localFont({
   src: "./fonts/pixelify-sans-latin-wght-normal.woff2",
@@ -31,9 +31,25 @@ const sourceSerif = localFont({
   preload: false, // spec 0.15 row 8a: `/` preloads exactly one font file (LCP is the H1, set in IM Fell)
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: t("site.name"),
   description: t("site.description"),
+  applicationName: t("site.name"),
+  openGraph: {
+    type: "website",
+    siteName: t("site.name"),
+    title: t("site.name"),
+    description: t("site.description"),
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: t("site.name"),
+    description: t("site.description"),
+  },
   icons: {
     icon: "/logo-maskot/logo.png?v=2",
     shortcut: "/logo-maskot/logo.png?v=2",

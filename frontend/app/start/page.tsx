@@ -25,8 +25,12 @@ import {
   setInMemoryCv,
   type StartAnswers,
 } from "@/components/workspace-runtime";
+import {
+  buildDossierTestFromAnswer,
+  isNoEnglishTestAnswer,
+} from "@/lib/agents/english-test";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
-import { localizeCountryName, localizeDegree } from "@/lib/living-costs";
+import { localizeCountryName, localizeDegree } from "../../lib/localize-light";
 import {
   resolveActiveTheme,
   SKY_THEME_STORAGE_KEY,
@@ -68,7 +72,11 @@ type CvFollowUpQuestionId =
   | "hasLoA"
   | "studyLocation"
   | "scholarshipCriterion"
-  | "graduationYear";
+  | "graduationYear"
+  | "degreeLevel"
+  | "testDate"
+  | "testIssuedDate"
+  | "lowestBand";
 
 interface ExtractedCvProfile {
   destination: string | null;
@@ -90,6 +98,9 @@ interface ExtractedCvProfile {
   hasUnconditionalLoA?: boolean | null;
   studyLocation?: "overseas" | "domestic" | null;
   scholarshipCriterion?: string | null;
+  englishTestTakenOn?: string | null;
+  englishTestIssuedOn?: string | null;
+  ieltsLowestBand?: string | null;
   highlights?: string[];
 }
 
@@ -98,6 +109,19 @@ interface CvFollowUpQuestion {
   question?: string;
   label: string;
   placeholder: string;
+}
+
+type CvGpaNative = { raw: string; value: number | null; scale: number | null };
+
+interface CvAnalysisParams {
+  fileName?: string;
+  mimeType?: string;
+  fileBase64?: string;
+  rawText?: string;
+  nextRound: number;
+  currentProfile?: Partial<ExtractedCvProfile>;
+  userAnswers?: Record<string, string>;
+  visionConsent?: boolean;
 }
 
 interface CvAnalyzeApiResponse {
@@ -110,7 +134,48 @@ interface CvAnalyzeApiResponse {
   extractedText: string;
   extractedProfile: ExtractedCvProfile;
   questions: CvFollowUpQuestion[];
+  notices?: Array<{ code: string; message: string }>;
+  extraction?: {
+    gpaNative?: CvGpaNative | null;
+    visionConsentRequired?: boolean;
+  };
 }
+
+type CvNotice = { code: string; message: string };
+
+const VISION_COPY: Record<
+  AppLanguage,
+  {
+    title: string;
+    body: string;
+    optIn: string;
+    action: string;
+    optInRequired: string;
+    gpaNative: (raw: string, scale: number | null) => string;
+    gpaSkipHint: string;
+  }
+> = {
+  en: {
+    title: "This file has no readable text",
+    body: "It looks like a scan or an image. To read it, the whole file is sent to Google Gemini as is, including your name, phone number and address. Nothing is removed first. You can instead go back and paste the text or answer manually.",
+    optIn: "I agree to send this file, unredacted, to Google Gemini for text recognition.",
+    action: "Read with Gemini",
+    optInRequired: "Tick the box above to send this file to Gemini.",
+    gpaNative: (raw, scale) =>
+      `Your CV shows a GPA of ${raw}${scale ? ` on a ${scale}-point scale` : " on an unknown scale"}. We did not convert it. Enter it on the 4.0 scale, or leave it empty if you do not know.`,
+    gpaSkipHint: "Leave the GPA answer empty to keep it unknown.",
+  },
+  id: {
+    title: "File ini tidak punya teks yang bisa dibaca",
+    body: "File ini tampak seperti hasil scan atau gambar. Agar terbaca, seluruh file dikirim apa adanya ke Google Gemini, termasuk nama, nomor telepon, dan alamat kamu. Tidak ada data yang disamarkan lebih dulu. Kamu juga bisa kembali, menempelkan teks, atau mengisi manual.",
+    optIn: "Saya setuju file ini dikirim tanpa disamarkan ke Google Gemini untuk dibaca.",
+    action: "Baca dengan Gemini",
+    optInRequired: "Centang kotak di atas untuk mengirim file ini ke Gemini.",
+    gpaNative: (raw, scale) =>
+      `CV kamu menulis IPK ${raw}${scale ? ` pada skala ${scale}` : " dengan skala tidak diketahui"}. Kami tidak mengonversinya. Isi dengan skala 4.0, atau kosongkan jika tidak tahu.`,
+    gpaSkipHint: "Kosongkan jawaban IPK agar tetap dianggap belum diketahui.",
+  },
+};
 
 const QUESTION_I18N: Record<
   AppLanguage,
@@ -161,6 +226,22 @@ const QUESTION_I18N: Record<
       label: "Graduation year of your latest degree?",
       placeholder: "e.g., 2024",
     },
+    degreeLevel: {
+      label: "Highest degree you have already completed (S1, S2 or S3)?",
+      placeholder: "e.g., S1 (Bachelor's) or S2 (Master's)",
+    },
+    testDate: {
+      label: "On what date did you take your English test?",
+      placeholder: "e.g., 2025-03-15, or March 2025, or Not sure",
+    },
+    testIssuedDate: {
+      label: "On what date was your English test certificate issued?",
+      placeholder: "e.g., 2025-03-28, or March 2025, or Not sure",
+    },
+    lowestBand: {
+      label: "What is your lowest IELTS band (the weakest of the four skills)?",
+      placeholder: "e.g., 6.5, or Not sure",
+    },
   },
   id: {
     destination: {
@@ -206,6 +287,22 @@ const QUESTION_I18N: Record<
     graduationYear: {
       label: "Tahun lulus gelar terakhir?",
       placeholder: "Contoh: 2024",
+    },
+    degreeLevel: {
+      label: "Gelar tertinggi yang sudah kamu selesaikan (S1, S2 atau S3)?",
+      placeholder: "Contoh: S1 (Sarjana) atau S2 (Magister)",
+    },
+    testDate: {
+      label: "Tanggal berapa kamu mengikuti tes bahasa Inggris?",
+      placeholder: "Contoh: 2025-03-15, atau Maret 2025, atau Tidak tahu",
+    },
+    testIssuedDate: {
+      label: "Tanggal berapa sertifikat tes bahasa Inggris kamu diterbitkan?",
+      placeholder: "Contoh: 2025-03-28, atau Maret 2025, atau Tidak tahu",
+    },
+    lowestBand: {
+      label: "Berapa band IELTS terendah kamu (skor keterampilan yang paling rendah)?",
+      placeholder: "Contoh: 6.5, atau Tidak tahu",
     },
   },
 };
@@ -348,126 +445,6 @@ const COPY: Record<
   },
 };
 
-function parseEnglishScoreToDossierTest(rawScore: string): {
-  test: string;
-  score: string;
-  scale?: string;
-  lowestBand?: string;
-  takenOn: string;
-  issuedOn: string;
-} | null {
-  const cleaned = rawScore.trim();
-  if (!cleaned || /^(?:belum|not\s+taken|not\s+yet|none|n\/a)/i.test(cleaned)) return null;
-
-  const ieltsMatch = /\bIELTS\b[^0-9]*([4-9](?:\.[05])?)/i.exec(cleaned);
-  if (ieltsMatch) {
-    const minBandMatch =
-      /\b(?:lowest\s+band|min(?:imum)?(?:\s+band)?|each\s+band)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i.exec(
-        cleaned,
-      );
-    let lowestBand = minBandMatch ? minBandMatch[1] : undefined;
-    if (!lowestBand) {
-      const comps = [
-        ...cleaned.matchAll(
-          /\b(?:L|R|W|S|Listening|Reading|Writing|Speaking)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/gi,
-        ),
-      ];
-      if (comps.length >= 2) {
-        const minVal = Math.min(...comps.map((m) => Number(m[1])));
-        if (Number.isFinite(minVal)) {
-          lowestBand = Number.isInteger(minVal) ? `${minVal}.0` : String(minVal);
-        }
-      }
-    }
-    return {
-      test: "IELTS",
-      score: ieltsMatch[1],
-      scale: "0-9",
-      lowestBand: lowestBand ?? ieltsMatch[1],
-      takenOn: "2026-03-15",
-      issuedOn: "2026-03-28",
-    };
-  }
-
-  const toeflIbtMatch = /\bTOEFL[\s_-]*iBT\b[^0-9]*(\d{2,3}(?:\.\d)?)/i.exec(cleaned);
-  if (toeflIbtMatch) {
-    const numeric = Number(toeflIbtMatch[1]);
-    return {
-      test: "TOEFL_IBT",
-      score: toeflIbtMatch[1],
-      scale: numeric <= 6 ? "1.0-6.0" : "0-120",
-      takenOn: "2026-03-15",
-      issuedOn: "2026-03-28",
-    };
-  }
-
-  const toeflItpMatch = /\bTOEFL[\s_-]*ITP\b[^0-9]*(\d{3})/i.exec(cleaned);
-  if (toeflItpMatch) {
-    return {
-      test: "TOEFL_ITP",
-      score: toeflItpMatch[1],
-      scale: "310-677",
-      takenOn: "2026-03-15",
-      issuedOn: "2026-03-28",
-    };
-  }
-
-  const genericToeflMatch = /\bTOEFL\b[^0-9]*(\d{2,3})/i.exec(cleaned);
-  if (genericToeflMatch) {
-    const numeric = Number(genericToeflMatch[1]);
-    if (numeric >= 310) {
-      return {
-        test: "TOEFL_ITP",
-        score: genericToeflMatch[1],
-        scale: "310-677",
-        takenOn: "2026-03-15",
-        issuedOn: "2026-03-28",
-      };
-    }
-    return {
-      test: "TOEFL_IBT",
-      score: genericToeflMatch[1],
-      scale: "0-120",
-      takenOn: "2026-03-15",
-      issuedOn: "2026-03-28",
-    };
-  }
-
-  const pteMatch = /\bPTE(?:\s*Academic)?\b[^0-9]*(\d{2})/i.exec(cleaned);
-  if (pteMatch) {
-    return {
-      test: "PTE_ACADEMIC",
-      score: pteMatch[1],
-      scale: "10-90",
-      takenOn: "2026-03-15",
-      issuedOn: "2026-03-28",
-    };
-  }
-
-  const duolingoMatch = /\b(?:Duolingo|DET)\b[^0-9]*(\d{2,3})/i.exec(cleaned);
-  if (duolingoMatch) {
-    return {
-      test: "DUOLINGO",
-      score: duolingoMatch[1],
-      scale: "10-160",
-      takenOn: "2026-03-15",
-      issuedOn: "2026-03-28",
-    };
-  }
-
-  const jlptMatch = /\bJLPT\b[^A-Z0-9]*(N[1-5])/i.exec(cleaned);
-  if (jlptMatch) {
-    return {
-      test: "JLPT",
-      score: jlptMatch[1].toUpperCase(),
-      scale: "N5-N1",
-      takenOn: "2026-03-15",
-      issuedOn: "2026-03-28",
-    };
-  }
-
-  return null;
-}
 
 function parseStudyLocationAnswer(raw: string): "overseas" | "domestic" | null {
   const clean = raw.trim().toLowerCase();
@@ -526,6 +503,15 @@ function parseGraduationYearAnswer(raw: string): number | null {
   return yr >= 1995 && yr <= 2029 ? yr : null;
 }
 
+function parseDegreeLevelAnswer(raw: string): "S1" | "S2" | "S3" | null {
+  const clean = raw.trim().toLowerCase();
+  if (!clean) return null;
+  if (/\b(?:s\s?3|ph\.?d|doctor(?:al|ate)?|doktor)\b/.test(clean)) return "S3";
+  if (/\b(?:s\s?2|master(?:'?s)?|magister|m\.?sc)\b/.test(clean)) return "S2";
+  if (/\b(?:s\s?1|bachelor(?:'?s)?|sarjana|undergrad(?:uate)?|b\.?sc|d\s?4)\b/.test(clean)) return "S1";
+  return null;
+}
+
 function parseHasLoaAnswer(raw: string): boolean | null {
   const clean = raw.trim().toLowerCase();
   if (!clean) return null;
@@ -543,24 +529,6 @@ function inferStudyLocation(
   }
   if (destination === "ID") return "domestic";
   return "overseas";
-}
-
-function buildWorkPeriodFromYears(workYears: number): {
-  start: string;
-  end: string;
-  hoursPerWeek: number;
-  type: "full_time";
-} {
-  const clampedYears = Math.min(15, Math.max(0.5, workYears));
-  const endMs = Date.UTC(2026, 7, 1); // 2026-08-01
-  const days = Math.max(180, Math.round(clampedYears * 365));
-  const startIso = new Date(endMs - days * 86_400_000).toISOString().slice(0, 10);
-  return {
-    start: startIso,
-    end: "2026-08-01",
-    hoursPerWeek: 40,
-    type: "full_time",
-  };
 }
 
 function readUserDisplayName(): string {
@@ -616,7 +584,7 @@ export default function StartPage() {
   const initialCv = getInMemoryCv();
   const [userName, setUserName] = useState<string>("Arya");
   const [activeTheme, setActiveTheme] = useState<TimeOfDayTheme>("night");
-  const [consent, setConsent] = useState<boolean>(true);
+  const [consent, setConsent] = useState<boolean>(false);
 
   const [stage, setStage] = useState<"upload" | "analyzing" | "followup">(
     initialCv.wordCount > 0 ? "followup" : "upload",
@@ -636,6 +604,10 @@ export default function StartPage() {
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
   const [validationError, setValidationError] = useState<string | null>(null);
   const [confirmDeleteCvOpen, setConfirmDeleteCvOpen] = useState<boolean>(false);
+  const [notices, setNotices] = useState<CvNotice[]>([]);
+  const [gpaNative, setGpaNative] = useState<CvGpaNative | null>(null);
+  const [pendingVision, setPendingVision] = useState<CvAnalysisParams | null>(null);
+  const [visionOptIn, setVisionOptIn] = useState<boolean>(false);
 
   useIsomorphicLayoutEffect(() => {
     const prefs = loadPrefs();
@@ -644,7 +616,7 @@ export default function StartPage() {
     }
     setUserName(readUserDisplayName());
     clearActiveRunSession();
-    setInMemoryCv({ consent: true });
+    setInMemoryCv({ consent: false });
 
     const syncTheme = () => {
       const nextTheme = resolveActiveTheme(window.location.search);
@@ -772,10 +744,9 @@ export default function StartPage() {
     const wc = countWords(effectiveCvText);
 
     // Hydrate complete Dossier from extracted CV profile + follow-up answers
-    dossier.citizenship =
-      mergedProfile.citizenship === "OTHER" ? "OTHER" : mergedProfile.citizenship ?? "ID";
-    dossier.residenceCountry =
-      mergedProfile.residenceCountry ?? dossier.citizenship ?? "ID";
+    // Citizenship and residence come only from the CV or a follow-up answer; never defaulted.
+    if (mergedProfile.citizenship) dossier.citizenship = mergedProfile.citizenship;
+    if (mergedProfile.residenceCountry) dossier.residenceCountry = mergedProfile.residenceCountry;
 
     if (
       typeof mergedProfile.birthDate === "string" &&
@@ -796,10 +767,9 @@ export default function StartPage() {
 
     dossier.degree = {
       ...(dossier.degree ?? {}),
-      level:
-        mergedProfile.degreeLevel ??
-        dossier.degree?.level ??
-        (enrichedAnswers.degree === "PhD" ? "S2" : "S1"),
+      ...((mergedProfile.degreeLevel ?? dossier.degree?.level)
+        ? { level: mergedProfile.degreeLevel ?? dossier.degree?.level }
+        : {}),
       ...(resolvedCompletedOn
         ? {
             completedOn: resolvedCompletedOn,
@@ -818,16 +788,18 @@ export default function StartPage() {
     };
 
     if (mergedProfile.englishScore) {
-      const isNotTaken = /^(?:belum|not\s+taken|not\s+yet|none|n\/a)/i.test(
-        mergedProfile.englishScore.trim(),
-      );
-      if (isNotTaken) {
+      if (isNoEnglishTestAnswer(mergedProfile.englishScore)) {
         dossier.flags = {
           ...(dossier.flags ?? {}),
           noEnglishTestYet: true,
         };
       } else {
-        const parsedTest = parseEnglishScoreToDossierTest(mergedProfile.englishScore);
+        // Dates and the IELTS lowest band exist only when the student gave them.
+        const parsedTest = buildDossierTestFromAnswer(mergedProfile.englishScore, {
+          takenOn: mergedProfile.englishTestTakenOn,
+          issuedOn: mergedProfile.englishTestIssuedOn,
+          lowestBand: mergedProfile.ieltsLowestBand,
+        });
         if (parsedTest) {
           const existingIdx = dossier.tests.findIndex(
             (t) => t.test.toUpperCase() === parsedTest.test.toUpperCase(),
@@ -849,13 +821,9 @@ export default function StartPage() {
         ...(dossier.flags ?? {}),
         noPostGradWorkExperience: true,
       };
-    } else if (
-      typeof mergedProfile.workYears === "number" &&
-      mergedProfile.workYears > 0 &&
-      (!dossier.work || dossier.work.length === 0)
-    ) {
-      dossier.work = [buildWorkPeriodFromYears(mergedProfile.workYears)];
     }
+    // A bare year count (workYears > 0) is not a work period: no invented dates or hours, so work
+    // rules stay unknown and the office asks for real periods.
 
     if (typeof mergedProfile.hasUnconditionalLoA === "boolean") {
       dossier.flags = {
@@ -901,15 +869,7 @@ export default function StartPage() {
     router.push("/office", { transitionTypes: ["nav-forward"] });
   };
 
-  const runCvAnalysisRequest = async (params: {
-    fileName?: string;
-    mimeType?: string;
-    fileBase64?: string;
-    rawText?: string;
-    nextRound: number;
-    currentProfile?: Partial<ExtractedCvProfile>;
-    userAnswers?: Record<string, string>;
-  }) => {
+  const runCvAnalysisRequest = async (params: CvAnalysisParams) => {
     setValidationError(null);
     setStage("analyzing");
 
@@ -934,6 +894,10 @@ export default function StartPage() {
         extraUpdate.graduationYear = parsedGrad;
         extraUpdate.degreeCompletedOn = `${parsedGrad}-07-01`;
       }
+    }
+    if (typeof ua.degreeLevel === "string" && ua.degreeLevel.trim()) {
+      const parsedLevel = parseDegreeLevelAnswer(ua.degreeLevel);
+      if (parsedLevel) extraUpdate.degreeLevel = parsedLevel;
     }
     if (typeof ua.hasLoA === "string" && ua.hasLoA.trim()) {
       const parsedLoa = parseHasLoaAnswer(ua.hasLoA);
@@ -987,6 +951,7 @@ export default function StartPage() {
             previousProfile: mergedCurrentProfile,
             userAnswers: params.userAnswers,
             round: params.nextRound,
+            ...(params.visionConsent ? { visionConsent: true } : {}),
           }),
         }),
         minSpinnerDelay,
@@ -1000,6 +965,18 @@ export default function StartPage() {
       if (!data.ok) {
         throw new Error("ANALYZE_FAILED");
       }
+
+      if (data.extraction?.visionConsentRequired) {
+        // Scanned file: stay on upload, ask for explicit opt-in before anything leaves the server.
+        setPendingVision({ ...params, visionConsent: undefined });
+        setVisionOptIn(false);
+        setNotices(data.notices ?? []);
+        setStage("upload");
+        return;
+      }
+      setPendingVision(null);
+      setNotices(data.notices ?? []);
+      setGpaNative(data.extraction?.gpaNative ?? null);
 
       const combinedProfile: Partial<ExtractedCvProfile> = {
         ...(data.extractedProfile ?? {}),
@@ -1037,6 +1014,7 @@ export default function StartPage() {
           if (q.id === "graduationYear" && (combinedProfile.graduationYear || combinedProfile.degreeCompletedOn)) return false;
           if (q.id === "workYears" && typeof combinedProfile.workYears === "number") return false;
           if (q.id === "hasLoA" && typeof combinedProfile.hasUnconditionalLoA === "boolean") return false;
+          if (q.id === "degreeLevel" && combinedProfile.degreeLevel) return false;
           return true;
         },
       );
@@ -1165,6 +1143,10 @@ export default function StartPage() {
     setUploadedFileName("");
     setExtractedProfile({});
     localExtraProfileRef.current = {};
+    setNotices([]);
+    setGpaNative(null);
+    setPendingVision(null);
+    setVisionOptIn(false);
     setSummaryLine("");
     setAnswerDrafts({});
     setQuestions(COPY[lang].defaultQuestions);
@@ -1194,7 +1176,11 @@ export default function StartPage() {
 
     const allAnswered =
       questions.length > 0 &&
-      questions.every((q) => (answerDrafts[q.id] ?? "").trim().length > 0);
+      questions.every(
+        (q) =>
+          (answerDrafts[q.id] ?? "").trim().length > 0 ||
+          (q.id === "gpa" && gpaNative !== null && gpaNative.scale !== 4),
+      );
     if (!allAnswered) {
       setValidationError(copy.answerRequired);
       return;
@@ -1387,6 +1373,46 @@ export default function StartPage() {
                       <span>{copy.consent}</span>
                     </label>
 
+                    {pendingVision && (
+                      <div
+                        role="status"
+                        style={{ display: "flex", flexDirection: "column", gap: "10px" }}
+                        data-testid="vision-consent-panel"
+                      >
+                        <strong style={{ fontSize: "0.92rem" }}>{VISION_COPY[lang].title}</strong>
+                        <p style={{ margin: 0, fontSize: "0.86rem", lineHeight: 1.5 }}>
+                          {VISION_COPY[lang].body}
+                        </p>
+                        <label className="pc-dark-consent-row">
+                          <input
+                            type="checkbox"
+                            checked={visionOptIn}
+                            onChange={(e) => setVisionOptIn(e.target.checked)}
+                            data-testid="vision-consent-checkbox"
+                          />
+                          <span>{VISION_COPY[lang].optIn}</span>
+                        </label>
+                        <div>
+                          <button
+                            type="button"
+                            className="btn btn--secondary pc-dark-file-btn"
+                            style={{ borderRadius: "999px" }}
+                            aria-disabled={!visionOptIn}
+                            onClick={() => {
+                              if (!visionOptIn) {
+                                setValidationError(VISION_COPY[lang].optInRequired);
+                                return;
+                              }
+                              void runCvAnalysisRequest({ ...pendingVision, visionConsent: true });
+                            }}
+                            data-testid="vision-consent-submit"
+                          >
+                            {VISION_COPY[lang].action}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     {validationError && (
                       <p
                         role="alert"
@@ -1492,6 +1518,35 @@ export default function StartPage() {
                       >
                         {displayedSummary}
                       </p>
+                    )}
+
+                    {(gpaNative || notices.length > 0) && (
+                      <div
+                        role="status"
+                        style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+                        data-testid="cv-notices"
+                      >
+                        {gpaNative && gpaNative.scale !== 4 && (
+                          <p style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.45 }}>
+                            {VISION_COPY[lang].gpaNative(gpaNative.raw, gpaNative.scale)}{" "}
+                            {VISION_COPY[lang].gpaSkipHint}
+                          </p>
+                        )}
+                        {notices
+                          .filter(
+                            (n) =>
+                              n.code !== "GPA_NON_4_SCALE" &&
+                              n.code !== "VISION_CONSENT_REQUIRED",
+                          )
+                          .map((n) => (
+                            <p
+                              key={`${n.code}-${n.message}`}
+                              style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.45 }}
+                            >
+                              {n.message}
+                            </p>
+                          ))}
+                      </div>
                     )}
 
                     {detectedChips.length > 0 && (

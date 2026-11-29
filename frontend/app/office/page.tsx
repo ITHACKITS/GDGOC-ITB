@@ -1485,6 +1485,7 @@ export default function OfficePage() {
                             <button
                               type="button"
                               className="btn btn--primary ws-pill-cta"
+                              data-testid="delegate-team-btn-mobile"
                               onClick={() => void startDelegationRun(candidate)}
                             >
                               {copy.cta}

@@ -14,7 +14,8 @@ import {
 } from "@/lib/data/catalogue";
 import { t } from "@/lib/i18n";
 
-export const dynamic = "force-dynamic";
+// Static with hourly ISR: picks up admin verification counts without per-request fs reads.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "About - Overseas",
@@ -83,7 +84,7 @@ export default async function AboutPage() {
       ruleCount: rules.length,
       officialUrl,
       domain,
-      screenshotUrl: `/images/sources/${scheme.id}.png`,
+      screenshotUrl: `/images/sources/${scheme.id}.webp`,
     };
   });
 

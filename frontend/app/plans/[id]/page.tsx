@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { AgentDetailView } from "@/components/AgentDetailView";
-import { AsciiCreatureBackdropCanvas } from "@/components/AsciiCreatureBackdropCanvas";
+import { LazyAgentDetailView as AgentDetailView } from "@/components/lazy";
+import { LazyAsciiCreatureBackdropCanvas as AsciiCreatureBackdropCanvas } from "@/components/lazy";
 import { PageTransition } from "@/components/PageTransition";
 import { TopBar } from "@/components/TopBar";
 import { useLanguage } from "@/lib/i18n/use-language";
