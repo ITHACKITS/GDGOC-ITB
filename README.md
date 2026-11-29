@@ -1,293 +1,262 @@
 <div align="center">
-  <img src="frontend/app/icon.svg" width="96" alt="Overseas Logo" />
+  <img src="frontend/app/icon.png" width="96" alt="Overseas logo" />
 
   <h1>Overseas</h1>
 
-  <p><strong>CV-grounded scholarship checking and deterministic rules engine with a live 3D multi-agent workspace for Indonesian students</strong></p>
+  <p>A CV-grounded scholarship requirement checker and study-abroad planner for Indonesian students.</p>
 
-  <p>STACK 2026 GDGoC ITB — Case 1: Smarter Campus and Learning</p>
-
-  <p>
-    <img src="https://img.shields.io/badge/STACK%202026-GDGoC%20ITB-E8B84B?style=for-the-badge" alt="STACK 2026 GDGoC ITB" />
-    <img src="https://img.shields.io/badge/Frontend-Next.js%2016%20%7C%20React%2019%20%7C%20TypeScript-61DAFB?style=for-the-badge&logo=nextdotjs&logoColor=black" alt="Frontend" />
-    <img src="https://img.shields.io/badge/Backend-Node%2022%2B%20%7C%20SSE%20%7C%20Zod-009688?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Backend" />
-    <img src="https://img.shields.io/badge/3D%20%26%20Graphics-Three.js%20%7C%20WebGL%20%7C%20Canvas%202D-379C95?style=for-the-badge" alt="3D and Graphics" />
-    <img src="https://img.shields.io/badge/AI-Gemini%20Cascade%20%2B%20Rules%20Engine-7C3AED?style=for-the-badge" alt="AI" />
-    <img src="https://img.shields.io/badge/Tests-184%20passing-2EA44F?style=for-the-badge&logo=vitest&logoColor=white" alt="Tests" />
-    <img src="https://img.shields.io/badge/Security-RBAC%20%7C%20HMAC--SHA256%20%7C%20UU%20PDP-0B1C3A?style=for-the-badge" alt="Enterprise Security and Privacy" />
-  </p>
-
-  <p>
-    <a href="#running-locally"><strong>Quick Start</strong></a> ·
-    <a href="#features"><strong>Features</strong></a> ·
-    <a href="#screenshots"><strong>Screenshots</strong></a> ·
-    <a href="#architecture"><strong>Architecture</strong></a> ·
-    <a href="#rules-engine--methodology"><strong>Methodology</strong></a> ·
-    <a href="#data-sources"><strong>Data Sources</strong></a> ·
-    <a href="#api"><strong>API</strong></a>
-  </p>
-
-  <img src="docs/screenshots/01-landing-hero.png" width="900" alt="Overseas Landing Page: Interactive 4-Theme Photo-ASCII Horizon and Ocean Reflection" />
+  <p>STACK 2026, GDGoC ITB. Case 1: Smarter Campus and Learning. Team digendongtitut.</p>
 </div>
 
+<p align="center">
+  <img src="docs/screenshots/01-landing-hero.png" width="900" alt="Overseas landing page at night: pixel-art world landmarks, a sailing ship on a reflecting sea, and the Start button" />
+</p>
+
 > [!IMPORTANT]
-> Overseas is a preparation and scholarship-requirement checking workspace grounded in your CV and publicly documented scholarship guidelines. Overseas is **not an official eligibility decision** and never outputs fabricated percentage match scores. Every rule row is labelled `Unverified` (`0 Verified` by human reviewers). Always consult the official scholarship portal for final eligibility terms, deadlines, and applications.
+> Overseas does not make eligibility decisions. It checks a profile against published scholarship rules and shows the source of each rule. All 68 rules in the current dataset are marked unverified (0 of 68 confirmed by a person). Always confirm requirements and deadlines on the official scholarship portal.
 
-## Table of Contents
+## Contents
 
-1. [Problem](#problem)
-2. [Overview](#overview)
-3. [Features](#features)
-4. [Screenshots](#screenshots)
-5. [Try It in Three Steps](#try-it-in-three-steps)
-6. [Running Locally](#running-locally)
-7. [Architecture](#architecture)
-8. [Rules Engine & Methodology](#rules-engine--methodology)
-9. [Validation & Limitations](#validation--limitations)
-10. [Data Sources](#data-sources)
-11. [API](#api)
-12. [Testing](#testing)
-13. [Repository Structure](#repository-structure)
-14. [Additional Documentation](#additional-documentation)
-15. [Team](#team)
-16. [License & Attribution](#license--attribution)
+- [Problem and approach](#problem-and-approach)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Quick start](#quick-start)
+- [Testing](#testing)
+- [Data sources and verification](#data-sources-and-verification)
+- [AI assistance](#ai-assistance)
+- [Credits](#credits)
+- [Team](#team)
+- [License](#license)
 
-## Problem
+## Problem and approach
 
-Indonesian postgraduate scholarship applicants face fragmented eligibility requirements that shift each cycle and contain strict edge cases:
+Scholarship requirements for Indonesian applicants are spread across many portals. Each scheme has its own age limits, GPA scales, English test minimums, work-experience rules and document lists, and they change every cycle. General chat tools often answer with a match percentage that cannot be traced back to any rule.
 
-| Challenge | Real-World Impact | Root Cause |
-| :--- | :--- | :--- |
-| Fragmented requirements across portals | Applicants must manually cross-check age cut-offs, GPA scales, IELTS/TOEFL minimums, work years, and LoA rules | 15+ international and domestic schemes with different policy structures |
-| Misleading AI match scores | Generic tools claim *"87% match"* without auditable rule citations | LLM hallucinations without a deterministic rules engine |
-| CV privacy exposure | Uploading personal CVs to third-party servers risks retaining NIK, contacts, and addresses | Lack of local-first architecture aligned with Indonesia UU PDP Law No. 27/2022 |
-
-Official guidelines are already published openly by scholarship providers. What students need is a unified workspace that translates their CV into auditable answers: **which rules are met, which need confirmation, which documents to prepare, and how scholarship stipends compare against local living costs**.
-
-## Overview
-
-Overseas combines local CV extraction, an exact-arithmetic deterministic rules engine, and **7 specialist agents** inside a bilingual (**English & Indonesian**) local-first workspace:
-
-- **One guided flow from CV to saved plan.** Upload your CV (`PDF`, `DOCX`, `IMG`, or `TXT`) after granting UU PDP consent, complete only genuinely missing profile fields, inspect matched scholarships in detail, and generate a 6-tab plan.
-- **Live 3D multi-agent office.** `Postmaster` coordinates `Inspector`, `Planner`, `Telegraphist`, `Cartographer`, `Examiner`, and `Consul` over a closed 7-event SSE protocol inside a transparent Three.js studio synced to 4 time-of-day themes (`Morning`, `Afternoon`, `Evening`, `Night`).
-- **Auditable honesty by design.** Every requirement runs through the deterministic engine (`Met`, `Partly met`, `Not met`, `Unknown`, `N/A`) with official source links — zero percent scores, zero fabricated eligibility promises.
-- **Local-first privacy.** Raw CV text lives in client memory only and is never written to persistent storage, URLs, or server storage. Saved plans swim as interactive WebGL butterfly koi in your browser pond (up to 20 plans).
+Overseas reads the applicant's CV, asks only for the details the CV does not contain, and runs every requirement through a deterministic rules engine. Each result is one of `Met`, `Partly met`, `Missing`, `Unknown` or `N/A`, and links to the official source it came from. There are no percentage scores. A language model is used only to explain results, draft plans and answer chat questions, and the app runs without one.
 
 ## Features
 
-### 1. Interactive Landing & Antarctic Aurora Footer (`/`)
-- Full-bleed Canvas 2D painterly ocean reflection with photo-ASCII landmarks (Mount Fuji, Eiffel Tower, Statue of Liberty, Big Ben, Sydney Opera House), sailing ship, wind-swayed foliage, and 4 real-time sky themes (`Morning`, `Afternoon`, `Evening`, `Night`).
-- Underwater pelagic dive hosting an interactive walkthrough reel and transitioning into a full-screen Antarctic coast footer with folded procedural aurora light ribbons, penguin-masked sea reflections, and 6 crisp Emperor Penguins.
-
-### 2. Frosted Folder CV Intake & Adaptive Follow-Up (`/start`)
-- Signature frosted folder dropzone supporting **PDF, DOCX, IMG, and TXT** with live document preview and background text extraction.
-- Explicit **UU PDP Law 27/2022** consent gate required before file processing.
-- Extracts university, major, GPA, English test scores, work experience, and graduation year, then asks only genuinely missing scholarship inputs before unlocking Stage 2 (`/office`).
-
-### 3. Live 3D Multi-Agent Office & Scholarship Picker (`/office`)
-- Interactive Three.js 3D Agent Office (`overseas-office.js`) with corridor pathfinding, screen-space label collision separation, 4-theme lighting, and a live 6-step dependency HUD.
-- **Stage 1 (Screening):** `Postmaster` and `Inspector` screen matched scholarships and open a 42/58 master-detail picker showing country banners, coverage pills, cycle windows, met vs. to-confirm rules, and official portal links.
-- **Stage 2 (4-Tier Delegation):** Once you pick a target scholarship and press **Assign to team**, the remaining 5 specialists run in parallel to build your tailored workspace.
-
-### 4. Six-Tab Scholarship Workspace & Document Review (`/office/[agent]` & `/plans/[id]`)
-- **Check** (rule-by-rule deterministic audit), **To do** (prioritized action roadmap), **Timeline** (prep milestones and cycle windows), **Costs** (stipend vs. monthly living costs), **Documents** (upload & AI Examiner rubric workbench for essays, LoR, and CV), and **Community** (PPI & scholar networks).
-- Bilingual **Koi Mascot Chatbot** with PII scrubbing and propose-only diff cards (`Apply` / `Dismiss` / `Undo` with `baseHash` staleness protection).
-
-### 5. WebGL Butterfly Koi Pond & Folder Archive (`/plans`)
-- Saved plans swim as 6-continent WebGL butterfly koi in an interactive pond alongside a switchable photo-folder archive, delete confirmation modal, and deterministic **Plan Reviewer** (`Changed`, `Missing`, `Next`).
-
-### 6. Scholarship World Map & Living-Cost Atlas (`/map`)
-- Natural Earth 110m coastlines and 333 country borders rendered inside a smoked-glass Cartographic Atlas Studio over luminous ASCII jellyfish, complete with Indonesia (`ID`) flight arcs, city dossiers, and a 3-column living-cost comparison studio.
-
-### 7. Role-Based Source Management & Verification Desk (`/admin`)
-- Protected by server-side Role-Based Access Control (RBAC): signing in with administrator credentials through the unified `/login` screen routes directly to `/admin` with an isolated `HttpOnly`, `SameSite=Strict` session (`X-Robots-Tag: noindex`). Never linked in public navigation or the landing footer.
-- Features a full-width 3-column **Visual Portal Registry** with live website captures of all 15 official scholarship portals, a centered **Source Inspector pop-up modal** with human verification toggles, reviewer notes, and signed **Curator Audit Log**, plus SSRF/DNS-safe HTTPS URL discovery.
-
-### 8. Public Field Almanac & Official Source Portal Atlas (`/about`)
-- Student-facing transparency spread accessible from the landing page header (`About`) and footer, featuring an interactive **Official Scholarship Portal Atlas** with live browser captures and direct links to all 15 authoritative scholarship websites, strict Rules-vs-AI disclosure, and one-click UU PDP local data removal.
+- **CV intake (`/start`).** Upload a PDF, DOCX, image or TXT CV after an explicit UU PDP (Law 27/2022) consent step. The app shows a preview, extracts profile fields, and asks only for the missing ones.
+- **Agent Office (`/office`).** A Three.js scene shows seven agents (Postmaster, Inspector, Planner, Telegraphist, Cartographer, Examiner, Consul) working on the run. Progress streams from the server over SSE. The Inspector lists matching scholarships with their rule check before the user assigns one to the team.
+- **Six-tab scholarship workspace (`/office/[agent]`, `/plans/[id]`).** Check, To do, Timeline, Costs, Documents and Community tabs for the chosen scholarship. The Documents tab lists CV strengths and suggested improvements and offers a per-document review.
+- **Saved plans (`/plans`).** Plans are stored in the browser. They can be viewed as a reef shark pond or as a searchable folder list with a country filter, and removed with "Delete my data".
+- **Scholarship Atlas (`/map`).** A world map of the 15 listed scholarships with stipend versus living-cost comparisons per city, in IDR or USD.
+- **Source transparency (`/about`).** Links and previews for every official scholarship portal, and a plain statement of what the rules engine and the AI each do.
+- **Source desk (`/admin`).** Administrators can inspect each source, add reviewer notes and mark rules verified. The route requires a signed admin session.
+- **Chat assistant.** A bilingual (English and Indonesian) mascot chat that removes emails, phone numbers and 16-digit NIK numbers from messages before they are sent to a model.
 
 ## Screenshots
 
-### Landing World (Horizon, Pelagic Underwater Dive & Antarctic Coast)
+All screenshots were taken at 1280x800 from a production build, using a synthetic sample CV.
 
-| Interactive Landing Horizon (`/`) | Pelagic Underwater Marine Life & Walkthrough (`/`) |
+| Landing page (`/`) | Walkthrough section (`/`) |
 | :---: | :---: |
-| <img src="docs/screenshots/01-landing-hero.png" width="440" alt="Landing Hero Horizon with Photo-ASCII Landmarks and Sailing Ship" /> | <img src="docs/screenshots/02-landing-underwater-creatures.png" width="440" alt="Underwater Pelagic Dive with 3D-to-ASCII Marine Life and 4-Format CV Dropzone Walkthrough" /> |
+| <img src="docs/screenshots/01-landing-hero.png" width="440" alt="Landing page at night with pixel-art landmarks, a sailing ship and the Start button" /> | <img src="docs/screenshots/02-landing-underwater-creatures.png" width="440" alt="Underwater walkthrough section listing four steps from CV to saved plan, with the CV step clip playing" /> |
 
-| Antarctic Aurora & Penguin Coast Footer (`/`) | Field Almanac & Provenance Opening (`/about`) |
+| Landing footer (`/`) | About page (`/about`) |
 | :---: | :---: |
-| <img src="docs/screenshots/03-landing-antarctic-footer.png" width="440" alt="Antarctic Aurora Curtains, 6 Emperor Penguins, and Auth-Aware Polar Footer" /> | <img src="docs/screenshots/15-about-transparency.png" width="440" alt="About Field Almanac Opening Spread with Portal Preview Collage and Dataset Provenance" /> |
+| <img src="docs/screenshots/03-landing-antarctic-footer.png" width="440" alt="Landing page footer with workspace and project links above an Antarctic coast with penguins" /> | <img src="docs/screenshots/15-about-transparency.png" width="440" alt="About page opening: built in the open, 15 official programmes, 68 published rules, 0 verified" /> |
 
-### Stage 1 & 2: CV Intake, Live 3D Agent Office & Scholarship Picker
-
-| Frosted 4-Format CV Dropzone (`/start`) | Live CV Preview & Adaptive Follow-Up (`/start`) |
+| CV upload (`/start`) | CV preview and follow-up questions (`/start`) |
 | :---: | :---: |
-| <img src="docs/screenshots/04-start-cv-folder.png" width="440" alt="Frosted Folder CV Dropzone Supporting PDF, DOCX, IMG, and TXT" /> | <img src="docs/screenshots/05-start-followup-preview.png" width="440" alt="Live CV Preview Card, Extracted Profile Chips, and Adaptive Follow-Up Questions" /> |
+| <img src="docs/screenshots/04-start-cv-folder.png" width="440" alt="CV upload page with a folder dropzone for PDF, DOCX, image or TXT files and a consent checkbox" /> | <img src="docs/screenshots/05-start-followup-preview.png" width="440" alt="Uploaded sample CV preview, extracted profile chips and two follow-up questions" /> |
 
-| Live 3D Multi-Agent Office (`/office`) | Inspector 42/58 Scholarship Picker Modal (`/office`) |
+| Agent Office (`/office`) | Inspector scholarship picker (`/office`) |
 | :---: | :---: |
-| <img src="docs/screenshots/06-agent-office-3d.png" width="440" alt="Live 3D Three.js Agent Office with 7 Specialist Agents and 6-Step Pipeline HUD" /> | <img src="docs/screenshots/07-agent-office-picker.png" width="440" alt="Inspector Master-Detail Scholarship Picker Showing LPDP SHARE and Rule Checks" /> |
+| <img src="docs/screenshots/06-agent-office-3d.png" width="440" alt="3D Agent Office: a galleon moored in Indonesia with labels for the seven crew agents" /> | <img src="docs/screenshots/07-agent-office-picker.png" width="440" alt="Inspector picker with three matched scholarships, MEXT Research Students selected, rule check 6 met and 3 to confirm" /> |
 
-### Stage 3 & 4: 6-Tab Workspace, Document Review & Saved Plans Pond
-
-| 6-Tab Scholarship Plan Workspace (`/plans/[id]`) | AI Examiner Document Review Workbench (`Documents` Tab) |
+| Workspace, Check tab (`/office/inspector`) | Workspace, Documents tab |
 | :---: | :---: |
-| <img src="docs/screenshots/08-scholarship-detail-tabs.png" width="440" alt="Six-Tab Scholarship Plan Workspace for Chevening" /> | <img src="docs/screenshots/09-document-review-workbench.png" width="440" alt="AI Examiner Rubric-Based Document Review Workbench" /> |
+| <img src="docs/screenshots/08-scholarship-detail-tabs.png" width="440" alt="Six-tab workspace for MEXT Research Students on the Check tab, 6 of 10 requirements met" /> | <img src="docs/screenshots/09-document-review-workbench.png" width="440" alt="Documents tab with detected CV strengths, suggested CV improvements and per-document review buttons" /> |
 
-| WebGL 6-Continent Butterfly Koi Pond (`/plans`) | Photo-Folder Plan Archive (`/plans` List View) |
+| Saved plans, pond view (`/plans`) | Saved plans, list view (`/plans`) |
 | :---: | :---: |
-| <img src="docs/screenshots/10-plans-koi-pond.png" width="440" alt="Interactive WebGL Butterfly Koi Pond with 6 Populated Saved Plans" /> | <img src="docs/screenshots/11-plans-folder-archive.png" width="440" alt="Photo-Folder Archive List View with Country Filter" /> |
+| <img src="docs/screenshots/10-plans-koi-pond.png" width="440" alt="Saved plans shown as flag-patterned reef sharks in a pond under the heading My Plans" /> | <img src="docs/screenshots/11-plans-folder-archive.png" width="440" alt="Saved plans list view with search, country filter and plan cards for Japan, UK, Indonesia, Germany, US and Turkey" /> |
 
-### Cartographic Atlas, Public Source Atlas & Hardened Admin Vault
-
-| Scholarship World Map & Living-Cost Atlas (`/map`) | Official Scholarship Portal Atlas (`/about#source-atlas`) |
+| Scholarship Atlas (`/map`) | Official portal atlas (`/about`) |
 | :---: | :---: |
-| <img src="docs/screenshots/12-world-map-atlas.png" width="440" alt="Natural Earth World Map Atlas, Indonesia Flight Arcs, Living Costs, and ASCII Jellyfish" /> | <img src="docs/screenshots/16-about-source-atlas.png" width="440" alt="Official Scholarship Portal Atlas with Live Website Screenshots of All 15 Sources" /> |
+| <img src="docs/screenshots/12-world-map-atlas.png" width="440" alt="Scholarship Atlas world map with routes from Indonesia, Tokyo selected, and stipend versus living cost for MEXT" /> | <img src="docs/screenshots/16-about-source-atlas.png" width="440" alt="Official Scholarship Portal Atlas with preview cards linking to LPDP, Chevening, Fulbright, Australia Awards and MEXT portals" /> |
 
-| Unified Role-Based Sign In (`/login`) | Source Press & Verification Desk (`/admin`) |
+| Sign in (`/login`) | Admin source desk (`/admin`) |
 | :---: | :---: |
-| <img src="docs/screenshots/13-login-page.png" width="440" alt="Unified Overseas Sign-In Page with Role-Based Routing for Scholars and Administrators" /> | <img src="docs/screenshots/14-admin-dashboard.png" width="440" alt="Authenticated Visual Portal Registry with Centered Source Inspector Pop-Up Modal and Audit Trail" /> |
-
-## Try It in Three Steps
-
-1. **Open `/start`**, accept the UU PDP local-processing consent, and drop your CV (`PDF`, `DOCX`, `IMG`, or `TXT`) — or answer the intake questions manually.
-2. **Watch the 3D Agent Office (`/office`)**, compare matched scholarships inside the Inspector preview modal, and click **Assign to team** on your target scheme.
-3. **Review your 6-tab plan**, save it to the **Plans Pond (`/plans`)**, and compare city living costs on **`/map`**.
-
-## Running Locally
-
-### Prerequisites
-- **Node.js 22+**
-- **pnpm 10+** (`corepack enable`)
-
-### Install and Start
-
-```bash
-git clone https://github.com/ITHACKITS/GDGOC-ITB.git
-cd GDGOC-ITB
-pnpm install
-pnpm dev
-```
-
-Open `http://localhost:3000`.
-
-### Optional Configuration (Live Gemini AI)
-
-Overseas runs completely **without an API key** (the deterministic rules engine runs locally and AI agents use grounded deterministic templates labelled `Simulated`). To enable live Gemini synthesis, copy `.env.example` to `.env.local`:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-```
+| <img src="docs/screenshots/13-login-page.png" width="440" alt="Sign-in page with email and password fields" /> | <img src="docs/screenshots/14-admin-dashboard.png" width="440" alt="Admin source desk with the Chevening source inspector open, reviewer note field, Mark verified button and curator audit log" /> |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  U[User Browser] --> S["/start: Local CV Extraction & Intake"]
-  S -->|Structured profile + consent| O["/office: 3D Agent Office"]
-  O -->|POST /api/run SSE| R["2-Wave Orchestrator & Rules Engine"]
-  R --> D[("15 Schemes & 68 Rules Dataset")]
-  R --> G["Gemini Cascade / Deterministic Fallback"]
-  O --> T["/office/[agent]: 6-Tab Plan & Document Review"]
-  T -->|Browser-local plans| P["/plans: WebGL Butterfly Koi Pond"]
-  U --> M["/map: World Map & Living-Cost Atlas"]
-  U --> A["/admin: Role-Gated Source Desk"]
+  U[Browser] --> S["/start: CV intake"]
+  S -->|profile + consent| O["/office: Agent Office"]
+  O -->|POST /api/run, SSE| R["Orchestrator + rules engine"]
+  R --> D[("Dataset: 15 schemes, 68 rules")]
+  R --> G["Gemini (optional) or deterministic fallback"]
+  O --> W["/office/[agent]: six-tab workspace"]
+  W -->|saved in browser| P["/plans"]
+  U --> M["/map"]
+  U --> A["/admin (admin session only)"]
 ```
 
-- **`pnpm-workspace.yaml` monorepo**: cleanly separates `frontend/` (Next.js 16 App Router), `backend/` (deterministic rules engine, catalogue loaders, and 7-agent logic), and `shared/` (Zod schemas and event contracts).
-- **Enterprise security boundary**:
-  - **Next.js 16 `frontend/proxy.ts`**: server-side route protection enforcing signed `HttpOnly` HMAC-SHA256 sessions on `/start`, `/office`, `/plans`, `/map`, and `/admin` (unauthenticated visitors redirect to `/login?next=<safe-path>` with Open Redirect sanitization).
-  - **Unified Role-Based Access Control (RBAC)**: `/login` authenticates both scholars and administrators using salted `scrypt` + `crypto.timingSafeEqual` with brute-force lockout. Regular accounts enter `/start` (or `?next=`), while administrator credentials issue an isolated `SameSite=Strict` admin session and route directly to `/admin`. Regular users are strictly blocked (`307`/`401`) from `/admin` and `/api/admin/*`.
-  - **Defense-in-depth HTTP & API hardening**: Same-Origin CSRF checks on mutations, sliding-window rate limiting, DNS-rebinding SSRF prevention on all outbound fetches, prototype-pollution guards, and enterprise security headers (`CSP`, `X-Frame-Options: DENY`, `HSTS`, `COOP`, `CORP`, `nosniff`, `Permissions-Policy`).
-- **Stateless server**: every API route returns `Cache-Control: no-store`; plans persist exclusively in the user's browser.
+### Monorepo layout
 
-## Rules Engine & Methodology
+pnpm workspace with three packages (`pnpm-workspace.yaml`):
 
-- **Deterministic rule evaluation (`backend/src/engine/`)**: evaluates age cut-offs, exact decimal GPA scale conversions, English test scores (`IELTS`, `TOEFL iBT`, `TOEFL ITP`), work hours/years, and document readiness with zero floating-point rounding drift.
-- **2-Wave Batched SSE (`frontend/app/api/run/route.ts`)**: reduces live LLM call count by ~70% using 2 compact batched calls across `GEMINI_MODEL_CASCADE` with 60-second per-model `429`/`503` cooldowns and bilingual data-grounded fallback.
-- **Honesty & privacy guards**:
-  - `scrubUserMessage` strips emails, phone numbers, and 16-digit Indonesian NIKs before chat dispatch.
-  - `sanitizeEligibilityClaims` replaces absolute eligibility promises or percent match claims with Inspector-grounded phrasing.
+```text
+backend/    Rules engine (src/engine), agents and CV extraction (src/agents),
+            dataset loaders (src/data), route and packing-list helpers (src/plan)
+frontend/   Next.js App Router app: pages, API routes, components, styles,
+            and the 3D Agent Office scene in public/agent-office/
+shared/     Shared Zod schemas and TypeScript types
+data/       Built dataset (data/dataset), research seed (data/research), change fixtures
+scripts/    Data validation, palette and contrast checks, SVG budget, performance budget
+tests/      Unit, golden and a11y suites (Vitest) and Playwright end-to-end specs
+docs/       Screenshots, agent documentation, asset credits, specs
+```
 
-## Validation & Limitations
+### Agent pipeline
 
-- **Verification status**: `0 of 68 rules verified by a person` — all published criteria are sourced from official portals and linked directly on `/about`.
-- **Cycle changes**: scholarship deadlines and criteria change each year; use the **Plan Reviewer** (`/plans/[id]`) and official portal links attached to every rule.
-- **Device-local storage**: clearing browser storage or clicking **Delete my data** permanently removes saved plans on that device.
+A run has two stages, both streamed from `POST /api/run` as server-sent events.
 
-## Data Sources
+1. **Screen.** The Inspector evaluates the profile with the rules engine against every scheme that has rule data, and returns the matching scholarships.
+2. **Delegate.** After the user picks a scholarship, the Planner, Telegraphist, Cartographer, Examiner and Consul fill the workspace tabs, and the Postmaster writes the summary.
 
-| Category | Scope | Location |
+The rules engine always runs first and costs no model tokens. When `GEMINI_API_KEY` is set, a full run uses 4 batched model calls for the 7 agents: the Inspector during screening, then the Examiner and Consul in parallel, then one call for the Planner, Telegraphist, Cartographer and Postmaster. Each call falls back through a model chain (default `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.6-flash`). When no key is set, or every model fails, each agent uses a deterministic, data-grounded template. Agent roles and the event protocol are described in [docs/agent-skills.md](docs/agent-skills.md).
+
+### Rules engine
+
+`backend/src/engine/` evaluates age limits, GPA conversions between scales, English test minimums (IELTS, TOEFL iBT, TOEFL ITP), work hours and years, and document readiness. Numeric values such as GPA are parsed and compared as exact decimals with `BigInt` (`decimals.ts`), without floating-point rounding. Each rule result carries a reason and a source link.
+
+### Privacy and security
+
+- Raw CV text is kept in browser memory and is not stored on the server.
+- When a Gemini key is set and `OVERSEAS_LLM` is not `off`, CV text (with contact details scrubbed) and chat messages are sent to the Gemini API. A scanned CV is sent to Gemini vision only after an explicit opt-in on `/start`. Details are in [docs/agent-skills.md](docs/agent-skills.md).
+- Saved plans live in browser storage. Accounts (scrypt-hashed passwords) and admin source edits are JSON files under `OVERSEAS_DATA_DIR`. There is no database.
+- `frontend/proxy.ts` requires a signed session for `/start`, `/office`, `/plans` and `/map`, and an admin session for `/admin`.
+- `frontend/next.config.ts` sets a Content Security Policy and `X-Frame-Options: DENY`, among other headers.
+- `POST /api/auth/delete-account` removes the account record; the `/about` page also clears local plans and preferences.
+
+## Tech stack
+
+| Area | Tools |
+| :--- | :--- |
+| App | Next.js 16 (App Router), React 19, TypeScript 6 |
+| Validation | Zod 4 |
+| 3D and graphics | Three.js (vendored, MIT), WebGL, Canvas 2D, Framer Motion |
+| AI (optional) | Google Gemini API |
+| CV extraction | Microsoft MarkItDown (Python, optional) with JavaScript parser fallback |
+| Testing | Vitest 5, fast-check, Playwright, axe-core |
+| Tooling | pnpm 10, ESLint, tsx, Docker, GitHub Actions |
+
+## Quick start
+
+### Prerequisites
+
+- Node.js 22 (`.nvmrc`; `package.json` requires `>=22`)
+- pnpm 10.13.1 (`packageManager` in `package.json`; run `corepack enable` to use it)
+- Optional: Python with `markitdown` for better CV text extraction
+
+### Run locally
+
+```bash
+git clone https://github.com/ITHACKITS/GDGOC-ITB.git overseas
+cd overseas
+corepack enable
+pnpm install --frozen-lockfile
+cp .env.example .env.local
+pnpm dev
+```
+
+Open http://localhost:3000. With the defaults from `.env.example` (`OVERSEAS_LLM=off`, no `GEMINI_API_KEY`), every agent uses its deterministic template. The workspace pages require a session, so sign in at `/login`. In development a demo account is available (`arya@overseas.id`, password `Overseas2026!`, set in `frontend/lib/auth-server.ts`); it is off in production unless `OVERSEAS_DEMO_ACCOUNT=on`. You can also create an account at `/register`.
+
+Production build (set `OVERSEAS_SESSION_SECRET` to 24 or more random characters first; development uses a temporary random secret, production refuses to start sessions without one):
+
+```bash
+pnpm build
+pnpm start
+```
+
+### Environment variables
+
+All variables are listed with comments in [`.env.example`](.env.example).
+
+| Variable | Needed for | Purpose |
 | :--- | :--- | :--- |
-| Scholarship catalogue & rules | 15 schemes (LPDP, Chevening, Fulbright, DAAD EPOS, MEXT, Australia Awards, GKS, Erasmus Mundus, Türkiye Bursları, Stipendium Hungaricum, Manaaki NZ, etc.) with 68 rules | `data/dataset/`, `data/research/` |
-| Source-change fixtures | Deterministic source-change detection for Plan Reviewer | `data/changes.json` |
-| World map & living costs | Natural Earth 110m coastlines/borders & city monthly cost breakdowns | `frontend/lib/world-coastlines.ts`, `frontend/lib/living-costs.ts` |
-| Document rubrics | Examiner criteria for essays, motivation letters, recommendation letters, and CVs | `backend/src/agents/document-rubrics.ts` |
+| `GEMINI_API_KEY` | optional | Enables live model calls. Unset means templates only. |
+| `GEMINI_MODELS` | optional | Comma-separated model chain, tried in order. Replaces the whole default chain. |
+| `GEMINI_MODEL` | optional | Replaces only the first model; the rest of the default chain stays. |
+| `OVERSEAS_LLM` | optional | `off` blocks every model call even when a key is set. |
+| `OVERSEAS_SESSION_SECRET` | production | HMAC key for session cookies (24 or more random characters). |
+| `OVERSEAS_ADMIN_EMAIL`, `OVERSEAS_ADMIN_PASSWORD_HASH` | `/admin` | Admin login. Hash format `salt:scrypt-hex`. Admin is disabled without a hash. |
+| `OVERSEAS_TRUST_PROXY` | behind a proxy | `1` trusts forwarded IP headers for rate limiting. |
+| `OVERSEAS_INSECURE_COOKIES` | HTTP-only staging | `1` drops the `Secure` cookie flag. Never use on a public site. |
+| `OVERSEAS_DOC_JUDGE`, `OVERSEAS_DOC_JUDGE_RAISE` | optional | Experimental AI judge for document review, off by default. |
+| `OVERSEAS_DEMO_ACCOUNT` | optional | `on` or `off`. Unset means on in dev and test, off in production. |
+| `OVERSEAS_DATA_DIR` | optional | Directory for `users.json` and `admin-sources.json`. |
+| `NEXT_PUBLIC_SITE_URL` | build time | Public origin for canonical URLs, sitemap and Open Graph. |
 
-## API
+### Docker
 
-All endpoints return `Cache-Control: no-store` and validate input payloads with Zod.
+The `Dockerfile` builds a Next.js standalone image on `node:22-bookworm-slim` and installs MarkItDown. `docker-compose.yml` runs one container with a named volume for `/app/data`, published on `127.0.0.1:3000`.
 
-| Endpoint | Method | Access | Purpose |
-| :--- | :--- | :--- | :--- |
-| `/api/health` | `GET` | Public | Service status and LLM availability |
-| `/api/auth/login`, `/register`, `/logout`, `/session` | `POST`, `GET` | Public / Session | Unified salted `scrypt` authentication and signed `HttpOnly` session management (routes scholars to `/start` and admins to `/admin`) |
-| `/api/cv-analyze` | `POST` | User Session | Local-first CV extraction (`PDF`/`DOCX`/`IMG`/`TXT`) and adaptive follow-up gap detection |
-| `/api/run` | `POST` | User Session | 7-event SSE stream for Stage 1 (`screen`) and Stage 2 (`delegate`) |
-| `/api/chat` | `POST` | Session (Workspace) / Rate-limited (Companion) | Tab-grounded bilingual chatbot with PII scrubbing and `baseHash` diff proposals |
-| `/api/review` | `POST` | User Session | SSE stream for deterministic **Plan Reviewer** (`Changed`, `Missing`, `Next`) |
-| `/api/document-review` | `POST` | User Session | Examiner rubric evaluation for uploaded essays, recommendation letters, and CVs |
-| `/api/admin/sources` | `GET`, `POST`, `PATCH`, `DELETE` | **Admin Session (`401` otherwise)** | SSRF-safe custom scholarship source registry, verification overrides, and audit log |
+```bash
+cp .env.example .env.local    # set OVERSEAS_SESSION_SECRET and the admin values
+docker compose up --build -d
+curl http://localhost:3000/api/health
+```
+
+Run a single replica behind a TLS-terminating reverse proxy such as Caddy or nginx. Accounts are files on the volume and rate limits are held in memory, so the app is not designed for multiple replicas or serverless hosting.
 
 ## Testing
 
 ```bash
-pnpm test            # 184 Vitest tests: rules engine, fast-check properties, golden fixtures, security RBAC/CSRF & UI
-pnpm typecheck       # TypeScript checks (root & frontend)
-pnpm lint            # Viewport lint + ESLint (0 errors)
-pnpm palette-check   # Design-system color token validation
-pnpm validate-data   # Integrity validation for all 15 schemes & 68 rules
-pnpm build           # Production Next.js 16 build
+pnpm test            # Vitest: unit, golden and security suites
+pnpm typecheck       # tsc --noEmit
+pnpm lint            # viewport lint and ESLint
+pnpm validate-data   # dataset integrity checks
+pnpm palette-check   # design token check
+pnpm test:e2e        # Playwright end-to-end and accessibility specs
 ```
 
-## Repository Structure
+Last local run of `pnpm test` (29 November 2026): 46 test files, 519 tests, all passing. CI (`.github/workflows/ci.yml`) runs install, lint, typecheck, test, build and the performance budget, plus a Docker image build, on pushes to `main` and on pull requests.
 
-```text
-GDGOC-ITB/
-├── README.md                 This document
-├── package.json              Monorepo scripts and dependencies
-├── pnpm-workspace.yaml       Workspace packages (frontend, backend, shared)
-├── budget.json               Performance bundle budgets
-├── backend/                  Rules engine, dataset loaders, and 7-agent pipeline
-│   └── src/
-│       ├── agents/           Agent skills, CV extraction, document rubrics, Gemini client, reducer, types
-│       ├── data/             15-scheme catalogue, demo dossiers, Zod schemas
-│       ├── engine/           Exact-decimal deterministic rules engine
-│       └── plan/             Preparation route & packing-list generators
-├── frontend/                 Next.js 16 App Router application
-│   ├── app/                  Pages (/, /start, /office, /plans, /map, /admin, /about, /login, /register) & API routes
-│   ├── components/           UI components, ASCII/WebGL canvases, 3D Agent Office, chatbots
-│   ├── lib/                  Time themes, plans storage, world coastlines, living costs, EN/ID i18n
-│   ├── public/               3D Agent Office engine, koi sprites, walkthrough media
-│   └── styles/               Design tokens and modular stylesheets
-├── shared/                   Shared Zod schemas and TypeScript contracts
-├── data/                     Compiled dataset, changes.json, status.json
-├── scripts/                  Data validation, palette, WCAG contrast, SVG budget, and perf checks
-├── tests/                    Unit tests, golden suites, and Playwright E2E/a11y specs
-└── docs/                     Screenshots, asset credits, specs, and agent architecture docs
-```
+## Data sources and verification
 
-## Additional Documentation
+| Data | Scope | Location |
+| :--- | :--- | :--- |
+| Scholarship catalogue and rules | 15 schemes and 68 rules. 7 schemes have full rule checks (LPDP SHARE, LPDP STEM, Chevening, Fulbright Master's, Australia Awards, MEXT Research, DAAD EPOS), 1 has partial rules (LPDP with Australia Awards), and 7 are listed with a link to the official portal only | `data/dataset/`, `data/research/` |
+| Source-change fixtures | Input for the plan reviewer | `data/changes.json` |
+| World map and living costs | Natural Earth 110m coastlines and borders; monthly city cost breakdowns | `frontend/lib/world-coastlines.ts`, `frontend/lib/living-costs.ts` |
+| Document rubrics | Review criteria for essays, motivation letters, recommendation letters and CVs | `backend/src/agents/document-rubrics.ts` |
 
-| Document | Contents |
-| :--- | :--- |
-| [docs/agent-skills.md](docs/agent-skills.md) | Seven specialist agents, local extraction cascade, and 2-wave SSE protocol |
-| [docs/credits.md](docs/credits.md) | Complete register of fonts, icons, landmark photography, 3D assets, and visual inspirations |
+Every rule was taken from a public page on the official scholarship portal, and the source URL is stored with the rule. `data/dataset/manifest.json` records the dataset version (`2026.11.20-seed`), its hash, and `verifiedRuleCount: 0`: no rule has yet been re-checked by a person. `pnpm validate-data` checks the dataset structure. `pnpm check-sources` compares stored source snapshots and reports any source it could not check as `unchecked`, never as `unchanged`. Scholarship criteria change each cycle, so the official portal is always the final reference.
+
+## AI assistance
+
+We disclose all material AI assistance, as the STACK 2026 rules require.
+
+- **Google Gemini API (runtime feature).** Writes agent explanations and bilingual chat replies, extracts structured CV evidence, runs optional image OCR, and gives document-review feedback. It is optional; the deterministic core runs without an API key.
+- **Claude Code (Anthropic), coding assistant.** The team designed, directed and reviewed the architecture and all deliverables. Claude Code generated a substantial part of the implementation code, refactoring and automated tests under team direction. A team member reviewed, tested and merged every change.
+- **AI research agent (Claude Code).** Drafted the initial JSON rule records in `data/` from official scholarship pages. Human verification of these rules is still pending (0 of 68 verified).
+- **Semifinal proposal and visual assets.** AI tools assisted with checking facts against the repository, editing prose, producing Figures 3.1, 4.1 and 4.2, and drafting reef shark pond sprite artwork. The registered team members reviewed the final submission.
+
+The team remains responsible for all submitted work.
+
+## Credits
+
+Third-party fonts, libraries, photographs and 3D scene code, with their licenses, are listed in [docs/credits.md](docs/credits.md). The 3D Agent Office scene adapts the MIT-licensed agentic-office project and uses the MIT-licensed Three.js library, both vendored under `frontend/public/agent-office/`.
 
 ## Team
 
-Team **digendongtitut** for **STACK 2026 GDGoC ITB** (*Case 1: Smarter Campus and Learning*). Repository: [github.com/ITHACKITS/GDGOC-ITB](https://github.com/ITHACKITS/GDGOC-ITB).
+Team digendongtitut, Institut Teknologi Sepuluh Nopember.
 
-## License & Attribution
+| Member | Role |
+| :--- | :--- |
+| Arya Bisma Putra Refman | Team Leader. System architecture and backend |
+| Ica Zika Hamizah | User research, Agent Office and interface design |
+| Ni'mah Fauziyyah Atok | Visual identity, planning, and explanatory video |
+| Aditya Reza Daffansyah | Workspace interface and documentation |
 
-Full attribution for third-party fonts, libraries, photography, and 3D scene modules is documented in [docs/credits.md](docs/credits.md).
+## License
+
+This repository has no open-source license. All rights reserved by Team digendongtitut. Third-party components keep their own licenses, listed in [docs/credits.md](docs/credits.md).

@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 1386" width="1040" height="1386" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">CV Analysis &amp; Dynamic Follow-Up Flow</title>
+  <desc id="diagram-desc">End-to-end architecture of Overseas CV intake, local-first 3-tier extraction cascade, UU PDP PII scrubbing, dual-layer profile extraction, closed-loop gap calculator, multi-round follow-up loop, and /office handoff.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    </style>
+
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#9AC8F8" />
+    </marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#FAD865" />
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#48F596" />
+    </marker>
+  </defs>
+
+  <!-- Outer Canvas Backdrop (self-contained for dark & light Markdown viewers) -->
+  <rect x="1" y="1" width="1038" height="1384" rx="20" fill="#0B1626" stroke="#263B59" stroke-width="2" />
+
+  <!-- Header -->
+  <text x="44" y="46" class="sans" font-size="19" font-weight="700" fill="#F4ECE0">CV Analysis &amp; Dynamic Follow-Up Architecture</text>
+  <text x="44" y="68" class="mono" font-size="12" fill="#9AC8F8">/start  &#8594;  POST /api/cv-analyze (round 1..3)  &#8594;  /office</text>
+
+  <!-- Legend -->
+  <g transform="translate(698, 42)">
+    <circle cx="8" cy="10" r="4.5" fill="#9AC8F8" />
+    <text x="19" y="14" class="sans" font-size="11.5" font-weight="600" fill="#B8C8DC">Pipeline</text>
+
+    <circle cx="90" cy="10" r="4.5" fill="#FAD865" />
+    <text x="101" y="14" class="sans" font-size="11.5" font-weight="600" fill="#B8C8DC">Follow-up Loop</text>
+
+    <circle cx="208" cy="10" r="4.5" fill="#48F596" />
+    <text x="219" y="14" class="sans" font-size="11.5" font-weight="600" fill="#B8C8DC">Ready Handoff</text>
+  </g>
+
+  <line x1="36" y1="88" x2="1004" y2="88" stroke="#1D3352" stroke-width="1" />
+
+  <!-- ==================== ENTRY: /start UI ==================== -->
+  <rect x="244" y="110" width="620" height="66" rx="12" fill="#162C4A" stroke="#4D7FB6" stroke-width="1.5" />
+  <text x="554" y="137" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#F4ECE0">/start UI: Upload CV or Answer Manually</text>
+  <text x="554" y="158" text-anchor="middle" class="sans" font-size="11.5" fill="#B8C8DC">Explicit consent required &#183; Plain text &#8594; rawText &#183; Binary/images &#8594; fileBase64</text>
+
+  <line x1="554" y1="176" x2="554" y2="202" stroke="#9AC8F8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+  <!-- ==================== API GATEWAY: POST /api/cv-analyze ==================== -->
+  <rect x="244" y="206" width="620" height="66" rx="12" fill="#162C4A" stroke="#9AC8F8" stroke-width="1.8" />
+  <text x="554" y="233" text-anchor="middle" class="mono" font-size="14.5" font-weight="700" fill="#9AC8F8">POST /api/cv-analyze (round 1..3)</text>
+  <text x="554" y="254" text-anchor="middle" class="sans" font-size="11.5" fill="#B8C8DC">Accepts consent, fileBase64 / rawText, extractedSoFar, userAnswers, round</text>
+
+  <line x1="554" y1="272" x2="554" y2="298" stroke="#9AC8F8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+  <!-- ==================== STAGE 1: Security & Consent Gate ==================== -->
+  <rect x="244" y="302" width="620" height="68" rx="12" fill="#12233B" stroke="#2D4C75" stroke-width="1.5" />
+  <rect x="264" y="322" width="28" height="28" rx="7" fill="#1B3558" stroke="#9AC8F8" stroke-width="1.2" />
+  <text x="278" y="341" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#9AC8F8">1</text>
+  <text x="308" y="331" class="sans" font-size="14" font-weight="700" fill="#F4ECE0">1. Security &amp; Consent Gate</text>
+  <text x="308" y="353" class="sans" font-size="11.5" fill="#B8C8DC">CSRF check &#183; Auth session &#183; 30 req/min rate limit &#183; 12 MB cap &#183; consent: true</text>
+
+  <line x1="554" y1="370" x2="554" y2="400" stroke="#9AC8F8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+  <!-- ==================== STAGE 2: Local-First Extraction Cascade ==================== -->
+  <rect x="120" y="404" width="868" height="258" rx="14" fill="#0E1C31" stroke="#2D4C75" stroke-width="1.5" />
+
+  <!-- Stage 2 Header -->
+  <rect x="140" y="417" width="26" height="26" rx="7" fill="#1B3558" stroke="#9AC8F8" stroke-width="1.2" />
+  <text x="153" y="435" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#9AC8F8">2</text>
+  <text x="178" y="435" class="sans" font-size="14" font-weight="700" fill="#F4ECE0">2. Local-First Text Extraction Cascade</text>
+
+  <rect x="798" y="418" width="170" height="24" rx="12" fill="#102C28" stroke="#368E68" stroke-width="1.2" />
+  <text x="883" y="434" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#48F596">0 LLM tokens local-first</text>
+
+  <!-- Fan-out bus inside Stage 2 -->
+  <line x1="554" y1="448" x2="554" y2="462" stroke="#9AC8F8" stroke-width="1.6" />
+  <path d="M 272 476 L 272 468 Q 272 462 278 462 L 830 462 Q 836 462 836 468 L 836 476" fill="none" stroke="#9AC8F8" stroke-width="1.6" />
+  <line x1="272" y1="468" x2="272" y2="477" stroke="#9AC8F8" stroke-width="1.6" marker-end="url(#arrow-blue)" />
+  <line x1="554" y1="462" x2="554" y2="477" stroke="#9AC8F8" stroke-width="1.6" marker-end="url(#arrow-blue)" />
+  <line x1="836" y1="468" x2="836" y2="477" stroke="#9AC8F8" stroke-width="1.6" marker-end="url(#arrow-blue)" />
+
+  <!-- Column 1: Direct -->
+  <rect x="140" y="482" width="264" height="162" rx="10" fill="#12233B" stroke="#31517A" stroke-width="1.4" />
+  <rect x="206" y="494" width="132" height="20" rx="10" fill="#18304E" />
+  <text x="272" y="508" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#9AC8F8">DIRECT &#183; LOCAL</text>
+  <text x="272" y="534" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#F4ECE0">Plain text / RTF</text>
+  <text x="272" y="555" text-anchor="middle" class="mono" font-size="11" fill="#B8C8DC">.txt .md .csv .json .rtf</text>
+  <line x1="168" y1="573" x2="376" y2="573" stroke="#223A5A" stroke-width="1" />
+  <text x="272" y="598" text-anchor="middle" class="sans" font-size="12.5" font-weight="600" fill="#9AC8F8">Direct decode in Node</text>
+  <text x="272" y="618" text-anchor="middle" class="mono" font-size="10.5" fill="#9CB2CC">UTF-8 / RTF strip (0 tokens)</text>
+
+  <!-- Column 2: Tier 1 -> Tier 2 -->
+  <rect x="422" y="482" width="264" height="68" rx="10" fill="#12233B" stroke="#31517A" stroke-width="1.4" />
+  <text x="554" y="501" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#9AC8F8">TIER 1 &#183; 0 TOKENS</text>
+  <text x="554" y="520" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#F4ECE0">PDF / DOCX / PPTX</text>
+  <text x="554" y="538" text-anchor="middle" class="sans" font-size="11.5" fill="#B8C8DC">MarkItDown CLI</text>
+
+  <line x1="554" y1="550" x2="554" y2="570" stroke="#FAD865" stroke-width="1.5" marker-end="url(#arrow-gold)" />
+  <text x="565" y="564" class="mono" font-size="10" font-weight="600" fill="#FAD865">fallback</text>
+
+  <rect x="422" y="574" width="264" height="70" rx="10" fill="#12233B" stroke="#31517A" stroke-width="1.4" />
+  <text x="554" y="593" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#9AC8F8">TIER 2 &#183; FALLBACK</text>
+  <text x="554" y="612" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#F4ECE0">JS ZIP XML / PDF FlateDecode</text>
+  <text x="554" y="631" text-anchor="middle" class="sans" font-size="11" fill="#B8C8DC">DOCX XML &amp; native PDF streams</text>
+
+  <!-- Column 3: Tier 3 OCR -->
+  <rect x="704" y="482" width="264" height="162" rx="10" fill="#182336" stroke="#7E6E3B" stroke-width="1.4" />
+  <rect x="762" y="494" width="148" height="20" rx="10" fill="#2A261F" />
+  <text x="836" y="508" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FAD865">TIER 3 &#183; OCR</text>
+  <text x="836" y="534" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#F4ECE0">Images or Scanned PDF</text>
+  <text x="836" y="554" text-anchor="middle" class="sans" font-size="11.5" fill="#B8C8DC">PNG / JPG / WEBP or</text>
+  <text x="836" y="570" text-anchor="middle" class="mono" font-size="11" fill="#B8C8DC">&lt;30 readable words</text>
+  <line x1="732" y1="585" x2="940" y2="585" stroke="#383A4A" stroke-width="1" />
+  <text x="836" y="608" text-anchor="middle" class="sans" font-size="12.5" font-weight="700" fill="#FAD865">Gemini 2.5 Vision OCR</text>
+  <text x="836" y="626" text-anchor="middle" class="sans" font-size="11" fill="#B8C8DC">Escalates only if local fails</text>
+
+  <!-- Convergence bus from 3 columns into Stage 3 -->
+  <path d="M 272 644 L 272 674 Q 272 682 280 682 L 828 682 Q 836 682 836 674 L 836 644" fill="none" stroke="#9AC8F8" stroke-width="1.6" />
+  <line x1="554" y1="644" x2="554" y2="702" stroke="#9AC8F8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+  <!-- ==================== STAGE 3: UU PDP PII Scrubbing & Compression ==================== -->
+  <rect x="244" y="706" width="620" height="70" rx="12" fill="#12233B" stroke="#2D4C75" stroke-width="1.5" />
+  <rect x="264" y="727" width="28" height="28" rx="7" fill="#1B3558" stroke="#9AC8F8" stroke-width="1.2" />
+  <text x="278" y="746" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#9AC8F8">3</text>
+  <text x="308" y="736" class="sans" font-size="14" font-weight="700" fill="#F4ECE0">3. UU PDP PII Scrubbing &amp; Token Compression</text>
+  <rect x="734" y="718" width="114" height="22" rx="11" fill="#18304E" stroke="#4D7FB6" stroke-width="1" />
+  <text x="791" y="733" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#9AC8F8">&lt;= 3,000 chars</text>
+  <text x="308" y="758" class="sans" font-size="11.5" fill="#B8C8DC">Redacts email, NIK, phone, NPWP, passport, URLs, address &#183; signal-ranked trim</text>
+
+  <line x1="554" y1="776" x2="554" y2="802" stroke="#9AC8F8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+  <!-- ==================== STAGE 4: Dual-Layer Profile Extraction ==================== -->
+  <rect x="244" y="806" width="620" height="70" rx="12" fill="#12233B" stroke="#2D4C75" stroke-width="1.5" />
+  <rect x="264" y="827" width="28" height="28" rx="7" fill="#1B3558" stroke="#9AC8F8" stroke-width="1.2" />
+  <text x="278" y="846" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#9AC8F8">4</text>
+  <text x="308" y="836" class="sans" font-size="14" font-weight="700" fill="#F4ECE0">4. Dual-Layer Profile Extraction</text>
+  <text x="308" y="858" class="mono" font-size="11.5" font-weight="600" fill="#9AC8F8">User Answers  &gt;  Deterministic Regex  &gt;  Gemini 2.5 Flash JSON</text>
+
+  <line x1="554" y1="876" x2="554" y2="902" stroke="#9AC8F8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+  <!-- ==================== STAGE 5: Closed-Loop Gap Calculator ==================== -->
+  <rect x="244" y="906" width="620" height="70" rx="12" fill="#12233B" stroke="#2D4C75" stroke-width="1.5" />
+  <rect x="264" y="927" width="28" height="28" rx="7" fill="#1B3558" stroke="#9AC8F8" stroke-width="1.2" />
+  <text x="278" y="946" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#9AC8F8">5</text>
+  <text x="308" y="936" class="sans" font-size="14" font-weight="700" fill="#F4ECE0">5. Closed-Loop Gap Calculator</text>
+  <text x="308" y="958" class="sans" font-size="11.5" fill="#B8C8DC">Inspector runCheck() on top 5 matching schemes &#8594; collects unknown rule inputs</text>
+
+  <line x1="554" y1="976" x2="554" y2="1004" stroke="#9AC8F8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+  <!-- ==================== DECISION DIAMOND ==================== -->
+  <polygon points="554,1008 722,1056 554,1104 386,1056" fill="#1B2437" stroke="#FAD865" stroke-width="2" />
+  <text x="554" y="1051" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#FAD865">status === &quot;ready&quot;</text>
+  <text x="554" y="1070" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#F4ECE0">or round &gt;= 3?</text>
+
+  <!-- Branch Left: No (needs_more_info) -->
+  <path d="M 386 1056 L 332 1056 Q 320 1056 320 1068 L 320 1144" fill="none" stroke="#FAD865" stroke-width="1.8" marker-end="url(#arrow-gold)" />
+  <rect x="234" y="1091" width="172" height="26" rx="13" fill="#23221F" stroke="#FAD865" stroke-width="1.3" />
+  <text x="320" y="1108" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#FAD865">No (needs_more_info)</text>
+
+  <!-- Branch Right: Yes (ready) -->
+  <path d="M 722 1056 L 776 1056 Q 788 1056 788 1068 L 788 1144" fill="none" stroke="#48F596" stroke-width="1.8" marker-end="url(#arrow-green)" />
+  <rect x="732" y="1091" width="112" height="26" rx="13" fill="#0F2C27" stroke="#48F596" stroke-width="1.3" />
+  <text x="788" y="1108" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#48F596">Yes (ready)</text>
+
+  <!-- ==================== LEFT BRANCH: Follow-Up Loop ==================== -->
+  <rect x="120" y="1148" width="400" height="76" rx="12" fill="#182235" stroke="#9E8840" stroke-width="1.5" />
+  <text x="320" y="1174" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#F4ECE0">Render detected chips +</text>
+  <text x="320" y="1192" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#F4ECE0">max 4 tailored questions</text>
+  <text x="320" y="1212" text-anchor="middle" class="sans" font-size="11" fill="#B8C8DC">Localized en/id form with matched scheme context</text>
+
+  <line x1="320" y1="1224" x2="320" y2="1252" stroke="#FAD865" stroke-width="1.8" marker-end="url(#arrow-gold)" />
+
+  <rect x="120" y="1256" width="400" height="70" rx="12" fill="#1E2433" stroke="#FAD865" stroke-width="1.6" />
+  <text x="320" y="1285" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#FAD865">User answers &amp; clicks Continue (round + 1)</text>
+  <text x="320" y="1307" text-anchor="middle" class="sans" font-size="11.5" fill="#B8C8DC">Posts extractedSoFar + userAnswers back to API</text>
+
+  <!-- ==================== RIGHT BRANCH: Ready Handoff ==================== -->
+  <rect x="588" y="1148" width="400" height="76" rx="12" fill="#11292B" stroke="#2F8E65" stroke-width="1.5" />
+  <text x="788" y="1180" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#F4ECE0">Hydrate Dossier &amp; saveActiveRunSession()</text>
+  <text x="788" y="1203" text-anchor="middle" class="sans" font-size="11.5" fill="#B8D9CB">Profile &#8594; sessionStorage &#183; Raw CV stays in memory</text>
+
+  <line x1="788" y1="1224" x2="788" y2="1252" stroke="#48F596" stroke-width="1.8" marker-end="url(#arrow-green)" />
+
+  <rect x="588" y="1256" width="400" height="70" rx="12" fill="#10322A" stroke="#48F596" stroke-width="2" />
+  <text x="788" y="1285" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#48F596">Navigate to /office (3D Agent Office)</text>
+  <text x="788" y="1307" text-anchor="middle" class="sans" font-size="11.5" fill="#C6E8D8">Launches 7-agent scholarship workflow with Dossier</text>
+
+  <!-- ==================== FEEDBACK LOOP RETURN ARROW ==================== -->
+  <path d="M 120 1291 L 74 1291 Q 60 1291 60 1277 L 60 253 Q 60 239 74 239 L 240 239" fill="none" stroke="#FAD865" stroke-width="2" marker-end="url(#arrow-gold)" />
+
+  <!-- Top Loop Re-entry Pill -->
+  <rect x="104" y="227" width="96" height="24" rx="12" fill="#23221F" stroke="#FAD865" stroke-width="1.3" />
+  <text x="152" y="243" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#FAD865">round + 1</text>
+
+  <!-- Vertical Loop Rail Label -->
+  <text x="38" y="765" text-anchor="middle" transform="rotate(-90 38 765)" class="mono" font-size="11" font-weight="600" fill="#FAD865" fill-opacity="0.9">Follow-up loop (rounds 1..3 &#183; safety exit at round &gt;= 3)</text>
+
+  <!-- Footer Note -->
+  <text x="554" y="1361" text-anchor="middle" class="sans" font-size="11" fill="#8299B8">Round &gt;= 3 safety exit stops prompting without fabricating credentials (missing GPA / English scores remain honestly unknown).</text>
+</svg>
