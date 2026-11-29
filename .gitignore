@@ -1,4 +1,4 @@
-# secrets and runtime user stores
+# secrets and local runtime stores
 .env*
 !.env.example
 data/users.json
@@ -16,37 +16,70 @@ notes-share/
 docs/superpowers/
 .superpowers/
 
-# internal debug logs, old prototype screenshots, and draft critic notes
+# personal CVs, team photos and third-party / local reference material
+CV/
+*-CV.pdf
+photo/
+
+# proposal drafts (contain student IDs) and their local build tooling
+docs/Proposal_Overseas_Digendongtitut.*
+scripts/generate-stack2026-proposal-docx.py
+scripts/generate-stack2026-proposal-pdf.mjs
+scripts/export-docx-assets.mjs
+docs/release-checklist.md
+docs/reference/
+/*.pdf
+/*.docx
+/*.jpg
+/*.jpeg
+/*.png
+/*.webp
+*.mp4
+*.mov
+*.webm
+!frontend/public/videos/walkthrough/*.mp4
+
+# internal debug logs, prototype evidence, and scratch files
 docs/evidence/logs/
 docs/evidence/step9/
 docs/evidence/survey/
 docs/finalday/
 docs/trial/
 docs/specs/my-critic.md
+scripts/final-live-chat.ts
+scripts/probe-gemini-models.ts
+scratch/
+tmp/
+temp/
 *.log
+*.tmp
+*.bak
 
-# third-party and reference material (handbook, abstract, recordings, personal CVs, root ref images)
-docs/reference/
-*.mp4
-!frontend/public/videos/walkthrough/*.mp4
-/*.jpg
-/*.jpeg
-/*.png
-*-CV.pdf
-
-# build output
+# build, test, and cache outputs
 node_modules/
 .next/
 .next-*/
 frontend/.next/
 frontend/.next-*/
 out/
+.turbo/
+.cache/
+coverage/
 test-results/
 playwright-report/
 *.tsbuildinfo
 next-env.d.ts
 frontend/next-env.d.ts
+__pycache__/
+*.py[cod]
+.venv/
 
-# OS
+# editor and OS junk
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
 .DS_Store
 Thumbs.db
+desktop.ini
