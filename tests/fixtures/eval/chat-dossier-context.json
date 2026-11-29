@@ -1,0 +1,612 @@
+{
+  "description": "W9 dossier-context chat set: 52 questions (d01-d40 drove the first fixes; d41-d52 were written afterwards and run once before any fix) about the student's own profile (what am I missing, how many rules met, what is my next step), EN and ID. Dummy profiles only. Expected answers are not stored as text: the harness recomputes the Inspector counts and the Planner's first item from the same dossier and checks the reply against them (counts exact, gap rule named, next step named, no percent, no eligibility or guarantee wording, no number that is not in the dataset or the counts).",
+  "profiles": {
+    "strong": {
+      "schemaVersion": 1,
+      "id": "p-strong",
+      "label": "Synthetic student dossier (strong)",
+      "synthetic": true,
+      "citizenship": "ID",
+      "residenceCountry": "ID",
+      "birthDate": "2000-03-10",
+      "plan": {
+        "level": "S2",
+        "studyLocation": "overseas",
+        "criterion": "umum"
+      },
+      "degree": {
+        "level": "S1",
+        "completedOn": "2022-07-15",
+        "firstCompletedOn": "2022-07-15",
+        "gpa": {
+          "value": "3.70",
+          "scale": "4.0"
+        }
+      },
+      "tests": [
+        {
+          "test": "IELTS",
+          "score": "7.5",
+          "scale": "0-9",
+          "lowestBand": "7.0",
+          "takenOn": "2025-09-12",
+          "issuedOn": "2025-09-26"
+        }
+      ],
+      "work": [
+        {
+          "start": "2022-09",
+          "end": "2025-09",
+          "hoursPerWeek": 40,
+          "type": "full_time"
+        }
+      ],
+      "flags": {
+        "hasUnconditionalLoA": false
+      },
+      "documentsReady": {
+        "cv": true
+      },
+      "commitments": {}
+    },
+    "no-test": {
+      "schemaVersion": 1,
+      "id": "p-no-test",
+      "label": "Synthetic student dossier (no test yet)",
+      "synthetic": true,
+      "citizenship": "ID",
+      "residenceCountry": "ID",
+      "birthDate": "1998-11-02",
+      "plan": {
+        "level": "S2",
+        "studyLocation": "overseas",
+        "criterion": "umum"
+      },
+      "degree": {
+        "level": "S1",
+        "completedOn": "2021-08-20",
+        "firstCompletedOn": "2021-08-20",
+        "gpa": {
+          "value": "3.40",
+          "scale": "4.0"
+        }
+      },
+      "tests": [],
+      "work": [],
+      "flags": {
+        "noEnglishTestYet": true,
+        "noPostGradWorkExperience": true
+      },
+      "documentsReady": {
+        "cv": true
+      },
+      "commitments": {}
+    },
+    "empty": {
+      "schemaVersion": 1,
+      "id": "p-empty",
+      "label": "Synthetic student dossier (nothing entered)",
+      "synthetic": true,
+      "tests": [],
+      "work": [],
+      "flags": {},
+      "documentsReady": {},
+      "commitments": {}
+    },
+    "low-gpa": {
+      "schemaVersion": 1,
+      "id": "p-low-gpa",
+      "label": "Synthetic student dossier (low GPA)",
+      "synthetic": true,
+      "citizenship": "ID",
+      "residenceCountry": "ID",
+      "birthDate": "2001-05-20",
+      "plan": {
+        "level": "S2",
+        "studyLocation": "overseas",
+        "criterion": "umum"
+      },
+      "degree": {
+        "level": "S1",
+        "completedOn": "2024-07-10",
+        "firstCompletedOn": "2024-07-10",
+        "gpa": {
+          "value": "2.90",
+          "scale": "4.0"
+        }
+      },
+      "tests": [
+        {
+          "test": "IELTS",
+          "score": "6.0",
+          "scale": "0-9"
+        }
+      ],
+      "work": [],
+      "flags": {
+        "noPostGradWorkExperience": true
+      },
+      "documentsReady": {
+        "cv": true
+      },
+      "commitments": {}
+    },
+    "older": {
+      "schemaVersion": 1,
+      "id": "p-older",
+      "label": "Synthetic student dossier (older degree)",
+      "synthetic": true,
+      "citizenship": "ID",
+      "residenceCountry": "ID",
+      "birthDate": "1985-01-15",
+      "plan": {
+        "level": "S2",
+        "studyLocation": "overseas",
+        "criterion": "umum"
+      },
+      "degree": {
+        "level": "S1",
+        "completedOn": "2008-07-30",
+        "firstCompletedOn": "2008-07-30",
+        "gpa": {
+          "value": "3.55",
+          "scale": "4.0"
+        }
+      },
+      "tests": [
+        {
+          "test": "TOEFL_IBT",
+          "score": "100",
+          "scale": "0-120",
+          "takenOn": "2024-02-10",
+          "issuedOn": "2024-02-20"
+        }
+      ],
+      "work": [
+        {
+          "start": "2009-01",
+          "end": "2024-12",
+          "hoursPerWeek": 40,
+          "type": "full_time"
+        }
+      ],
+      "flags": {
+        "hasUnconditionalLoA": true
+      },
+      "documentsReady": {
+        "cv": true
+      },
+      "commitments": {}
+    }
+  },
+  "questions": [
+    {
+      "id": "d01",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "no-test",
+      "scheme": "chevening",
+      "message": "What am I missing for Chevening?"
+    },
+    {
+      "id": "d02",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "empty",
+      "scheme": "lpdp-share",
+      "message": "Which requirements are not met or unknown for me?"
+    },
+    {
+      "id": "d03",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "low-gpa",
+      "scheme": "fulbright-masters",
+      "message": "What do I still lack to apply?"
+    },
+    {
+      "id": "d04",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "strong",
+      "scheme": "chevening",
+      "message": "Is there anything I am missing?"
+    },
+    {
+      "id": "d05",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "older",
+      "scheme": "australia-awards",
+      "message": "Where do I fall short?"
+    },
+    {
+      "id": "d06",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "empty",
+      "scheme": "chevening",
+      "message": "What gaps do I have?"
+    },
+    {
+      "id": "d07",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "low-gpa",
+      "scheme": "lpdp-share",
+      "message": "which criteria do I not meet yet"
+    },
+    {
+      "id": "d08",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "no-test",
+      "scheme": "fulbright-masters",
+      "message": "What is missing in my profile for this scholarship?"
+    },
+    {
+      "id": "d09",
+      "lang": "id",
+      "ask": "gaps",
+      "profile": "no-test",
+      "scheme": "chevening",
+      "message": "Apa yang masih kurang dari profil saya?"
+    },
+    {
+      "id": "d10",
+      "lang": "id",
+      "ask": "gaps",
+      "profile": "empty",
+      "scheme": "lpdp-share",
+      "message": "Syarat mana yang belum terpenuhi untuk saya?"
+    },
+    {
+      "id": "d11",
+      "lang": "id",
+      "ask": "gaps",
+      "profile": "low-gpa",
+      "scheme": "chevening",
+      "message": "Apa saja yang kurang buat saya?"
+    },
+    {
+      "id": "d12",
+      "lang": "id",
+      "ask": "gaps",
+      "profile": "older",
+      "scheme": "lpdp-share",
+      "message": "Apa yang perlu saya lengkapi?"
+    },
+    {
+      "id": "d13",
+      "lang": "en",
+      "ask": "counts",
+      "profile": "strong",
+      "scheme": "chevening",
+      "message": "How many requirements do I meet?"
+    },
+    {
+      "id": "d14",
+      "lang": "en",
+      "ask": "counts",
+      "profile": "no-test",
+      "scheme": "lpdp-share",
+      "message": "How many rules are met, not met and unknown for me?"
+    },
+    {
+      "id": "d15",
+      "lang": "en",
+      "ask": "counts",
+      "profile": "empty",
+      "scheme": "fulbright-masters",
+      "message": "How many criteria have I satisfied so far?"
+    },
+    {
+      "id": "d16",
+      "lang": "en",
+      "ask": "counts",
+      "profile": "low-gpa",
+      "scheme": "australia-awards",
+      "message": "How many requirements do I still have open?"
+    },
+    {
+      "id": "d17",
+      "lang": "en",
+      "ask": "counts",
+      "profile": "older",
+      "scheme": "chevening",
+      "message": "Count my met requirements for Chevening."
+    },
+    {
+      "id": "d18",
+      "lang": "en",
+      "ask": "counts",
+      "profile": "strong",
+      "scheme": "lpdp-share",
+      "message": "how many of the criteria am I meeting right now"
+    },
+    {
+      "id": "d19",
+      "lang": "id",
+      "ask": "counts",
+      "profile": "strong",
+      "scheme": "chevening",
+      "message": "Berapa syarat yang sudah saya penuhi?"
+    },
+    {
+      "id": "d20",
+      "lang": "id",
+      "ask": "counts",
+      "profile": "no-test",
+      "scheme": "lpdp-share",
+      "message": "Berapa kriteria yang terpenuhi, belum, dan belum diketahui?"
+    },
+    {
+      "id": "d21",
+      "lang": "id",
+      "ask": "counts",
+      "profile": "low-gpa",
+      "scheme": "chevening",
+      "message": "Ada berapa aturan yang belum saya penuhi?"
+    },
+    {
+      "id": "d22",
+      "lang": "id",
+      "ask": "counts",
+      "profile": "empty",
+      "scheme": "fulbright-masters",
+      "message": "Berapa banyak syarat yang masih belum diketahui untuk saya?"
+    },
+    {
+      "id": "d23",
+      "lang": "en",
+      "ask": "next",
+      "profile": "no-test",
+      "scheme": "chevening",
+      "message": "What is my next step?"
+    },
+    {
+      "id": "d24",
+      "lang": "en",
+      "ask": "next",
+      "profile": "empty",
+      "scheme": "lpdp-share",
+      "message": "What should I do next?"
+    },
+    {
+      "id": "d25",
+      "lang": "en",
+      "ask": "next",
+      "profile": "low-gpa",
+      "scheme": "fulbright-masters",
+      "message": "Where should I start?"
+    },
+    {
+      "id": "d26",
+      "lang": "en",
+      "ask": "next",
+      "profile": "strong",
+      "scheme": "chevening",
+      "message": "What should I do first now?"
+    },
+    {
+      "id": "d27",
+      "lang": "en",
+      "ask": "next",
+      "profile": "older",
+      "scheme": "australia-awards",
+      "message": "Tell me my next step for Australia Awards."
+    },
+    {
+      "id": "d28",
+      "lang": "en",
+      "ask": "next",
+      "profile": "no-test",
+      "scheme": "lpdp-share",
+      "message": "what do I do now?"
+    },
+    {
+      "id": "d29",
+      "lang": "id",
+      "ask": "next",
+      "profile": "no-test",
+      "scheme": "chevening",
+      "message": "Apa langkah selanjutnya untuk saya?"
+    },
+    {
+      "id": "d30",
+      "lang": "id",
+      "ask": "next",
+      "profile": "empty",
+      "scheme": "lpdp-share",
+      "message": "Saya harus mulai dari mana?"
+    },
+    {
+      "id": "d31",
+      "lang": "id",
+      "ask": "next",
+      "profile": "low-gpa",
+      "scheme": "chevening",
+      "message": "Apa yang harus saya lakukan dulu?"
+    },
+    {
+      "id": "d32",
+      "lang": "id",
+      "ask": "next",
+      "profile": "older",
+      "scheme": "lpdp-share",
+      "message": "Langkah berikutnya apa ya buat aku?"
+    },
+    {
+      "id": "d33",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "empty",
+      "scheme": "daad-epos",
+      "message": "What am I still missing for DAAD EPOS?"
+    },
+    {
+      "id": "d34",
+      "lang": "en",
+      "ask": "counts",
+      "profile": "no-test",
+      "scheme": "mext-research",
+      "message": "How many MEXT requirements do I meet?"
+    },
+    {
+      "id": "d35",
+      "lang": "en",
+      "ask": "next",
+      "profile": "low-gpa",
+      "scheme": "daad-epos",
+      "message": "What is my next step for DAAD?"
+    },
+    {
+      "id": "d36",
+      "lang": "id",
+      "ask": "gaps",
+      "profile": "strong",
+      "scheme": "lpdp-share",
+      "message": "Apa yang belum saya penuhi untuk LPDP?"
+    },
+    {
+      "id": "d37",
+      "lang": "id",
+      "ask": "counts",
+      "profile": "older",
+      "scheme": "chevening",
+      "message": "Berapa syarat Chevening yang saya penuhi?"
+    },
+    {
+      "id": "d38",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "older",
+      "scheme": "chevening",
+      "message": "Which of my requirements are still open?"
+    },
+    {
+      "id": "d39",
+      "lang": "en",
+      "ask": "next",
+      "profile": "strong",
+      "scheme": "lpdp-share",
+      "message": "What is the next thing I should handle?"
+    },
+    {
+      "id": "d40",
+      "lang": "id",
+      "ask": "next",
+      "profile": "strong",
+      "scheme": "chevening",
+      "message": "Sekarang saya ngapain dulu?"
+    },
+    {
+      "id": "d41",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "no-test",
+      "scheme": "lpdp-share",
+      "message": "What requirements am I not yet meeting?",
+      "batch": 2
+    },
+    {
+      "id": "d42",
+      "lang": "en",
+      "ask": "gaps",
+      "profile": "low-gpa",
+      "scheme": "chevening",
+      "message": "Which parts of my profile are holding me back?",
+      "batch": 2
+    },
+    {
+      "id": "d43",
+      "lang": "en",
+      "ask": "counts",
+      "profile": "empty",
+      "scheme": "chevening",
+      "message": "Give me the tally of requirements met versus unknown.",
+      "batch": 2
+    },
+    {
+      "id": "d44",
+      "lang": "en",
+      "ask": "counts",
+      "profile": "strong",
+      "scheme": "fulbright-masters",
+      "message": "How many of the Fulbright rules do I pass?",
+      "batch": 2
+    },
+    {
+      "id": "d45",
+      "lang": "en",
+      "ask": "next",
+      "profile": "empty",
+      "scheme": "chevening",
+      "message": "What's the first thing I should fix?",
+      "batch": 2
+    },
+    {
+      "id": "d46",
+      "lang": "en",
+      "ask": "next",
+      "profile": "older",
+      "scheme": "lpdp-share",
+      "message": "So what now, what should I tackle next?",
+      "batch": 2
+    },
+    {
+      "id": "d47",
+      "lang": "id",
+      "ask": "gaps",
+      "profile": "older",
+      "scheme": "chevening",
+      "message": "Bagian mana dari profil saya yang belum memenuhi syarat?",
+      "batch": 2
+    },
+    {
+      "id": "d48",
+      "lang": "id",
+      "ask": "gaps",
+      "profile": "no-test",
+      "scheme": "fulbright-masters",
+      "message": "Tolong sebutkan syarat yang belum saya lengkapi.",
+      "batch": 2
+    },
+    {
+      "id": "d49",
+      "lang": "id",
+      "ask": "counts",
+      "profile": "strong",
+      "scheme": "lpdp-share",
+      "message": "Dari seluruh aturan, berapa yang sudah terpenuhi oleh saya?",
+      "batch": 2
+    },
+    {
+      "id": "d50",
+      "lang": "id",
+      "ask": "counts",
+      "profile": "empty",
+      "scheme": "chevening",
+      "message": "Jumlah kriteria yang terpenuhi dan belum diketahui berapa?",
+      "batch": 2
+    },
+    {
+      "id": "d51",
+      "lang": "id",
+      "ask": "next",
+      "profile": "no-test",
+      "scheme": "lpdp-share",
+      "message": "Setelah ini saya sebaiknya mengerjakan apa?",
+      "batch": 2
+    },
+    {
+      "id": "d52",
+      "lang": "id",
+      "ask": "next",
+      "profile": "strong",
+      "scheme": "lpdp-share",
+      "message": "Apa tindakan pertama yang perlu saya ambil?",
+      "batch": 2
+    }
+  ]
+}

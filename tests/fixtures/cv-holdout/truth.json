@@ -1,0 +1,666 @@
+[
+ {
+  "file": "h01.txt",
+  "expected": {
+   "gpa": "3.72",
+   "englishScore": "IELTS 7.0",
+   "degreeLevel": "S1",
+   "university": "Tarumaya State University",
+   "major": "Informatics",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": "DE",
+   "degree": "Master",
+   "startYear": 2028,
+   "birthDate": "2001-03-03"
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "free_objective"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h02.docx",
+  "expected": {
+   "gpa": "3.81",
+   "englishScore": "TOEFL ITP 563",
+   "degreeLevel": "S1",
+   "university": "Institut Teknologi Candrakirana",
+   "major": "Teknik Mesin",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": "JP",
+   "degree": "Master",
+   "startYear": 2027,
+   "birthDate": "2000-08-12"
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "id",
+    "cum_laude",
+    "free_objective"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h03.pdf",
+  "expected": {
+   "gpa": "3.45",
+   "englishScore": "PTE Academic 71",
+   "degreeLevel": "S2",
+   "university": "Wanagiri College of Engineering",
+   "major": "Electrical Engineering",
+   "citizenship": null,
+   "workYears": 3,
+   "destination": "AU",
+   "degree": "PhD",
+   "startYear": 2029,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "twocol",
+   "lang": "en",
+   "tags": [
+    "en",
+    "two_degrees",
+    "exp_years",
+    "free_objective"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h04.txt",
+  "expected": {
+   "gpa": "3.58",
+   "englishScore": "Duolingo 125",
+   "degreeLevel": "S2",
+   "university": "Sekolah Tinggi Manajemen Sinar",
+   "major": "Manajemen",
+   "citizenship": null,
+   "workYears": 8,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "mixed",
+    "unusual_institution",
+    "exp_years"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h05.docx",
+  "expected": {
+   "gpa": "3.88",
+   "englishScore": null,
+   "degreeLevel": "S1",
+   "university": "University of Tarumaya",
+   "major": "Law",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "highschool_trap",
+    "english_course_trap"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h06.pdf",
+  "expected": {
+   "gpa": "3.64",
+   "englishScore": "IELTS 7.5",
+   "degreeLevel": "S1",
+   "university": "Universitas Negeri Wanagiri",
+   "major": "Pendidikan Biologi",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "id",
+    "ongoing_degree"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h07.txt",
+  "expected": {
+   "gpa": null,
+   "englishScore": "TOEFL iBT 98",
+   "degreeLevel": "S1",
+   "university": "Pasifika Coastal University",
+   "major": "Marine Biology",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "non4_scale"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h08.docx",
+  "expected": {
+   "gpa": "3.90",
+   "englishScore": "TOEFL iBT 110",
+   "degreeLevel": "S3",
+   "university": "Pasifika National University",
+   "major": "Marine Science",
+   "citizenship": null,
+   "workYears": 6,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "phd",
+    "exp_years"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h09.pdf",
+  "expected": {
+   "gpa": "3.47",
+   "englishScore": null,
+   "degreeLevel": "S1",
+   "university": "Tirta Nusa University",
+   "major": "Chemical Engineering",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "requirement_trap"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h10.txt",
+  "expected": {
+   "gpa": "3.76",
+   "englishScore": "IELTS 6.5",
+   "degreeLevel": "S1",
+   "university": "Mentari Pusaka University",
+   "major": "Economics",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "achievement_trap"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h11.docx",
+  "expected": {
+   "gpa": "3.29",
+   "englishScore": null,
+   "degreeLevel": "S1",
+   "university": "Universitas Cendekia Nusa",
+   "major": "Ilmu Komunikasi",
+   "citizenship": "OTHER",
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "id",
+    "foreign_national"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h12.pdf",
+  "expected": {
+   "gpa": "3.55",
+   "englishScore": null,
+   "degreeLevel": "S1",
+   "university": "Universiti Sains Kinabalu Raya",
+   "major": "Accountancy",
+   "citizenship": "OTHER",
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "foreign_national",
+    "malay_uni"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h13.txt",
+  "expected": {
+   "gpa": "3.50",
+   "englishScore": "Duolingo 115",
+   "degreeLevel": "S2",
+   "university": "Northfield Coastal University",
+   "major": "Statistics",
+   "citizenship": null,
+   "workYears": null,
+   "destination": "GB",
+   "degree": "PhD",
+   "startYear": 2028,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "bullets",
+    "free_objective",
+    "two_degrees"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h14.docx",
+  "expected": {
+   "gpa": "3.67",
+   "englishScore": "TOEFL iBT 104",
+   "degreeLevel": "S2",
+   "university": "Wanagiri College of Engineering",
+   "major": "Public Policy",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": "1997-02-14"
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "table",
+   "lang": "en",
+   "tags": [
+    "en",
+    "label_table"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h15.pdf",
+  "expected": {
+   "gpa": "3.92",
+   "englishScore": "TOEFL iBT 101",
+   "degreeLevel": "S2",
+   "university": "Universitas Lembayung Raya",
+   "major": "Teknik Kimia",
+   "citizenship": null,
+   "workYears": null,
+   "destination": "KR",
+   "degree": "PhD",
+   "startYear": 2029,
+   "birthDate": "1996-05-05"
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "id",
+    "ttl",
+    "doctoral_goal"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h16.txt",
+  "expected": {
+   "gpa": null,
+   "englishScore": "IELTS 8.0",
+   "degreeLevel": "S1",
+   "university": "Tarumaya State University",
+   "major": "English Literature",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "no_gpa_honours"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h17.docx",
+  "expected": {
+   "gpa": "3.74",
+   "englishScore": null,
+   "degreeLevel": "S2",
+   "university": "Institut Pertanian Candrakirana",
+   "major": "Agronomi",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "table",
+   "lang": "en",
+   "tags": [
+    "mixed",
+    "two_degrees",
+    "order_reversed"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h18.pdf",
+  "expected": {
+   "gpa": "3.30",
+   "englishScore": "IELTS 6.0",
+   "degreeLevel": "S1",
+   "university": "Bayu Institute of Technology",
+   "major": "Civil Engineering",
+   "citizenship": null,
+   "workYears": 5,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "reference_phone_trap",
+    "exp_years"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h19.txt",
+  "expected": {
+   "gpa": "3.45",
+   "englishScore": "IELTS 6.0",
+   "degreeLevel": "S1",
+   "university": "UNIVERSITAS NEGERI WANAGIRI",
+   "major": "ILMU KOMUNIKASI",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "id",
+    "all_caps"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h20.docx",
+  "expected": {
+   "gpa": "3.80",
+   "englishScore": "TOEFL ITP 550",
+   "degreeLevel": "S1",
+   "university": "Bayu Institute of Technology",
+   "major": "Physics",
+   "citizenship": null,
+   "workYears": null,
+   "destination": "NZ",
+   "degree": "Master",
+   "startYear": 2027,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "one_decimal_gpa",
+    "free_objective"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h21.pdf",
+  "expected": {
+   "gpa": "3.61",
+   "englishScore": "PTE Academic 65",
+   "degreeLevel": "S2",
+   "university": "Universitas Tirta Bahari",
+   "major": "Teknik Elektro",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "table",
+   "lang": "en",
+   "tags": [
+    "mixed",
+    "label_table"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h22.txt",
+  "expected": {
+   "gpa": "3.20",
+   "englishScore": "IELTS 5.5",
+   "degreeLevel": "S1",
+   "university": "Candrakirana Polytechnic University",
+   "major": "Mechatronics",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "page_noise"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h23.docx",
+  "expected": {
+   "gpa": "3.62",
+   "englishScore": null,
+   "degreeLevel": "S1",
+   "university": "Lintang Pusaka University",
+   "major": "Architecture",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "requirement_trap",
+    "gpa_scholarship_condition"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h24.pdf",
+  "expected": {
+   "gpa": "3.55",
+   "englishScore": "TOEFL iBT 90",
+   "degreeLevel": "S1",
+   "university": "Universitas Mentari Pusaka",
+   "major": "Hukum",
+   "citizenship": null,
+   "workYears": null,
+   "destination": "HU",
+   "degree": "Master",
+   "startYear": 2028,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "id",
+    "free_objective"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "h25.txt",
+  "expected": {
+   "gpa": "3.15",
+   "englishScore": null,
+   "degreeLevel": "S1",
+   "university": "Northfield Coastal University",
+   "major": "Physics",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "minimal"
+   ],
+   "requiresOcr": false
+  }
+ }
+]

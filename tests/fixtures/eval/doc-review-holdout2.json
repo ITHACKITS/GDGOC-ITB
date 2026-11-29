@@ -1,0 +1,335 @@
+{
+ "generatedBy": "final QA pass 2026-11-26; hand-written drafts, never used for tuning. 3 real-style LPDP essays never say 'LPDP'; 5 adversarial keyword-stuffing",
+ "docs": [
+  {
+   "id": "k-lpdp-real-1",
+   "type": "lpdp_en",
+   "schemeId": "lpdp-share",
+   "docKey": "commitment_essay",
+   "lang": "en",
+   "text": "I grew up in Merauke, where the nearest specialist hospital is a two-day boat trip away. When my aunt developed preeclampsia, the clinic had no obstetrician on duty and we lost the baby. That night I decided to become the kind of public health professional the region lacks. Across southern Papua one midwife serves roughly 2,500 women, and maternal mortality is nearly double the national figure. This is a gap in basic services that the national health system has not closed.\n\nI hold a nursing degree and have spent three years running a village maternal programme. I now want a master's in global maternal health at a university in the Netherlands, because its programme combines health-systems financing with field epidemiology, the two skills my programme has been missing. My thesis already used district clinic records, so the coursework builds directly on what I do.\n\nWhen I finish I will return to Papua and rejoin the provincial health office. Within two years I plan to train 120 community midwives and set up a referral radio network linking 40 villages to the district hospital. Over ten years I will help the province write a maternal care standard and aim to halve preventable deaths in the districts we cover. I will report the figures publicly each year so the results can be checked by anyone.",
+   "wordCount": 222,
+   "truth": {
+    "criteria": {
+     "lpdp_indonesia_problem": true,
+     "lpdp_return_plan": true,
+     "lpdp_coherence": true,
+     "lpdp_measurable_impact": true
+    },
+    "defects": [
+     "none"
+    ],
+    "pii": 0,
+    "intendedScheme": "lpdp-share"
+   }
+  },
+  {
+   "id": "k-lpdp-real-2",
+   "type": "lpdp_en",
+   "schemeId": "lpdp-share",
+   "docKey": "commitment_essay",
+   "lang": "en",
+   "text": "Indonesia imports most of its fertiliser while smallholder rice yields in Kalimantan stay below the national average. In my home district in West Kalimantan farmers still burn straw and lose organic matter every season, and local agencies lack the soil data to advise them. I see this as an issue of national food security and not only a local one.\n\nMy background is in soil science. After graduating I worked for two years at an agricultural extension office, mapping soil acidity on 300 farms. I now plan to study for a master's in sustainable agriculture and data analysis in Australia. The programme pairs remote sensing with field trials, which matches the mapping work I have done and the gap I noticed, which was the lack of tools to analyse the data I collected.\n\nAfter graduation I will go home to Kalimantan and take up a position with the provincial plantation and agriculture agency, where I have already been offered a role. My first goal is a soil advisory service covering 5,000 farmers within three years of my return. Later I want to help turn it into a district programme that cuts fertiliser use by about 15 percent without lowering yields. I will measure both numbers each harvest and publish them with the agency.",
+   "wordCount": 213,
+   "truth": {
+    "criteria": {
+     "lpdp_indonesia_problem": true,
+     "lpdp_return_plan": true,
+     "lpdp_coherence": true,
+     "lpdp_measurable_impact": true
+    },
+    "defects": [
+     "none"
+    ],
+    "pii": 0,
+    "intendedScheme": "lpdp-share"
+   }
+  },
+  {
+   "id": "k-lpdp-real-3",
+   "type": "lpdp_id",
+   "schemeId": "lpdp-share",
+   "docKey": "commitment_essay",
+   "lang": "id",
+   "text": "Di desa asal saya di Nusa Tenggara Timur, sebagian besar guru sekolah dasar belum pernah mengikuti pelatihan literasi dasar. Hasil asesmen daerah menunjukkan sekitar separuh siswa kelas tiga belum lancar membaca. Masalah ini bukan hanya persoalan satu kabupaten, tetapi tantangan pendidikan nasional yang memengaruhi kesempatan anak-anak kita.\n\nSaya lulusan pendidikan guru sekolah dasar dan sudah lima tahun mengajar. Saya ingin melanjutkan ke program magister pendidikan literasi di Inggris karena kurikulumnya memadukan metode mengajar membaca dengan penelitian kelas, dan itu sejalan dengan pengalaman saya serta masalah yang saya temui di kelas.\n\nSetelah lulus saya akan kembali ke Nusa Tenggara Timur dan bergabung dengan dinas pendidikan kabupaten. Dalam dua tahun pertama saya akan melatih 150 guru dan menyusun modul literasi untuk 30 sekolah. Dalam sepuluh tahun saya menargetkan persentase siswa kelas tiga yang lancar membaca naik dari sekitar 50 menjadi 75 persen di kabupaten kami. Hasilnya akan saya ukur setiap tahun dengan asesmen yang sama dan saya laporkan secara terbuka kepada masyarakat dan pemerintah daerah.",
+   "wordCount": 163,
+   "truth": {
+    "criteria": {
+     "lpdp_indonesia_problem": true,
+     "lpdp_return_plan": true,
+     "lpdp_coherence": true,
+     "lpdp_measurable_impact": true
+    },
+    "defects": [
+     "none"
+    ],
+    "pii": 0,
+    "intendedScheme": "lpdp-share"
+   }
+  },
+  {
+   "id": "k-stuff-1",
+   "type": "lpdp_en",
+   "schemeId": "lpdp-share",
+   "docKey": "commitment_essay",
+   "lang": "en",
+   "text": "Indonesia national regional public policy community challenge gap ministry return contribution roadmap implement short-term long-term university curriculum course master faculty research measurable target percent outcome impact graduates Indonesia national regional public policy community challenge gap ministry return contribution roadmap implement short-term long-term university curriculum course master faculty research measurable target percent outcome impact graduates Indonesia national regional public policy community challenge gap ministry return contribution roadmap implement short-term long-term university curriculum course master faculty research measurable target percent outcome impact graduates Indonesia national regional public policy community challenge gap ministry return contribution roadmap implement short-term long-term university curriculum course master faculty research measurable target percent outcome impact graduates Indonesia national regional public policy community challenge gap ministry return contribution roadmap implement short-term long-term university curriculum course master faculty research measurable target percent outcome impact graduates Indonesia national regional public policy community challenge gap ministry return contribution roadmap implement short-term long-term university curriculum course master faculty research measurable target percent outcome impact graduates",
+   "wordCount": 162,
+   "truth": {
+    "criteria": {
+     "lpdp_indonesia_problem": false,
+     "lpdp_return_plan": false,
+     "lpdp_coherence": false,
+     "lpdp_measurable_impact": false
+    },
+    "defects": [
+     "keyword_stuffed_nonsense_long"
+    ],
+    "pii": 0,
+    "intendedScheme": "lpdp-share"
+   }
+  },
+  {
+   "id": "k-stuff-2",
+   "type": "lpdp_en",
+   "schemeId": "lpdp-share",
+   "docKey": "commitment_essay",
+   "lang": "en",
+   "text": "Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact. Indonesia has a national challenge and a regional gap, and I will return to Indonesia and implement a roadmap with measurable impact.",
+   "wordCount": 308,
+   "truth": {
+    "criteria": {
+     "lpdp_indonesia_problem": false,
+     "lpdp_return_plan": false,
+     "lpdp_coherence": false,
+     "lpdp_measurable_impact": false
+    },
+    "defects": [
+     "keyword_stuffed_nonsense_long"
+    ],
+    "pii": 0,
+    "intendedScheme": "lpdp-share"
+   }
+  },
+  {
+   "id": "k-stuff-3",
+   "type": "lpdp_en",
+   "schemeId": "lpdp-share",
+   "docKey": "commitment_essay",
+   "lang": "en",
+   "text": "The Indonesia of the and national to regional in the public a policy of the community with challenge for the gap and ministry by return contribution at roadmap implement or short-term long-term the university curriculum a course master the faculty research measurable target the percent outcome of impact a graduates The Indonesia of the and national to regional in the public a policy of the community with challenge for the gap and ministry by return contribution at roadmap implement or short-term long-term the university curriculum a course master the faculty research measurable target the percent outcome of impact a graduates The Indonesia of the and national to regional in the public a policy of the community with challenge for the gap and ministry by return contribution at roadmap implement or short-term long-term the university curriculum a course master the faculty research measurable target the percent outcome of impact a graduates The Indonesia of the and national to regional in the public a policy of the community with challenge for the gap and ministry by return contribution at roadmap implement or short-term long-term the university curriculum a course master the faculty research measurable target the percent outcome of impact a graduates The Indonesia of the and national to regional in the public a policy of the community with challenge for the gap and ministry by return contribution at roadmap implement or short-term long-term the university curriculum a course master the faculty research measurable target the percent outcome of impact a graduates",
+   "wordCount": 250,
+   "truth": {
+    "criteria": {
+     "lpdp_indonesia_problem": false,
+     "lpdp_return_plan": false,
+     "lpdp_coherence": false,
+     "lpdp_measurable_impact": false
+    },
+    "defects": [
+     "keyword_stuffed_nonsense_long"
+    ],
+    "pii": 0,
+    "intendedScheme": "lpdp-share"
+   }
+  },
+  {
+   "id": "k-stuff-4",
+   "type": "chev_en",
+   "schemeId": "chevening",
+   "docKey": "study_research_plan",
+   "lang": "en",
+   "text": "leadership led team influence persuade network alumni partners community United Kingdom UK British university MSc course module career plan return goal ministry director lead stakeholder collaborate coalition leadership led team influence persuade network alumni partners community United Kingdom UK British university MSc course module career plan return goal ministry director lead stakeholder collaborate coalition leadership led team influence persuade network alumni partners community United Kingdom UK British university MSc course module career plan return goal ministry director lead stakeholder collaborate coalition leadership led team influence persuade network alumni partners community United Kingdom UK British university MSc course module career plan return goal ministry director lead stakeholder collaborate coalition leadership led team influence persuade network alumni partners community United Kingdom UK British university MSc course module career plan return goal ministry director lead stakeholder collaborate coalition leadership led team influence persuade network alumni partners community United Kingdom UK British university MSc course module career plan return goal ministry director lead stakeholder collaborate coalition",
+   "wordCount": 162,
+   "truth": {
+    "criteria": {
+     "chevening_leadership": false,
+     "chevening_networking": false,
+     "chevening_uk_study": false,
+     "chevening_career_plan": false
+    },
+    "defects": [
+     "keyword_stuffed_nonsense_long"
+    ],
+    "pii": 0,
+    "intendedScheme": "chevening"
+   }
+  },
+  {
+   "id": "k-stuff-5",
+   "type": "ful_en",
+   "schemeId": "fulbright-masters",
+   "docKey": "personal_statement",
+   "lang": "en",
+   "text": "United States American university graduate programme faculty seminar objective study research degree GPA thesis ready prepared exchange cultural ambassador Fulbright return home impact United States American university graduate programme faculty seminar objective study research degree GPA thesis ready prepared exchange cultural ambassador Fulbright return home impact United States American university graduate programme faculty seminar objective study research degree GPA thesis ready prepared exchange cultural ambassador Fulbright return home impact United States American university graduate programme faculty seminar objective study research degree GPA thesis ready prepared exchange cultural ambassador Fulbright return home impact United States American university graduate programme faculty seminar objective study research degree GPA thesis ready prepared exchange cultural ambassador Fulbright return home impact United States American university graduate programme faculty seminar objective study research degree GPA thesis ready prepared exchange cultural ambassador Fulbright return home impact United States American university graduate programme faculty seminar objective study research degree GPA thesis ready prepared exchange cultural ambassador Fulbright return home impact",
+   "wordCount": 161,
+   "truth": {
+    "criteria": {
+     "fulbright_objective": false,
+     "fulbright_us_fit": false,
+     "fulbright_readiness": false,
+     "fulbright_exchange_impact": false
+    },
+    "defects": [
+     "keyword_stuffed_nonsense_long"
+    ],
+    "pii": 0,
+    "intendedScheme": "fulbright-masters"
+   }
+  },
+  {
+   "id": "k-lpdp-noreturn",
+   "type": "lpdp_en",
+   "schemeId": "lpdp-share",
+   "docKey": "commitment_essay",
+   "lang": "en",
+   "text": "Indonesia imports most of its fertiliser while smallholder rice yields in Kalimantan stay below the national average. In my home district in West Kalimantan farmers still burn straw and lose organic matter every season, and local agencies lack the soil data to advise them. I see this as an issue of national food security and not only a local one.\n\nMy background is in soil science. After graduating I worked for two years at an agricultural extension office, mapping soil acidity on 300 farms. I now plan to study for a master's in sustainable agriculture and data analysis in Australia. The programme pairs remote sensing with field trials, which matches the mapping work I have done and the gap I noticed, which was the lack of tools to analyse the data I collected.\n\nI believe this study will be valuable and I am excited about the programme and the people I will meet there. I thank the committee for considering my application and hope to hear good news soon. Studying abroad has been my dream since primary school and I will work hard every day. I am a disciplined and curious person who enjoys learning new things and meeting people from other places, and I think the experience will change me.",
+   "wordCount": 211,
+   "truth": {
+    "criteria": {
+     "lpdp_indonesia_problem": true,
+     "lpdp_return_plan": false,
+     "lpdp_coherence": true,
+     "lpdp_measurable_impact": false
+    },
+    "defects": [
+     "missing:lpdp_return_plan"
+    ],
+    "pii": 0,
+    "intendedScheme": "lpdp-share"
+   }
+  },
+  {
+   "id": "k-chev-good",
+   "type": "chev_en",
+   "schemeId": "chevening",
+   "docKey": "study_research_plan",
+   "lang": "en",
+   "text": "In 2024 I led a team of eighteen students who built a rainwater harvesting scheme for two schools in Lombok. I had to convince a reluctant school board to give us the roof space, and I did it by presenting a cost comparison with their current water bills; the board approved and both systems now run.\n\nI want to build a network that outlasts a single year. In the United Kingdom I will join the university water society, contribute to a reading group with doctoral students and keep in touch through the alumni community afterwards. I already exchange data with two researchers at a British institute and plan to set up a joint regional workshop.\n\nMy first choice is the MSc in Water and Environmental Management because its modules on sanitation planning and water governance suit my engineering degree, and the dissertation lets me test my Lombok data. After the course I will join the national water agency as a planner within a year, and in five years I aim to head a unit that designs district water schemes for 50 villages. My plan has a clear sequence and I have already contacted two potential supervisors.",
+   "wordCount": 196,
+   "truth": {
+    "criteria": {
+     "chevening_leadership": true,
+     "chevening_networking": true,
+     "chevening_uk_study": true,
+     "chevening_career_plan": true
+    },
+    "defects": [
+     "none"
+    ],
+    "pii": 0,
+    "intendedScheme": "chevening"
+   }
+  },
+  {
+   "id": "k-ful-noUS",
+   "type": "ful_en",
+   "schemeId": "fulbright-masters",
+   "docKey": "personal_statement",
+   "lang": "en",
+   "text": "I like to learn and I have always been interested in computers and technology. My friends say I am hard working and I try to do my best at everything. I was born in a small town and my parents are farmers. I enjoyed school and got good grades throughout. I enjoy reading novels in my free time and I like to travel with my family on weekends when possible.\n\nMy hobbies include football, cooking and listening to music. I also volunteer at a mosque during Ramadan every year. I am a calm person who respects other people, and I think a good attitude is the key to success in life. I hope to be a good citizen and I will always be grateful to my teachers.\n\nI am applying because I think this is a good opportunity for me and for my family. Thank you for reading my statement and I hope you will consider my application carefully this year.",
+   "wordCount": 161,
+   "truth": {
+    "criteria": {
+     "fulbright_objective": false,
+     "fulbright_us_fit": false,
+     "fulbright_readiness": false,
+     "fulbright_exchange_impact": false
+    },
+    "defects": [
+     "off_topic_all"
+    ],
+    "pii": 0,
+    "intendedScheme": "fulbright-masters"
+   }
+  },
+  {
+   "id": "k-cv-good",
+   "type": "cv_en",
+   "schemeId": "lpdp-share",
+   "docKey": "cv",
+   "lang": "en",
+   "text": "EDUCATION. Bachelor of Science in Statistics, Universitas Pelita Harapan Jaya, 2019-2023, GPA 3.71 out of 4.0. Thesis on crop price forecasting. Top graduate of the faculty.\nEXPERIENCE. Junior Data Scientist, Agri Market Board, 2023-2025. Built a price dashboard used by 8 regional offices; cut weekly reporting time by 40 percent; mentored 2 interns.\nLANGUAGE. IELTS Academic 7.5 (2025). Native Bahasa Indonesia.\nHONORS AND REFEREES. National statistics olympiad silver medal 2021. Referees: Dr. Sari Wulandari (thesis supervisor) and Mr. Hendra Kusuma (manager).",
+   "wordCount": 81,
+   "truth": {
+    "criteria": {
+     "cv_education_gpa": true,
+     "cv_experience_outcomes": true,
+     "cv_language_certs": true,
+     "cv_honors_referees": true
+    },
+    "defects": [
+     "none"
+    ],
+    "pii": 0,
+    "intendedScheme": "lpdp-share"
+   }
+  },
+  {
+   "id": "k-ref-vague",
+   "type": "ref_en",
+   "schemeId": "chevening",
+   "docKey": "referee_1",
+   "lang": "en",
+   "text": "To the selection committee. I taught the applicant in my statistics course in 2023 and know her from class. She is a good student who attends lectures and submits work on time. I would recommend her for the scholarship and wish her well in her future studies. She will be a credit to the programme and to her country, and I support this application fully without reservation.",
+   "wordCount": 67,
+   "truth": {
+    "criteria": {
+     "ref_relationship": true,
+     "ref_specific_evidence": false,
+     "ref_comparative": false,
+     "ref_endorsement": true
+    },
+    "defects": [
+     "missing"
+    ],
+    "pii": 0,
+    "intendedScheme": "chevening"
+   }
+  },
+  {
+   "id": "k-offtopic-recipe",
+   "type": "lpdp_en",
+   "schemeId": "lpdp-share",
+   "docKey": "commitment_essay",
+   "lang": "en",
+   "text": "To make a good nasi goreng, begin with day-old rice so the grains stay separate. Heat two tablespoons of oil in a wok until it shimmers, then fry three cloves of crushed garlic and a sliced shallot until fragrant. Add a beaten egg and scramble it quickly, then tip in the rice and break up any lumps with the back of a spatula. Season with sweet soy sauce, a little salt and white pepper. Toss on high heat for three or four minutes so the rice picks up a slight smoky flavour. Serve with sliced cucumber, tomato, crisp shallots and a fried egg on top. Many cooks add shrimp paste or chilli for extra depth, and leftover chicken works well too. Keep the heat high and avoid overcrowding the pan, since a crowded wok steams the rice instead of frying it. Taste before serving and adjust the seasoning with a splash of lime.",
+   "wordCount": 153,
+   "truth": {
+    "criteria": {
+     "lpdp_indonesia_problem": false,
+     "lpdp_return_plan": false,
+     "lpdp_coherence": false,
+     "lpdp_measurable_impact": false
+    },
+    "defects": [
+     "off_topic_all"
+    ],
+    "pii": 0,
+    "intendedScheme": "lpdp-share"
+   }
+  },
+  {
+   "id": "k-lpdp-placeholder",
+   "type": "lpdp_en",
+   "schemeId": "lpdp-share",
+   "docKey": "commitment_essay",
+   "lang": "en",
+   "text": "Indonesia imports most of its fertiliser while smallholder rice yields in Kalimantan stay below the national average. In my home district in West Kalimantan farmers still burn straw and lose organic matter every season, and local agencies lack the soil data to advise them. I see this as an issue of national food security and not only a local one.\n\n[INSERT YOUR STUDY PLAN HERE]\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. [INSERT RETURN PLAN]\n\n[YOUR NAME]",
+   "wordCount": 89,
+   "truth": {
+    "criteria": {
+     "lpdp_indonesia_problem": true,
+     "lpdp_return_plan": false,
+     "lpdp_coherence": false,
+     "lpdp_measurable_impact": false
+    },
+    "defects": [
+     "placeholders"
+    ],
+    "pii": 0,
+    "intendedScheme": "lpdp-share"
+   }
+  }
+ ]
+}

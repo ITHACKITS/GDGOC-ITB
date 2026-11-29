@@ -1,0 +1,80 @@
+[
+ {
+  "file": "ki1.png",
+  "expected": {
+   "gpa": "3.22",
+   "englishScore": "TOEFL ITP 573",
+   "degreeLevel": "S1",
+   "university": "Universitas Sriwijaya Utama",
+   "major": "Computer Science",
+   "citizenship": null,
+   "workYears": "2",
+   "destination": "KR",
+   "degree": "Master",
+   "startYear": 2029,
+   "birthDate": "2003-06-25"
+  },
+  "meta": {
+   "format": "png",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "image"
+   ],
+   "requiresOcr": true
+  }
+ },
+ {
+  "file": "ki2.png",
+  "expected": {
+   "gpa": null,
+   "englishScore": "Duolingo 120",
+   "degreeLevel": "S1",
+   "university": "Politeknik Negeri Samudra",
+   "major": "Biotechnology",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": "1999-06-08"
+  },
+  "meta": {
+   "format": "png",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id",
+    "image"
+   ],
+   "requiresOcr": true
+  }
+ },
+ {
+  "file": "ki3.png",
+  "expected": {
+   "gpa": "3.45",
+   "englishScore": null,
+   "degreeLevel": "S3",
+   "university": "Universitas Widyatama Mandiri",
+   "major": "Public Health",
+   "citizenship": "ID",
+   "workYears": "3",
+   "destination": "HU",
+   "degree": "PhD",
+   "startYear": 2029,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "png",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id",
+    "image"
+   ],
+   "requiresOcr": true
+  }
+ }
+]

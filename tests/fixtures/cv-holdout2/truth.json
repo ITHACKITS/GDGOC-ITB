@@ -1,0 +1,638 @@
+[
+ {
+  "file": "k01.txt",
+  "expected": {
+   "gpa": "3.22",
+   "englishScore": "TOEFL ITP 573",
+   "degreeLevel": "S1",
+   "university": "Universitas Sriwijaya Utama",
+   "major": "Computer Science",
+   "citizenship": null,
+   "workYears": "2",
+   "destination": "KR",
+   "degree": "Master",
+   "startYear": 2029,
+   "birthDate": "2003-06-25"
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k02.docx",
+  "expected": {
+   "gpa": "3.46",
+   "englishScore": null,
+   "degreeLevel": "S2",
+   "university": "Kalimaya Institute of Technology",
+   "major": "Chemical Engineering",
+   "citizenship": null,
+   "workYears": "5",
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "req"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k03.pdf",
+  "expected": {
+   "gpa": null,
+   "englishScore": "Duolingo 120",
+   "degreeLevel": "S1",
+   "university": "Politeknik Negeri Samudra",
+   "major": "Biotechnology",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": "1999-06-08"
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k04.txt",
+  "expected": {
+   "gpa": "3.10",
+   "englishScore": null,
+   "degreeLevel": "S3",
+   "university": "Universitas Nusa Bahari",
+   "major": "English Literature",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": "HU",
+   "degree": "PhD",
+   "startYear": 2029,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k05.pdf",
+  "expected": {
+   "gpa": "3.50",
+   "englishScore": null,
+   "degreeLevel": "S2",
+   "university": "Arunika University",
+   "major": "Marine Science",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "prep"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k06.pdf",
+  "expected": {
+   "gpa": "3.64",
+   "englishScore": "IELTS 6.5",
+   "degreeLevel": "S1",
+   "university": "Institut Sains dan Teknologi Pelita",
+   "major": null,
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k07.txt",
+  "expected": {
+   "gpa": "3.14",
+   "englishScore": "Duolingo 120",
+   "degreeLevel": "S1",
+   "university": "University of Merapi",
+   "major": "Psychology",
+   "citizenship": null,
+   "workYears": "6",
+   "destination": "TR",
+   "degree": "Master",
+   "startYear": 2029,
+   "birthDate": "2000-06-27"
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k08.pdf",
+  "expected": {
+   "gpa": "2.86",
+   "englishScore": null,
+   "degreeLevel": "S1",
+   "university": "Tirtayasa Polytechnic",
+   "major": "Agribusiness",
+   "citizenship": "ID",
+   "workYears": "3",
+   "destination": "AU",
+   "degree": "Master",
+   "startYear": 2027,
+   "birthDate": "2003-06-27"
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "hs_avg"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k09.docx",
+  "expected": {
+   "gpa": "3.22",
+   "englishScore": "Duolingo 120",
+   "degreeLevel": "S1",
+   "university": "Universiti Teknologi Kencana",
+   "major": "English Literature",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": "NZ",
+   "degree": "PhD",
+   "startYear": 2028,
+   "birthDate": "1998-08-14"
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k10.txt",
+  "expected": {
+   "gpa": "3.45",
+   "englishScore": null,
+   "degreeLevel": "S3",
+   "university": "Universitas Widyatama Mandiri",
+   "major": "Public Health",
+   "citizenship": "ID",
+   "workYears": "3",
+   "destination": "HU",
+   "degree": "PhD",
+   "startYear": 2029,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k11.pdf",
+  "expected": {
+   "gpa": "3.34",
+   "englishScore": "TOEFL iBT 85",
+   "degreeLevel": "S3",
+   "university": "Bumi Raya State University",
+   "major": "Law",
+   "citizenship": null,
+   "workYears": null,
+   "destination": "KR",
+   "degree": "Master",
+   "startYear": 2028,
+   "birthDate": "1998-11-24"
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id",
+    "dean"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k12.pdf",
+  "expected": {
+   "gpa": "3.71",
+   "englishScore": null,
+   "degreeLevel": "S2",
+   "university": "Institut Pertanian Cendana",
+   "major": null,
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k13.txt",
+  "expected": {
+   "gpa": "3.26",
+   "englishScore": null,
+   "degreeLevel": "S2",
+   "university": "Universitas Katolik Santo Yosef",
+   "major": "Biotechnology",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": "AU",
+   "degree": "PhD",
+   "startYear": 2028,
+   "birthDate": "1998-03-13"
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k14.pdf",
+  "expected": {
+   "gpa": null,
+   "englishScore": null,
+   "degreeLevel": "S2",
+   "university": "Harapan Bangsa University",
+   "major": "Architecture",
+   "citizenship": null,
+   "workYears": null,
+   "destination": "AU",
+   "degree": "PhD",
+   "startYear": 2027,
+   "birthDate": "1996-04-17"
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id",
+    "ref"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k15.docx",
+  "expected": {
+   "gpa": "3.79",
+   "englishScore": "TOEFL ITP 513",
+   "degreeLevel": "S2",
+   "university": "Sekolah Tinggi Teknologi Mandala",
+   "major": "Law",
+   "citizenship": null,
+   "workYears": "8",
+   "destination": "TR",
+   "degree": "Master",
+   "startYear": 2029,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k16.txt",
+  "expected": {
+   "gpa": "2.95",
+   "englishScore": "IELTS 6.5",
+   "degreeLevel": "S1",
+   "university": "Universitas Islam Nusantara Raya",
+   "major": "Law",
+   "citizenship": "ID",
+   "workYears": "7",
+   "destination": "HU",
+   "degree": "PhD",
+   "startYear": 2029,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k17.pdf",
+  "expected": {
+   "gpa": "2.88",
+   "englishScore": null,
+   "degreeLevel": "S2",
+   "university": "Mahakarya University of Science",
+   "major": "English Literature",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": "NL",
+   "degree": "PhD",
+   "startYear": 2028,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "req",
+    "dean"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k18.docx",
+  "expected": {
+   "gpa": null,
+   "englishScore": "PTE Academic 72",
+   "degreeLevel": "S1",
+   "university": "Politeknik Elektronika Prima",
+   "major": "Biotechnology",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k19.txt",
+  "expected": {
+   "gpa": "3.04",
+   "englishScore": null,
+   "degreeLevel": "S2",
+   "university": "Universitas Gunung Agung",
+   "major": "Law",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": "2003-12-02"
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k20.pdf",
+  "expected": {
+   "gpa": "3.10",
+   "englishScore": null,
+   "degreeLevel": "S2",
+   "university": "Lintang Pusat Institute of Technology",
+   "major": "Chemical Engineering",
+   "citizenship": null,
+   "workYears": null,
+   "destination": "NZ",
+   "degree": "PhD",
+   "startYear": 2029,
+   "birthDate": "2000-11-25"
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "prep",
+    "ref"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k21.docx",
+  "expected": {
+   "gpa": null,
+   "englishScore": "PTE Academic 66",
+   "degreeLevel": "S2",
+   "university": "Universitas Brawijaya Timur",
+   "major": "Psychology",
+   "citizenship": "ID",
+   "workYears": null,
+   "destination": "GB",
+   "degree": "Master",
+   "startYear": 2028,
+   "birthDate": "2003-06-06"
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k22.txt",
+  "expected": {
+   "gpa": "3.86",
+   "englishScore": null,
+   "degreeLevel": "S1",
+   "university": "Cakrawala Open University",
+   "major": "Agribusiness",
+   "citizenship": "ID",
+   "workYears": "6",
+   "destination": "US",
+   "degree": "PhD",
+   "startYear": 2028,
+   "birthDate": "2000-03-03"
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "id",
+   "tags": [
+    "id"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k23.pdf",
+  "expected": {
+   "gpa": "3.02",
+   "englishScore": "TOEFL iBT 92",
+   "degreeLevel": "S2",
+   "university": "Institut Seni Nirwana",
+   "major": "Marine Science",
+   "citizenship": "ID",
+   "workYears": "9",
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "pdf",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en",
+    "hs_avg",
+    "req"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k24.docx",
+  "expected": {
+   "gpa": "3.96",
+   "englishScore": "TOEFL iBT 100",
+   "degreeLevel": "S1",
+   "university": "Universitas Hang Lekir",
+   "major": "Public Health",
+   "citizenship": null,
+   "workYears": null,
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": null
+  },
+  "meta": {
+   "format": "docx",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en"
+   ],
+   "requiresOcr": false
+  }
+ },
+ {
+  "file": "k25.txt",
+  "expected": {
+   "gpa": null,
+   "englishScore": "PTE Academic 72",
+   "degreeLevel": "S3",
+   "university": "Trisula State University",
+   "major": "English Literature",
+   "citizenship": "ID",
+   "workYears": "6",
+   "destination": null,
+   "degree": null,
+   "startYear": null,
+   "birthDate": "1993-02-17"
+  },
+  "meta": {
+   "format": "txt",
+   "layout": "single",
+   "lang": "en",
+   "tags": [
+    "en"
+   ],
+   "requiresOcr": false
+  }
+ }
+]

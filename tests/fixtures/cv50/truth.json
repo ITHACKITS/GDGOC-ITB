@@ -1,0 +1,1997 @@
+[
+  {
+    "file": "cv01.pdf",
+    "expected": {
+      "gpa": "3.56",
+      "englishScore": "TOEFL iBT 105",
+      "degreeLevel": "S2",
+      "university": "Politeknik Teknologi Arunika",
+      "major": "Statistika",
+      "citizenship": "ID",
+      "workYears": 1,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": "1999-11-21"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "single",
+      "lang": "id",
+      "tags": [
+        "two_gpa",
+        "no_objective"
+      ],
+      "gpaAcceptable": [
+        "3.37",
+        "3.56"
+      ],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Institut Teknologi Kencana Raya",
+        "Politeknik Teknologi Arunika"
+      ],
+      "majorAcceptable": [
+        "Statistika",
+        "Statistika"
+      ]
+    }
+  },
+  {
+    "file": "cv02.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": null,
+      "degreeLevel": "S1",
+      "university": "Universitas Garuda Sakti",
+      "major": "Accounting",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "single",
+      "lang": "mixed",
+      "tags": [
+        "missing_gpa",
+        "no_english_score",
+        "no_objective",
+        "no_dob"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 0,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "missing",
+      "universityAcceptable": [
+        "Universitas Garuda Sakti"
+      ],
+      "majorAcceptable": [
+        "Accounting"
+      ]
+    }
+  },
+  {
+    "file": "cv03.docx",
+    "expected": {
+      "gpa": null,
+      "englishScore": "Duolingo 130",
+      "degreeLevel": "S1",
+      "university": "Universitas Samudra Biru",
+      "major": "Electrical Engineering",
+      "citizenship": "OTHER",
+      "workYears": null,
+      "destination": "TR",
+      "degree": "Master",
+      "startYear": 2027,
+      "birthDate": "1996-06-18"
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "single",
+      "lang": "en",
+      "tags": [
+        "non4_gpa_scale",
+        "non_indonesian"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 0,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "pct",
+      "universityAcceptable": [
+        "Universitas Samudra Biru"
+      ],
+      "majorAcceptable": [
+        "Electrical Engineering"
+      ]
+    }
+  },
+  {
+    "file": "cv04.pdf",
+    "expected": {
+      "gpa": "3.63",
+      "englishScore": "Duolingo 105",
+      "degreeLevel": "S1",
+      "university": "Universiti Teknologi Seri Mutiara",
+      "major": "Management",
+      "citizenship": "OTHER",
+      "workYears": null,
+      "destination": "KR",
+      "degree": "Master",
+      "startYear": 2027,
+      "birthDate": "1997-12-25"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "table",
+      "lang": "en",
+      "tags": [
+        "highschool_gpa_distractor",
+        "objective_freeform",
+        "non_indonesian"
+      ],
+      "gpaAcceptable": [
+        "3.63"
+      ],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universiti Teknologi Seri Mutiara"
+      ],
+      "majorAcceptable": [
+        "Management"
+      ]
+    }
+  },
+  {
+    "file": "cv05.pdf",
+    "expected": {
+      "gpa": "3.87",
+      "englishScore": null,
+      "degreeLevel": "S1",
+      "university": "Institut Sains Lintang Pusaka",
+      "major": "Management",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "JP",
+      "degree": "Master",
+      "startYear": 2027,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "table",
+      "lang": "en",
+      "tags": [
+        "highschool_gpa_distractor",
+        "no_english_score",
+        "objective_freeform",
+        "no_dob"
+      ],
+      "gpaAcceptable": [
+        "3.87"
+      ],
+      "workYearsFromDates": 5,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Institut Sains Lintang Pusaka"
+      ],
+      "majorAcceptable": [
+        "Management"
+      ]
+    }
+  },
+  {
+    "file": "cv06.pdf",
+    "expected": {
+      "gpa": "3.86",
+      "englishScore": null,
+      "degreeLevel": "S1",
+      "university": "Institut Teknologi Kencana Raya",
+      "major": "Farmasi",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "KR",
+      "degree": "PhD",
+      "startYear": 2028,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "single",
+      "lang": "id",
+      "tags": [
+        "no_english_score",
+        "objective_freeform",
+        "no_dob",
+        "gpa_distractor_summary"
+      ],
+      "gpaAcceptable": [
+        "3.86"
+      ],
+      "workYearsFromDates": 0,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "cgpa",
+      "universityAcceptable": [
+        "Institut Teknologi Kencana Raya"
+      ],
+      "majorAcceptable": [
+        "Farmasi"
+      ]
+    }
+  },
+  {
+    "file": "cv07.png",
+    "expected": {
+      "gpa": "3.86",
+      "englishScore": "IELTS 8.0",
+      "degreeLevel": "S1",
+      "university": "Institut Teknologi Kencana Raya",
+      "major": "Teknik Kimia",
+      "citizenship": null,
+      "workYears": null,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": "2002-10-11"
+    },
+    "meta": {
+      "format": "png",
+      "layout": "single",
+      "lang": "mixed",
+      "tags": [
+        "no_objective"
+      ],
+      "gpaAcceptable": [
+        "3.86"
+      ],
+      "workYearsFromDates": 0,
+      "requiresOcr": true,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Institut Teknologi Kencana Raya"
+      ],
+      "majorAcceptable": [
+        "Teknik Kimia"
+      ]
+    }
+  },
+  {
+    "file": "cv08.pdf",
+    "expected": {
+      "gpa": "3.15",
+      "englishScore": "TOEFL ITP 531",
+      "degreeLevel": "S1",
+      "university": "Institut Sains Lintang Pusaka",
+      "major": "Civil Engineering",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "DE",
+      "degree": "PhD",
+      "startYear": 2028,
+      "birthDate": "2005-12-27"
+    },
+    "meta": {
+      "format": "imgpdf",
+      "layout": "table",
+      "lang": "mixed",
+      "tags": [
+        "highschool_gpa_distractor",
+        "gpa_distractor_summary",
+        "ongoing_degree"
+      ],
+      "gpaAcceptable": [
+        "3.15"
+      ],
+      "workYearsFromDates": 1,
+      "requiresOcr": true,
+      "ongoingDegree": true,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Institut Sains Lintang Pusaka"
+      ],
+      "majorAcceptable": [
+        "Civil Engineering"
+      ]
+    }
+  },
+  {
+    "file": "cv09.docx",
+    "expected": {
+      "gpa": "3.49",
+      "englishScore": "TOEFL ITP 543",
+      "degreeLevel": "S2",
+      "university": "Universitas Garuda Sakti",
+      "major": "Physics",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "US",
+      "degree": "Master",
+      "startYear": 2029,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "twocol",
+      "lang": "mixed",
+      "tags": [
+        "two_gpa",
+        "no_dob",
+        "gpa_distractor_summary"
+      ],
+      "gpaAcceptable": [
+        "3.37",
+        "3.49"
+      ],
+      "workYearsFromDates": 4,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "cgpa",
+      "universityAcceptable": [
+        "Institut Teknologi Wanua",
+        "Universitas Garuda Sakti"
+      ],
+      "majorAcceptable": [
+        "Fisika",
+        "Physics"
+      ]
+    }
+  },
+  {
+    "file": "cv10.docx",
+    "expected": {
+      "gpa": "3.76",
+      "englishScore": "IELTS 6.5",
+      "degreeLevel": "S1",
+      "university": "Universitas Garuda Sakti",
+      "major": "Architecture",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "twocol",
+      "lang": "en",
+      "tags": [
+        "highschool_gpa_distractor",
+        "no_objective",
+        "no_dob",
+        "gpa_distractor_summary"
+      ],
+      "gpaAcceptable": [
+        "3.76"
+      ],
+      "workYearsFromDates": 3,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Garuda Sakti"
+      ],
+      "majorAcceptable": [
+        "Architecture"
+      ]
+    }
+  },
+  {
+    "file": "cv11.docx",
+    "expected": {
+      "gpa": "3.45",
+      "englishScore": "TOEFL iBT 97",
+      "degreeLevel": "S1",
+      "university": "Universitas Lembayung Timur",
+      "major": "Civil Engineering",
+      "citizenship": null,
+      "workYears": null,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "table",
+      "lang": "en",
+      "tags": [
+        "no_objective",
+        "no_dob"
+      ],
+      "gpaAcceptable": [
+        "3.45"
+      ],
+      "workYearsFromDates": 5,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Lembayung Timur"
+      ],
+      "majorAcceptable": [
+        "Civil Engineering"
+      ]
+    }
+  },
+  {
+    "file": "cv12.md",
+    "expected": {
+      "gpa": null,
+      "englishScore": null,
+      "degreeLevel": "S2",
+      "university": "Universitas Nusantara Bahari",
+      "major": "Biologi",
+      "citizenship": null,
+      "workYears": 7,
+      "destination": "TR",
+      "degree": "Master",
+      "startYear": 2029,
+      "birthDate": "1999-05-25"
+    },
+    "meta": {
+      "format": "md",
+      "layout": "single",
+      "lang": "id",
+      "tags": [
+        "missing_gpa",
+        "no_english_score"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 7,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "missing",
+      "universityAcceptable": [
+        "Universitas Mentari Nusa",
+        "Universitas Nusantara Bahari"
+      ],
+      "majorAcceptable": [
+        "Biologi",
+        "Biologi"
+      ]
+    }
+  },
+  {
+    "file": "cv13.md",
+    "expected": {
+      "gpa": "3.32",
+      "englishScore": "TOEFL ITP 639",
+      "degreeLevel": "S2",
+      "university": "Institut Teknologi Kencana Raya",
+      "major": "Agribisnis",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "JP",
+      "degree": "Master",
+      "startYear": 2029,
+      "birthDate": "2001-03-10"
+    },
+    "meta": {
+      "format": "md",
+      "layout": "single",
+      "lang": "id",
+      "tags": [
+        "two_gpa",
+        "highschool_gpa_distractor",
+        "gpa_distractor_summary"
+      ],
+      "gpaAcceptable": [
+        "3.85",
+        "3.32"
+      ],
+      "workYearsFromDates": 5,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Universitas Garuda Sakti",
+        "Institut Teknologi Kencana Raya"
+      ],
+      "majorAcceptable": [
+        "Agribisnis",
+        "Agribisnis"
+      ]
+    }
+  },
+  {
+    "file": "cv14.pdf",
+    "expected": {
+      "gpa": "3.60",
+      "englishScore": null,
+      "degreeLevel": "S2",
+      "university": "Institut Teknologi Wanua",
+      "major": "Pharmacy",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "twocol",
+      "lang": "en",
+      "tags": [
+        "two_gpa",
+        "highschool_gpa_distractor",
+        "no_english_score",
+        "no_objective",
+        "no_dob"
+      ],
+      "gpaAcceptable": [
+        "3.52",
+        "3.60"
+      ],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Universitas Samudra Biru",
+        "Institut Teknologi Wanua"
+      ],
+      "majorAcceptable": [
+        "Pharmacy",
+        "Pharmacy"
+      ]
+    }
+  },
+  {
+    "file": "cv15.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": "TOEFL ITP 582",
+      "degreeLevel": "S2",
+      "university": "Institut Sains Lintang Pusaka",
+      "major": "Architecture",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "NZ",
+      "degree": "PhD",
+      "startYear": 2027,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "single",
+      "lang": "en",
+      "tags": [
+        "missing_gpa",
+        "objective_freeform",
+        "no_dob"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 7,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "missing",
+      "universityAcceptable": [
+        "Universitas Nusantara Bahari",
+        "Institut Sains Lintang Pusaka"
+      ],
+      "majorAcceptable": [
+        "Architecture",
+        "Architecture"
+      ]
+    }
+  },
+  {
+    "file": "cv16.pdf",
+    "expected": {
+      "gpa": "3.40",
+      "englishScore": "IELTS 7.0",
+      "degreeLevel": "S2",
+      "university": "Institut Sains Lintang Pusaka",
+      "major": "Communication Studies",
+      "citizenship": "ID",
+      "workYears": 2,
+      "destination": "DE",
+      "degree": "PhD",
+      "startYear": 2029,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "single",
+      "lang": "mixed",
+      "tags": [
+        "two_gpa",
+        "no_dob"
+      ],
+      "gpaAcceptable": [
+        "3.57",
+        "3.40"
+      ],
+      "workYearsFromDates": 2,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Nusantara Bahari",
+        "Institut Sains Lintang Pusaka"
+      ],
+      "majorAcceptable": [
+        "Ilmu Komunikasi",
+        "Communication Studies"
+      ]
+    }
+  },
+  {
+    "file": "cv17.txt",
+    "expected": {
+      "gpa": "3.31",
+      "englishScore": null,
+      "degreeLevel": "S1",
+      "university": "Universitas Sri Rajasa Utama",
+      "major": "Farmasi",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "KR",
+      "degree": "PhD",
+      "startYear": 2028,
+      "birthDate": "2005-02-04"
+    },
+    "meta": {
+      "format": "txt",
+      "layout": "single",
+      "lang": "id",
+      "tags": [
+        "no_english_score",
+        "ongoing_degree"
+      ],
+      "gpaAcceptable": [
+        "3.31"
+      ],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": true,
+      "gpaStyle": "cgpa",
+      "universityAcceptable": [
+        "Universitas Sri Rajasa Utama"
+      ],
+      "majorAcceptable": [
+        "Farmasi"
+      ]
+    }
+  },
+  {
+    "file": "cv18.png",
+    "expected": {
+      "gpa": null,
+      "englishScore": "IELTS 6.5",
+      "degreeLevel": "S1",
+      "university": "Institut Teknologi Wanua",
+      "major": "Teknik Elektro",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "HU",
+      "degree": "Master",
+      "startYear": 2028,
+      "birthDate": "2002-08-28"
+    },
+    "meta": {
+      "format": "png",
+      "layout": "twocol",
+      "lang": "id",
+      "tags": [
+        "non4_gpa_scale",
+        "gpa_distractor_summary"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 2,
+      "requiresOcr": true,
+      "ongoingDegree": false,
+      "gpaStyle": "pct",
+      "universityAcceptable": [
+        "Institut Teknologi Wanua"
+      ],
+      "majorAcceptable": [
+        "Teknik Elektro"
+      ]
+    }
+  },
+  {
+    "file": "cv19.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": "IELTS 6.5",
+      "degreeLevel": "S1",
+      "university": "Universitas Mentari Nusa",
+      "major": "Statistika",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "DE",
+      "degree": "PhD",
+      "startYear": 2029,
+      "birthDate": "2004-02-05"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "table",
+      "lang": "mixed",
+      "tags": [
+        "highschool_gpa_distractor",
+        "missing_gpa",
+        "ongoing_degree"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 0,
+      "requiresOcr": false,
+      "ongoingDegree": true,
+      "gpaStyle": "missing",
+      "universityAcceptable": [
+        "Universitas Mentari Nusa"
+      ],
+      "majorAcceptable": [
+        "Statistika"
+      ]
+    }
+  },
+  {
+    "file": "cv20.docx",
+    "expected": {
+      "gpa": null,
+      "englishScore": "TOEFL ITP 525",
+      "degreeLevel": "S1",
+      "university": "Universitas Cendana Mahardika",
+      "major": "Teknik Kimia",
+      "citizenship": null,
+      "workYears": null,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": "2004-09-05"
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "single",
+      "lang": "mixed",
+      "tags": [
+        "missing_gpa",
+        "no_objective",
+        "ongoing_degree"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": true,
+      "gpaStyle": "missing",
+      "universityAcceptable": [
+        "Universitas Cendana Mahardika"
+      ],
+      "majorAcceptable": [
+        "Teknik Kimia"
+      ]
+    }
+  },
+  {
+    "file": "cv21.docx",
+    "expected": {
+      "gpa": "3.35",
+      "englishScore": null,
+      "degreeLevel": "S3",
+      "university": "Universitas Mentari Nusa",
+      "major": "Farmasi",
+      "citizenship": "ID",
+      "workYears": 3,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": "1997-02-27"
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "table",
+      "lang": "id",
+      "tags": [
+        "two_gpa",
+        "no_english_score",
+        "no_objective"
+      ],
+      "gpaAcceptable": [
+        "3.43",
+        "3.35"
+      ],
+      "workYearsFromDates": 3,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Universitas Lembayung Timur",
+        "Universitas Lembayung Timur",
+        "Universitas Mentari Nusa"
+      ],
+      "majorAcceptable": [
+        "Farmasi",
+        "Farmasi",
+        "Farmasi"
+      ]
+    }
+  },
+  {
+    "file": "cv22.pdf",
+    "expected": {
+      "gpa": "3.87",
+      "englishScore": "PTE Academic 56",
+      "degreeLevel": "S1",
+      "university": "Universitas Sri Rajasa Utama",
+      "major": "Pharmacy",
+      "citizenship": "ID",
+      "workYears": 4,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": "2000-01-16"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "twocol",
+      "lang": "en",
+      "tags": [
+        "no_objective"
+      ],
+      "gpaAcceptable": [
+        "3.87"
+      ],
+      "workYearsFromDates": 4,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Sri Rajasa Utama"
+      ],
+      "majorAcceptable": [
+        "Pharmacy"
+      ]
+    }
+  },
+  {
+    "file": "cv23.docx",
+    "expected": {
+      "gpa": "3.24",
+      "englishScore": "IELTS 5.5",
+      "degreeLevel": "S3",
+      "university": "Institut Sains Lintang Pusaka",
+      "major": "Electrical Engineering",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "AU",
+      "degree": "PhD",
+      "startYear": 2028,
+      "birthDate": "1998-04-04"
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "twocol",
+      "lang": "mixed",
+      "tags": [
+        "two_gpa",
+        "gpa_distractor_summary"
+      ],
+      "gpaAcceptable": [
+        "3.72",
+        "3.24"
+      ],
+      "workYearsFromDates": 4,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Mentari Nusa",
+        "Universitas Nusantara Bahari",
+        "Institut Sains Lintang Pusaka"
+      ],
+      "majorAcceptable": [
+        "Teknik Elektro",
+        "Teknik Elektro",
+        "Electrical Engineering"
+      ]
+    }
+  },
+  {
+    "file": "cv24.txt",
+    "expected": {
+      "gpa": "3.44",
+      "englishScore": "PTE Academic 58",
+      "degreeLevel": "S2",
+      "university": "Institut Teknologi Kencana Raya",
+      "major": "Management",
+      "citizenship": null,
+      "workYears": null,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": "2000-02-20"
+    },
+    "meta": {
+      "format": "txt",
+      "layout": "table",
+      "lang": "mixed",
+      "tags": [
+        "two_gpa",
+        "no_objective"
+      ],
+      "gpaAcceptable": [
+        "3.06",
+        "3.44"
+      ],
+      "workYearsFromDates": 5,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Institut Sains Lintang Pusaka",
+        "Institut Teknologi Kencana Raya"
+      ],
+      "majorAcceptable": [
+        "Management",
+        "Management"
+      ]
+    }
+  },
+  {
+    "file": "cv25.pdf",
+    "expected": {
+      "gpa": "3.56",
+      "englishScore": null,
+      "degreeLevel": "S2",
+      "university": "Institut Sains Lintang Pusaka",
+      "major": "Agribusiness",
+      "citizenship": null,
+      "workYears": 2,
+      "destination": "US",
+      "degree": "Master",
+      "startYear": 2028,
+      "birthDate": "2001-02-06"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "twocol",
+      "lang": "en",
+      "tags": [
+        "two_gpa",
+        "highschool_gpa_distractor",
+        "no_english_score"
+      ],
+      "gpaAcceptable": [
+        "3.58",
+        "3.56"
+      ],
+      "workYearsFromDates": 2,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Samudra Biru",
+        "Institut Sains Lintang Pusaka"
+      ],
+      "majorAcceptable": [
+        "Agribusiness",
+        "Agribusiness"
+      ]
+    }
+  },
+  {
+    "file": "cv26.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": null,
+      "degreeLevel": "S3",
+      "university": "Universitas Mentari Nusa",
+      "major": "Management",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "US",
+      "degree": "PhD",
+      "startYear": 2027,
+      "birthDate": "1996-11-28"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "single",
+      "lang": "en",
+      "tags": [
+        "highschool_gpa_distractor",
+        "missing_gpa",
+        "no_english_score"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 3,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "missing",
+      "universityAcceptable": [
+        "Universitas Samudra Biru",
+        "Institut Teknologi Kencana Raya",
+        "Universitas Mentari Nusa"
+      ],
+      "majorAcceptable": [
+        "Management",
+        "Management",
+        "Management"
+      ]
+    }
+  },
+  {
+    "file": "cv27.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": null,
+      "degreeLevel": "S2",
+      "university": "Universitas Mentari Nusa",
+      "major": "Teknik Informatika",
+      "citizenship": null,
+      "workYears": 8,
+      "destination": "TR",
+      "degree": "PhD",
+      "startYear": 2029,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "twocol",
+      "lang": "id",
+      "tags": [
+        "missing_gpa",
+        "english_trap",
+        "no_english_score",
+        "no_dob"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 8,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "missing",
+      "universityAcceptable": [
+        "Politeknik Teknologi Arunika",
+        "Universitas Mentari Nusa"
+      ],
+      "majorAcceptable": [
+        "Teknik Informatika",
+        "Teknik Informatika"
+      ]
+    }
+  },
+  {
+    "file": "cv28.pdf",
+    "expected": {
+      "gpa": "3.27",
+      "englishScore": "IELTS 6.0",
+      "degreeLevel": "S2",
+      "university": "Institut Teknologi Kencana Raya",
+      "major": "Biology",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "KR",
+      "degree": "Master",
+      "startYear": 2028,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "table",
+      "lang": "en",
+      "tags": [
+        "two_gpa",
+        "highschool_gpa_distractor",
+        "no_dob"
+      ],
+      "gpaAcceptable": [
+        "3.49",
+        "3.27"
+      ],
+      "workYearsFromDates": 4,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Institut Sains Lintang Pusaka",
+        "Institut Teknologi Kencana Raya"
+      ],
+      "majorAcceptable": [
+        "Biology",
+        "Biology"
+      ]
+    }
+  },
+  {
+    "file": "cv29.txt",
+    "expected": {
+      "gpa": "3.22",
+      "englishScore": "IELTS 6.0",
+      "degreeLevel": "S2",
+      "university": "Politeknik Teknologi Arunika",
+      "major": "Electrical Engineering",
+      "citizenship": null,
+      "workYears": 2,
+      "destination": "US",
+      "degree": "PhD",
+      "startYear": 2029,
+      "birthDate": "1997-11-08"
+    },
+    "meta": {
+      "format": "txt",
+      "layout": "table",
+      "lang": "en",
+      "tags": [
+        "two_gpa",
+        "objective_freeform"
+      ],
+      "gpaAcceptable": [
+        "3.68",
+        "3.22"
+      ],
+      "workYearsFromDates": 2,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Cendana Mahardika",
+        "Politeknik Teknologi Arunika"
+      ],
+      "majorAcceptable": [
+        "Electrical Engineering",
+        "Electrical Engineering"
+      ]
+    }
+  },
+  {
+    "file": "cv30.docx",
+    "expected": {
+      "gpa": "3.84",
+      "englishScore": "TOEFL ITP 636",
+      "degreeLevel": "S3",
+      "university": "Institut Teknologi Kencana Raya",
+      "major": "Industrial Engineering",
+      "citizenship": null,
+      "workYears": 1,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "twocol",
+      "lang": "en",
+      "tags": [
+        "two_gpa",
+        "no_objective",
+        "no_dob",
+        "gpa_distractor_summary"
+      ],
+      "gpaAcceptable": [
+        "3.14",
+        "3.84"
+      ],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Universitas Cendana Mahardika",
+        "Institut Teknologi Wanua",
+        "Institut Teknologi Kencana Raya"
+      ],
+      "majorAcceptable": [
+        "Industrial Engineering",
+        "Industrial Engineering",
+        "Industrial Engineering"
+      ]
+    }
+  },
+  {
+    "file": "cv31.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": "TOEFL iBT 88",
+      "degreeLevel": "S1",
+      "university": "Universitas Nusantara Bahari",
+      "major": "Chemical Engineering",
+      "citizenship": "OTHER",
+      "workYears": 1,
+      "destination": "US",
+      "degree": "Master",
+      "startYear": 2028,
+      "birthDate": "2004-05-21"
+    },
+    "meta": {
+      "format": "imgpdf",
+      "layout": "single",
+      "lang": "en",
+      "tags": [
+        "highschool_gpa_distractor",
+        "missing_gpa",
+        "non_indonesian",
+        "ongoing_degree"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 1,
+      "requiresOcr": true,
+      "ongoingDegree": true,
+      "gpaStyle": "missing",
+      "universityAcceptable": [
+        "Universitas Nusantara Bahari"
+      ],
+      "majorAcceptable": [
+        "Chemical Engineering"
+      ]
+    }
+  },
+  {
+    "file": "cv32.txt",
+    "expected": {
+      "gpa": "3.88",
+      "englishScore": "TOEFL iBT 111",
+      "degreeLevel": "S2",
+      "university": "Universitas Nusantara Bahari",
+      "major": "Agribisnis",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "GB",
+      "degree": "Master",
+      "startYear": 2027,
+      "birthDate": "1996-10-19"
+    },
+    "meta": {
+      "format": "txt",
+      "layout": "twocol",
+      "lang": "id",
+      "tags": [
+        "two_gpa"
+      ],
+      "gpaAcceptable": [
+        "3.80",
+        "3.88"
+      ],
+      "workYearsFromDates": 4,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "comma",
+      "universityAcceptable": [
+        "Universitas Samudra Biru",
+        "Universitas Nusantara Bahari"
+      ],
+      "majorAcceptable": [
+        "Agribisnis",
+        "Agribisnis"
+      ]
+    }
+  },
+  {
+    "file": "cv33.pdf",
+    "expected": {
+      "gpa": "3.65",
+      "englishScore": "IELTS 7.0",
+      "degreeLevel": "S2",
+      "university": "Institut Sains Lintang Pusaka",
+      "major": "Physics",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "DE",
+      "degree": "Master",
+      "startYear": 2029,
+      "birthDate": "2002-06-19"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "twocol",
+      "lang": "en",
+      "tags": [
+        "two_gpa",
+        "highschool_gpa_distractor",
+        "objective_freeform"
+      ],
+      "gpaAcceptable": [
+        "3.96",
+        "3.65"
+      ],
+      "workYearsFromDates": 4,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Universitas Tirta Kencana",
+        "Institut Sains Lintang Pusaka"
+      ],
+      "majorAcceptable": [
+        "Physics",
+        "Physics"
+      ]
+    }
+  },
+  {
+    "file": "cv34.pdf",
+    "expected": {
+      "gpa": "3.64",
+      "englishScore": null,
+      "degreeLevel": "S3",
+      "university": "Institut Teknologi Wanua",
+      "major": "Agribusiness",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "HU",
+      "degree": "PhD",
+      "startYear": 2027,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "single",
+      "lang": "en",
+      "tags": [
+        "two_gpa",
+        "no_english_score",
+        "no_dob",
+        "gpa_distractor_summary"
+      ],
+      "gpaAcceptable": [
+        "3.49",
+        "3.64"
+      ],
+      "workYearsFromDates": 4,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Mentari Nusa",
+        "Universitas Tirta Kencana",
+        "Institut Teknologi Wanua"
+      ],
+      "majorAcceptable": [
+        "Agribusiness",
+        "Agribusiness",
+        "Agribusiness"
+      ]
+    }
+  },
+  {
+    "file": "cv35.md",
+    "expected": {
+      "gpa": "3.14",
+      "englishScore": "IELTS 7.0",
+      "degreeLevel": "S1",
+      "university": "Universitas Mentari Nusa",
+      "major": "Agribisnis",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "KR",
+      "degree": "Master",
+      "startYear": 2028,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "md",
+      "layout": "single",
+      "lang": "id",
+      "tags": [
+        "no_dob"
+      ],
+      "gpaAcceptable": [
+        "3.14"
+      ],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Universitas Mentari Nusa"
+      ],
+      "majorAcceptable": [
+        "Agribisnis"
+      ]
+    }
+  },
+  {
+    "file": "cv36.txt",
+    "expected": {
+      "gpa": "3.37",
+      "englishScore": "Duolingo 145",
+      "degreeLevel": "S1",
+      "university": "Universitas Cendana Mahardika",
+      "major": "Biology",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "GB",
+      "degree": "Master",
+      "startYear": 2029,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "txt",
+      "layout": "single",
+      "lang": "en",
+      "tags": [
+        "highschool_gpa_distractor",
+        "no_dob",
+        "gpa_distractor_summary",
+        "ongoing_degree"
+      ],
+      "gpaAcceptable": [
+        "3.37"
+      ],
+      "workYearsFromDates": 0,
+      "requiresOcr": false,
+      "ongoingDegree": true,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Cendana Mahardika"
+      ],
+      "majorAcceptable": [
+        "Biology"
+      ]
+    }
+  },
+  {
+    "file": "cv37.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": "TOEFL ITP 483",
+      "degreeLevel": "S2",
+      "university": "Universitas Garuda Sakti",
+      "major": "Teknik Kimia",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "US",
+      "degree": "PhD",
+      "startYear": 2029,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "table",
+      "lang": "id",
+      "tags": [
+        "highschool_gpa_distractor",
+        "non4_gpa_scale",
+        "objective_freeform",
+        "no_dob"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 6,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ten",
+      "universityAcceptable": [
+        "Institut Teknologi Kencana Raya",
+        "Universitas Garuda Sakti"
+      ],
+      "majorAcceptable": [
+        "Teknik Kimia",
+        "Teknik Kimia"
+      ]
+    }
+  },
+  {
+    "file": "cv38.pdf",
+    "expected": {
+      "gpa": "3.96",
+      "englishScore": "IELTS 8.0",
+      "degreeLevel": "S2",
+      "university": "Universitas Sri Rajasa Utama",
+      "major": "Teknik Informatika",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "US",
+      "degree": "Master",
+      "startYear": 2027,
+      "birthDate": "2001-04-27"
+    },
+    "meta": {
+      "format": "imgpdf",
+      "layout": "single",
+      "lang": "id",
+      "tags": [
+        "two_gpa"
+      ],
+      "gpaAcceptable": [
+        "3.93",
+        "3.96"
+      ],
+      "workYearsFromDates": 7,
+      "requiresOcr": true,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Universitas Lembayung Timur",
+        "Universitas Sri Rajasa Utama"
+      ],
+      "majorAcceptable": [
+        "Teknik Informatika",
+        "Teknik Informatika"
+      ]
+    }
+  },
+  {
+    "file": "cv39.pdf",
+    "expected": {
+      "gpa": "3.93",
+      "englishScore": "TOEFL iBT 94",
+      "degreeLevel": "S3",
+      "university": "Universitas Mentari Nusa",
+      "major": "Teknik Sipil",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "TR",
+      "degree": "PhD",
+      "startYear": 2027,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "table",
+      "lang": "id",
+      "tags": [
+        "two_gpa",
+        "highschool_gpa_distractor",
+        "objective_freeform",
+        "no_dob"
+      ],
+      "gpaAcceptable": [
+        "3.34",
+        "3.93"
+      ],
+      "workYearsFromDates": 5,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Tirta Kencana",
+        "Politeknik Teknologi Arunika",
+        "Universitas Mentari Nusa"
+      ],
+      "majorAcceptable": [
+        "Teknik Sipil",
+        "Teknik Sipil",
+        "Teknik Sipil"
+      ]
+    }
+  },
+  {
+    "file": "cv40.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": "PTE Academic 53",
+      "degreeLevel": "S1",
+      "university": "Universitas Mentari Nusa",
+      "major": "Teknik Informatika",
+      "citizenship": "OTHER",
+      "workYears": null,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": "2005-12-21"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "twocol",
+      "lang": "id",
+      "tags": [
+        "highschool_gpa_distractor",
+        "non4_gpa_scale",
+        "no_objective",
+        "non_indonesian",
+        "ongoing_degree"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": true,
+      "gpaStyle": "pct",
+      "universityAcceptable": [
+        "Universitas Mentari Nusa"
+      ],
+      "majorAcceptable": [
+        "Teknik Informatika"
+      ]
+    }
+  },
+  {
+    "file": "cv41.docx",
+    "expected": {
+      "gpa": "3.95",
+      "englishScore": "TOEFL iBT 89",
+      "degreeLevel": "S1",
+      "university": "Universitas Garuda Sakti",
+      "major": "Civil Engineering",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "AU",
+      "degree": "PhD",
+      "startYear": 2029,
+      "birthDate": "2002-12-08"
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "twocol",
+      "lang": "en",
+      "tags": [
+        "highschool_gpa_distractor"
+      ],
+      "gpaAcceptable": [
+        "3.95"
+      ],
+      "workYearsFromDates": 5,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "gpa4",
+      "universityAcceptable": [
+        "Universitas Garuda Sakti"
+      ],
+      "majorAcceptable": [
+        "Civil Engineering"
+      ]
+    }
+  },
+  {
+    "file": "cv42.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": null,
+      "degreeLevel": "S3",
+      "university": "Universitas Lembayung Timur",
+      "major": "Civil Engineering",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "TR",
+      "degree": "PhD",
+      "startYear": 2029,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "single",
+      "lang": "mixed",
+      "tags": [
+        "non4_gpa_scale",
+        "no_english_score",
+        "no_dob"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ten",
+      "universityAcceptable": [
+        "Universitas Cendana Mahardika",
+        "Institut Teknologi Kencana Raya",
+        "Universitas Lembayung Timur"
+      ],
+      "majorAcceptable": [
+        "Teknik Sipil",
+        "Teknik Sipil",
+        "Civil Engineering"
+      ]
+    }
+  },
+  {
+    "file": "cv43.docx",
+    "expected": {
+      "gpa": null,
+      "englishScore": "IELTS 7.5",
+      "degreeLevel": "S1",
+      "university": "Universitas Mentari Nusa",
+      "major": "Farmasi",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "DE",
+      "degree": "Master",
+      "startYear": 2028,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "single",
+      "lang": "id",
+      "tags": [
+        "non4_gpa_scale",
+        "no_dob",
+        "gpa_distractor_summary"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "pct",
+      "universityAcceptable": [
+        "Universitas Mentari Nusa"
+      ],
+      "majorAcceptable": [
+        "Farmasi"
+      ]
+    }
+  },
+  {
+    "file": "cv44.docx",
+    "expected": {
+      "gpa": "3.35",
+      "englishScore": "Duolingo 140",
+      "degreeLevel": "S2",
+      "university": "Universitas Samudra Biru",
+      "major": "Akuntansi",
+      "citizenship": "OTHER",
+      "workYears": null,
+      "destination": "US",
+      "degree": "Master",
+      "startYear": 2027,
+      "birthDate": "1997-09-26"
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "single",
+      "lang": "mixed",
+      "tags": [
+        "two_gpa",
+        "non_indonesian"
+      ],
+      "gpaAcceptable": [
+        "3.22",
+        "3.35"
+      ],
+      "workYearsFromDates": 5,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ipk4",
+      "universityAcceptable": [
+        "Institut Teknologi Wanua",
+        "Universitas Samudra Biru"
+      ],
+      "majorAcceptable": [
+        "Accounting",
+        "Akuntansi"
+      ]
+    }
+  },
+  {
+    "file": "cv45.pdf",
+    "expected": {
+      "gpa": "3.94",
+      "englishScore": "IELTS 5.5",
+      "degreeLevel": "S3",
+      "university": "Institut Sains Lintang Pusaka",
+      "major": "Teknik Industri",
+      "citizenship": null,
+      "workYears": 4,
+      "destination": "DE",
+      "degree": "PhD",
+      "startYear": 2029,
+      "birthDate": "1997-09-03"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "single",
+      "lang": "id",
+      "tags": [
+        "two_gpa"
+      ],
+      "gpaAcceptable": [
+        "3.26",
+        "3.94"
+      ],
+      "workYearsFromDates": 4,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "comma",
+      "universityAcceptable": [
+        "Institut Sains Lintang Pusaka",
+        "Universitas Sri Rajasa Utama",
+        "Institut Sains Lintang Pusaka"
+      ],
+      "majorAcceptable": [
+        "Teknik Industri",
+        "Teknik Industri",
+        "Teknik Industri"
+      ]
+    }
+  },
+  {
+    "file": "cv46.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": null,
+      "degreeLevel": "S2",
+      "university": "Universitas Tirta Kencana",
+      "major": "Arsitektur",
+      "citizenship": "ID",
+      "workYears": 7,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": "2000-01-26"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "twocol",
+      "lang": "mixed",
+      "tags": [
+        "highschool_gpa_distractor",
+        "missing_gpa",
+        "english_trap",
+        "no_english_score",
+        "no_objective"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 7,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "missing",
+      "universityAcceptable": [
+        "Universitas Sri Rajasa Utama",
+        "Universitas Tirta Kencana"
+      ],
+      "majorAcceptable": [
+        "Arsitektur",
+        "Arsitektur"
+      ]
+    }
+  },
+  {
+    "file": "cv47.docx",
+    "expected": {
+      "gpa": "3.87",
+      "englishScore": "PTE Academic 78",
+      "degreeLevel": "S1",
+      "university": "Politeknik Teknologi Arunika",
+      "major": "Law",
+      "citizenship": null,
+      "workYears": 1,
+      "destination": "NZ",
+      "degree": "Master",
+      "startYear": 2027,
+      "birthDate": "2004-11-01"
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "table",
+      "lang": "en",
+      "tags": [
+        "gpa_distractor_summary",
+        "ongoing_degree"
+      ],
+      "gpaAcceptable": [
+        "3.87"
+      ],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": true,
+      "gpaStyle": "cgpa",
+      "universityAcceptable": [
+        "Politeknik Teknologi Arunika"
+      ],
+      "majorAcceptable": [
+        "Law"
+      ]
+    }
+  },
+  {
+    "file": "cv48.docx",
+    "expected": {
+      "gpa": "3.08",
+      "englishScore": null,
+      "degreeLevel": "S1",
+      "university": "Universitas Lembayung Timur",
+      "major": "Architecture",
+      "citizenship": null,
+      "workYears": null,
+      "destination": "GB",
+      "degree": "PhD",
+      "startYear": 2028,
+      "birthDate": null
+    },
+    "meta": {
+      "format": "docx",
+      "layout": "table",
+      "lang": "en",
+      "tags": [
+        "english_trap",
+        "no_english_score",
+        "no_dob",
+        "ongoing_degree"
+      ],
+      "gpaAcceptable": [
+        "3.08"
+      ],
+      "workYearsFromDates": 1,
+      "requiresOcr": false,
+      "ongoingDegree": true,
+      "gpaStyle": "comma",
+      "universityAcceptable": [
+        "Universitas Lembayung Timur"
+      ],
+      "majorAcceptable": [
+        "Architecture"
+      ]
+    }
+  },
+  {
+    "file": "cv49.pdf",
+    "expected": {
+      "gpa": "3.05",
+      "englishScore": "IELTS 7.0",
+      "degreeLevel": "S1",
+      "university": "Institut Sains Lintang Pusaka",
+      "major": "Biologi",
+      "citizenship": null,
+      "workYears": null,
+      "destination": null,
+      "degree": null,
+      "startYear": null,
+      "birthDate": "2002-09-09"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "table",
+      "lang": "id",
+      "tags": [
+        "no_objective"
+      ],
+      "gpaAcceptable": [
+        "3.05"
+      ],
+      "workYearsFromDates": 0,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "comma",
+      "universityAcceptable": [
+        "Institut Sains Lintang Pusaka"
+      ],
+      "majorAcceptable": [
+        "Biologi"
+      ]
+    }
+  },
+  {
+    "file": "cv50.pdf",
+    "expected": {
+      "gpa": null,
+      "englishScore": "TOEFL iBT 88",
+      "degreeLevel": "S2",
+      "university": "Institut Teknologi Kencana Raya",
+      "major": "Law",
+      "citizenship": "ID",
+      "workYears": null,
+      "destination": "US",
+      "degree": "Master",
+      "startYear": 2027,
+      "birthDate": "2002-12-12"
+    },
+    "meta": {
+      "format": "pdf",
+      "layout": "single",
+      "lang": "en",
+      "tags": [
+        "non4_gpa_scale"
+      ],
+      "gpaAcceptable": [],
+      "workYearsFromDates": 5,
+      "requiresOcr": false,
+      "ongoingDegree": false,
+      "gpaStyle": "ten",
+      "universityAcceptable": [
+        "Institut Teknologi Wanua",
+        "Institut Teknologi Kencana Raya"
+      ],
+      "majorAcceptable": [
+        "Law",
+        "Law"
+      ]
+    }
+  }
+]
