@@ -4,6 +4,7 @@ import { inputsNeeded, runCheck } from "@/lib/engine";
 import { answersToDossier, filterSchemesByAnswers } from "@/lib/agents/reducer";
 import type { AgentId, StartAnswers } from "@/lib/agents/types";
 import type { AppLanguage } from "@/lib/i18n/use-language";
+import { buildDossierTestFromAnswer, isIeltsAnswer } from "./english-test";
 
 export interface ExtractedCvProfile {
   destination: string | null; // "GB" | "US" | "AU" | "JP" | "DE" | "NZ" | "HU" | "TR" | "EU" | "KR" | "ID" | "ANY"
@@ -25,6 +26,11 @@ export interface ExtractedCvProfile {
   hasUnconditionalLoA?: boolean | null;
   studyLocation?: "overseas" | "domestic" | null;
   scholarshipCriterion?: string | null;
+  /** Student-given English test date (ISO). null = student does not know; undefined = not asked yet. */
+  englishTestTakenOn?: string | null;
+  englishTestIssuedOn?: string | null;
+  /** Student-given lowest IELTS band. null = student does not know. */
+  ieltsLowestBand?: string | null;
   highlights?: string[];
 }
 
@@ -40,7 +46,11 @@ export interface CvFollowUpQuestion {
     | "hasLoA"
     | "studyLocation"
     | "scholarshipCriterion"
-    | "graduationYear";
+    | "graduationYear"
+    | "degreeLevel"
+    | "testDate"
+    | "testIssuedDate"
+    | "lowestBand";
   question: string;
   label: string;
   placeholder: string;
@@ -349,7 +359,11 @@ export type AgentRequiredField =
   | "hasLoA"
   | "studyLocation"
   | "scholarshipCriterion"
-  | "graduationYear";
+  | "graduationYear"
+  | "degreeLevel"
+  | "testDate"
+  | "testIssuedDate"
+  | "lowestBand";
 
 export interface InspectorUnknownRuleSummary {
   readonly schemeId: string;
@@ -367,124 +381,34 @@ export interface AgentGapReport {
   readonly suggestedQuestions: readonly CvFollowUpQuestion[];
 }
 
-function buildTestEntriesFromEnglishScore(englishScore: string | null | undefined): DossierTest[] {
-  if (!englishScore) return [];
-  const clean = englishScore.trim();
-  if (!clean || /^(?:belum|not\s+taken|none|n\/a)/i.test(clean)) return [];
-
-  const ielts = clean.match(/\bIELTS(?:\s+Academic)?[^\d]*([4-9](?:\.[05])?)/i);
-  if (ielts) {
-    const minBandMatch = clean.match(
-      /\b(?:lowest\s+band|min(?:imum)?(?:\s+band)?|each\s+band)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i,
-    );
-    return [
-      {
-        test: "IELTS",
-        score: ielts[1],
-        scale: "0-9",
-        lowestBand: minBandMatch ? minBandMatch[1] : ielts[1],
-        takenOn: "2026-03-15",
-        issuedOn: "2026-03-28",
-      },
-    ];
-  }
-  const toeflIbt = clean.match(/\bTOEFL[\s_-]*iBT[^\d]*(\d{1,3}(?:\.\d)?)/i);
-  if (toeflIbt) {
-    const numeric = Number(toeflIbt[1]);
-    return [
-      {
-        test: "TOEFL_IBT",
-        score: toeflIbt[1],
-        scale: numeric <= 6 ? "1.0-6.0" : "0-120",
-        takenOn: "2026-03-15",
-        issuedOn: "2026-03-28",
-      },
-    ];
-  }
-  const toeflItp = clean.match(/\bTOEFL[\s_-]*ITP[^\d]*([456]\d{2})\b/i);
-  if (toeflItp) {
-    return [
-      {
-        test: "TOEFL_ITP",
-        score: toeflItp[1],
-        scale: "310-677",
-        takenOn: "2026-03-15",
-        issuedOn: "2026-03-28",
-      },
-    ];
-  }
-  const genericToefl = clean.match(/\bTOEFL[^\d]*(\d{2,3})\b/i);
-  if (genericToefl) {
-    const numeric = Number(genericToefl[1]);
-    return numeric > 120
-      ? [
-          {
-            test: "TOEFL_ITP",
-            score: genericToefl[1],
-            scale: "310-677",
-            takenOn: "2026-03-15",
-            issuedOn: "2026-03-28",
-          },
-        ]
-      : [
-          {
-            test: "TOEFL_IBT",
-            score: genericToefl[1],
-            scale: "0-120",
-            takenOn: "2026-03-15",
-            issuedOn: "2026-03-28",
-          },
-        ];
-  }
-  const pte = clean.match(/\bPTE(?:\s*Academic)?[^\d]*(\d{2})\b/i);
-  if (pte) {
-    return [
-      {
-        test: "PTE_ACADEMIC",
-        score: pte[1],
-        scale: "10-90",
-        takenOn: "2026-03-15",
-        issuedOn: "2026-03-28",
-      },
-    ];
-  }
-  const duolingo = clean.match(/\b(?:Duolingo|DET)[^\d]*(\d{2,3})\b/i);
-  if (duolingo) {
-    return [
-      {
-        test: "DUOLINGO",
-        score: duolingo[1],
-        scale: "10-160",
-        takenOn: "2026-03-15",
-        issuedOn: "2026-03-28",
-      },
-    ];
-  }
-  const jlpt = clean.match(/\bJLPT[^A-Z0-9]*(N[1-5])\b/i);
-  if (jlpt) {
-    return [
-      {
-        test: "JLPT",
-        score: jlpt[1].toUpperCase(),
-        scale: "N5-N1",
-        takenOn: "2026-03-15",
-        issuedOn: "2026-03-28",
-      },
-    ];
-  }
-  return [];
+function buildTestEntriesFromProfile(profile: Partial<ExtractedCvProfile>): DossierTest[] {
+  // Dates and the IELTS lowest band come only from what the student gave (null = "I do not know").
+  const entry = buildDossierTestFromAnswer(profile.englishScore, {
+    takenOn: profile.englishTestTakenOn,
+    issuedOn: profile.englishTestIssuedOn,
+    lowestBand: profile.ieltsLowestBand,
+  });
+  return entry ? [entry] : [];
 }
 
-function buildWorkEntriesFromYears(workYears: number | null | undefined): DossierWorkPeriod[] {
+/**
+ * Gap-calculation placeholder only (never shown or saved): a stated number of years counts as "work is
+ * known" so Inspector does not ask again. Dates are relative to `today`, not fixed literals.
+ */
+function buildWorkEntriesFromYears(
+  workYears: number | null | undefined,
+  today: string,
+): DossierWorkPeriod[] {
   if (typeof workYears !== "number" || !Number.isFinite(workYears) || workYears <= 0) {
     return [];
   }
   const clamped = Math.min(20, Math.max(1, Math.round(workYears)));
-  const startYear = Math.max(2016, 2026 - clamped);
+  const endYear = Number(today.slice(0, 4));
+  const endMonth = today.slice(5, 7);
   return [
     {
-      start: `${startYear}-01`,
-      end: "2026-01",
+      start: `${endYear - clamped}-${endMonth}`,
+      end: `${endYear}-${endMonth}`,
       hoursPerWeek: 40,
       type: "full_time",
     },
@@ -500,7 +424,7 @@ function buildWorkEntriesFromYears(workYears: number | null | undefined): Dossie
 export function computeAgentRequiredGaps(
   profile: Partial<ExtractedCvProfile>,
   lang: AppLanguage = "en",
-  today = "2026-11-20",
+  today = new Date().toISOString().slice(0, 10),
 ): AgentGapReport {
   const candidateAnswers: StartAnswers = {
     destination: profile.destination ?? "ANY",
@@ -561,11 +485,11 @@ export function computeAgentRequiredGaps(
   if (Object.keys(flagPatch).length > 0) {
     prefillPatch.flags = flagPatch;
   }
-  const tests = buildTestEntriesFromEnglishScore(profile.englishScore);
+  const tests = buildTestEntriesFromProfile(profile);
   if (tests.length > 0) {
     prefillPatch.tests = tests;
   }
-  const work = buildWorkEntriesFromYears(profile.workYears);
+  const work = buildWorkEntriesFromYears(profile.workYears, today);
   if (work.length > 0) {
     prefillPatch.work = work;
   }
@@ -664,6 +588,27 @@ export function computeAgentRequiredGaps(
     missingFields.push("hasLoA");
   }
 
+  // English test details: asked only after the student named a test, and only when a matching scheme
+  // rule cannot be judged without them. null = the student said "I do not know": never asked again.
+  const hasNamedTest = tests.length > 0;
+  const inspectorNeedsTestDate =
+    hasNamedTest &&
+    profile.englishTestTakenOn === undefined &&
+    unknownFieldSet.has("tests.takenOn");
+  const inspectorNeedsTestIssuedDate =
+    hasNamedTest &&
+    profile.englishTestIssuedOn === undefined &&
+    unknownFieldSet.has("tests.issuedOn");
+  const inspectorNeedsLowestBand =
+    hasNamedTest &&
+    isIeltsAnswer(profile.englishScore) &&
+    tests[0]?.lowestBand === undefined &&
+    profile.ieltsLowestBand === undefined &&
+    unknownFieldSet.has("tests.lowestBand");
+  if (inspectorNeedsLowestBand) missingFields.push("lowestBand");
+  if (inspectorNeedsTestDate) missingFields.push("testDate");
+  if (inspectorNeedsTestIssuedDate) missingFields.push("testIssuedDate");
+
   const inspectorNeedsStudyLocation =
     !profile.studyLocation &&
     (profile.destination === "ID" || profile.destination === "ANY") &&
@@ -679,6 +624,16 @@ export function computeAgentRequiredGaps(
     (unknownFieldSet.has("plan.criterion") || neededFieldSet.has("plan.criterion"));
   if (inspectorNeedsCriterion) {
     missingFields.push("scholarshipCriterion");
+  }
+
+  // Prior (highest completed) degree: asked only when the CV states no degree cue and a matching
+  // scheme has a rule on degree.level. Never defaulted to S1.
+  const inspectorNeedsDegreeLevel =
+    !profile.degreeLevel &&
+    Boolean(profile.destination) &&
+    (unknownFieldSet.has("degree.level") || neededFieldSet.has("degree.level"));
+  if (inspectorNeedsDegreeLevel) {
+    missingFields.push("degreeLevel");
   }
 
   const schemeHint =
@@ -770,6 +725,65 @@ export function computeAgentRequiredGaps(
       question: q,
       label: q,
       placeholder: lang === "id" ? "Contoh: Indonesia (WNI)" : "e.g., Indonesia",
+    });
+  }
+
+  if (inspectorNeedsDegreeLevel && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
+    const q =
+      lang === "id"
+        ? `Apa gelar tertinggi yang sudah kamu selesaikan (S1, S2, atau S3) untuk cek aturan ${schemeHint}?`
+        : `What is the highest degree you have already completed (S1, S2, or S3) for ${schemeHint}?`;
+    suggestedQuestions.push({
+      id: "degreeLevel",
+      question: q,
+      label: q,
+      placeholder:
+        lang === "id" ? "Contoh: S1 (Sarjana) atau S2 (Magister)" : "e.g., S1 (Bachelor's) or S2 (Master's)",
+    });
+  }
+
+  if (inspectorNeedsLowestBand && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
+    const q =
+      lang === "id"
+        ? `Berapa band IELTS terendah kamu (skor keterampilan paling rendah) untuk cek aturan ${schemeHint}?`
+        : `What is your lowest IELTS band (the weakest of the four skills) so Inspector can check ${schemeHint}?`;
+    suggestedQuestions.push({
+      id: "lowestBand",
+      question: q,
+      label: q,
+      placeholder: lang === "id" ? "Contoh: 6.5, atau Tidak tahu" : "e.g., 6.5, or Not sure",
+    });
+  }
+
+  if (inspectorNeedsTestDate && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
+    const q =
+      lang === "id"
+        ? `Tanggal berapa kamu mengikuti tes bahasa Inggris, untuk cek masa berlaku skor (${schemeHint})?`
+        : `On what date did you take your English test, so Inspector can check score validity for ${schemeHint}?`;
+    suggestedQuestions.push({
+      id: "testDate",
+      question: q,
+      label: q,
+      placeholder:
+        lang === "id"
+          ? "Contoh: 2025-03-15, atau Maret 2025, atau Tidak tahu"
+          : "e.g., 2025-03-15, or March 2025, or Not sure",
+    });
+  }
+
+  if (inspectorNeedsTestIssuedDate && suggestedQuestions.length < MAX_QUESTIONS_PER_ROUND) {
+    const q =
+      lang === "id"
+        ? `Tanggal berapa sertifikat tes bahasa Inggris kamu diterbitkan (${schemeHint})?`
+        : `On what date was your English test certificate issued (${schemeHint})?`;
+    suggestedQuestions.push({
+      id: "testIssuedDate",
+      question: q,
+      label: q,
+      placeholder:
+        lang === "id"
+          ? "Contoh: 2025-03-28, atau Maret 2025, atau Tidak tahu"
+          : "e.g., 2025-03-28, or March 2025, or Not sure",
     });
   }
 

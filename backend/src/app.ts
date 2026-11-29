@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { isLiveLlmEnabled } from "./agents/gemini-client";
 import { getDatasetMeta } from "./data/catalogue";
 import { createEmptyDossier } from "./data/empty-dossier";
 import type { Dossier } from "./data/schemas";
@@ -81,7 +82,7 @@ export async function handleBackendRequest(
       service: "@overseas/backend",
       dataset: meta.dataVersion,
       dataHash: meta.shortHash,
-      mode: process.env.ANTHROPIC_API_KEY ? "live" : "simulated",
+      mode: isLiveLlmEnabled() ? "live" : "simulated",
     });
     return;
   }
@@ -131,8 +132,8 @@ export async function handleBackendRequest(
     const today =
       typeof parsed.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.today)
         ? parsed.today
-        : "2026-11-20";
-    const mode: "live" | "simulated" = process.env.ANTHROPIC_API_KEY
+        : new Date().toISOString().slice(0, 10);
+    const mode: "live" | "simulated" = isLiveLlmEnabled()
       ? "live"
       : "simulated";
     const dossier = parsed.dossier as Dossier | undefined;
@@ -232,7 +233,7 @@ export async function handleBackendRequest(
     const today =
       typeof parsed.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.today)
         ? parsed.today
-        : "2026-11-20";
+        : new Date().toISOString().slice(0, 10);
 
     const { events } = reviewSavedPlan(planResult.data, today);
     res.statusCode = 200;

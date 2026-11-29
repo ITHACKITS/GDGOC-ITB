@@ -49,6 +49,7 @@ import {
   HONESTY_STRINGS,
 } from "./types";
 import { inspectCvText, parseCvPrefill } from "./cv-extract";
+import { replaceEmails } from "./pii-safe";
 
 export {
   createInitialOfficeState,
@@ -138,8 +139,13 @@ export function answersToDossier(
     ...seed,
     schemaVersion: 1,
     synthetic: true,
-    citizenship: cvPrefill?.citizenship ?? seed.citizenship ?? "ID",
-    residenceCountry: cvPrefill?.residenceCountry ?? seed.residenceCountry ?? "ID",
+    // Never default citizenship or residence: absent stays absent so the engine returns `unknown`.
+    ...(cvPrefill?.citizenship ?? seed.citizenship
+      ? { citizenship: cvPrefill?.citizenship ?? seed.citizenship }
+      : {}),
+    ...(cvPrefill?.residenceCountry ?? seed.residenceCountry
+      ? { residenceCountry: cvPrefill?.residenceCountry ?? seed.residenceCountry }
+      : {}),
     plan: {
       ...(seed.plan ?? {}),
       level: targetLevel,
@@ -255,9 +261,17 @@ function deriveNeedsAnswerQuestions(
       continue;
     }
     if (q.field === "tests") {
+      // A test without a date, or an IELTS without its lowest band, is still an open question.
+      const testIncomplete = (dossier.tests ?? []).some(
+        (t) =>
+          t.takenOn === undefined ||
+          t.issuedOn === undefined ||
+          (t.test === "IELTS" && t.lowestBand === undefined),
+      );
       if (
-        (!dossier.tests || dossier.tests.length === 0) &&
-        dossier.flags?.noEnglishTestYet !== true
+        (((!dossier.tests || dossier.tests.length === 0) &&
+          dossier.flags?.noEnglishTestYet !== true) ||
+          testIncomplete)
       ) {
         needed.push({
           id: q.id,
@@ -326,7 +340,7 @@ export function runDeterministicAgents(
   answers: StartAnswers,
   dossier?: Dossier,
   cvText?: string,
-  today = "2026-11-20",
+  today = new Date().toISOString().slice(0, 10),
   options: {
     mode?: "live" | "simulated";
     chosenActionIds?: readonly string[];
@@ -471,7 +485,7 @@ export function runDeterministicAgents(
         ],
         dossier: effectiveDossier,
         doneStopIds: options.doneStopIds ?? [],
-        nowIso: `${today}T12:00:00Z`,
+        nowIso: `${today}T09:00:00Z`,
       });
       routeBySchemeId[scheme.id] = route;
     }
@@ -766,9 +780,9 @@ export function scrubChatPii(message: string): {
   let cleaned = message;
   let scrubbed = false;
 
-  const emailRe = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-  if (emailRe.test(cleaned)) {
-    cleaned = cleaned.replace(emailRe, "[REDACTED_EMAIL]");
+  const emails = replaceEmails(cleaned, "[REDACTED_EMAIL]");
+  if (emails.count > 0) {
+    cleaned = emails.text;
     scrubbed = true;
   }
 
@@ -824,7 +838,7 @@ export function computePlanStateHash(state: {
  */
 export function reviewSavedPlan(
   plan: PlanSnapshot,
-  today = "2026-11-20",
+  today = new Date().toISOString().slice(0, 10),
   options: { includeSimulatedChanges?: boolean } = {},
 ): {
   events: OfficeEvent[];
@@ -848,7 +862,7 @@ export function reviewSavedPlan(
       ],
       dossier: plan.dossier,
       doneStopIds: plan.routeState.doneStopIds,
-      nowIso: `${today}T12:00:00Z`,
+      nowIso: `${today}T09:00:00Z`,
     })
     : null;
 
@@ -1132,32 +1146,33 @@ export function handleChatTurn(input: HandleChatTurnInput): HandleChatTurnOutput
     const jlptM = cleaned.match(/\bJLPT\s*(?:level|score|skor)?\s*(?:to|ke|=|:)?\s*(N[1-5])\b/i);
     const ieltsM = cleaned.match(/\b([1-9](?:\.[05])?)\b/);
 
-    let testObj: Dossier["tests"][number];
+    let testObj: Dossier["tests"][number] | null;
     let displayScore: string;
     if (toeflItpM) {
-      testObj = { test: "TOEFL_ITP", score: toeflItpM[1], scale: "310-677", takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      testObj = { test: "TOEFL_ITP", score: toeflItpM[1], scale: "310-677" };
       displayScore = `TOEFL ITP ${toeflItpM[1]}`;
     } else if (toeflIbtM) {
-      testObj = { test: "TOEFL_IBT", score: toeflIbtM[1], scale: "0-120", takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      testObj = { test: "TOEFL_IBT", score: toeflIbtM[1], scale: "0-120" };
       displayScore = `TOEFL iBT ${toeflIbtM[1]}`;
     } else if (pteM) {
-      testObj = { test: "PTE_ACADEMIC", score: pteM[1], scale: "10-90", takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      testObj = { test: "PTE_ACADEMIC", score: pteM[1], scale: "10-90" };
       displayScore = `PTE Academic ${pteM[1]}`;
     } else if (detM) {
-      testObj = { test: "DUOLINGO", score: detM[1], scale: "10-160", takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      testObj = { test: "DUOLINGO", score: detM[1], scale: "10-160" };
       displayScore = `Duolingo ${detM[1]}`;
     } else if (jlptM) {
       const lvl = jlptM[1].toUpperCase();
-      testObj = { test: "JLPT", score: lvl, scale: "N5-N1", takenOn: "2026-04-01", issuedOn: "2026-04-10" };
+      testObj = { test: "JLPT", score: lvl, scale: "N5-N1" };
       displayScore = `JLPT ${lvl}`;
+    } else if (ieltsM) {
+      testObj = { test: "IELTS", score: ieltsM[1], scale: "0-9" };
+      displayScore = `IELTS ${ieltsM[1]}`;
     } else {
-      const nextScore = ieltsM ? ieltsM[1] : "7.0";
-      const minBand = String(Math.max(5.5, Number(nextScore) - 0.5));
-      testObj = { test: "IELTS", score: nextScore, scale: "0-9", lowestBand: minBand, takenOn: "2026-04-01", issuedOn: "2026-04-10" };
-      displayScore = `IELTS ${nextScore}`;
+      testObj = null;
+      displayScore = "";
     }
 
-    proposals.push({
+    if (testObj) proposals.push({
       proposalId: `prop-test-${testObj.test.toLowerCase()}-${testObj.score}`,
       op: "set_dossier_field",
       target: "tests",
@@ -1167,9 +1182,13 @@ export function handleChatTurn(input: HandleChatTurnInput): HandleChatTurnOutput
       beforeText: isId ? `Tes: ${prevTests}` : `Tests: ${prevTests}`,
       afterText: isId ? `Tes: ${displayScore}` : `Tests: ${displayScore}`,
     });
-    rawReply = isId
-      ? `Usulan pencatatan skor ${displayScore} di datamu sudah siap. Tekan Terapkan untuk memperbarui tab ${input.tabId}.`
-      : `Proposed recording ${displayScore} in your inputs. Press Apply to update the ${input.tabId} tab.`;
+    rawReply = !testObj
+      ? isId
+        ? "Sebutkan skor tesnya (misalnya IELTS 7.0) agar saya bisa mengusulkan perubahan. Saya tidak menebak skor."
+        : "Tell me the test score (for example IELTS 7.0) and I can propose the change. I do not guess scores."
+      : isId
+        ? `Usulan pencatatan skor ${displayScore} di datamu sudah siap. Tekan Terapkan untuk memperbarui tab ${input.tabId}.`
+        : `Proposed recording ${displayScore} in your inputs. Press Apply to update the ${input.tabId} tab.`;
   } else if (/\b(?:remove|drop|hapus)\s+(?:scheme|stamp|skema)\b/i.test(lower)) {
     proposals.push({
       proposalId: `prop-remove-${scheme.id}`,
