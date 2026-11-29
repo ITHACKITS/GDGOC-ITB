@@ -1,0 +1,36 @@
+.git
+.github
+.claude
+.agents
+.remember
+.playwright-mcp
+node_modules
+**/node_modules
+.next
+.next-*
+frontend/.next
+frontend/.next-*
+test-results
+playwright-report
+coverage
+*.log
+
+# secrets and private data: never in the image
+.env*
+!.env.example
+CV/
+data/users.json
+data/admin-sources.json
+
+# not needed at build or runtime
+docs
+tests
+scripts
+trials
+notes-share
+data/research
+data/fixtures/sources
+*.docx
+*.pdf
+AGENTS.md
+CLAUDE.md

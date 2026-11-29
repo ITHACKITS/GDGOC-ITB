@@ -23,7 +23,9 @@
     "validate-data": "node data/research/validate-seed.mjs && tsx scripts/validate-data.ts",
     "check-sources": "tsx scripts/check-sources.ts",
     "check-status": "tsx scripts/check-status.ts",
-    "perf": "tsx scripts/perf.ts"
+    "perf": "tsx scripts/perf.ts",
+    "cv-accuracy": "tsx scripts/cv-accuracy.ts",
+    "gen-cv50": "python scripts/gen-cv50.py"
   },
   "dependencies": {
     "framer-motion": "14.14.0",

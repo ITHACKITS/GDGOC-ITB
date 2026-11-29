@@ -19,7 +19,7 @@ const config = [
   },
   {
     ignores: [
-      ".next/**", ".next-*/**", "frontend/.next/**", "frontend/.next-*/**", "node_modules/**", "next-env.d.ts", "frontend/next-env.d.ts", "data/research/**",
+      ".next/**", ".next-*/**", "frontend/.next/**", "frontend/.next-*/**", "node_modules/**", "next-env.d.ts", "frontend/next-env.d.ts", "data/**", "docs/**", "CV/**", "tests/fixtures/**", "trials/**",
       "test-results/**", "playwright-report/**", ".claude/**", ".agents/**", ".remember/**", ".playwright-mcp/**", "notes-share/**",
       "frontend/public/agent-office/vendor/**",
     ],

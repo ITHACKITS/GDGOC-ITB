@@ -1,0 +1,25 @@
+services:
+  overseas:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    image: overseas:latest
+    restart: unless-stopped
+    ports:
+      # Loopback only: put Caddy/nginx (TLS) in front and set OVERSEAS_TRUST_PROXY=1.
+      # For direct exposure without a proxy, change to "3000:3000" and leave TRUST_PROXY unset.
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      NODE_ENV: production
+      OVERSEAS_DATA_DIR: /app/data
+      # Default 1 because the port is loopback-only behind a proxy. Set 0 if exposed directly: a reverse proxy trusted proxy must overwrite X-Forwarded-For / X-Real-IP.
+      OVERSEAS_TRUST_PROXY: ${OVERSEAS_TRUST_PROXY:-1}
+    volumes:
+      - overseas-data:/app/data
+
+volumes:
+  overseas-data:
