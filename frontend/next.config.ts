@@ -22,7 +22,8 @@ const baseCspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  // Only first-party images plus the Wikimedia thumbnails used by scheme-media (was every https: host).
+  "img-src 'self' data: blob: https://upload.wikimedia.org",
   "font-src 'self'",
   "connect-src 'self'",
   "frame-src 'self' blob:",
@@ -34,7 +35,13 @@ const baseCspDirectives = [
 const csp = [...baseCspDirectives, "frame-ancestors 'none'"].join("; ");
 const officeFrameCsp = [...baseCspDirectives, "frame-ancestors 'self'"].join("; ");
 
+const repoRoot = path.resolve(__dirname, "..");
+
 const nextConfig: NextConfig = {
+  // Docker builds set NEXT_OUTPUT=standalone; `next start` stays warning-free locally.
+  ...(process.env.NEXT_OUTPUT === "standalone"
+    ? { output: "standalone" as const, outputFileTracingRoot: repoRoot }
+    : {}),
   transpilePackages: ["@overseas/shared"],
   poweredByHeader: false,
   distDir: process.env.NEXT_DIST_DIR || ".next",
@@ -42,7 +49,7 @@ const nextConfig: NextConfig = {
     externalDir: true,
   },
   turbopack: {
-    root: path.resolve(__dirname, ".."),
+    root: repoRoot,
   },
   async headers() {
     return [

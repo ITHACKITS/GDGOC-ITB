@@ -1,5 +1,7 @@
 import {
   NO_STORE_HEADERS,
+  emailBucketKey,
+  enforceEmailRateLimit,
   enforceRateLimit,
   getClientIp,
   verifySameOrigin,
@@ -72,7 +74,10 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  if (!verifyAdminCredentials(email, password)) {
+  const emailRateErr = enforceEmailRateLimit(email, "admin-login", 5, 15 * 60 * 1000, 15 * 60 * 1000);
+  if (emailRateErr) return emailRateErr;
+
+  if (!(await verifyAdminCredentials(email, password))) {
     return Response.json(
       {
         ok: false,
@@ -84,6 +89,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   resetRateLimitKey(`admin-login:${getClientIp(request)}`);
+  resetRateLimitKey(emailBucketKey("admin-login", email));
   const adminCookie = await createAdminSessionCookie(email.toLowerCase(), request);
   const headers = new Headers(NO_STORE_HEADERS);
   headers.append("Set-Cookie", adminCookie);

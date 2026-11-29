@@ -1,5 +1,7 @@
 import {
   NO_STORE_HEADERS,
+  emailBucketKey,
+  enforceEmailRateLimit,
   enforceRateLimit,
   getClientIp,
   verifySameOrigin,
@@ -70,6 +72,9 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  const emailRateErr = enforceEmailRateLimit(email, "auth-login", 10, 15 * 60 * 1000, 10 * 60 * 1000);
+  if (emailRateErr) return emailRateErr;
+
   // Enforce unified strict admin lockout bucket when an admin email is attempted here
   const configuredAdminEmail = getConfiguredAdminEmail();
   if (email.toLowerCase() === configuredAdminEmail) {
@@ -84,9 +89,10 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   // Unified login: administrator credentials elevate to /admin directly
-  if (verifyAdminCredentials(email, password)) {
+  if (await verifyAdminCredentials(email, password)) {
     resetRateLimitKey(`auth-login:${getClientIp(request)}`);
     resetRateLimitKey(`admin-login:${getClientIp(request)}`);
+    resetRateLimitKey(emailBucketKey("auth-login", email));
     const normalizedEmail = email.toLowerCase();
     const adminCookie = await createAdminSessionCookie(normalizedEmail, request);
     const headers = new Headers(NO_STORE_HEADERS);
@@ -122,6 +128,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   resetRateLimitKey(`auth-login:${getClientIp(request)}`);
+  resetRateLimitKey(emailBucketKey("auth-login", email));
   const userCookie = await createUserSessionCookie(result.user, request);
   const headers = new Headers(NO_STORE_HEADERS);
   headers.append("Set-Cookie", userCookie);

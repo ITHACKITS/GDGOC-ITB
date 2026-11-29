@@ -14,21 +14,30 @@ import {
   type DocumentRubric,
 } from "@/lib/agents/document-rubrics";
 import {
-  callGeminiJson,
-  isLiveLlmEnabled,
-} from "@/lib/agents/gemini-client";
+  evaluateCriterionDeterministic,
+  rubricKeywordTokenSet,
+  type CriterionStatus,
+} from "@/lib/agents/document-evaluate";
+import {
+  runDocumentGates,
+  type GateReport,
+  type GateSeverity,
+} from "@/lib/agents/document-gates";
+import { judgeDocument, mergeStatus } from "@/lib/agents/document-judge";
+import { tokenize, type DocToken } from "@/lib/agents/document-text";
 import { sanitizeEligibilityClaims } from "@/lib/agents/reducer";
 
 export const maxDuration = 60;
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB
 const MAX_JSON_BODY_BYTES = 6_200_000;
+/** Review text is cut here before scrubbing and analysis (bounds CPU and prompt size). */
+const MAX_REVIEW_CHARS = 60_000;
 const MIN_REVIEW_WORDS = 15;
-const MAX_LLM_EXCERPT_CHARS = 7_500;
 
 const ALLOWED_EXTENSIONS = new Set([".pdf", ".docx", ".txt", ".md"]);
 
-export type CriterionStatus = "met" | "partly" | "missing";
+export type { CriterionStatus };
 
 export interface ReviewedCriterion {
   readonly id: string;
@@ -37,6 +46,15 @@ export interface ReviewedCriterion {
   readonly note: string;
   readonly evidenceQuote?: string | null;
   readonly quoteVerified?: boolean;
+  /** True when a deterministic gate (not a missing topic) forced this verdict. */
+  readonly suspicious?: boolean;
+}
+
+export interface ReviewedGate {
+  readonly id: string;
+  readonly severity: GateSeverity;
+  readonly reason: string;
+  readonly evidence?: string;
 }
 
 export interface DocumentReviewApiResponse {
@@ -52,38 +70,14 @@ export interface DocumentReviewApiResponse {
   readonly paragraphCount: number;
   readonly expectedRange: readonly [number, number];
   readonly criteria: readonly ReviewedCriterion[];
+  /** Failed deterministic gates with a user-facing reason; "ready" is impossible while any hard or soft gate fails. */
+  readonly gates: readonly ReviewedGate[];
   readonly strengths: readonly string[];
   readonly revisions: readonly string[];
   readonly summary: string;
   readonly suggestedStatus: "in_progress" | "ready";
   readonly reviewedAt: string;
   readonly disclosure: string;
-}
-
-interface LlmDocumentReviewPayload {
-  summary?: string;
-  criteria?: Array<{
-    id?: string;
-    status?: string;
-    note?: string;
-    evidenceQuote?: string | null;
-  }>;
-  strengths?: string[];
-  revisions?: string[];
-}
-
-function verifyQuoteInDocument(documentText: string, quote: string | null | undefined): boolean {
-  if (!quote || typeof quote !== "string") return false;
-  const normalize = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  const normQuote = normalize(quote);
-  if (normQuote.length < 8) return false;
-  const normDoc = normalize(documentText);
-  return normDoc.includes(normQuote);
 }
 
 function noStoreJson(body: unknown, status = 200): Response {
@@ -143,54 +137,43 @@ function hasConcreteMetricsOrNumbers(text: string): boolean {
 
 function evaluateSingleCriterion(
   criterion: DocumentCriterionRubric,
+  tokens: readonly DocToken[],
+  rubricKeywordTokens: ReadonlySet<number>,
   lowerText: string,
-  hasSpecifics: boolean,
-  wordCount: number,
-  rubric: DocumentRubric,
+  gates: GateReport,
   lang: "en" | "id",
 ): ReviewedCriterion {
-  const matchedKeywords: string[] = [];
-  for (const kw of criterion.keywords) {
-    if (lowerText.includes(kw.toLowerCase())) {
-      matchedKeywords.push(kw);
-    }
-  }
-
-  const requiredMatches = criterion.minMatches ?? 2;
-  const meetsKeywordFloor = matchedKeywords.length >= requiredMatches;
-  const meetsRichDepth = matchedKeywords.length >= requiredMatches + 1;
-  const specificityMet = !criterion.requiresSpecifics || hasSpecifics;
-  const lengthReasonable = wordCount >= Math.min(120, Math.round(rubric.minWords * 0.25));
-
-  let status: CriterionStatus;
-  if (meetsKeywordFloor && specificityMet && lengthReasonable && (meetsRichDepth || wordCount >= Math.round(rubric.minWords * 0.35))) {
-    status = "met";
-  } else if (matchedKeywords.length >= 1) {
-    status = "partly";
-  } else {
-    status = "missing";
-  }
+  const det = evaluateCriterionDeterministic({ criterion, tokens, gates, rubricKeywordTokens });
+  let status: CriterionStatus = det.status;
 
   // Honesty check for CV rubrics: honors without any referee section cannot be marked fully "met"
   if (
     criterion.id === "cv_honors_referees" &&
     status === "met" &&
-    !/\b(?:referee|reference|rekomendasi|supervisor|advisor|prof\.|dr\.)\b/i.test(lowerText)
+    !/\b(?:referees?|references?|rekomendasi|supervisor|advisor|prof|dr)\b/i.test(lowerText)
   ) {
     status = "partly";
   }
 
   const label = criterion.label[lang];
-  const sampleTerms = matchedKeywords.slice(0, 3).join(", ");
+  const sampleTerms = (det.windowKeywords.length > 0 ? det.windowKeywords : det.matchedKeywords).slice(0, 3).join(", ");
 
   let note: string;
-  if (status === "met") {
+  if (det.suspicious) {
+    const hard = gates.gates.find((g) => !g.passed && g.severity === "hard");
+    note = hard ? hard.reason[lang] : "";
+  } else if (status === "met") {
     note =
       lang === "id"
         ? `Draft sudah menyinggung aspek ini (${sampleTerms}) dengan konteks spesifik yang relevan.`
         : `Draft addresses this area (${sampleTerms}) with concrete, relevant context.`;
   } else if (status === "partly") {
-    if (criterion.requiresSpecifics && !hasSpecifics) {
+    if (gates.tooShort) {
+      note =
+        lang === "id"
+          ? `Topik muncul (${sampleTerms}), tetapi draf terlalu singkat untuk dinilai terpenuhi. ${criterion.guidance.id}`
+          : `Topic appears (${sampleTerms}), but the draft is too short to credit as met. ${criterion.guidance.en}`;
+    } else if (criterion.requiresSpecifics && !det.hasSpecifics) {
       note =
         lang === "id"
           ? `Topik sudah muncul (${sampleTerms}), namun perlu angka dampak, durasi, atau bukti proyek terukur.`
@@ -213,6 +196,7 @@ function evaluateSingleCriterion(
     label,
     status,
     note: cleanHonestText(note, lang),
+    ...(det.suspicious ? { suspicious: true } : {}),
   };
 }
 
@@ -222,18 +206,21 @@ function evaluateDeterministicRubric(params: {
   wordCount: number;
   paragraphCount: number;
   lang: "en" | "id";
+  gates: GateReport;
 }): {
   criteria: ReviewedCriterion[];
   strengths: string[];
   revisions: string[];
   summary: string;
 } {
-  const { text, rubric, wordCount, paragraphCount, lang } = params;
+  const { text, rubric, wordCount, paragraphCount, lang, gates } = params;
   const lowerText = text.toLowerCase();
   const hasSpecifics = hasConcreteMetricsOrNumbers(text);
+  const tokens = tokenize(text);
 
+  const rubricKeywordTokens = rubricKeywordTokenSet(tokens, rubric.criteria);
   const criteria = rubric.criteria.map((c) =>
-    evaluateSingleCriterion(c, lowerText, hasSpecifics, wordCount, rubric, lang),
+    evaluateSingleCriterion(c, tokens, rubricKeywordTokens, lowerText, gates, lang),
   );
 
   const metItems = criteria.filter((c) => c.status === "met");
@@ -352,158 +339,113 @@ function evaluateDeterministicRubric(params: {
   };
 }
 
-async function tryLiveGeminiReview(params: {
+type Evaluation = {
+  criteria: ReviewedCriterion[];
+  strengths: string[];
+  revisions: string[];
+  summary: string;
+};
+
+/**
+ * LLM judge layer: runs only when every hard gate passed and no injection text was found.
+ * The final status is the LOWER of the deterministic and judge verdicts, so the model can only
+ * downgrade a criterion, never lift it. Verdicts without a verbatim evidence quote are rejected.
+ */
+async function tryJudgeReview(params: {
   scrubbedText: string;
   rubric: DocumentRubric;
   docLabel: string;
   wordCount: number;
   paragraphCount: number;
   lang: "en" | "id";
-}): Promise<{
-  criteria: ReviewedCriterion[];
-  strengths: string[];
-  revisions: string[];
-  summary: string;
-} | null> {
-  if (!isLiveLlmEnabled()) return null;
+  gates: GateReport;
+  fallback: Evaluation;
+}): Promise<Evaluation | null> {
+  const { gates, fallback, rubric, lang } = params;
+  if (gates.hardFail || gates.injection) return null;
 
-  const { scrubbedText, rubric, docLabel, wordCount, paragraphCount, lang } = params;
-  const excerpt = scrubbedText.slice(0, MAX_LLM_EXCERPT_CHARS);
-
-  const langRule =
-    lang === "id"
-      ? "Write every note, strength, revision, and summary in clear, natural Bahasa Indonesia."
-      : "Write every note, strength, revision, and summary in clear, concise, natural English.";
-
-  const systemPrompt = [
-    "You are the Overseas Scholarship Document Examiner.",
-    "Evaluate the applicant's scrubbed draft strictly against the provided scholarship rubric.",
-    langRule,
-    "HARD HONESTY RULES:",
-    "1. NEVER output any percentage score or '%' symbol.",
-    "2. NEVER claim the applicant is 'eligible', 'guaranteed', 'accepted', or 'rejected'.",
-    "3. NEVER use em dashes.",
-    "4. Ground every strength and revision in specific content actually present or missing in the draft.",
-    "Return strictly valid JSON matching the requested schema.",
-  ].join(" ");
-
-  const userPrompt = JSON.stringify({
-    scholarship: rubric.schemeName,
-    documentLabel: docLabel || rubric.title[lang],
-    wordCount,
-    paragraphCount,
-    expectedWordRange: [rubric.minWords, rubric.maxWords],
-    rubricCriteria: rubric.criteria.map((c) => ({
-      id: c.id,
-      label: c.label[lang],
-      guidance: c.guidance[lang],
-    })),
-    scrubbedDraftExcerpt: excerpt,
-    requiredJsonSchema: {
-      summary: "1 to 2 calm editorial sentences (no %, no em dashes)",
-      criteria: [
-        {
-          id: "exact criterion id from rubricCriteria",
-          status: "met | partly | missing",
-          note: "1 concise grounded sentence explaining the verdict",
-          evidenceQuote: "exact short verbatim phrase copied from scrubbedDraftExcerpt supporting met/partly, or null if missing",
-        },
-      ],
-      strengths: ["2 to 3 concrete strengths observed in this draft"],
-      revisions: ["3 to 4 concrete, actionable edits tied to rubric gaps or word count"],
-    },
-  });
-
-  const raw = await callGeminiJson<LlmDocumentReviewPayload>({
-    systemPrompt,
-    userPrompt,
-    maxOutputTokens: 780,
-    temperature: 0.25,
-    timeoutMs: 9500,
-  });
-
-  if (!raw || !Array.isArray(raw.criteria) || raw.criteria.length === 0) {
-    return null;
-  }
-
-  const byId = new Map<
-    string,
-    { status: CriterionStatus; note: string; evidenceQuote: string | null; quoteVerified: boolean }
-  >();
-  for (const item of raw.criteria) {
-    if (!item || typeof item.id !== "string" || typeof item.note !== "string") continue;
-    const normStatus = item.status?.trim().toLowerCase();
-    const status: CriterionStatus =
-      normStatus === "met" || normStatus === "partly" || normStatus === "missing"
-        ? normStatus
-        : "partly";
-    const cleanNote = cleanHonestText(item.note, lang);
-    const rawQuote =
-      typeof item.evidenceQuote === "string" && item.evidenceQuote.trim().length >= 8
-        ? item.evidenceQuote.trim().slice(0, 180)
-        : null;
-    const quoteVerified = verifyQuoteInDocument(scrubbedText, rawQuote);
-    if (cleanNote.length >= 8) {
-      byId.set(item.id, {
-        status,
-        note: cleanNote,
-        evidenceQuote: quoteVerified ? rawQuote : null,
-        quoteVerified,
-      });
-    }
-  }
-
-  if (byId.size < Math.ceil(rubric.criteria.length / 2)) {
-    return null;
-  }
-
-  const fallback = evaluateDeterministicRubric({
-    text: scrubbedText,
+  const judged = await judgeDocument({
+    text: params.scrubbedText,
     rubric,
-    wordCount,
-    paragraphCount,
+    docLabel: params.docLabel,
+    wordCount: params.wordCount,
+    paragraphCount: params.paragraphCount,
     lang,
+    clean: (t) => cleanHonestText(t, lang),
   });
+  if (!judged) return null;
 
-  const mergedCriteria: ReviewedCriterion[] = rubric.criteria.map((c, idx) => {
-    const llmItem = byId.get(c.id);
-    if (llmItem) {
-      return {
-        id: c.id,
-        label: c.label[lang],
-        status: llmItem.status,
-        note: llmItem.note,
-        ...(llmItem.evidenceQuote ? { evidenceQuote: llmItem.evidenceQuote } : {}),
-        quoteVerified: llmItem.quoteVerified,
-      };
-    }
-    return fallback.criteria[idx];
+  const criteria: ReviewedCriterion[] = rubric.criteria.map((c, idx) => {
+    const det = fallback.criteria[idx];
+    const verdict = judged.verdicts.get(c.id);
+    if (!verdict) return det;
+    const status = mergeStatus(det.status, verdict, process.env.OVERSEAS_DOC_JUDGE_RAISE === "on");
+    const judgeLowered = status !== det.status;
+    const judgeAgrees = verdict.status === status && !verdict.rejected;
+    const note = judgeLowered || judgeAgrees ? verdict.note || det.note : det.note;
+    return {
+      id: c.id,
+      label: det.label,
+      status,
+      note: verdict.rejected
+        ? cleanHonestText(
+            lang === "id"
+              ? "Penilai AI tidak menemukan kutipan bukti yang cocok persis di draf, sehingga kriteria ini belum dihitung."
+              : "The AI judge could not back this criterion with a quote that appears word for word in the draft, so it is not counted.",
+            lang,
+          )
+        : note,
+      ...(verdict.evidenceQuote && status !== "missing" ? { evidenceQuote: verdict.evidenceQuote } : {}),
+      quoteVerified: verdict.quoteVerified,
+    };
   });
-
-  const strengths = Array.isArray(raw.strengths)
-    ? raw.strengths
-        .filter((s): s is string => typeof s === "string" && s.trim().length >= 8)
-        .slice(0, 3)
-        .map((s) => cleanHonestText(s, lang))
-    : [];
-
-  const revisions = Array.isArray(raw.revisions)
-    ? raw.revisions
-        .filter((r): r is string => typeof r === "string" && r.trim().length >= 8)
-        .slice(0, 4)
-        .map((r) => cleanHonestText(r, lang))
-    : [];
-
-  const summary =
-    typeof raw.summary === "string" && raw.summary.trim().length >= 12
-      ? cleanHonestText(raw.summary, lang)
-      : fallback.summary;
 
   return {
-    criteria: mergedCriteria,
-    strengths: strengths.length > 0 ? strengths : fallback.strengths,
-    revisions: revisions.length > 0 ? revisions : fallback.revisions,
-    summary,
+    criteria,
+    strengths: judged.strengths.length > 0 ? [...judged.strengths] : fallback.strengths,
+    revisions: judged.revisions.length > 0 ? [...judged.revisions] : fallback.revisions,
+    summary: judged.summary ?? fallback.summary,
+  };
+}
+
+function viewGates(gates: GateReport, lang: "en" | "id"): ReviewedGate[] {
+  return gates.gates
+    .filter((g) => !g.passed)
+    .map((g) => ({
+      id: g.id,
+      severity: g.severity,
+      reason: cleanHonestText(g.reason[lang], lang),
+      ...(g.evidence ? { evidence: g.evidence } : {}),
+    }));
+}
+
+/** Gate reasons lead the revision list; a hard gate failure removes praise and states why. */
+function applyGateNotes(evaluation: Evaluation, gates: GateReport, lang: "en" | "id"): Evaluation {
+  const failed = gates.gates.filter((g) => !g.passed && g.severity !== "info");
+  const info = gates.gates.filter((g) => !g.passed && g.severity === "info");
+  if (failed.length === 0 && info.length === 0) return evaluation;
+
+  const reasons = [...failed, ...info].map((g) => cleanHonestText(g.reason[lang], lang));
+  const revisions = [...reasons, ...evaluation.revisions.filter((r) => !reasons.includes(r))].slice(0, 5);
+  if (!gates.hardFail) return { ...evaluation, revisions };
+
+  return {
+    criteria: evaluation.criteria,
+    strengths: [
+      cleanHonestText(
+        lang === "id"
+          ? "Belum ada kekuatan yang bisa dinilai: teks belum terbaca sebagai tulisan yang utuh."
+          : "No strengths can be assessed yet: the text does not read as a complete piece of writing.",
+        lang,
+      ),
+    ],
+    revisions,
+    summary: cleanHonestText(
+      lang === "id"
+        ? "Draf tidak lolos pemeriksaan dasar sehingga tidak ada kriteria yang dihitung terpenuhi. Tulis ulang sebagai kalimat dan paragraf utuh berisi pengalamanmu."
+        : "The draft did not pass the basic checks, so no criterion is counted as met. Rewrite it as full sentences and paragraphs about your own experience.",
+      lang,
+    ),
   };
 }
 
@@ -713,39 +655,48 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  // UU PDP PII Scrubbing BEFORE any LLM call or analysis
-  const { text: scrubbedText, scrubbedPiiCount } = scrubPii(extractedText);
+  // Identifiers and label are bounded before they reach the rubric lookup or any prompt.
+  schemeId = /^[A-Za-z0-9_.:-]{1,64}$/.test(schemeId) ? schemeId : "generic";
+  docKey = /^[A-Za-z0-9_.:-]{1,64}$/.test(docKey) ? docKey : "study_research_plan";
+  docLabel = docLabel.replace(/[\u0000-\u001f<>]/g, " ").slice(0, 120).trim();
+
+  // Contact-identifier scrubbing BEFORE any LLM call or analysis; input capped so the scan stays cheap.
+  const { text: scrubbedText, scrubbedPiiCount } = scrubPii(extractedText.slice(0, MAX_REVIEW_CHARS));
   const rubric = getDocumentRubric(schemeId, docKey);
   const effectiveLabel = docLabel || rubric.title[lang];
   const paragraphCount = countParagraphs(scrubbedText);
 
-  // Live Gemini evaluation when configured, with automatic rich deterministic fallback
-  const liveResult = await tryLiveGeminiReview({
+  const gates = runDocumentGates({ text: scrubbedText, rubric, requestedLang: lang });
+  const deterministic = evaluateDeterministicRubric({
+    text: scrubbedText,
+    rubric,
+    wordCount,
+    paragraphCount,
+    lang,
+    gates,
+  });
+
+  // LLM judge (OVERSEAS_LLM switch, only after the gates pass); falls back to the deterministic result.
+  const judged = await tryJudgeReview({
     scrubbedText,
     rubric,
     docLabel: effectiveLabel,
     wordCount,
     paragraphCount,
     lang,
+    gates,
+    fallback: deterministic,
   });
 
-  const evaluation =
-    liveResult ??
-    evaluateDeterministicRubric({
-      text: scrubbedText,
-      rubric,
-      wordCount,
-      paragraphCount,
-      lang,
-    });
-
-  const mode: "live" | "deterministic" = liveResult ? "live" : "deterministic";
+  const evaluation = applyGateNotes(judged ?? deterministic, gates, lang);
+  const mode: "live" | "deterministic" = judged ? "live" : "deterministic";
   const allMet = evaluation.criteria.every((c) => c.status === "met");
   const withinComfortableLength =
     wordCount >= Math.round(rubric.minWords * 0.75) &&
     wordCount <= Math.round(rubric.maxWords * 1.25);
+  const gatesBlockReady = gates.hardFail || gates.softFail;
   const suggestedStatus: "in_progress" | "ready" =
-    allMet && withinComfortableLength ? "ready" : "in_progress";
+    allMet && withinComfortableLength && !gatesBlockReady ? "ready" : "in_progress";
 
   const disclosure =
     lang === "id"
@@ -765,6 +716,7 @@ export async function POST(request: Request): Promise<Response> {
     paragraphCount,
     expectedRange: [rubric.minWords, rubric.maxWords],
     criteria: evaluation.criteria,
+    gates: viewGates(gates, lang),
     strengths: evaluation.strengths,
     revisions: evaluation.revisions,
     summary: evaluation.summary,

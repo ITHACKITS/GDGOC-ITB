@@ -117,7 +117,7 @@ export async function streamOfficeRun(
   events: OfficeEvent[];
   fallbackUsed: boolean;
 }> {
-  const today = options.today ?? "2026-11-20";
+  const today = options.today ?? new Date().toISOString().slice(0, 10);
   const baseUrl = getApiBaseUrl();
   const url = `${baseUrl}/api/run`;
 
@@ -215,7 +215,7 @@ export async function requestPlanReview(
   report: PlanReviewReport;
   fallbackUsed: boolean;
 }> {
-  const today = options.today ?? "2026-11-20";
+  const today = options.today ?? new Date().toISOString().slice(0, 10);
   const baseUrl = getApiBaseUrl();
   const url = `${baseUrl}/api/review`;
 

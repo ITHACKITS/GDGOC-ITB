@@ -138,12 +138,14 @@ let memoryFallbackStore: AdminSourcesStore | null = null;
 
 function resolveAdminStorePath(): string {
   const cwd = process.cwd();
+  const explicit = process.env.OVERSEAS_DATA_DIR?.trim();
+  if (explicit) return path.join(explicit, "admin-sources.json");
   const rootDataDir = path.join(cwd, "data", "dataset");
-  if (existsSync(rootDataDir)) {
+  if (existsSync(/* turbopackIgnore: true */ rootDataDir)) {
     return path.join(cwd, "data", "admin-sources.json");
   }
   const parentDataDir = path.resolve(cwd, "..", "data", "dataset");
-  if (existsSync(parentDataDir)) {
+  if (existsSync(/* turbopackIgnore: true */ parentDataDir)) {
     return path.resolve(cwd, "..", "data", "admin-sources.json");
   }
   return path.join(cwd, "data", "admin-sources.json");
@@ -929,7 +931,7 @@ export async function getAdminCatalogSnapshot(): Promise<AdminCatalogSnapshot> {
       tier: scheme.tier,
       url,
       domain,
-      screenshotUrl: `/images/sources/${scheme.id}.png`,
+      screenshotUrl: `/images/sources/${scheme.id}.webp`,
       ruleCount: rules.length,
       verifiedRuleCount: effectiveVerifiedRules,
       humanVerified,

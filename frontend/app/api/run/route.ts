@@ -17,13 +17,13 @@ import { compressCvForLlm } from "@/lib/agents/cv-local-extractor";
 import {
   callGeminiJson,
   getLastSuccessfulGeminiModel,
-  hasLiveGeminiKey,
   isLiveLlmEnabled,
 } from "@/lib/agents/gemini-client";
 import {
   runDeterministicAgents,
   sanitizeEligibilityClaims,
 } from "@/lib/agents/reducer";
+import { buildFitNote, overstatesFit } from "@/lib/engine";
 import { fetchSchemeMediaImages } from "@/lib/scheme-media";
 import {
   StartAnswersSchema,
@@ -383,15 +383,15 @@ function buildFallbackTelegraphist(
       }))
       : [
         {
-          window: `${answers.startYear - 1} Q2–Q4`,
+          window: lang === "id" ? "Sebelum pendaftaran dibuka" : "Before the call opens",
           title:
             lang === "id"
               ? `Pantau pembukaan pendaftaran ${focusSchemeName}`
               : `Track ${focusSchemeName} application window`,
           detail:
             lang === "id"
-              ? "Siapkan tes bahasa, esai studi, dan surat rekomendasi 3 bulan sebelum pembukaan."
-              : "Complete language tests, study plan, and referee outreach 3 months before call opening.",
+              ? "Siapkan tes bahasa, esai studi, dan surat rekomendasi sebelum pendaftaran dibuka."
+              : "Prepare language tests, study plan, and referee outreach before the call opens.",
           basis: "prep_milestone",
         },
       ];
@@ -426,7 +426,11 @@ function buildFallbackCartographer(
     aiBudgetItems.push({
       category: lang === "id" ? "Biaya tes bahasa & legalisasi dokumen" : "Language test & document prep",
       coverage: lang === "id" ? "Mandiri (pra-keberangkatan)" : "Out-of-pocket before award",
-      estimate: lang === "id" ? "IDR 3,5–6 jt (estimasi umum)" : "USD 220–400 (typical prep)",
+      // No sourced price exists for test fees or legalisation, so no figure is shown.
+      estimate:
+        lang === "id"
+          ? "Tidak ada angka di data kami; cek biaya di pusat tes dan kampus"
+          : "No figure in our data; check the test centre and your university",
       note:
         lang === "id"
           ? "Mencakup tes IELTS/TOEFL, terjemahan tersumpah, dan legalisasi ijazah/transkrip."
@@ -583,19 +587,20 @@ function buildBaseCandidates(
   dossier: Dossier,
   lang: AppLanguage,
 ): ScholarshipCandidate[] {
-  const gpaVal = dossier.degree?.gpa?.value;
+  void dossier;
   return inspectorOut.schemes.slice(0, 6).map((row) => {
     const dest = resolveCandidateDestination(row.destinations, answers.destination);
     const destName = destinationDisplayName(dest, lang);
     const firstUnknown = row.needsAnswerQuestions[0]?.label;
-    const rawFitNote =
-      lang === "id"
-        ? row.notMetCount === 0
-          ? `Sesuai jalur ${destName} (${row.metCount} aturan terpenuhi${gpaVal ? `, IPK ${gpaVal}` : ""}); ${firstUnknown ? `tinggal konfirmasi ${firstUnknown.toLowerCase()}.` : `perlu cek ${row.unknownCount} rincian resmi.`}`
-          : `${row.metCount} aturan terpenuhi untuk ${destName}, dengan ${row.notMetCount} syarat yang perlu disiapkan lebih awal.`
-        : row.notMetCount === 0
-          ? `Strong fit for ${destName} (${row.metCount} rules met${gpaVal ? `, GPA ${gpaVal}` : ""}); ${firstUnknown ? `confirm ${firstUnknown.toLowerCase()}.` : `${row.unknownCount} items left to confirm.`}`
-          : `${row.metCount} published rules met for ${destName}, with ${row.notMetCount} requirement${row.notMetCount === 1 ? "" : "s"} to address early.`;
+    const rawFitNote = buildFitNote({
+      met: row.metCount,
+      notMet: row.notMetCount,
+      unknown: row.unknownCount,
+      verified: row.check.verdicts.filter((v) => v.verified).length,
+      destName,
+      nextInput: firstUnknown,
+      lang,
+    });
 
     return {
       schemeId: row.schemeId,
@@ -734,12 +739,10 @@ export async function POST(request: Request): Promise<Response> {
       ? parsedBody.today
       : new Date().toISOString().slice(0, 10);
 
-  const hasAnthropicKey = Boolean(
-    process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim().length > 0,
-  );
+  // "live" only when a model call can actually happen (Gemini key present and kill switch off).
+  // ANTHROPIC_API_KEY is not used by any code path, so it never makes a run "live".
   const liveGemini = isLiveLlmEnabled();
-  const mode: "live" | "simulated" =
-    hasLiveGeminiKey() || hasAnthropicKey ? "live" : "simulated";
+  const mode: "live" | "simulated" = liveGemini ? "live" : "simulated";
   const parsedDossier = parsedBody.dossier
     ? DossierSchema.safeParse(parsedBody.dossier)
     : null;
@@ -954,6 +957,23 @@ export async function POST(request: Request): Promise<Response> {
                 typeof item?.fitNote === "string" &&
                 item.fitNote.trim().length > 0
               ) {
+                const base = baseCandidates.find((c) => c.schemeId === item.schemeId);
+                const baseRow = deterministic.outputs.inspector?.schemes.find(
+                  (r) => r.schemeId === item.schemeId,
+                );
+                // A live note may never claim a stronger fit than the rule counts support.
+                if (
+                  base &&
+                  baseRow &&
+                  overstatesFit(item.fitNote, {
+                    met: base.metCount,
+                    notMet: base.notMetCount,
+                    unknown: base.unknownCount,
+                    verified: baseRow.check.verdicts.filter((v) => v.verified).length,
+                  })
+                ) {
+                  continue;
+                }
                 fitNoteByScheme.set(item.schemeId, guardLiveAgentText(item.fitNote));
               }
             }

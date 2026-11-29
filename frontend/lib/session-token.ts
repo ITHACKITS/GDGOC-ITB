@@ -40,6 +40,24 @@ export function revokeSessionJti(jti: string, expUnixSec?: number): void {
   revokedJtis.set(jti, expUnixSec ?? now + USER_SESSION_TTL_SEC);
 }
 
+// Subject-level revocation: every token issued to `sub` before the revocation second is dead, on every
+// device. Used when an account is erased. Entries live as long as the longest session could.
+const revokedSubjects = new Map<string, number>();
+
+export function revokeSessionSubject(sub: string): void {
+  if (!sub) return;
+  const now = Math.floor(Date.now() / 1000);
+  for (const [k, at] of revokedSubjects) {
+    if (at + ADMIN_SESSION_TTL_SEC + USER_SESSION_TTL_SEC < now) revokedSubjects.delete(k);
+  }
+  revokedSubjects.set(sub, now);
+}
+
+export function isSessionSubjectRevoked(sub: string, issuedAtSec: number): boolean {
+  const at = revokedSubjects.get(sub);
+  return at !== undefined && issuedAtSec <= at;
+}
+
 export function isSessionJtiRevoked(jti: string): boolean {
   const exp = revokedJtis.get(jti);
   if (exp === undefined) return false;
@@ -189,6 +207,10 @@ export async function verifySessionToken(
     }
 
     if (isSessionJtiRevoked(parsed.jti)) {
+      return null;
+    }
+
+    if (isSessionSubjectRevoked(parsed.sub, parsed.iat)) {
       return null;
     }
 

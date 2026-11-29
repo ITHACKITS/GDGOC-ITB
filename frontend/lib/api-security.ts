@@ -10,8 +10,28 @@ export const NO_STORE_HEADERS: Record<string, string> = {
   Pragma: "no-cache",
 };
 
+/**
+ * Proxy-set IP headers are client-controlled unless a trusted proxy overwrites them.
+ * Trust them only on Vercel or when the operator sets OVERSEAS_TRUST_PROXY=1.
+ */
+export function trustProxyHeaders(): boolean {
+  return process.env.OVERSEAS_TRUST_PROXY === "1" || Boolean(process.env.VERCEL);
+}
+
+let warnedUntrustedProxy = false;
+
 export function getClientIp(request: Request): string {
-  // Prefer platform-set trusted headers before generic x-forwarded-for
+  if (!trustProxyHeaders()) {
+    if (process.env.NODE_ENV === "production" && !warnedUntrustedProxy) {
+      warnedUntrustedProxy = true;
+      console.warn(
+        "[overseas] OVERSEAS_TRUST_PROXY is not set: all clients share one rate-limit bucket. " +
+          "Set OVERSEAS_TRUST_PROXY=1 behind a trusted reverse proxy (Caddy/nginx).",
+      );
+    }
+    // Untrusted: header values are spoofable, so bucket by a shared key rather than a forgeable one.
+    return "direct";
+  }
   const platformIp =
     request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("cf-connecting-ip")?.trim() ||
@@ -24,7 +44,7 @@ export function getClientIp(request: Request): string {
     const candidate = parts[parts.length - 1] ?? parts[0];
     if (candidate) return candidate.slice(0, 64);
   }
-  return "127.0.0.1";
+  return "direct";
 }
 
 /**
@@ -160,9 +180,12 @@ export function enforceRateLimit(
   lockoutMs?: number,
 ): Response | null {
   const ip = getClientIp(request);
+  // Without a trusted proxy every client shares one "direct" bucket: keep it as a flood
+  // backstop only, and rely on per-email buckets (enforceEmailRateLimit) for brute force.
+  const effectiveLimit = trustProxyHeaders() ? limit : limit * 20;
   const res = checkRateLimit({
     key: `${bucketPrefix}:${ip}`,
-    limit,
+    limit: effectiveLimit,
     windowMs,
     lockoutMs,
   });
@@ -184,6 +207,36 @@ export function enforceRateLimit(
     );
   }
   return null;
+}
+
+export function emailBucketKey(bucketPrefix: string, email: string): string {
+  return `${bucketPrefix}-email:${email.trim().toLowerCase().slice(0, 200)}`;
+}
+
+/** Per-account brute-force limit, independent of client IP (works without a trusted proxy). */
+export function enforceEmailRateLimit(
+  email: string,
+  bucketPrefix: string,
+  limit: number,
+  windowMs: number,
+  lockoutMs?: number,
+): Response | null {
+  const res = checkRateLimit({
+    key: emailBucketKey(bucketPrefix, email),
+    limit,
+    windowMs,
+    lockoutMs,
+  });
+  if (res.allowed) return null;
+  return Response.json(
+    {
+      ok: false,
+      error: "RATE_LIMITED",
+      message: "Too many requests. Please wait before trying again.",
+      retryAfterSec: res.retryAfterSec,
+    },
+    { status: 429, headers: { ...NO_STORE_HEADERS, "Retry-After": String(res.retryAfterSec) } },
+  );
 }
 
 export async function requireUserSession(
