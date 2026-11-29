@@ -5,6 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync, inflateSync } from "node:zlib";
 import { countWords, extractCvText } from "@/lib/agents/cv-extract";
+import { replaceEmails } from "./pii-safe";
 
 const MAX_INFLATE_OUTPUT_BYTES = 4 * 1024 * 1024;
 const MARKITDOWN_TIMEOUT_MS = 25_000;
@@ -19,7 +20,7 @@ export function isReadableExtractedText(text: string): boolean {
     .trim()
     .split(/\s+/)
     .filter((t) => t.length > 0);
-  if (tokens.length < 15) return false;
+  if (tokens.length < 8) return false;
 
   const singleCharCount = tokens.filter((t) => t.length === 1).length;
   if (singleCharCount / tokens.length > 0.35) {
@@ -47,6 +48,7 @@ export type LocalExtractMethod =
   | "local-docx-xml"
   | "local-pdf-text"
   | "local-pdf-flate"
+  | "local-ocr"
   | "needs-vision-ocr";
 
 export interface LocalExtractInput {
@@ -54,6 +56,8 @@ export interface LocalExtractInput {
   readonly mimeType?: string;
   readonly fileBase64?: string;
   readonly rawText?: string;
+  /** Absolute epoch-ms deadline shared by all tiers of one request. */
+  readonly deadline?: number;
 }
 
 export interface LocalExtractResult {
@@ -432,31 +436,109 @@ function extractPdfFlateTextLocally(buf: Buffer): { text: string; flateStreamsDe
   };
 }
 
-function runExecFile(binary: string, args: readonly string[]): Promise<string> {
-  return new Promise((resolve, reject) => {
-    execFile(
-      binary,
-      [...args],
-      {
-        timeout: MARKITDOWN_TIMEOUT_MS,
-        maxBuffer: MARKITDOWN_MAX_BUFFER,
-        windowsHide: true,
-        env: {
-          ...process.env,
-          PYTHONUTF8: "1",
-          PYTHONIOENCODING: "utf-8",
-        },
-      },
-      (err, stdout) => {
-        if (err) {
-          reject(err);
-          return;
-        }
-        resolve(typeof stdout === "string" ? stdout : String(stdout ?? ""));
-      },
-    );
-  });
+// Child processes parse attacker-supplied files: give them PATH and temp dirs only, never secrets.
+const CHILD_ENV_KEYS = [
+  "PATH", "Path", "PATHEXT", "HOME", "USERPROFILE", "TMP", "TEMP", "TMPDIR",
+  "SystemRoot", "SYSTEMROOT", "APPDATA", "LOCALAPPDATA", "LANG", "LC_ALL",
+] as const;
+
+function childEnv(): NodeJS.ProcessEnv {
+  const env: Record<string, string> = { PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" };
+  for (const k of CHILD_ENV_KEYS) {
+    const v = process.env[k];
+    if (v !== undefined) env[k] = v;
+  }
+  return env as NodeJS.ProcessEnv;
 }
+
+// At most N concurrent child processes across all requests (each holds buffers and CPU).
+const MAX_CONCURRENT_SPAWNS = 2;
+let activeSpawns = 0;
+const spawnWaiters: Array<() => void> = [];
+
+async function withSpawnSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (activeSpawns >= MAX_CONCURRENT_SPAWNS) {
+    await new Promise<void>((resolve) => spawnWaiters.push(resolve));
+  } else {
+    activeSpawns++;
+  }
+  try {
+    return await fn();
+  } finally {
+    const next = spawnWaiters.shift();
+    if (next) next();
+    else activeSpawns--;
+  }
+}
+
+function runExecFile(binary: string, args: readonly string[], timeoutMs = MARKITDOWN_TIMEOUT_MS): Promise<string> {
+  return withSpawnSlot(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        execFile(
+          binary,
+          [...args],
+          {
+            timeout: Math.max(1000, timeoutMs),
+            maxBuffer: MARKITDOWN_MAX_BUFFER,
+            windowsHide: true,
+            env: childEnv(),
+          },
+          (err, stdout) => {
+            if (err) {
+              reject(err);
+              return;
+            }
+            resolve(typeof stdout === "string" ? stdout : String(stdout ?? ""));
+          },
+        );
+      }),
+  );
+}
+
+/** Milliseconds left before `deadline` (epoch ms), capped at `cap`. */
+function budget(deadline: number | undefined, cap: number): number {
+  if (deadline === undefined) return cap;
+  return Math.min(cap, deadline - Date.now());
+}
+
+/** Width and height from PNG/JPEG/GIF/WebP headers, or null when unknown. */
+export function imageDimensions(buf: Buffer): { width: number; height: number } | null {
+  if (buf.length >= 24 && buf[0] === 0x89 && buf.toString("latin1", 1, 4) === "PNG") {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+  if (buf.length >= 10 && buf.toString("latin1", 0, 3) === "GIF") {
+    return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+  }
+  if (buf.length >= 30 && buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP") {
+    const kind = buf.toString("latin1", 12, 16);
+    if (kind === "VP8X") return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
+    if (kind === "VP8 ") return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+    if (kind === "VP8L") {
+      const b = buf.readUInt32LE(21);
+      return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 };
+    }
+    return null;
+  }
+  if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) {
+        i++;
+        continue;
+      }
+      const marker = buf[i + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+        return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+      }
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+  }
+  return null;
+}
+
+const MAX_OCR_SIDE = 6000;
+const MAX_OCR_PIXELS = 25_000_000;
 
 function sanitizeMarkItDownExt(ext: string): ".pdf" | ".docx" | ".pptx" {
   const lower = ext.trim().toLowerCase();
@@ -470,21 +552,24 @@ function sanitizeMarkItDownExt(ext: string): ".pdf" | ".docx" | ".pptx" {
  * on a randomized temporary file in `os.tmpdir()`, always removing the temp file in `finally`.
  * Extracts full multi-page PDF/DOCX/PPTX text at 0 LLM tokens.
  */
-async function extractViaMarkItDown(buffer: Buffer, ext: string): Promise<string | null> {
+async function extractViaMarkItDown(buffer: Buffer, ext: string, deadline?: number): Promise<string | null> {
   const safeExt = sanitizeMarkItDownExt(ext);
   const tmpPath = join(tmpdir(), `overseas-cv-${randomUUID()}${safeExt}`);
+  const timeoutMs = budget(deadline, MARKITDOWN_TIMEOUT_MS);
+  if (timeoutMs < 2000) return null;
 
   try {
-    await writeFile(tmpPath, buffer);
+    // Owner-only: the CV must not be readable by other local users while the child runs.
+    await writeFile(tmpPath, buffer, { mode: 0o600 });
 
     let rawOutput = "";
     try {
-      rawOutput = await runExecFile("markitdown", [tmpPath]);
+      rawOutput = await runExecFile("markitdown", [tmpPath], timeoutMs);
     } catch (err) {
       const code = (err as NodeJS.ErrnoException | null)?.code;
       if (process.platform === "win32" && code === "ENOENT") {
         const winFallback = join(homedir(), ".local", "bin", "markitdown.exe");
-        rawOutput = await runExecFile(winFallback, [tmpPath]);
+        rawOutput = await runExecFile(winFallback, [tmpPath], budget(deadline, MARKITDOWN_TIMEOUT_MS));
       } else {
         throw err;
       }
@@ -497,6 +582,51 @@ async function extractViaMarkItDown(buffer: Buffer, ext: string): Promise<string
       .trim();
 
     return cleaned.length > 0 ? cleaned : null;
+  } catch {
+    return null;
+  } finally {
+    await rm(tmpPath, { force: true }).catch(() => {});
+  }
+}
+
+function sanitizeOcrExt(ext: string): ".png" | ".jpg" | ".webp" | ".gif" {
+  const lower = ext.trim().toLowerCase().replace(/^\./, "");
+  if (lower === "jpg" || lower === "jpeg") return ".jpg";
+  if (lower === "webp") return ".webp";
+  if (lower === "gif") return ".gif";
+  return ".png";
+}
+
+/**
+ * Optional local OCR for image uploads via the `tesseract` CLI (never a shell, temp file removed).
+ * Returns null when tesseract is not installed, `CV_LOCAL_OCR=off`, or no text was read, so the
+ * caller can fall back to the consent-gated Gemini vision path. The image never leaves the machine.
+ */
+async function extractViaLocalOcr(buffer: Buffer, ext: string, deadline?: number): Promise<string | null> {
+  if (process.env.CV_LOCAL_OCR?.trim().toLowerCase() === "off") return null;
+  // Decompression-bomb guard: refuse huge or unreadable pixel dimensions before spawning tesseract.
+  const dims = imageDimensions(buffer);
+  if (!dims || dims.width < 1 || dims.height < 1) return null;
+  if (dims.width > MAX_OCR_SIDE || dims.height > MAX_OCR_SIDE || dims.width * dims.height > MAX_OCR_PIXELS) {
+    return null;
+  }
+  const tmpPath = join(tmpdir(), `overseas-cv-ocr-${randomUUID()}${sanitizeOcrExt(ext)}`);
+  try {
+    await writeFile(tmpPath, buffer, { mode: 0o600 });
+    for (const lang of ["eng+ind", "eng"]) {
+      const timeoutMs = budget(deadline, MARKITDOWN_TIMEOUT_MS);
+      if (timeoutMs < 2000) return null;
+      try {
+        const out = await runExecFile("tesseract", [tmpPath, "stdout", "-l", lang, "--psm", "3"], timeoutMs);
+        const cleaned = out.split(String.fromCharCode(13)).join("").replace(/\n{3,}/g, "\n\n").trim();
+        if (cleaned.length > 0) return cleaned;
+      } catch (err) {
+        const e = err as NodeJS.ErrnoException & { killed?: boolean };
+        // Missing binary or a timeout: retrying (another language pack) would only burn more time.
+        if (e?.code === "ENOENT" || e?.killed) return null;
+      }
+    }
+    return null;
   } catch {
     return null;
   } finally {
@@ -562,11 +692,20 @@ export async function extractDocumentLocally(
     };
   }
 
-  // 1. Images always require Vision OCR
+  // 1. Images: prefer local OCR (tesseract) so the image never leaves the machine; else Vision OCR
   if (
     lowerMime.startsWith("image/") ||
     /\.(?:png|jpe?g|webp|gif|bmp|tiff?)$/i.test(lowerName)
   ) {
+    const ocrText = await extractViaLocalOcr(buf, /\.[a-z0-9]+$/i.exec(lowerName)?.[0] ?? ".png", input.deadline);
+    if (ocrText && isReadableExtractedText(ocrText)) {
+      return {
+        text: ocrText,
+        method: "local-ocr",
+        wordCount: countWords(ocrText),
+        needsVisionOcr: false,
+      };
+    }
     return {
       text: "",
       method: "needs-vision-ocr",
@@ -618,15 +757,21 @@ export async function extractDocumentLocally(
   // 4. Tier 1 Binary Extraction: Microsoft MarkItDown CLI (0 LLM tokens, full multi-page PDF/DOCX/PPTX)
   if ((isPdf || isDocx || isPptx) && process.env.VITEST !== "true") {
     const ext = isPptx ? ".pptx" : isDocx ? ".docx" : ".pdf";
-    const mdText = await extractViaMarkItDown(buf, ext);
+    // MarkItDown can return nothing or a stub under CPU load (a text PDF once came back as 1 word):
+    // retry once while the deadline allows, before the local JS tiers below decide.
+    let mdText = await extractViaMarkItDown(buf, ext, input.deadline);
+    if ((!mdText || countWords(mdText) < 8) && budget(input.deadline, MARKITDOWN_TIMEOUT_MS) >= 4000) {
+      const retry = await extractViaMarkItDown(buf, ext, input.deadline);
+      if (retry && countWords(retry) > countWords(mdText ?? "")) mdText = retry;
+    }
     if (mdText) {
       const wordCount = countWords(mdText);
-      if (wordCount >= 25 && isReadableExtractedText(mdText)) {
+      if (wordCount >= 8 && isReadableExtractedText(mdText)) {
         return {
           text: mdText,
           method: "local-markitdown",
           wordCount,
-          needsVisionOcr: wordCount < 30,
+          needsVisionOcr: false,
         };
       }
     }
@@ -636,7 +781,7 @@ export async function extractDocumentLocally(
   if (isDocx) {
     const docxText = extractDocxTextFromZip(buf);
     const wordCount = countWords(docxText);
-    if (wordCount >= 30) {
+    if (wordCount >= 8 && isReadableExtractedText(docxText)) {
       return {
         text: docxText,
         method: "local-docx-xml",
@@ -663,8 +808,8 @@ export async function extractDocumentLocally(
     const flateWords = countWords(flate.text);
 
     // Prefer whichever local PDF pass extracted richer readable content
-    const baseReadable = baseWords >= 30 && isReadableExtractedText(baseText);
-    const flateReadable = flateWords >= 30 && isReadableExtractedText(flate.text);
+    const baseReadable = baseWords >= 8 && isReadableExtractedText(baseText);
+    const flateReadable = flateWords >= 8 && isReadableExtractedText(flate.text);
 
     if (baseReadable || flateReadable) {
       const useFlate = flateReadable && (!baseReadable || flateWords > baseWords);
@@ -724,14 +869,10 @@ export function scrubPii(rawText: string): { text: string; scrubbedPiiCount: num
   let scrubbedPiiCount = 0;
   let scrubbed = rawText;
 
-  // Scrub emails
-  scrubbed = scrubbed.replace(
-    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
-    () => {
-      scrubbedPiiCount++;
-      return "[REDACTED_EMAIL]";
-    },
-  );
+  // Scrub emails (linear-time scan around each "@"; a regex here is quadratic on long runs)
+  const emails = replaceEmails(scrubbed, "[REDACTED_EMAIL]");
+  scrubbed = emails.text;
+  scrubbedPiiCount += emails.count;
 
   // Scrub 16-digit NIK / national IDs
   scrubbed = scrubbed.replace(/\b\d{16}\b/g, () => {
@@ -753,7 +894,7 @@ export function scrubPii(rawText: string): { text: string; scrubbedPiiCount: num
 
   // Scrub labeled passport numbers
   scrubbed = scrubbed.replace(
-    /\b((?:passport|paspor)\s*(?:no\.?|number|nomor)?\s*[:=-]?\s*)[A-Z0-9]{6,12}\b/gi,
+    /\b((?:passport|paspor)[ \t]{0,6}(?:no\.?|number|nomor)?[ \t]{0,6}[:=-]?[ \t]{0,6})[A-Z0-9]{6,12}\b/gi,
     (_m, prefix: string) => {
       scrubbedPiiCount++;
       return `${prefix}[REDACTED_PASSPORT]`;

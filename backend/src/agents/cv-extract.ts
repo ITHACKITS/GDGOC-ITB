@@ -1,5 +1,11 @@
-import type { Dossier, DossierTest, DossierWorkPeriod } from "@/lib/data/schemas";
+import type { Dossier, DossierTest } from "@/lib/data/schemas";
 import type { ExaminerOutput, ExaminerSectionMatch } from "./types";
+import {
+  detectCitizenship,
+  extractEducation,
+  extractEnglishScore,
+  type EnglishTestReading,
+} from "./cv-normalizers";
 
 export interface CvPrefillResult {
   readonly patch: Partial<Dossier>;
@@ -300,19 +306,18 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
 
   const summaryLines: string[] = [];
   let gpa: { value: string; scale: "4.0" } | undefined;
-  let degreeLevel: "S1" | "S2" | "S3" | undefined;
   let degreeCompletedOn: string | undefined;
   const tests: DossierTest[] = [];
   let workYears: number | undefined;
   let hasUnconditionalLoA: boolean | undefined;
   let studyLocation: "overseas" | "domestic" | undefined;
 
-  // 1. Detect GPA / IPK (e.g. "GPA: 3.75/4.0", "GPA 3.68", "IPK: 3.55 / 4.00")
-  const gpaMatch =
-    clean.match(/(?:GPA|IPK|CGPA)\s*[:=-]?\s*([0-3]\.\d{1,2}|4\.0{1,2})(?:\s*\/\s*4\.0{1,2})?/i) ??
-    clean.match(/\b([23]\.\d{2})\s*\/\s*4\.0{1,2}\b/);
-  if (gpaMatch) {
-    gpa = { value: gpaMatch[1], scale: "4.0" };
+  // 1. GPA and degree level come from the section-aware normalizers (same path as cv-analyze).
+  // Only a /4 GPA is used (other scales are never converted); no degree cue means unknown.
+  const education = extractEducation(rawBody);
+  const degreeLevel: "S1" | "S2" | "S3" | undefined = education.degreeLevel ?? undefined;
+  if (education.gpa) {
+    gpa = { value: education.gpa, scale: "4.0" };
     summaryLines.push(`GPA ${gpa.value}/4.0: From your CV. Check it.`);
   }
 
@@ -330,19 +335,6 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
     .replace(/\s+/g, " ")
     .trim();
 
-  if (/\b(?:Ph\.?D|Doctor\s+of\s+Philosophy|Doctoral|Doktor|S3|S-3)\b/i.test(eduClean)) {
-    degreeLevel = "S3";
-  } else if (
-    /\b(?:M\.?Sc|M\.?A\.|M\.?Eng|MBA|Master(?:'s)?\s+of|Magister|S2|S-2)\b/i.test(eduClean)
-  ) {
-    degreeLevel = "S2";
-  } else if (
-    /\b(?:B\.?Sc|B\.?A\.|B\.?Eng|Bachelor(?:'s)?|Sarjana|S\.?Kom|S\.?T\.|S1|S-1|Undergraduate|Mahasiswa|Institut\s+Teknologi|Universitas|University)\b/i.test(
-      eduClean,
-    )
-  ) {
-    degreeLevel = "S1";
-  }
   if (degreeLevel) {
     summaryLines.push(`Degree ${degreeLevel}: From your CV. Check it.`);
   }
@@ -362,67 +354,61 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
     }
   }
 
-  // 3. Detect IELTS (including lowestBand or component sub-scores)
-  const ieltsMatch = clean.match(/\bIELTS(?:\s+Academic)?\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i);
-  if (ieltsMatch) {
-    const explicitMinBand = clean.match(
-      /\b(?:lowest\s+band|min(?:imum)?(?:\s+band)?|each\s+band)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i,
-    );
-    let lowestBand = explicitMinBand ? explicitMinBand[1] : undefined;
-    if (!lowestBand) {
-      const ieltsWindowIdx = ieltsMatch.index ?? 0;
-      const nearby = clean.slice(ieltsWindowIdx, ieltsWindowIdx + 140);
-      const componentMatches = [
-        ...nearby.matchAll(
-          /\b(?:L|R|W|S|Listening|Reading|Writing|Speaking)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/gi,
-        ),
-      ];
-      if (componentMatches.length >= 2) {
-        const minNumeric = Math.min(...componentMatches.map((m) => Number(m[1])));
-        if (Number.isFinite(minNumeric)) {
-          lowestBand = Number.isInteger(minNumeric) ? `${minNumeric}.0` : String(minNumeric);
+  // 3. English test via the validated normalizers. Test dates are never invented (unknown stays
+  // unknown), and the lowest IELTS band is only set from an explicit "lowest band" or listed sub-scores,
+  // never copied from the overall score.
+  const reading: EnglishTestReading | null = extractEnglishScore(rawBody);
+  if (reading) {
+    const scoreText =
+      reading.scale === "0-9" || reading.scale === "1-6"
+        ? reading.score.toFixed(1)
+        : String(reading.score);
+    if (reading.test === "IELTS") {
+      const explicitMinBand = clean.match(
+        /\b(?:lowest\s+band|min(?:imum)?(?:\s+band)?|each\s+band)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/i,
+      );
+      let lowestBand = explicitMinBand ? explicitMinBand[1] : undefined;
+      if (!lowestBand) {
+        const ieltsIdx = clean.search(/\bIELTS\b/i);
+        const nearby = ieltsIdx >= 0 ? clean.slice(ieltsIdx, ieltsIdx + 140) : "";
+        const componentMatches = [
+          ...nearby.matchAll(
+            /\b(?:L|R|W|S|Listening|Reading|Writing|Speaking)\s*[:=-]?\s*([4-9](?:\.[05])?)\b/gi,
+          ),
+        ];
+        if (componentMatches.length >= 2) {
+          const minNumeric = Math.min(...componentMatches.map((m) => Number(m[1])));
+          if (Number.isFinite(minNumeric)) {
+            lowestBand = Number.isInteger(minNumeric) ? `${minNumeric}.0` : String(minNumeric);
+          }
         }
       }
+      tests.push({
+        test: "IELTS",
+        score: scoreText,
+        scale: "0-9",
+        ...(lowestBand ? { lowestBand } : {}),
+      });
+      summaryLines.push(
+        `IELTS ${scoreText}${lowestBand ? ` (min ${lowestBand})` : ""}: From your CV. Check it.`,
+      );
+    } else if (reading.test === "TOEFL iBT") {
+      tests.push({
+        test: "TOEFL_IBT",
+        score: scoreText,
+        scale: reading.scale === "1-6" ? "1.0-6.0" : "0-120",
+      });
+      summaryLines.push(`TOEFL iBT ${scoreText}: From your CV. Check it.`);
+    } else if (reading.test === "TOEFL ITP") {
+      tests.push({ test: "TOEFL_ITP", score: scoreText, scale: "310-677" });
+      summaryLines.push(`TOEFL ITP ${scoreText}: From your CV. Check it.`);
+    } else if (reading.test === "PTE Academic") {
+      tests.push({ test: "PTE_ACADEMIC", score: scoreText, scale: "10-90" });
+      summaryLines.push(`PTE Academic ${scoreText}: From your CV. Check it.`);
+    } else if (reading.test === "Duolingo") {
+      tests.push({ test: "DUOLINGO", score: scoreText, scale: "10-160" });
+      summaryLines.push(`Duolingo ${scoreText}: From your CV. Check it.`);
     }
-    const finalLowestBand = lowestBand ?? ieltsMatch[1];
-    tests.push({
-      test: "IELTS",
-      score: ieltsMatch[1],
-      scale: "0-9",
-      lowestBand: finalLowestBand,
-      takenOn: "2026-03-15",
-      issuedOn: "2026-03-28",
-    });
-    summaryLines.push(
-      `IELTS ${ieltsMatch[1]}${lowestBand ? ` (min ${lowestBand})` : ""}: From your CV. Check it.`,
-    );
-  }
-
-  // 4. Detect TOEFL_IBT or TOEFL_ITP (strict underscore codes matching data/dataset/rules.json)
-  const toeflIbtMatch = clean.match(
-    /\bTOEFL(?:[\s_-]+iBT)?\s*[:=-]?\s*(1[01]\d|[6-9]\d|120)\b/i,
-  );
-  if (toeflIbtMatch) {
-    tests.push({
-      test: "TOEFL_IBT",
-      score: toeflIbtMatch[1],
-      scale: "0-120",
-      takenOn: "2026-03-15",
-      issuedOn: "2026-03-28",
-    });
-    summaryLines.push(`TOEFL iBT ${toeflIbtMatch[1]}: From your CV. Check it.`);
-  }
-
-  const toeflItpMatch = clean.match(/\bTOEFL[\s_-]+ITP\s*[:=-]?\s*([456]\d{2})\b/i);
-  if (toeflItpMatch) {
-    tests.push({
-      test: "TOEFL_ITP",
-      score: toeflItpMatch[1],
-      scale: "310-677",
-      takenOn: "2026-03-15",
-      issuedOn: "2026-03-28",
-    });
-    summaryLines.push(`TOEFL ITP ${toeflItpMatch[1]}: From your CV. Check it.`);
   }
 
   // 5. Detect explicit full-time work experience years (never count university enrollment dates or campus internships/TA roles as post-grad full-time work)
@@ -433,8 +419,15 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
   const workYearsMatch = clean.match(
     /\b(\d{1,2})\+?\s+(?:years?|yrs?|tahun)\s+(?:of\s+)?(?:full[- ]time\s+)?(?:work|professional|industry|research|pengalaman)\s*(?:experience|kerja)?\b/i,
   );
+  // "Work experience: 3 years", "Pengalaman kerja: 3 tahun", "Total experience of 6 years",
+  // "Professional experience totalling 6 years" (label first, number after).
+  const workYearsLabelFirst = clean.match(
+    /\b(?:pengalaman\s+(?:kerja|profesional)|(?:total|overall)\s+(?:work(?:ing)?\s+|professional\s+)?experience|work(?:ing)?\s+experience|professional\s+experience|experience)\b[^.\d]{0,40}?(\d{1,2})\+?\s*(?:years?|yrs?|tahun)\b/i,
+  );
   if (workYearsMatch) {
     workYears = Math.min(20, Math.max(1, Number(workYearsMatch[1])));
+  } else if (workYearsLabelFirst) {
+    workYears = Math.min(20, Math.max(1, Number(workYearsLabelFirst[1])));
   } else if (!isOngoingUndergrad) {
     const workSection = extractSectionSlice(
       rawBody,
@@ -465,15 +458,9 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
     }
   }
 
-  const work: DossierWorkPeriod[] = [];
+  // Work years are reported in `detected` only. No work period (start, end, hours per week) is
+  // synthesized, so work rules stay unknown until the applicant gives real periods.
   if (workYears && workYears > 0) {
-    const startYear = Math.max(2016, 2026 - workYears);
-    work.push({
-      start: `${startYear}-01`,
-      end: "2026-01",
-      hoursPerWeek: 40,
-      type: "full_time",
-    });
     summaryLines.push(`${workYears} yr work experience: From your CV. Check it.`);
   }
 
@@ -506,18 +493,20 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
   }
 
   const patch: Partial<Dossier> = {};
-  if (gpa || degreeLevel || degreeCompletedOn) {
+  // `degreeCompletedOn` stays in `detected` only: a bare graduation year is not a calendar date.
+  if (gpa || degreeLevel) {
     patch.degree = {
       ...(degreeLevel ? { level: degreeLevel } : {}),
-      ...(degreeCompletedOn ? { completedOn: degreeCompletedOn } : {}),
       ...(gpa ? { gpa } : {}),
     };
   }
+  // Citizenship only from an explicit nationality/citizenship line; never inferred or defaulted.
+  const citizenshipHit = detectCitizenship(rawBody);
+  if (citizenshipHit) {
+    patch.citizenship = citizenshipHit.value;
+  }
   if (tests.length > 0) {
     patch.tests = tests;
-  }
-  if (work.length > 0) {
-    patch.work = work;
   }
   if (typeof hasUnconditionalLoA === "boolean") {
     patch.flags = { hasUnconditionalLoA };
@@ -541,6 +530,23 @@ export function parseCvPrefill(cvText: string): CvPrefillResult {
   };
 }
 
+/**
+ * Boundary between the text of the uploaded CV and the lines added from the student's follow-up
+ * answers (language score, date of birth, study objective, notes). Everything after the marker is
+ * student input, never CV text: the Examiner searches only the part before it.
+ */
+export const STUDENT_ANSWERS_MARKER = "--- Answers you entered (not from your CV) ---";
+
+export function splitStudentAnswers(text: string): { cv: string; answers: string } {
+  const raw = text ?? "";
+  const idx = raw.indexOf(STUDENT_ANSWERS_MARKER);
+  if (idx < 0) return { cv: raw, answers: "" };
+  return {
+    cv: raw.slice(0, idx).trim(),
+    answers: raw.slice(idx + STUDENT_ANSWERS_MARKER.length).trim(),
+  };
+}
+
 function findExactQuote(text: string, pattern: RegExp): string | null {
   const match = pattern.exec(text);
   if (!match || match.index === undefined) return null;
@@ -560,13 +566,14 @@ export function inspectCvText(
   cvText?: string,
   simulated = true,
 ): ExaminerOutput {
-  const raw = (cvText ?? "").trim();
+  // Only the uploaded CV is searched: answer lines the server appended are not evidence.
+  const raw = splitStudentAnswers(cvText ?? "").cv.trim();
   const hasCvText = raw.length > 0;
   const wordCount = hasCvText ? countWords(raw) : 0;
   const pageCount = hasCvText ? Math.max(1, Math.ceil(wordCount / 400)) : 0;
 
   const refereeMatches = hasCvText
-    ? raw.match(/\b(?:Referee|Reference|Recommendation|Prof\.|Dr\.)\b/gi)
+    ? raw.match(/\b(?:Referee|Reference|Recommendation)\b/gi)
     : null;
   const refereeCount = refereeMatches ? Math.min(4, refereeMatches.length) : 0;
 
@@ -580,19 +587,22 @@ export function inspectCvText(
     {
       id: "sec-language",
       section: "English / language test score",
-      pattern: /\b(?:IELTS|TOEFL|JLPT|TestDaF|PTE|Duolingo|TOEIC|CEFR)\b/i,
+      // A test name followed by a score or level: a bare mention ("IELTS: not yet") is not a score.
+      pattern:
+        /\b(?:IELTS(?:\s+Academic)?|TOEFL(?:\s*(?:iBT|ITP))?|JLPT|TestDaF|PTE(?:\s+Academic)?|Duolingo|TOEIC|CEFR)\b[^\n\d]{0,16}(?:\d|N[1-5]\b|[ABC][12]\b)/i,
       missingNote: "No standardized language test score (IELTS/TOEFL/JLPT) found in CV text.",
     },
     {
       id: "sec-experience",
       section: "Work & leadership experience",
-      pattern: /\b(?:Experience|Pengalaman|Engineer|Specialist|Analyst|Researcher|Intern|Lecturer|Lead|Project|Proyek|Organisasi)\b/i,
+      pattern:
+        /\b(?:Work\s+Experience|Professional\s+Experience|Experience|Pengalaman(?:\s+Kerja)?|Work\s+History|Employment|Riwayat\s+Kerja|Internship|Magang)\b/i,
       missingNote: "No work experience section found in CV text.",
     },
     {
       id: "sec-referees",
       section: "Academic or professional referees",
-      pattern: /\b(?:Referee|References|Recommendation|Rekomendasi|Supervisor|Advisor|Prof\.|Dr\.)\b/i,
+      pattern: /\b(?:Referees?|References?|Recommenders?|Recommendation\s+letters?|Rekomendasi)\b/i,
       missingNote: "No referee contact or reference section found in CV text.",
     },
     {
