@@ -21,6 +21,14 @@ export const StartAnswersSchema = z.strictObject({
   degree: StartDegreeSchema,
   startYear: z.number().int().min(2025).max(2035),
   demoDossierId: z.string().nullable().optional(),
+  // Enrichment the /start page adds after the CV follow-up questions (must mirror the client StartAnswers).
+  studyLocation: z.enum(["overseas", "domestic"]).nullable().optional(),
+  scholarshipCriterion: z.string().regex(/^[a-z_]{1,40}$/).nullable().optional(),
+  scholarshipTrack: z.string().regex(/^[a-z_]{1,40}$/).nullable().optional(),
+  graduationYear: z.number().int().min(1950).max(2100).nullable().optional(),
+  degreeCompletedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  workYears: z.number().min(0).max(60).nullable().optional(),
+  hasUnconditionalLoA: z.boolean().nullable().optional(),
 });
 export type StartAnswers = z.infer<typeof StartAnswersSchema>;
 

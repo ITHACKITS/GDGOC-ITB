@@ -998,7 +998,6 @@
     "params": {
       "type": "years_since",
       "field": "degreeCompletedOn",
-      "minYears": 2,
       "anchorFrom": "cycle.degreeCutoffDate"
     },
     "gapAction": {

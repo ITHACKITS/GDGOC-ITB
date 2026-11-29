@@ -178,6 +178,8 @@ function deriveStamp(id) {
   };
 }
 
+const CLOSE_ONLY_OPEN_WINDOW_DAYS = 120;
+
 function cycleStatus(cycle, nowIso) {
   const now = Date.parse(nowIso);
   const closeMs = cycle.closeAt
@@ -186,10 +188,16 @@ function cycleStatus(cycle, nowIso) {
   const openMs = cycle.openAt ? Date.parse(cycle.openAt) : null;
 
   if (closeMs !== null && now >= closeMs) return 'closed';
+  // Same rule as backend/src/engine/dates.ts (W10): a close date alone counts as open only within
+  // CLOSE_ONLY_OPEN_WINDOW_DAYS of the close; an explicit unconfirmed/expected override always wins.
   if (
     closeMs !== null &&
     (openMs === null || openMs <= now) &&
-    (openMs !== null || cycle.statusOverride === 'open')
+    cycle.statusOverride !== 'unconfirmed' &&
+    cycle.statusOverride !== 'expected' &&
+    (openMs !== null ||
+      cycle.statusOverride === 'open' ||
+      closeMs - now <= CLOSE_ONLY_OPEN_WINDOW_DAYS * 86_400_000)
   ) {
     return 'open';
   }
@@ -801,7 +809,9 @@ function validateRuleParams(rule) {
         fail(`Rule ${rule.id}: invalid years_since.anchorFrom "${p.anchorFrom}"`);
       }
       validateCycleAnchor(rule, p.anchorFrom, 'params.anchorFrom');
-      if (p.minYears === undefined && p.maxYears === undefined) {
+      // A degree-cutoff anchor already encodes the duration (degreeCompletedOn <= cutoff, convention 14),
+      // so only the other anchors need a minYears/maxYears bound.
+      if (p.anchorFrom !== 'cycle.degreeCutoffDate' && p.minYears === undefined && p.maxYears === undefined) {
         fail(`Rule ${rule.id}: years_since requires minYears or maxYears`);
       }
       break;
@@ -1036,7 +1046,9 @@ const goldenCycleChecks = [
   ['G-CYC-DATEONLY-1b', lpdpShareCyc, '2026-07-31T17:00:00Z', 'closed'],
   ['G-CYC-DATEONLY-2a', lpdpStemCyc, '2026-07-31T16:59:30Z', 'open'],
   ['G-CYC-DATEONLY-2b', lpdpStemCyc, '2026-07-31T17:00:00Z', 'closed'],
-  ['G-CYC-DATEONLY-3a', manaakiCyc, '2026-03-31T16:59:30Z', 'unconfirmed'],
+  // close date only, within 120 days of the close -> open (W10 rule)
+  ['G-CYC-DATEONLY-3a', manaakiCyc, '2026-03-31T16:59:30Z', 'open'],
+  ['G-CYC-DATEONLY-3c', manaakiCyc, '2025-10-01T00:00:00Z', 'unconfirmed'],
   ['G-CYC-DATEONLY-3b', manaakiCyc, '2026-03-31T17:00:00Z', 'closed'],
   ['G-CYC-DATEONLY-4a', turkiyeCyc, '2026-02-20T23:59:30Z', 'open'],
   ['G-CYC-DATEONLY-4b', turkiyeCyc, '2026-02-21T00:00:00Z', 'closed'],
@@ -1053,9 +1065,14 @@ for (const [name, cyc, nowIso, expected] of goldenCycleChecks) {
 }
 if (fulCyc) {
   const { statusOverride: _ignored, ...fulNoOverride } = fulCyc;
+  // G-CYC-7 (W10): close date alone, 36 days before the close -> open; 198 days before -> unconfirmed.
   const g7 = cycleStatus(fulNoOverride, '2027-01-10T00:00:00Z');
-  if (g7 !== 'unconfirmed') {
-    fail(`G-CYC-7: Fulbright without statusOverride returned "${g7}", expected "unconfirmed"`);
+  if (g7 !== 'open') {
+    fail(`G-CYC-7: Fulbright without statusOverride returned "${g7}", expected "open"`);
+  }
+  const g7far = cycleStatus(fulNoOverride, '2026-08-01T00:00:00Z');
+  if (g7far !== 'unconfirmed') {
+    fail(`G-CYC-7b: Fulbright without statusOverride far from the close returned "${g7far}", expected "unconfirmed"`);
   }
 }
 
