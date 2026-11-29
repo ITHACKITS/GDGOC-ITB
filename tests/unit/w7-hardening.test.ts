@@ -9,6 +9,7 @@ import { getDocumentRubric } from "@/lib/agents/document-rubrics";
 import { scrubChatPii } from "@/lib/agents/reducer";
 import { scrubPii } from "@/lib/agents/cv-local-extractor";
 import { signSessionToken, USER_SESSION_COOKIE } from "@/frontend/lib/session-token";
+import { geminiKeyCookie } from "@/frontend/lib/gemini-key";
 
 process.env.OVERSEAS_SESSION_SECRET = ["w7", "test", "session", "fixture", "key", "only"].join("-");
 process.env.OVERSEAS_ADMIN_PASSWORD_HASH = "unused:unused";
@@ -24,7 +25,11 @@ async function cookie(): Promise<string> {
     role: "user",
     ttlSec: 600,
   });
-  return `${USER_SESSION_COOKIE}=${token}`;
+  // The AI runs on the signed-in user's own key: send it the way the profile popup saves it.
+  const parts = [`${USER_SESSION_COOKIE}=${token}`];
+  const key = process.env.GEMINI_API_KEY;
+  if (key) parts.push(geminiKeyCookie("w7-user", key, new Request("http://localhost:3000")).split(";")[0]);
+  return parts.join("; ");
 }
 
 async function chat(body: Record<string, unknown>): Promise<Record<string, unknown>> {

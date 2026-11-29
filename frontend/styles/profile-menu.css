@@ -1,0 +1,335 @@
+/* ==========================================================================
+   Profile menu: the navbar button and its popup (identity + Gemini API key)
+   ========================================================================== */
+
+.pc-profile-btn {
+  position: relative;
+}
+
+.pc-profile-btn__dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #E0531F;
+  box-shadow: 0 0 0 2px #0F1117;
+}
+
+.pc-profile-pop {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  z-index: 240;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  transform: translateX(-50%);
+  padding: 16px;
+  /* See-through glass with the OVERSEAS bubble rim (--bubble-rim, postcard.css), like the
+     chat panel. The tint is a bit stronger because this one holds a form. */
+  border: 0;
+  border-radius: 20px;
+  background: rgba(10, 14, 28, 0.42);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    var(--bubble-rim),
+    0 26px 54px rgba(0, 0, 0, 0.32),
+    0 10px 20px rgba(0, 0, 0, 0.2);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  color: #F4ECE0;
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: auto;
+  animation: pc-profile-in 180ms ease-out both;
+}
+
+.pc-profile-pop:focus {
+  outline: none;
+}
+
+.pc-profile-pop:focus-visible {
+  outline: 2px solid var(--theme-accent, #64B5D6);
+  outline-offset: 2px;
+}
+
+@keyframes pc-profile-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+
+.pc-profile-pop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.pc-profile-pop__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pc-profile-pop__close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #B4BCC8;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pc-profile-pop__close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+.pc-profile-pop__identity {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: var(--bubble-rim-soft), 0 6px 14px rgba(0, 0, 0, 0.14);
+}
+
+.pc-profile-pop__avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--theme-accent, #64B5D6);
+  color: var(--theme-accent-ink, #090A0D);
+  text-shadow: none;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.pc-profile-pop__who {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.pc-profile-pop__who strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-profile-pop__who span {
+  overflow: hidden;
+  color: #B4BCC8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-profile-pop__meta {
+  font-size: 11.5px;
+}
+
+.pc-profile-pop__key {
+  margin-top: 14px;
+}
+
+.pc-profile-pop__key-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pc-profile-pop__key-head h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.pc-profile-pop__chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: var(--bubble-rim-soft);
+  color: #F0D3CA;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pc-profile-pop__chip[data-on="true"] {
+  background: color-mix(in srgb, var(--theme-accent, #64B5D6) 30%, transparent);
+  color: #FFFFFF;
+}
+
+.pc-profile-pop__saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 10px;
+}
+
+.pc-profile-pop__saved code {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color: #FFFFFF;
+}
+
+.pc-profile-pop__actions {
+  display: inline-flex;
+  gap: 10px;
+}
+
+.pc-profile-pop__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-accent, #64B5D6);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pc-profile-pop__link:hover {
+  text-decoration: underline;
+}
+
+.pc-profile-pop__link--danger {
+  color: #E0531F;
+}
+
+.pc-profile-pop__link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pc-profile-pop__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pc-profile-pop__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: var(--bubble-rim-soft), 0 5px 12px rgba(0, 0, 0, 0.14);
+}
+
+.pc-profile-pop__field:focus-within {
+  box-shadow:
+    var(--bubble-rim-soft),
+    0 0 0 2px color-mix(in srgb, var(--theme-accent, #64B5D6) 70%, transparent),
+    0 5px 12px rgba(0, 0, 0, 0.14);
+}
+
+.pc-profile-pop__field input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: #F4ECE0;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 13px;
+  outline: none;
+}
+
+.pc-profile-pop__save {
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--theme-accent, #64B5D6);
+  color: var(--theme-accent-ink, #090A0D);
+  text-shadow: none;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* waiting for a key: a quiet glass pill instead of a faded solid button */
+.pc-profile-pop__save:disabled {
+  background: rgba(255, 255, 255, 0.12);
+  color: #B9CEE8;
+  box-shadow: var(--bubble-rim-soft);
+  cursor: default;
+}
+
+.pc-profile-pop__message {
+  margin: 8px 0 0;
+  font-weight: 600;
+  color: #DDE3CC;
+}
+
+.pc-profile-pop__message[data-kind="error"] {
+  color: #F0D3CA;
+}
+
+.pc-profile-pop__help {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--theme-accent, #64B5D6);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pc-profile-pop__help:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .pc-profile-pop {
+    top: 68px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-profile-pop {
+    animation: none;
+  }
+}
+
+/* The "AI is off, add your key" notice inside the chat panels. */
+.pc-gemini-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid #E0531F59;
+  border-radius: 10px;
+  background: #E0531F1F;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pc-gemini-notice button {
+  flex: none;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #E0531F;
+  color: #FFFDF9;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

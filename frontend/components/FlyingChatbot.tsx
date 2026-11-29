@@ -1,5 +1,7 @@
 "use client";
 
+import { GeminiKeyNotice } from "./GeminiKeyNotice";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -720,6 +722,8 @@ export function FlyingChatbot({
               <LucideIcon name="close" size={18} />
             </button>
           </div>
+
+          <GeminiKeyNotice lang={lang} />
 
           {(simulatedMode || showPlanReviewer) && (
             <div className="pc-chip-row" style={{ marginBottom: "6px" }}>

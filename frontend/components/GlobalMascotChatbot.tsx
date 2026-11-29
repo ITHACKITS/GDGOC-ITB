@@ -1,5 +1,7 @@
 "use client";
 
+import { GeminiKeyNotice } from "./GeminiKeyNotice";
+
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLanguage, type AppLanguage } from "@/lib/i18n/use-language";
@@ -198,7 +200,7 @@ const CHAT_COPY: Record<
   en: {
     subtitle: "Study-abroad companion",
     welcome:
-      "Hi! I'm Koi, your study-abroad companion. Ask me anything about scholarships, your profile, or how Overseas works.",
+      "Hi! I'm Whelo, your study-abroad companion. Ask me anything about scholarships, your profile, or how Overseas works.",
     starters: [
       "How Overseas works",
       "Scholarship tips",
@@ -206,22 +208,22 @@ const CHAT_COPY: Record<
     ],
     placeholder: "Write a message...",
     scrubNotice: "Some details were removed before sending.",
-    openAria: "Open Koi Scholar chat",
-    panelAria: "Koi Scholar companion chat",
+    openAria: "Open Whelo chat",
+    panelAria: "Whelo companion chat",
     closeAria: "Close chat",
     resetLabel: "Reset",
     resetAria: "Reset conversation",
     retryLabel: "Retry",
-    inputAria: "Message Koi",
+    inputAria: "Message Whelo",
     sendAria: "Send message",
     historyAria: "Conversation history",
     fallback:
-      "I'm Koi, your study-abroad companion. Upload your CV on /start to check scholarships across our 7 specialist stations in /office.",
+      "I'm Whelo, your study-abroad companion. Upload your CV on /start to check scholarships across our 7 specialist stations in /office.",
   },
   id: {
     subtitle: "Pendamping kuliah luar negeri",
     welcome:
-      "Halo! Saya Koi, pendamping kuliah luar negerimu. Tanyakan soal beasiswa, profilmu, atau cara kerja Overseas.",
+      "Halo! Saya Whelo, pendamping kuliah luar negerimu. Tanyakan soal beasiswa, profilmu, atau cara kerja Overseas.",
     starters: [
       "Cara kerja Overseas",
       "Tips beasiswa",
@@ -229,17 +231,17 @@ const CHAT_COPY: Record<
     ],
     placeholder: "Tulis pesan...",
     scrubNotice: "Beberapa detail pribadi dihapus sebelum dikirim.",
-    openAria: "Buka chat Koi Scholar",
-    panelAria: "Chat pendamping Koi Scholar",
+    openAria: "Buka chat Whelo",
+    panelAria: "Chat pendamping Whelo",
     closeAria: "Tutup chat",
     resetLabel: "Ulangi",
     resetAria: "Atur ulang percakapan",
     retryLabel: "Coba lagi",
-    inputAria: "Kirim pesan ke Koi",
+    inputAria: "Kirim pesan ke Whelo",
     sendAria: "Kirim pesan",
     historyAria: "Riwayat percakapan",
     fallback:
-      "Saya Koi, pendamping studi luar negerimu. Unggah CV kamu di /start agar 7 agen spesialis di /office memetakan beasiswa yang cocok.",
+      "Saya Whelo, pendamping studi luar negerimu. Unggah CV kamu di /start agar 7 agen spesialis di /office memetakan beasiswa yang cocok.",
   },
 };
 
@@ -565,7 +567,7 @@ export function GlobalMascotChatbot() {
             <div className="pc-mascot-chat-panel__brand">
               <AsciiMascotCanvas size={38} isOpen={true} interactive={false} />
               <div className="pc-mascot-chat-panel__titles">
-                <h2 className="pc-mascot-chat-panel__title">Koi</h2>
+                <h2 className="pc-mascot-chat-panel__title">Whelo</h2>
                 <span className="pc-mascot-chat-panel__subtitle">
                   {copy.subtitle}
                 </span>
@@ -595,6 +597,8 @@ export function GlobalMascotChatbot() {
               </button>
             </div>
           </div>
+
+          <GeminiKeyNotice lang={lang} />
 
           <div
             ref={messagesBoxRef}

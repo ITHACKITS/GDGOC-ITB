@@ -1,3 +1,4 @@
+import { clearGeminiKeyCookie } from "@/frontend/lib/gemini-key";
 import { NO_STORE_HEADERS, enforceRateLimit, verifySameOrigin } from "@/frontend/lib/api-security";
 import { clearCookieHeader, deleteUserAccount } from "@/frontend/lib/auth-server";
 import { checkRateLimit } from "@/frontend/lib/rate-limit";
@@ -92,5 +93,6 @@ export async function POST(request: Request): Promise<Response> {
   const headers = new Headers(NO_STORE_HEADERS);
   headers.append("Set-Cookie", clearCookieHeader(USER_SESSION_COOKIE, "Lax", request));
   headers.append("Set-Cookie", clearCookieHeader(ADMIN_SESSION_COOKIE, "Strict", request));
+  headers.append("Set-Cookie", clearGeminiKeyCookie(request));
   return Response.json({ ok: true, removed }, { status: 200, headers });
 }

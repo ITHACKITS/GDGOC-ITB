@@ -53,12 +53,12 @@ const ROUTE_BUBBLE_COPY: Readonly<Record<string, BilingualText>> = {
     id: "Tanyakan cara memverifikasi sumber link beasiswa.",
   },
   login: {
-    en: "Questions before signing in? Ask Koi here.",
-    id: "Ada pertanyaan sebelum masuk? Tanya Koi di sini.",
+    en: "Questions before signing in? Ask Whelo here.",
+    id: "Ada pertanyaan sebelum masuk? Tanya Whelo di sini.",
   },
   register: {
-    en: "Questions before signing in? Ask Koi here.",
-    id: "Ada pertanyaan sebelum masuk? Tanya Koi di sini.",
+    en: "Questions before signing in? Ask Whelo here.",
+    id: "Ada pertanyaan sebelum masuk? Tanya Whelo di sini.",
   },
 };
 
