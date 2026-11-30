@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -14,9 +15,10 @@ import {
 } from "@/lib/time-theme";
 import { useLanguage } from "@/lib/i18n/use-language";
 import { OverseasCompassLogo } from "./OverseasLogo";
-import { ProfileMenu } from "./ProfileMenu";
 import { LucideIcon } from "./PostcardArt";
 import type { TabAgentId } from "./workspace-runtime";
+
+const ProfileMenu = dynamic(() => import("./ProfileMenu").then((m) => m.ProfileMenu), { ssr: false });
 
 // The workspace runtime pulls zod, the rules engine and the dataset (hundreds of KB). The top bar renders on
 // every page, so it loads that code on demand instead of statically (audit F15).

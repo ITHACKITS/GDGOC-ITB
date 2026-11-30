@@ -31,7 +31,7 @@
      chat panel. The tint is a bit stronger because this one holds a form. */
   border: 0;
   border-radius: 20px;
-  background: rgba(10, 14, 28, 0.42);
+  background: rgba(11, 22, 38, 0.42);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
   box-shadow:
@@ -168,7 +168,7 @@
 }
 
 .pc-profile-pop__chip[data-on="true"] {
-  background: color-mix(in srgb, var(--theme-accent, #64B5D6) 30%, transparent);
+  background: rgba(100, 181, 214, 0.3);
   color: #FFFFFF;
 }
 
@@ -235,7 +235,7 @@
 .pc-profile-pop__field:focus-within {
   box-shadow:
     var(--bubble-rim-soft),
-    0 0 0 2px color-mix(in srgb, var(--theme-accent, #64B5D6) 70%, transparent),
+    0 0 0 2px var(--theme-accent),
     0 5px 12px rgba(0, 0, 0, 0.14);
 }
 

@@ -62,7 +62,7 @@ describe("Overseas Postcard Design System, Screen Budgets, Honesty Gates & Runti
   });
 
   it("verifies Screen 1–9 word budgets and mandatory honesty/privacy strings (my critic.md §b4, §c, §h)", () => {
-    const landingSrc = readFileSync("frontend/app/page.tsx", "utf-8");
+    const landingSrc = readFileSync("frontend/app/page.tsx", "utf-8").replace(/\r\n/g, "\n");
     const startSrc = readFileSync("frontend/app/start/page.tsx", "utf-8");
     const officeSrc = readFileSync("frontend/app/office/page.tsx", "utf-8");
     const detailSrc = readFileSync("frontend/components/AgentDetailView.tsx", "utf-8");
