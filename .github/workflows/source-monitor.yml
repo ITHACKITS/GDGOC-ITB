@@ -1,0 +1,29 @@
+name: Source Monitor
+on:
+  schedule:
+    # Daily check at 00:00 UTC (07:00 WIB)
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: source-monitor
+  cancel-in-progress: true
+
+jobs:
+  check-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsx scripts/check-sources.ts --live
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-check-live-report
+          path: docs/evidence/source-check-live.json
+          retention-days: 14
