@@ -129,7 +129,7 @@ The rules engine always runs first and costs no model tokens. When `GEMINI_API_K
 
 ### Privacy and security
 
-- Raw CV text is kept in browser memory and is not stored on the server.
+- Uploaded CVs are previewed in the browser and parsed on the server via temporary files deleted immediately after extraction; zero CVs are stored on the server.
 - When a Gemini key is set and `OVERSEAS_LLM` is not `off`, CV text (with contact details scrubbed) and chat messages are sent to the Gemini API. A scanned CV is sent to Gemini vision only after an explicit opt-in on `/start`. Details are in [docs/agent-skills.md](docs/agent-skills.md).
 - Saved plans live in browser storage. Accounts (scrypt-hashed passwords) and admin source edits are JSON files under `OVERSEAS_DATA_DIR`. There is no database.
 - `frontend/proxy.ts` requires a signed session for `/start`, `/office`, `/plans` and `/map`, and an admin session for `/admin`.
@@ -244,7 +244,7 @@ The team remains responsible for all submitted work.
 
 ## Credits
 
-Third-party fonts, libraries, photographs and 3D scene code, with their licenses, are listed in [docs/credits.md](docs/credits.md). The 3D Agent Office scene adapts the MIT-licensed agentic-office project and uses the MIT-licensed Three.js library, both vendored under `frontend/public/agent-office/`.
+Third-party fonts, libraries, photographs and 3D scene code, with their licenses, are listed in [docs/credits.md](docs/credits.md). The 3D Agent Office scene uses the MIT-licensed agentic-office rendering library and the MIT-licensed Three.js library (both third-party dependencies vendored under `frontend/public/agent-office/`); the galleon, crew, and voyage scene are original.
 
 ## Team
 
