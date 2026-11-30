@@ -5,8 +5,8 @@
     "publisher": "LPDP (Ministry of Finance of Indonesia)",
     "type": "official",
     "readMethod": "raw",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -14,9 +14,9 @@
     "url": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-stem-industri-strategis/industri-strategis/",
     "publisher": "LPDP (Ministry of Finance of Indonesia)",
     "type": "official",
-    "readMethod": "summary",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readMethod": "rendered",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -35,8 +35,8 @@
     "publisher": "LPDP (Universitas Unggulan booklet, published 2026-06-30)",
     "type": "official",
     "readMethod": "raw",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -44,9 +44,9 @@
     "url": "https://www.chevening.org/scholarships/who-can-apply/eligibility/",
     "publisher": "Chevening (UK FCDO)",
     "type": "official",
-    "readMethod": "summary",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readMethod": "rendered",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -54,9 +54,9 @@
     "url": "https://www.chevening.org/scholarships/who-can-apply/work-experience/",
     "publisher": "Chevening (UK FCDO)",
     "type": "official",
-    "readMethod": "summary",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readMethod": "rendered",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -74,9 +74,9 @@
     "url": "https://www.chevening.org/scholarships/application-timeline/",
     "publisher": "Chevening (UK FCDO)",
     "type": "official",
-    "readMethod": "summary",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readMethod": "rendered",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -84,9 +84,9 @@
     "url": "https://www.chevening.org/resource-hub/guidance/references/",
     "publisher": "Chevening (UK FCDO)",
     "type": "official",
-    "readMethod": "summary",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readMethod": "rendered",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -104,9 +104,9 @@
     "url": "https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/scholarship/fulbright-masters-degree-scholarship/",
     "publisher": "AMINEF (Fulbright Indonesia)",
     "type": "official",
-    "readMethod": "summary",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readMethod": "rendered",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -135,8 +135,8 @@
     "publisher": "Australia Awards in Indonesia (DFAT)",
     "type": "official",
     "readMethod": "raw",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -144,9 +144,9 @@
     "url": "https://www.australiaawardsindonesia.org/content/34/12/supporting-documents?sub=true",
     "publisher": "Australia Awards in Indonesia (DFAT)",
     "type": "official",
-    "readMethod": "summary",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readMethod": "rendered",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -175,8 +175,8 @@
     "publisher": "LPDP & Australia Awards in Indonesia",
     "type": "official",
     "readMethod": "raw",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -185,8 +185,8 @@
     "publisher": "Embassy of Japan in Indonesia (MEXT)",
     "type": "official",
     "readMethod": "rendered",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "browser",
     "tosNote": "Plain HTTP fetch returns 403; must be verified via browser."
   },
@@ -196,8 +196,8 @@
     "publisher": "MEXT / Study in Japan (FY2027 Research Guidelines)",
     "type": "official",
     "readMethod": "raw",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "fetch"
   },
   {
@@ -205,11 +205,11 @@
     "url": "https://www.daad.de/epos-info",
     "publisher": "DAAD (German Academic Exchange Service)",
     "type": "official",
-    "readMethod": "snippet",
-    "readAt": "2026-11-20",
-    "readBy": "ai-agent",
+    "readMethod": "rendered",
+    "readAt": "2026-11-30",
+    "readBy": "person",
     "checkMethod": "manual",
-    "tosNote": "Official DAAD EPOS portal URL from research §1.6 (D2); page not directly fetched yet — verify directly during step 1 human re-read."
+    "tosNote": "Official DAAD EPOS portal verified by Team Leader on 2026-11-30 (HTTP 200)."
   },
   {
     "id": "src-daad-epos-brochure-mirror",

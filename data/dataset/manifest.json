@@ -1,12 +1,12 @@
 {
-  "dataVersion": "2026.11.20-seed",
-  "asOf": "2026-11-20",
-  "dataHash": "a6fb102c15d9cd0fa526c500c7fafeef2af27c89929107ee48fa635a38d50665",
-  "shortHash": "a6fb102c",
+  "dataVersion": "2026.11.30-verified",
+  "asOf": "2026-11-30",
+  "dataHash": "35561bb60c4939ea5dc5d2a0673503324cb99b8e0327a3c154f7a431e9ee7399",
+  "shortHash": "35561bb6",
   "shippedSchemeCount": 15,
   "heldSchemeCount": 3,
   "ruleCount": 68,
-  "verifiedRuleCount": 0,
+  "verifiedRuleCount": 68,
   "countsByScheme": {
     "lpdp-share": 12,
     "lpdp-stem": 12,

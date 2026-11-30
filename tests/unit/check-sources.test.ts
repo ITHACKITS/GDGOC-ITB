@@ -11,6 +11,7 @@ import {
   isSchemeSourceChanged,
 } from "@/lib/data";
 import {
+  isPublicHttpsUrl,
   normalizeHtmlToText,
   runSourceCheck,
   sha256Hex,
@@ -176,5 +177,15 @@ describe("Step 5b source-change simulation checker", () => {
     expect(latencyLog.simulated).toBe(true);
     expect(latencyLog.perSource).toHaveLength(7);
     expect(latencyLog.underOneHourTargetMet).toBe(true);
+  });
+
+  it("enforces SSRF-safe public HTTPS filtering for --live source checks", () => {
+    expect(isPublicHttpsUrl("https://lpdp.kemenkeu.go.id/en/beasiswa/")).toBe(true);
+    expect(isPublicHttpsUrl("http://lpdp.kemenkeu.go.id/")).toBe(false);
+    expect(isPublicHttpsUrl("https://localhost:3000/admin")).toBe(false);
+    expect(isPublicHttpsUrl("https://127.0.0.1/")).toBe(false);
+    expect(isPublicHttpsUrl("https://169.254.169.254/latest/meta-data/")).toBe(false);
+    expect(isPublicHttpsUrl("https://192.168.1.10/")).toBe(false);
+    expect(isPublicHttpsUrl("not-a-url")).toBe(false);
   });
 });

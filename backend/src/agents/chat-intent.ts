@@ -31,7 +31,8 @@ export type ChatTopic =
   | "documents"
   | "return"
   | "citizenship"
-  | "deadline";
+  | "deadline"
+  | "community";
 
 export interface ChatIntent {
   readonly kind: ChatIntentKind;
@@ -70,7 +71,7 @@ const OFF_TOPIC_HINT =
   /\b(?:poem|poetry|puisi|recipe|resep|joke|lelucon|song|lagu|lyrics|story|cerita|horoscope|ramalan|weather|cuaca|football|sepak\s*bola|bitcoin|crypto|homework|pr\s+matematika)\b/i;
 
 const SCHOLARSHIP_HINT =
-  /\b(?:scholarship|beasiswa|lpdp|chevening|fulbright|mext|daad|epos|australia|aas|erasmus|manaaki|t[uü]rkiye|stipendium|hungaricum|gks|humphrey|ielts|toefl|gpa|ipk|visa|university|universitas|kuliah|study|deadline|cv)\b/i;
+  /\b(?:scholarship|beasiswa|lpdp|chevening|fulbright|mext|daad|epos|australia|aas|erasmus|manaaki|t[uü]rkiye|stipendium|hungaricum|gks|humphrey|ielts|toefl|gpa|ipk|visa|university|universitas|kuliah|study|deadline|cv|ppi|permias|ppia|perpika|puspitur|alumni|awardee)\b/i;
 
 const SMALLTALK =
   /^\s*(?:hi|hello|hey|halo|hai|hallo|selamat\s+(?:pagi|siang|sore|malam)|good\s+(?:morning|afternoon|evening)|thanks?|thank\s+you|terima\s+kasih|makasih|ok(?:ay)?|siap)\b[\s!.,]*(?:koi|there|kak)?[\s!.?]*$/i;
@@ -162,6 +163,10 @@ const TOPIC_RULES: readonly TopicRule[] = [
   {
     topic: "deadline",
     re: /\b(?:deadline|close[sd]?|closing|open(?:s|ed|ing)?|opens?|due\s+date|batas\s+(?:akhir|waktu)|ditutup|tutup|dibuka|buka|pendaftaran|registration|apply\s+by|jadwal|schedule|timeline|kapan|when|what\s+time|jam\s+berapa|timezone|zona\s+waktu|last\s+day|(?:submission|closing|final)\s+date|final\s+round|(?:until|by|before)\s+(?:what|which)\s+(?:date|day)|stop(?:ped)?\s+(?:being\s+)?accept\w*|cut-?off\s+date|sampai\s+(?:kapan|tanggal)|tanggal\s+berapa|tenggat|berakhir)\b/i,
+  },
+  {
+    topic: "community",
+    re: /\b(?:ppi|permias|ppia|perpika|puspitur|alumni|awardee|community|komunitas|testimoni(?:al)?s?)\b/i,
   },
 ];
 

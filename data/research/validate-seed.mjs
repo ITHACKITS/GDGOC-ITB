@@ -993,11 +993,13 @@ for (const sc of data.schemes) {
   }
 }
 
-// Verify summary-read schemes carry medium confidence (§0.4 & M-5)
-for (const schemeId of ['lpdp-stem', 'fulbright-masters', 'chevening']) {
-  for (const r of rulesByScheme.get(schemeId) ?? []) {
-    if (r.confidence !== 'medium') {
-      fail(`§0.4/M-5 ${schemeId} rule ${r.id} must have confidence 'medium' until raw/rendered re-read`);
+// Verify summary-read schemes carry medium confidence in seed mode (§0.4 & M-5)
+if (!ALLOW_VERIFIED) {
+  for (const schemeId of ['lpdp-stem', 'fulbright-masters', 'chevening']) {
+    for (const r of rulesByScheme.get(schemeId) ?? []) {
+      if (r.confidence !== 'medium') {
+        fail(`§0.4/M-5 ${schemeId} rule ${r.id} must have confidence 'medium' until raw/rendered re-read`);
+      }
     }
   }
 }

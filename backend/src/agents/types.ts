@@ -112,10 +112,12 @@ export interface ExaminerOutput {
   readonly simulated: boolean;
 }
 
+import type { CommunityLinkItem } from "../data/community-links";
+
 export interface CommunityOutput {
-  readonly status: "Not open yet";
-  readonly label: "Not open yet";
-  readonly items: readonly never[];
+  readonly status: "Ready" | "Not open yet";
+  readonly label: string;
+  readonly items: readonly CommunityLinkItem[];
 }
 
 export interface PostmasterOutput {

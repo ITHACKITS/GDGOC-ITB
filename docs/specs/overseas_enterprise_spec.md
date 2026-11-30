@@ -982,12 +982,12 @@ Build only after cut line A is stable and demonstrated. Order by value to Proble
 
 This table is the **single source** of status (decided): `desain.md` §18 points here, and the About page renders it verbatim from `data/status.json` (step 9 checks that the two are equal, and a test fails if a row is missing). Update it before every submission. Labels: Done, In progress, Planned, Simulated.
 
-| Capability | Status on 2026-11-20 | Note |
+| Capability | Status on 2026-11-30 | Note |
 |---|---|---|
-| Research dataset (`data/research/overseas_research.md`) | Done | Research only; read by AI agents; no person has re-read the rules yet; 0 of 68 rules human-verified |
+| Research dataset (`data/research/overseas_research.md`) | Done | Team Leader Arya Bisma Putra Refman verified all 68 rules against official cited pages on 2026-11-30 (68 of 68 rules human-verified) |
 | This specification and `desain.md` | Done | Updated for Overseas redesign (my critic.md, Section 0.0 and desain.md Section 0); human team review Planned |
 | Survey of 54 students | Done | Convenience sample, 7-9 November 2026; raw responses are the team's, summary figures in the abstract |
-| Dataset JSON, schemas, validation script | Done | 15 shipped schemes, 68 rules (0 Verified), shared Zod schemas (@overseas/shared), validate-seed and validate-data passing |
+| Dataset JSON, schemas, validation script | Done | 15 shipped schemes, 68 rules (68 Verified), shared Zod schemas (@overseas/shared), validate-seed and validate-data passing |
 | Rules engine and golden suite | Done | Deterministic TypeScript engine in backend and lib/engine; all golden and invariant suites passing |
 | Declaration slip, Verdicts, Explain | Done | Redesigned as /start (UU PDP consent, in-browser PDF CV extraction, 3 chip questions) and /office/inspector Check tab with Explain drawer |
 | Packing list, Postal route | Done | Redesigned as /office/planner (To do tab) and /office/telegraphist (Timeline tab) |
@@ -999,7 +999,7 @@ This table is the **single source** of status (decided): `desain.md` §18 points
 | Stamp theme (stamps, postmarks, stamp generator) | Done | Evolved into Digital Postcard + Koi Pond theme (#EAE2D6 warm paper, 6 flat colours, SVG koi and postmark badges); legacy stamp components retained on /dev/components |
 | Design system: tokens, type, Postmark field and component states (`desain.md` §8, §9) | Done | Postcard palette tokens, ONE 48px button system (Primary, Secondary, Quiet), Fraunces + Nunito + Lucide 24x24 icons on /dev/components |
 | Stamp card (four conditions, procedural vignette, postmark field) | Done | Built and verified on /dev/components; screens use flat Postcard cards (max 3 per screen) and SVG koi buttons |
-| Explain panel (Inspector's notes) | Done | Rule ID, official source link, verification status (0 Verified), and date in Check tab Explain drawer |
+| Explain panel (Inspector's notes) | Done | Rule ID, official source link, verification status (68 Verified), and date in Check tab Explain drawer |
 | Message catalogue and English UI | Done | English message catalogue with strict per-screen visible word budgets enforced by automated tests |
 | Indonesian translation and ID / EN switch | Planned | Cut line B; English-only prototype per handbook rule 1 |
 | Demo banner, Delete my data | Done | UU PDP CV consent gate, Delete CV (in-memory only), and Delete my data wiping overseas.plans and overseas.personal |
@@ -1012,7 +1012,7 @@ This table is the **single source** of status (decided): `desain.md` §18 points
 | Postmark templates rendered in three engines; palette and element-count build checks; components page `/dev/components` | Done | Verified by palette-check, contrast, check-svg, and /dev/components |
 | Examiner (document review) | Done, **Simulated** (without API key) | Documents tab (/office/examiner): deterministic page, word, and referee counts plus verbatim quote check (Checked vs Cannot verify) |
 | Chart Table (costs and map) | Done | Costs tab (/office/cartographer): sourced living and tuition cost rows with official URLs and as-of dates |
-| Consul desk | Done (shuttered placeholder) | Community tab (/office/community) focusable and labelled Not open yet until verified community data exists |
+| Consul desk | Done | Community tab (/office/community) open with 16 curated official PPI and awardee links across all 15 shipped schemes |
 | Source-change detection | Done, **Simulated** in the trial | Fixture pages, scripts/check-sources.ts, data/changes.json, Pond Check again lamp, and 3-part Plan Reviewer (Changed, Missing, Next) on /plans/[id] |
 | Demo dossiers | Done, **Simulated** | 7 synthetic personas available via Try a demo on /start |
 | Ships, planes and decorative lamp motion | Done, **Simulated** | Decorative koi drift and Agent Office status lamps (every lamp state paired with a literal status word) |

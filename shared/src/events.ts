@@ -91,7 +91,7 @@ export const AGENT_ROSTER: readonly AgentRosterEntry[] = [
     displayName: "Consul",
     role: "People",
     tabLabel: "Community",
-    capabilityLabel: "Not open yet",
+    capabilityLabel: "Rules engine",
     color: "teal",
   },
 ] as const;

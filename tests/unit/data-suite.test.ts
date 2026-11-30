@@ -23,14 +23,14 @@ import {
 const AS_OF = "2026-11-20";
 
 describe("DATA suite (D-1..D-14)", () => {
-  it("passes scripts/validate-data.ts with 0 errors and 0 human-verified rules", () => {
-    const report = validateDatasetFiles({ allowVerified: false });
+  it("passes scripts/validate-data.ts with 0 errors and 68 human-verified rules", () => {
+    const report = validateDatasetFiles({ allowVerified: true });
     expect(report.errors).toEqual([]);
     expect(report.ok).toBe(true);
     expect(report.summary.shippedCount).toBe(15);
     expect(report.summary.heldCount).toBe(3);
     expect(report.summary.ruleCount).toBe(68);
-    expect(report.summary.verifiedCount).toBe(0);
+    expect(report.summary.verifiedCount).toBe(68);
   });
 
   it("D-4: client catalogue never exposes any held scheme id", () => {
@@ -45,7 +45,7 @@ describe("DATA suite (D-1..D-14)", () => {
   it("D-7 & D-8: every engine output across all Tier A/B schemes and demo dossiers has valid template and zero forbidden words", () => {
     expect(ALL_REASON_CODES.length).toBeGreaterThanOrEqual(35);
     const meta = getDatasetMeta();
-    expect(meta.dataVersion).toBe("2026.11.20-seed");
+    expect(meta.dataVersion).toBe("2026.11.30-verified");
     expect(meta.shortHash).toMatch(/^[0-9a-f]{8}$/);
 
     const tierAB = getShippedSchemes().filter((s) => s.tier === "A" || s.tier === "B");

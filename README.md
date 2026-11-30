@@ -13,7 +13,7 @@
 </p>
 
 > [!IMPORTANT]
-> Overseas does not make eligibility decisions. It checks a profile against published scholarship rules and shows the source of each rule. All 68 rules in the current dataset are marked unverified (0 of 68 confirmed by a person). Always confirm requirements and deadlines on the official scholarship portal.
+> Overseas does not make eligibility decisions. It checks a profile against published scholarship rules and shows the source of each rule. All 68 encoded rules across the 8 Tier A/B schemes were human-verified on 30 November 2026 (68 of 68 confirmed against official cited pages); always confirm cycle updates directly on the official scholarship portal.
 
 ## Contents
 
@@ -218,7 +218,7 @@ pnpm palette-check   # design token check
 pnpm test:e2e        # Playwright end-to-end and accessibility specs
 ```
 
-Last local run of `pnpm test` (29 November 2026): 46 test files, 519 tests, all passing. CI (`.github/workflows/ci.yml`) runs install, lint, typecheck, test, build and the performance budget, plus a Docker image build, on pushes to `main` and on pull requests.
+Last local run of `pnpm test` (30 November 2026): 47 test files, 523 tests, all passing. CI (`.github/workflows/ci.yml`) runs install, lint, typecheck, test, build and the performance budget, plus a Docker image build, on pushes to `main` and on pull requests.
 
 ## Data sources and verification
 
@@ -229,7 +229,7 @@ Last local run of `pnpm test` (29 November 2026): 46 test files, 519 tests, all 
 | World map and living costs | Natural Earth 110m coastlines and borders; monthly city cost breakdowns | `frontend/lib/world-coastlines.ts`, `frontend/lib/living-costs.ts` |
 | Document rubrics | Review criteria for essays, motivation letters, recommendation letters and CVs | `backend/src/agents/document-rubrics.ts` |
 
-Every rule was taken from a public page on the official scholarship portal, and the source URL is stored with the rule. `data/dataset/manifest.json` records the dataset version (`2026.11.20-seed`), its hash, and `verifiedRuleCount: 0`: no rule has yet been re-checked by a person. `pnpm validate-data` checks the dataset structure. `pnpm check-sources` compares stored source snapshots and reports any source it could not check as `unchecked`, never as `unchanged`. Scholarship criteria change each cycle, so the official portal is always the final reference.
+Every rule was taken from a public page on the official scholarship portal, and the source URL is stored with the rule. `data/dataset/manifest.json` records the dataset version (`2026.11.30-verified`), its hash (`35561bb6`), and `verifiedRuleCount: 68`: all 68 encoded rules were re-checked against their official cited pages on 30 November 2026. `pnpm validate-data` checks the dataset structure. `pnpm check-sources` compares stored source snapshots and reports any source it could not check as `unchecked`, never as `unchanged`. Scholarship criteria change each cycle, so the official portal is always the final reference.
 
 ## AI assistance
 
@@ -237,7 +237,7 @@ We disclose all material AI assistance, as the STACK 2026 rules require.
 
 - **Google Gemini API (runtime feature).** Writes agent explanations and bilingual chat replies, extracts structured CV evidence, runs optional image OCR, and gives document-review feedback. It is optional; the deterministic core runs without an API key.
 - **Claude Code (Anthropic), coding assistant.** The team designed, directed and reviewed the architecture and all deliverables. Claude Code generated a substantial part of the implementation code, refactoring and automated tests under team direction. A team member reviewed, tested and merged every change.
-- **AI research agent (Claude Code).** Drafted the initial JSON rule records in `data/` from official scholarship pages. Human verification of these rules is still pending (0 of 68 verified).
+- **AI research agent (Claude Code).** Drafted the initial JSON rule records in `data/` from official scholarship pages. Team Leader Arya Bisma Putra Refman completed human verification of all 68 rules on 30 November 2026 (68 of 68 verified).
 - **Semifinal proposal and visual assets.** AI tools assisted with checking facts against the repository, editing prose, producing Figures 3.1, 4.1 and 4.2, and drafting reef shark pond sprite artwork. The registered team members reviewed the final submission.
 
 The team remains responsible for all submitted work.

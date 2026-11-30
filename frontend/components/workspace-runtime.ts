@@ -127,7 +127,7 @@ export interface AgentOutputsBundle {
   routeStops: RouteStop[];
   costRows: CostRow[];
   examiner: ExaminerResult;
-  communityStatus: "Not open yet";
+  communityStatus: "Ready" | "Not open yet";
 }
 
 export interface PlanSnapshot {
@@ -908,7 +908,7 @@ export function computeAgentOutputs(params: {
     routeStops: [...postalRoute.allStops],
     costRows,
     examiner,
-    communityStatus: "Not open yet",
+    communityStatus: "Ready",
   };
 }
 
@@ -1016,7 +1016,7 @@ export function buildLocalRunEvents(params: {
       type: "done",
       agent: "community",
       ms: 10,
-      result: { status: "Not open yet" },
+      result: { status: "Ready" },
     },
     { type: "message", from: "community", to: "postmaster", text: "Done. Sending." },
     {

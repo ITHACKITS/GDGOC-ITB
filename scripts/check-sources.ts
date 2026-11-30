@@ -87,6 +87,67 @@ export interface SourceCheckLatencyLog {
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
 /**
+ * SSRF-safe helper to validate whether a URL is a public HTTPS URL.
+ * Rejects non-HTTPS protocols, localhost, private IP ranges, loopback, link-local, and internal domains.
+ */
+export function isPublicHttpsUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") {
+      return false;
+    }
+    const hostname = parsed.hostname.toLowerCase();
+    if (
+      hostname === "localhost" ||
+      hostname === "[::1]" ||
+      hostname.endsWith(".local") ||
+      hostname.endsWith(".internal") ||
+      hostname.endsWith(".lan")
+    ) {
+      return false;
+    }
+
+    // Check IP literal addresses (IPv4 & IPv6)
+    // IPv4 private/loopback/link-local/multicast/reserved checks
+    const ipv4Match = hostname.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (ipv4Match) {
+      const octets = [
+        parseInt(ipv4Match[1], 10),
+        parseInt(ipv4Match[2], 10),
+        parseInt(ipv4Match[3], 10),
+        parseInt(ipv4Match[4], 10),
+      ];
+      if (octets.some((o) => o < 0 || o > 255)) return false;
+
+      const [a, b] = octets;
+      // 127.0.0.0/8 (Loopback)
+      if (a === 127) return false;
+      // 10.0.0.0/8 (Private)
+      if (a === 10) return false;
+      // 192.168.0.0/16 (Private)
+      if (a === 192 && b === 168) return false;
+      // 169.254.0.0/16 (Link-local)
+      if (a === 169 && b === 254) return false;
+      // 172.16.0.0/12 (Private: 172.16.0.0 - 172.31.255.255)
+      if (a === 172 && b >= 16 && b <= 31) return false;
+      // 0.0.0.0/8, 224.0.0.0/4 (Multicast/Broadcast/This network)
+      if (a === 0 || (a >= 224 && a <= 255)) return false;
+    }
+
+    // Simple IPv6 check for loopback / link-local / private
+    if (hostname.startsWith("[")) {
+      if (hostname === "[::1]" || hostname.startsWith("[fc") || hostname.startsWith("[fd") || hostname.startsWith("[fe")) {
+        return false;
+      }
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Strips <script> and <style> blocks, removes HTML tags, decodes common entities,
  * and normalises whitespace while preserving logical line breaks for diffing.
  */
@@ -321,7 +382,159 @@ export function runSourceCheck(options: RunSourceCheckOptions = {}): {
   return { report, latencyLog };
 }
 
-function main() {
+export interface LiveSourceCheckEntry {
+  sourceId: string;
+  url: string;
+  publisher: string;
+  outcome: "ok" | "http-error" | "blocked" | "timeout" | "error" | "rejected-url";
+  httpStatus: number | null;
+  contentHash: string | null;
+  latencyMs: number;
+  error?: string;
+}
+
+export interface LiveSourceCheckReport {
+  simulated: false;
+  checkedAt: string;
+  dataVersion: string;
+  totalDurationMs: number;
+  summary: {
+    total: number;
+    ok: number;
+    blockedOrHttpError: number;
+    failedOrTimeout: number;
+  };
+  entries: LiveSourceCheckEntry[];
+}
+
+export async function runLiveSourceCheck(options: {
+  datasetDir?: string;
+  timeoutMs?: number;
+  concurrency?: number;
+  writeOutputs?: boolean;
+  outputPath?: string;
+} = {}): Promise<LiveSourceCheckReport> {
+  const datasetDir = resolve(options.datasetDir ?? "data/dataset");
+  const timeoutMs = options.timeoutMs ?? 8000;
+  const concurrency = Math.max(1, options.concurrency ?? 5);
+  const writeOutputs = options.writeOutputs ?? true;
+  const outputPath = resolve(options.outputPath ?? "docs/evidence/source-check-live.json");
+  const checkedAt = new Date().toISOString();
+  const totalStart = performance.now();
+
+  const manifest = JSON.parse(readFileSync(join(datasetDir, "manifest.json"), "utf8")) as DatasetManifest;
+  const sources = JSON.parse(readFileSync(join(datasetDir, "sources.json"), "utf8")) as Source[];
+
+  const entries: LiveSourceCheckEntry[] = new Array(sources.length);
+  let cursor = 0;
+
+  async function checkOne(src: Source): Promise<LiveSourceCheckEntry> {
+    const start = performance.now();
+    if (!isPublicHttpsUrl(src.url)) {
+      return {
+        sourceId: src.id,
+        url: src.url,
+        publisher: src.publisher,
+        outcome: "rejected-url",
+        httpStatus: null,
+        contentHash: null,
+        latencyMs: Number((performance.now() - start).toFixed(1)),
+        error: "URL rejected by public HTTPS SSRF guard.",
+      };
+    }
+
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), timeoutMs);
+    try {
+      const res = await fetch(src.url, {
+        method: "GET",
+        redirect: "follow",
+        signal: ac.signal,
+        headers: { "User-Agent": "Overseas-STACK2026-SourceMonitor/1.0 (+https://github.com/ITHACKITS/GDGOC-ITB)" },
+      });
+      const latencyMs = Number((performance.now() - start).toFixed(1));
+      if (res.ok) {
+        const ctype = res.headers.get("content-type") ?? "";
+        const raw = ctype.includes("pdf") || ctype.includes("octet-stream")
+          ? Buffer.from(await res.arrayBuffer()).toString("base64")
+          : normalizeHtmlToText(await res.text());
+        return {
+          sourceId: src.id,
+          url: src.url,
+          publisher: src.publisher,
+          outcome: "ok",
+          httpStatus: res.status,
+          contentHash: sha256Hex(raw),
+          latencyMs,
+        };
+      }
+      return {
+        sourceId: src.id,
+        url: src.url,
+        publisher: src.publisher,
+        outcome: res.status === 403 || res.status === 429 ? "blocked" : "http-error",
+        httpStatus: res.status,
+        contentHash: null,
+        latencyMs,
+      };
+    } catch (err) {
+      const latencyMs = Number((performance.now() - start).toFixed(1));
+      const msg = err instanceof Error ? err.message : String(err);
+      return {
+        sourceId: src.id,
+        url: src.url,
+        publisher: src.publisher,
+        outcome: msg.toLowerCase().includes("abort") ? "timeout" : "error",
+        httpStatus: null,
+        contentHash: null,
+        latencyMs,
+        error: msg.slice(0, 140),
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function worker() {
+    while (cursor < sources.length) {
+      const i = cursor++;
+      entries[i] = await checkOne(sources[i]);
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, sources.length) }, () => worker()));
+
+  const ok = entries.filter((e) => e.outcome === "ok").length;
+  const blockedOrHttpError = entries.filter((e) => e.outcome === "blocked" || e.outcome === "http-error").length;
+  const failedOrTimeout = entries.length - ok - blockedOrHttpError;
+  const report: LiveSourceCheckReport = {
+    simulated: false,
+    checkedAt,
+    dataVersion: manifest.dataVersion,
+    totalDurationMs: Number((performance.now() - totalStart).toFixed(1)),
+    summary: { total: entries.length, ok, blockedOrHttpError, failedOrTimeout },
+    entries,
+  };
+
+  if (writeOutputs) {
+    mkdirSync(dirname(outputPath), { recursive: true });
+    writeFileSync(outputPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  }
+  return report;
+}
+
+async function main() {
+  if (process.argv.includes("--live")) {
+    const live = await runLiveSourceCheck({ writeOutputs: true });
+    console.log(
+      `check-sources (live): ${live.summary.ok}/${live.summary.total} HTTP 2xx OK, ${live.summary.blockedOrHttpError} blocked/HTTP error, ${live.summary.failedOrTimeout} timeout/error in ${live.totalDurationMs} ms`,
+    );
+    for (const e of live.entries) {
+      console.log(`  [${e.outcome.toUpperCase().padEnd(10)}] ${e.sourceId} (HTTP ${e.httpStatus ?? "-"}) ${e.latencyMs} ms`);
+    }
+    return;
+  }
+
   const { report, latencyLog } = runSourceCheck({ writeOutputs: true });
   console.log(
     `check-sources (simulated): ${report.summary.changed} changed, ${report.summary.unchanged} unchanged, ${report.summary.unchecked} unchecked (${report.summary.total} total) in ${latencyLog.totalDurationMs} ms (max source latency: ${latencyLog.maxSourceLatencyMs} ms)`,
@@ -336,5 +549,5 @@ function main() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main();
+  void main();
 }

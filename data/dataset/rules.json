@@ -21,6 +21,10 @@
     "sourceId": "src-lpdp-share",
     "sourceQuote": "Indonesian citizen (WNI).",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -54,6 +58,10 @@
     "sourceId": "src-lpdp-share",
     "sourceQuote": "Umum maximum age 35 (S2) or 40 (S3) on 31 December of registration year.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -102,7 +110,11 @@
     },
     "sourceId": "src-lpdp-share",
     "sourceQuote": "Criterion-specific age ceilings on 31 December (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -135,7 +147,11 @@
     },
     "sourceId": "src-lpdp-share",
     "sourceQuote": "S2 requires D4/S1; S3 requires S2; holders of the same level cannot reapply for that level.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -170,6 +186,10 @@
     "sourceId": "src-lpdp-share",
     "sourceQuote": "Umum minimum IPK 3.00 (S2) and 3.25 (S3) on 4.00 scale or equivalent.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -218,7 +238,11 @@
     },
     "sourceId": "src-lpdp-share",
     "sourceQuote": "Criterion-specific minimum IPK table (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -305,6 +329,10 @@
     "sourceId": "src-lpdp-share",
     "sourceQuote": "Umum minimums: domestic S2 ITP 500/iBT 61/PTE 50/IELTS 6.0/DET 105/TOEP 500; overseas S2 iBT 80/PTE 58/IELTS 6.5/DET 120; domestic S3 ITP 530/iBT 70/PTE 50/IELTS 6.0/DET 110/TOEP 530; overseas S3 iBT 94/PTE 65/IELTS 7.0/DET 130.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -336,6 +364,10 @@
     "sourceId": "src-lpdp-share",
     "sourceQuote": "Certificate valid at most 2 years up to the objection-results date (2026-09-22).",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -358,6 +390,10 @@
     "sourceId": "src-lpdp-share",
     "sourceQuote": "Unconditional LoA removes the language certificate requirement for any applicant.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -395,7 +431,11 @@
     },
     "sourceId": "src-lpdp-share",
     "sourceQuote": "Core document list on LPDP SHARE page (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -415,6 +455,10 @@
     "sourceId": "src-lpdp-loa-booklet",
     "sourceQuote": "LPDP Universitas Unggulan booklet (published 2026-06-30) Unconditional LoA criteria.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -436,6 +480,10 @@
     "sourceId": "src-lpdp-share",
     "sourceQuote": "Return to Indonesia and contribute per LPDP rules; no duration specified.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -459,7 +507,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "Indonesian citizen (WNI) (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -492,7 +544,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "Umum maximum age 35 (S2) or 40 (S3) on 31 December (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -541,7 +597,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "Criterion-specific age ceilings on 31 December (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -574,7 +634,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "S2 requires D4/S1; S3 requires S2; same-level degree holders cannot reapply (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -608,7 +672,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "Umum minimum IPK 3.00 (S2) and 3.25 (S3) on 4.00 scale (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -657,7 +725,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "Criterion-specific minimum IPK table (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -743,7 +815,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "Umum English test score minimums matching SHARE (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -774,7 +850,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "Certificate valid at most 2 years up to objection-results date (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -796,7 +876,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "Unconditional LoA waives language certificate duty (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -834,7 +918,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "Core document list on LPDP STEM Industri Strategis page (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -853,7 +941,11 @@
     },
     "sourceId": "src-lpdp-loa-booklet",
     "sourceQuote": "LPDP Universitas Unggulan booklet LoA criteria applied to STEM (medium until STEM raw re-read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -874,7 +966,11 @@
     },
     "sourceId": "src-lpdp-stem",
     "sourceQuote": "Return to Indonesia and serve per LPDP rules; no duration specified (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -898,7 +994,11 @@
     },
     "sourceId": "src-chevening-eligibility",
     "sourceQuote": "Citizen of a participating country (Indonesia) residing in an ODA recipient country.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -920,7 +1020,11 @@
     },
     "sourceId": "src-chevening-eligibility",
     "sourceQuote": "Not a British or dual British citizen (BOT and HK BN(O) excepted).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -942,7 +1046,11 @@
     },
     "sourceId": "src-chevening-eligibility",
     "sourceQuote": "Must not be resident in the UK.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -964,7 +1072,11 @@
     },
     "sourceId": "src-chevening-eligibility",
     "sourceQuote": "Excludes employees, relatives, and ex-employees (within 2 years) of UK gov, British Council, or partner universities.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -986,7 +1098,11 @@
     },
     "sourceId": "src-chevening-eligibility",
     "sourceQuote": "Prior UK-government-funded scholarship excluded (5-year wait after Chevening fellowship).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1008,7 +1124,11 @@
     },
     "sourceId": "src-chevening-eligibility",
     "sourceQuote": "Undergraduate degree finished at least 2 years before application deadline.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1038,7 +1158,11 @@
     },
     "sourceId": "src-chevening-work",
     "sourceQuote": "Minimum 2,800 hours over at least 2 years (up to 15 periods) after completing undergraduate degree.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1076,7 +1200,11 @@
     },
     "sourceId": "src-chevening-timeline",
     "sourceQuote": "Three different UK courses; unconditional offer by 2027-07-08 17:00 BST.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1107,7 +1235,11 @@
     },
     "sourceId": "src-chevening-references",
     "sourceQuote": "Two referees (professional or academic, not friends or relatives).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1129,7 +1261,11 @@
     },
     "sourceId": "src-chevening-eligibility",
     "sourceQuote": "Return to home country for a minimum of two years after award.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1153,7 +1289,11 @@
     },
     "sourceId": "src-aminef-fulbright-masters",
     "sourceQuote": "Indonesian citizen, not a US citizen or US permanent residency applicant (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1175,7 +1315,11 @@
     },
     "sourceId": "src-aminef-fulbright-masters",
     "sourceQuote": "Must not be studying, residing, or working outside Indonesia.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1197,7 +1341,11 @@
     },
     "sourceId": "src-aminef-fulbright-masters",
     "sourceQuote": "Not pursuing another degree or holding another scholarship at application.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1219,7 +1367,11 @@
     },
     "sourceId": "src-aminef-fulbright-masters",
     "sourceQuote": "AMINEF US citizen/PR and disqualifier categories (summary-level read).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1244,7 +1396,11 @@
     },
     "sourceId": "src-aminef-fulbright-masters",
     "sourceQuote": "S1 degree with minimum GPA 3.0 on 4.0 scale.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1302,7 +1458,11 @@
     },
     "sourceId": "src-aminef-fulbright-masters",
     "sourceQuote": "TOEFL ITP 550, TOEFL iBT 80 (or 4.0 on 1.0-6.0 scale), IELTS 6.5, Duolingo 125; minimums vary by field.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1329,7 +1489,11 @@
     },
     "sourceId": "src-aminef-fulbright-masters",
     "sourceQuote": "Score dated less than 2 years before submission.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1364,7 +1528,11 @@
     },
     "sourceId": "src-aminef-fulbright-masters",
     "sourceQuote": "Three reference letters from employer or lecturer.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1385,7 +1553,11 @@
     },
     "sourceId": "src-aminef-fulbright-masters",
     "sourceQuote": "Firm commitment to return to Indonesia; no duration stated.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1400,7 +1572,11 @@
     },
     "sourceId": "src-aminef-fulbright-masters",
     "sourceQuote": "Leadership and community service expected; no minimum years.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1425,6 +1601,10 @@
     "sourceId": "src-aai-general-requirements",
     "sourceQuote": "Indonesian citizen, residing in and applying from Indonesia.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1446,7 +1626,11 @@
     },
     "sourceId": "src-aai-general-requirements",
     "sourceQuote": "Four exclusion conditions on Australia Awards general-requirements page.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1480,6 +1664,10 @@
     "sourceId": "src-aai-general-requirements",
     "sourceQuote": "Masters requires undergraduate degree; PhD requires Masters degree.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1513,7 +1701,11 @@
     },
     "sourceId": "src-aai-general-requirements",
     "sourceQuote": "GPA minimums by track and level on AAI general-requirements page (2027-intake table).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1587,7 +1779,11 @@
     },
     "sourceId": "src-aai-general-requirements",
     "sourceQuote": "English test minimum table by track and level on AAI general-requirements page.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1614,7 +1810,11 @@
     },
     "sourceId": "src-aai-supporting-documents",
     "sourceQuote": "2028 intake: result valid on 1 January 2028 (2-year window; literal 'no later than 1 Jan 2026' wording requires verification).",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1645,7 +1845,11 @@
     },
     "sourceId": "src-aai-supporting-documents",
     "sourceQuote": "Masters by Research/PhD: 2 academic referee reports; Coursework: 1 academic and at least 1 other.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1670,6 +1874,10 @@
     "sourceId": "src-mext-guidelines-fy2027",
     "sourceQuote": "Nationality of a country that has diplomatic relations with Japan; not Japanese.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1692,6 +1900,10 @@
     "sourceId": "src-mext-guidelines-fy2027",
     "sourceQuote": "MEXT FY2027 Research Guidelines exclusion clauses.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1713,6 +1925,10 @@
     "sourceId": "src-mext-embassy-id",
     "sourceQuote": "Born on or after 1992-04-02 (max 34 on 2027-04-01).",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1739,6 +1955,10 @@
     "sourceId": "src-mext-embassy-id",
     "sourceQuote": "D4/S1/S2 graduate; field in the same group as previous degree.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1764,6 +1984,10 @@
     "sourceId": "src-mext-embassy-id",
     "sourceQuote": "Final GPA of previous degree at least 3.2 (Embassy of Japan in Indonesia).",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1829,6 +2053,10 @@
     "sourceId": "src-mext-embassy-id",
     "sourceQuote": "TOEFL iBT 72, IELTS 5.5, TOEIC L&R 785, TOEIC S&W 310, or JLPT N2; no Duolingo.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1855,6 +2083,10 @@
     "sourceId": "src-mext-embassy-id",
     "sourceQuote": "Certificates issued on or after July 2024.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1901,6 +2133,10 @@
     "sourceId": "src-mext-embassy-id",
     "sourceQuote": "Embassy of Japan in Indonesia required document checklist.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1928,6 +2164,10 @@
     "sourceId": "src-mext-embassy-id",
     "sourceQuote": "Doctor-signed health certificate required.",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1944,6 +2184,10 @@
     "sourceId": "src-mext-embassy-id",
     "sourceQuote": "Tanpa ikatan dinas (no service bond).",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1964,9 +2208,13 @@
       "leadTimeDays": null,
       "changesVerdictTo": "met"
     },
-    "sourceId": "src-daad-epos-brochure-mirror",
+    "sourceId": "src-daad-epos-official",
     "sourceQuote": "Academic degrees should normally not be more than six years old.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -1987,9 +2235,13 @@
       "leadTimeDays": null,
       "changesVerdictTo": "met"
     },
-    "sourceId": "src-daad-epos-brochure-mirror",
+    "sourceId": "src-daad-epos-official",
     "sourceQuote": "At least two years of related professional experience after first degree.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -2002,9 +2254,13 @@
       "type": "manual_check",
       "prompt": "Confirm whether your transcript places your academic standing in the upper third of your graduating class."
     },
-    "sourceId": "src-daad-epos-brochure-mirror",
+    "sourceId": "src-daad-epos-official",
     "sourceQuote": "Far above average (upper third) academic record.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -2017,9 +2273,13 @@
       "type": "manual_check",
       "prompt": "Check the target EPOS course website for exact English or German language certificate thresholds."
     },
-    "sourceId": "src-daad-epos-brochure-mirror",
+    "sourceId": "src-daad-epos-official",
     "sourceQuote": "Language requirements are set per course; German-taught requires B1 within 2 years.",
-    "confidence": "medium",
+    "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -2045,6 +2305,10 @@
     "sourceId": "src-lpdp-aa-requirements",
     "sourceQuote": "Minimum GPA 3.0 (LPDP-Australia Awards general requirements, read raw).",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -2076,6 +2340,10 @@
     "sourceId": "src-lpdp-aa-requirements",
     "sourceQuote": "IELTS 6.5 with no band below 6.0 (LPDP-Australia Awards general requirements, read raw).",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   },
   {
@@ -2101,6 +2369,10 @@
     "sourceId": "src-lpdp-aa-requirements",
     "sourceQuote": "Age at most 42 on 31 December of the application year (read raw).",
     "confidence": "high",
+    "verifiedAt": "2026-11-30",
+    "verifiedBy": [
+      "Arya Bisma Putra Refman"
+    ],
     "version": 1
   }
 ]

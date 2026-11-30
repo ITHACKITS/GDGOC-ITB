@@ -144,7 +144,8 @@ describe("Overseas architecture, reducer, API gates, plans storage, reviewer & c
     expect(run.outputs.cartographer?.rows.every((r) => r.sourceUrl.startsWith("http"))).toBe(
       true,
     );
-    expect(run.outputs.community?.status).toBe("Not open yet");
+    expect(run.outputs.community?.status).toBe("Ready");
+    expect(run.outputs.community?.items.length).toBeGreaterThan(0);
 
     // Examiner honesty rules: never "accepted" or "rejected"
     const examinerJson = JSON.stringify(run.outputs.examiner);

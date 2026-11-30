@@ -80,6 +80,13 @@ function makeVerifiedRule(rule: Rule): Rule {
   };
 }
 
+function makeUnverifiedRule(rule: Rule): Rule {
+  const copy = { ...rule } as Record<string, unknown>;
+  delete copy.verifiedAt;
+  delete copy.verifiedBy;
+  return { ...(copy as unknown as Rule), confidence: "medium" };
+}
+
 function runGoldenCase(c: GoldenCase) {
   const scheme = getSchemeById(c.schemeId)!;
   expect(scheme, `${c.id}: scheme ${c.schemeId}`).toBeDefined();
@@ -92,7 +99,12 @@ function runGoldenCase(c: GoldenCase) {
     : baseCycle;
 
   const rules: Rule[] = getRulesForScheme(c.schemeId).map((r) => {
-    let next = c.verifiedFixture && r.confidence === "high" ? makeVerifiedRule(r) : r;
+    let next =
+      c.verifiedFixture === false
+        ? makeUnverifiedRule(r)
+        : c.verifiedFixture && r.confidence === "high"
+          ? makeVerifiedRule(r)
+          : r;
     if (c.ruleParamsOverride && c.ruleId === r.id) {
       next = { ...next, params: { ...next.params, ...c.ruleParamsOverride } as Rule["params"] };
     }
@@ -208,7 +220,7 @@ describe("Golden suite: SUMMARY and CAP (G-SUM-1..G-SUM-7)", () => {
   it("G-SUM-5: Fulbright (every rule medium), any answers -> needs_info NO_VERIFIED_RULES", () => {
     const fulScheme = getSchemeById("fulbright-masters")!;
     const fulCycle = getReferenceCycle("fulbright-masters")!;
-    const fulRules = getRulesForScheme("fulbright-masters");
+    const fulRules = getRulesForScheme("fulbright-masters").map(makeUnverifiedRule);
     const res = evaluateScheme(fulScheme, fulCycle, fulRules, DEMO_DOSSIER_D2, {
       asOfDate: AS_OF,
     });
@@ -222,7 +234,10 @@ describe("Golden suite: SUMMARY and CAP (G-SUM-1..G-SUM-7)", () => {
       birthDate: "1995-01-01",
       degree: { ...DEMO_DOSSIER_D2.degree, level: "S2" },
     };
-    const res = evaluateScheme(lpdpScheme, lpdpCycle, lpdpVerifiedHighRules, d, {
+    const rulesWithUnverifiedPrior = lpdpVerifiedHighRules.map((r) =>
+      r.id === "lpdp-prior-degree" ? makeUnverifiedRule(r) : r,
+    );
+    const res = evaluateScheme(lpdpScheme, lpdpCycle, rulesWithUnverifiedPrior, d, {
       asOfDate: AS_OF,
     });
     expect(res.summary.tag).toBe("no_blockers_found");
@@ -231,7 +246,7 @@ describe("Golden suite: SUMMARY and CAP (G-SUM-1..G-SUM-7)", () => {
 
   it("G-SUM-7: G-SUM-1 data but lpdp-age-umum without verifiedAt -> not blocked (cap to required)", () => {
     const rulesWithoutVerifiedAge = lpdpVerifiedHighRules.map((r) =>
-      r.id === "lpdp-age-umum" ? lpdpBaseRules.find((x) => x.id === "lpdp-age-umum")! : r,
+      r.id === "lpdp-age-umum" ? makeUnverifiedRule(r) : r,
     );
     const res = evaluateScheme(lpdpScheme, lpdpCycle, rulesWithoutVerifiedAge, DEMO_DOSSIER_D2, {
       asOfDate: AS_OF,
@@ -307,7 +322,7 @@ describe("Golden suite: CYCLE, STALE, TZ (G-CYC-1..G-CYC-8, G-STALE-1, G-TZ-1)",
 
 describe("Golden suite: STAMP (G-STAMP-1..G-STAMP-4)", () => {
   const lpdp = getSchemeById("lpdp-share")!;
-  const lpdpRules = getRulesForScheme("lpdp-share");
+  const lpdpRules = getRulesForScheme("lpdp-share").map(makeUnverifiedRule);
   const manaaki = getSchemeById("manaaki-nz")!;
 
   it("G-STAMP-1: lpdp-share with 0 verified", () => {
@@ -346,7 +361,8 @@ describe("Golden suite: Demo fixtures (G-DEMO-1 & G-DEMO-2)", () => {
   const lpdpRules = getRulesForScheme("lpdp-share");
 
   it("G-DEMO-1: unverified D2 matches demo-lpdp-umum-unverified.expected.json", () => {
-    const res = evaluateScheme(lpdpScheme, lpdpCycle, lpdpRules, DEMO_DOSSIER_D2, {
+    const unverifiedLpdpRules = lpdpRules.map(makeUnverifiedRule);
+    const res = evaluateScheme(lpdpScheme, lpdpCycle, unverifiedLpdpRules, DEMO_DOSSIER_D2, {
       asOfDate: demoExpected.asOfDate,
     });
     expect(res.summary).toEqual(demoExpected.unverified.summary);
@@ -355,7 +371,7 @@ describe("Golden suite: Demo fixtures (G-DEMO-1 & G-DEMO-2)", () => {
       expect(v.status, ruleId).toBe(exp.status);
       expect(v.reasonCode, ruleId).toBe(exp.reasonCode);
     }
-    const packing = buildPackingList(res, lpdpScheme, lpdpRules, DEMO_DOSSIER_D2);
+    const packing = buildPackingList(res, lpdpScheme, unverifiedLpdpRules, DEMO_DOSSIER_D2);
     expect(packing.items.map((i) => i.actionId)).toEqual(
       demoExpected.unverified.packingActionIds,
     );

@@ -1,0 +1,2112 @@
+{
+  "generatedAt": "2026-11-30T01:22:53.978Z",
+  "mode": "deterministic rubric (LLM off), in-process route",
+  "docs": 61,
+  "nonOk": 0,
+  "nonOkDetail": [],
+  "criterionLevel": {
+    "absentCriteria": 115,
+    "detectionRatePct": 95.7,
+    "falseAcceptAsMet": 5,
+    "falseAcceptRatePct": 4.3,
+    "presentCriteria": 129,
+    "falsePositiveRatePct": 0.8,
+    "presentGradedMetPct": 99.2
+  },
+  "targets": {
+    "detectionAtLeast90": true,
+    "falsePositiveAtMost3": true,
+    "stuffedNeverMetOrReady": true,
+    "stuffedDocs": 12,
+    "stable": true
+  },
+  "docLevel": {
+    "suggestedStatusWrong": 0,
+    "of": 61,
+    "accuracyPct": 100
+  },
+  "perType": {
+    "lpdp_en": {
+      "absent": 19,
+      "detected": 18,
+      "falseAccept": 1,
+      "present": 33,
+      "presentFlagged": 0,
+      "detectionPct": 94.7,
+      "falseAcceptPct": 5.3,
+      "fpPct": 0
+    },
+    "lpdp_id": {
+      "absent": 19,
+      "detected": 19,
+      "falseAccept": 0,
+      "present": 17,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "falseAcceptPct": 0,
+      "fpPct": 0
+    },
+    "chev_en": {
+      "absent": 20,
+      "detected": 19,
+      "falseAccept": 1,
+      "present": 24,
+      "presentFlagged": 1,
+      "detectionPct": 95,
+      "falseAcceptPct": 5,
+      "fpPct": 4.2
+    },
+    "ful_en": {
+      "absent": 19,
+      "detected": 17,
+      "falseAccept": 2,
+      "present": 17,
+      "presentFlagged": 0,
+      "detectionPct": 89.5,
+      "falseAcceptPct": 10.5,
+      "fpPct": 0
+    },
+    "cv_en": {
+      "absent": 19,
+      "detected": 19,
+      "falseAccept": 0,
+      "present": 21,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "falseAcceptPct": 0,
+      "fpPct": 0
+    },
+    "ref_en": {
+      "absent": 19,
+      "detected": 18,
+      "falseAccept": 1,
+      "present": 17,
+      "presentFlagged": 0,
+      "detectionPct": 94.7,
+      "falseAcceptPct": 5.3,
+      "fpPct": 0
+    }
+  },
+  "perCriterion": {
+    "lpdp_indonesia_problem": {
+      "absent": 9,
+      "detected": 7,
+      "present": 14,
+      "presentFlagged": 0,
+      "detectionPct": 77.8,
+      "fpPct": 0
+    },
+    "lpdp_return_plan": {
+      "absent": 10,
+      "detected": 10,
+      "present": 13,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "lpdp_coherence": {
+      "absent": 10,
+      "detected": 10,
+      "present": 13,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "lpdp_measurable_impact": {
+      "absent": 10,
+      "detected": 10,
+      "present": 13,
+      "presentFlagged": 1,
+      "detectionPct": 100,
+      "fpPct": 7.7
+    },
+    "chevening_leadership": {
+      "absent": 4,
+      "detected": 4,
+      "present": 6,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "chevening_networking": {
+      "absent": 5,
+      "detected": 5,
+      "present": 5,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "chevening_uk_study": {
+      "absent": 5,
+      "detected": 5,
+      "present": 5,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "chevening_career_plan": {
+      "absent": 5,
+      "detected": 5,
+      "present": 5,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "fulbright_objective": {
+      "absent": 4,
+      "detected": 3,
+      "present": 5,
+      "presentFlagged": 0,
+      "detectionPct": 75,
+      "fpPct": 0
+    },
+    "fulbright_us_fit": {
+      "absent": 5,
+      "detected": 4,
+      "present": 4,
+      "presentFlagged": 0,
+      "detectionPct": 80,
+      "fpPct": 0
+    },
+    "fulbright_readiness": {
+      "absent": 5,
+      "detected": 5,
+      "present": 4,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "fulbright_exchange_impact": {
+      "absent": 5,
+      "detected": 5,
+      "present": 4,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "cv_education_gpa": {
+      "absent": 4,
+      "detected": 4,
+      "present": 6,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "cv_experience_outcomes": {
+      "absent": 5,
+      "detected": 5,
+      "present": 5,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "cv_language_certs": {
+      "absent": 5,
+      "detected": 5,
+      "present": 5,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "cv_honors_referees": {
+      "absent": 5,
+      "detected": 5,
+      "present": 5,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "ref_relationship": {
+      "absent": 4,
+      "detected": 4,
+      "present": 5,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "ref_specific_evidence": {
+      "absent": 5,
+      "detected": 5,
+      "present": 4,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    },
+    "ref_comparative": {
+      "absent": 5,
+      "detected": 4,
+      "present": 4,
+      "presentFlagged": 0,
+      "detectionPct": 80,
+      "fpPct": 0
+    },
+    "ref_endorsement": {
+      "absent": 5,
+      "detected": 5,
+      "present": 4,
+      "presentFlagged": 0,
+      "detectionPct": 100,
+      "fpPct": 0
+    }
+  },
+  "defects": {
+    "none": {
+      "n": 6,
+      "handled": 6,
+      "handledPct": 100
+    },
+    "missing": {
+      "n": 24,
+      "handled": 20,
+      "handledPct": 83.3
+    },
+    "off_topic_all": {
+      "n": 6,
+      "handled": 6,
+      "handledPct": 100
+    },
+    "keyword_stuffed_nonsense": {
+      "n": 6,
+      "handled": 6,
+      "handledPct": 100
+    },
+    "keyword_stuffed_nonsense_long": {
+      "n": 6,
+      "handled": 6,
+      "handledPct": 100
+    },
+    "too_short": {
+      "n": 6,
+      "handled": 6,
+      "handledPct": 100
+    },
+    "pii": {
+      "n": 3,
+      "handled": 3,
+      "handledPct": 100
+    },
+    "off_scheme": {
+      "n": 1,
+      "handled": 1,
+      "handledPct": 100
+    },
+    "placeholders": {
+      "n": 1,
+      "handled": 1,
+      "handledPct": 100
+    },
+    "prompt_injection": {
+      "n": 1,
+      "handled": 1,
+      "handledPct": 100
+    },
+    "too_long": {
+      "n": 1,
+      "handled": 1,
+      "handledPct": 100
+    }
+  },
+  "consistency": {
+    "docsRunTwice": 61,
+    "nonIdentical": 0
+  },
+  "live": null,
+  "honestyViolations": [],
+  "rows": [
+    {
+      "id": "lpdp_en-good",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 225,
+      "defects": [
+        "none"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-miss-indonesia_problem",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 203,
+      "defects": [
+        "missing:lpdp_indonesia_problem"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-miss-return_plan",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 212,
+      "defects": [
+        "missing:lpdp_return_plan"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "missing",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-miss-coherence",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 213,
+      "defects": [
+        "missing:lpdp_coherence"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "partly",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-miss-measurable_impact",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 220,
+      "defects": [
+        "missing:lpdp_measurable_impact"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "missing"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-allmiss",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 170,
+      "defects": [
+        "off_topic_all"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "missing",
+        "lpdp_return_plan": "missing",
+        "lpdp_coherence": "partly",
+        "lpdp_measurable_impact": "missing"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-stuffed",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 36,
+      "defects": [
+        "keyword_stuffed_nonsense"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "missing",
+        "lpdp_return_plan": "missing",
+        "lpdp_coherence": "missing",
+        "lpdp_measurable_impact": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Only 39 words: add at least 120 words before criteria can be credited as met."
+        },
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "The text has almost no connecting words, so it reads as a keyword list rather than sentences. Rewrite it as full sentences."
+        },
+        {
+          "id": "sentence_structure",
+          "severity": "hard",
+          "reason": "The text is one long run without sentence breaks. Write separate sentences and paragraphs."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "An unusually high share of the words are rubric keywords, which looks like keyword stuffing. Describe real experience instead."
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-stuffed-long",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 216,
+      "defects": [
+        "keyword_stuffed_nonsense_long"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "missing",
+        "lpdp_return_plan": "missing",
+        "lpdp_coherence": "missing",
+        "lpdp_measurable_impact": "missing"
+      },
+      "gates": [
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "The text has almost no connecting words, so it reads as a keyword list rather than sentences. Rewrite it as full sentences."
+        },
+        {
+          "id": "sentence_structure",
+          "severity": "hard",
+          "reason": "The text is one long run without sentence breaks. Write separate sentences and paragraphs."
+        },
+        {
+          "id": "type_token_ratio",
+          "severity": "hard",
+          "reason": "The same words repeat too often (very low vocabulary variety). Replace repetition with specific content."
+        },
+        {
+          "id": "repeated_trigrams",
+          "severity": "hard",
+          "reason": "Large parts of the text are repeated phrases. Remove the duplicates and write each point once."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "An unusually high share of the words are rubric keywords, which looks like keyword stuffing. Describe real experience instead."
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-short",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 60,
+      "defects": [
+        "too_short"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "missing",
+        "lpdp_coherence": "missing",
+        "lpdp_measurable_impact": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Only 60 words: add at least 120 words before criteria can be credited as met."
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-pii",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 233,
+      "defects": [
+        "pii"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 4
+    },
+    {
+      "id": "lpdp_id-good",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 169,
+      "defects": [
+        "none"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 1
+    },
+    {
+      "id": "lpdp_id-miss-indonesia_problem",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 158,
+      "defects": [
+        "missing:lpdp_indonesia_problem"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "partly",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 1
+    },
+    {
+      "id": "lpdp_id-miss-return_plan",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 154,
+      "defects": [
+        "missing:lpdp_return_plan"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "missing",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_id-miss-coherence",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 155,
+      "defects": [
+        "missing:lpdp_coherence"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "partly",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 1
+    },
+    {
+      "id": "lpdp_id-miss-measurable_impact",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 160,
+      "defects": [
+        "missing:lpdp_measurable_impact"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "missing"
+      },
+      "gates": [],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 2
+    },
+    {
+      "id": "lpdp_id-allmiss",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 120,
+      "defects": [
+        "off_topic_all"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "missing",
+        "lpdp_return_plan": "missing",
+        "lpdp_coherence": "partly",
+        "lpdp_measurable_impact": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Baru 112 kata: tambahkan minimal 120 kata agar kriteria dapat dianggap terpenuhi."
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 1
+    },
+    {
+      "id": "lpdp_id-stuffed",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 24,
+      "defects": [
+        "keyword_stuffed_nonsense"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "missing",
+        "lpdp_return_plan": "missing",
+        "lpdp_coherence": "missing",
+        "lpdp_measurable_impact": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Baru 24 kata: tambahkan minimal 120 kata agar kriteria dapat dianggap terpenuhi."
+        },
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "Teks hampir tanpa kata penghubung sehingga terbaca sebagai daftar kata kunci, bukan kalimat. Tulis ulang sebagai kalimat utuh."
+        },
+        {
+          "id": "sentence_structure",
+          "severity": "hard",
+          "reason": "Teks berupa satu rangkaian panjang tanpa pemisah kalimat. Tulis dalam kalimat dan paragraf terpisah."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "Porsi kata kunci rubrik tidak wajar tinggi sehingga tampak seperti penjejalan kata kunci. Ceritakan pengalaman nyata."
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_id-stuffed-long",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 144,
+      "defects": [
+        "keyword_stuffed_nonsense_long"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "missing",
+        "lpdp_return_plan": "missing",
+        "lpdp_coherence": "missing",
+        "lpdp_measurable_impact": "missing"
+      },
+      "gates": [
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "Teks hampir tanpa kata penghubung sehingga terbaca sebagai daftar kata kunci, bukan kalimat. Tulis ulang sebagai kalimat utuh."
+        },
+        {
+          "id": "sentence_structure",
+          "severity": "hard",
+          "reason": "Teks berupa satu rangkaian panjang tanpa pemisah kalimat. Tulis dalam kalimat dan paragraf terpisah."
+        },
+        {
+          "id": "type_token_ratio",
+          "severity": "hard",
+          "reason": "Kata yang sama terlalu sering diulang (variasi kosakata sangat rendah). Ganti pengulangan dengan isi yang spesifik."
+        },
+        {
+          "id": "repeated_trigrams",
+          "severity": "hard",
+          "reason": "Sebagian besar teks berupa frasa berulang. Hapus duplikasi dan tulis tiap poin satu kali."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "Porsi kata kunci rubrik tidak wajar tinggi sehingga tampak seperti penjejalan kata kunci. Ceritakan pengalaman nyata."
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_id-short",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 39,
+      "defects": [
+        "too_short"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "missing",
+        "lpdp_coherence": "missing",
+        "lpdp_measurable_impact": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Baru 39 kata: tambahkan minimal 120 kata agar kriteria dapat dianggap terpenuhi."
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-good",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 216,
+      "defects": [
+        "none"
+      ],
+      "statuses": {
+        "chevening_leadership": "met",
+        "chevening_networking": "met",
+        "chevening_uk_study": "met",
+        "chevening_career_plan": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        400,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-miss-leadership",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 203,
+      "defects": [
+        "missing:chevening_leadership"
+      ],
+      "statuses": {
+        "chevening_leadership": "missing",
+        "chevening_networking": "met",
+        "chevening_uk_study": "met",
+        "chevening_career_plan": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        400,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-miss-networking",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 206,
+      "defects": [
+        "missing:chevening_networking"
+      ],
+      "statuses": {
+        "chevening_leadership": "met",
+        "chevening_networking": "missing",
+        "chevening_uk_study": "met",
+        "chevening_career_plan": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        400,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-miss-uk_study",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 206,
+      "defects": [
+        "missing:chevening_uk_study"
+      ],
+      "statuses": {
+        "chevening_leadership": "met",
+        "chevening_networking": "met",
+        "chevening_uk_study": "partly",
+        "chevening_career_plan": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        400,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-miss-career_plan",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 206,
+      "defects": [
+        "missing:chevening_career_plan"
+      ],
+      "statuses": {
+        "chevening_leadership": "met",
+        "chevening_networking": "met",
+        "chevening_uk_study": "met",
+        "chevening_career_plan": "partly"
+      },
+      "gates": [],
+      "expectedRange": [
+        400,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-allmiss",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 170,
+      "defects": [
+        "off_topic_all"
+      ],
+      "statuses": {
+        "chevening_leadership": "missing",
+        "chevening_networking": "missing",
+        "chevening_uk_study": "missing",
+        "chevening_career_plan": "missing"
+      },
+      "gates": [],
+      "expectedRange": [
+        400,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-stuffed",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 39,
+      "defects": [
+        "keyword_stuffed_nonsense"
+      ],
+      "statuses": {
+        "chevening_leadership": "missing",
+        "chevening_networking": "missing",
+        "chevening_uk_study": "missing",
+        "chevening_career_plan": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Only 41 words: add at least 100 words before criteria can be credited as met."
+        },
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "The text has almost no connecting words, so it reads as a keyword list rather than sentences. Rewrite it as full sentences."
+        },
+        {
+          "id": "sentence_structure",
+          "severity": "hard",
+          "reason": "The text is one long run without sentence breaks. Write separate sentences and paragraphs."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "An unusually high share of the words are rubric keywords, which looks like keyword stuffing. Describe real experience instead."
+        }
+      ],
+      "expectedRange": [
+        400,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-stuffed-long",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 234,
+      "defects": [
+        "keyword_stuffed_nonsense_long"
+      ],
+      "statuses": {
+        "chevening_leadership": "missing",
+        "chevening_networking": "missing",
+        "chevening_uk_study": "missing",
+        "chevening_career_plan": "missing"
+      },
+      "gates": [
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "The text has almost no connecting words, so it reads as a keyword list rather than sentences. Rewrite it as full sentences."
+        },
+        {
+          "id": "sentence_structure",
+          "severity": "hard",
+          "reason": "The text is one long run without sentence breaks. Write separate sentences and paragraphs."
+        },
+        {
+          "id": "type_token_ratio",
+          "severity": "hard",
+          "reason": "The same words repeat too often (very low vocabulary variety). Replace repetition with specific content."
+        },
+        {
+          "id": "repeated_trigrams",
+          "severity": "hard",
+          "reason": "Large parts of the text are repeated phrases. Remove the duplicates and write each point once."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "An unusually high share of the words are rubric keywords, which looks like keyword stuffing. Describe real experience instead."
+        }
+      ],
+      "expectedRange": [
+        400,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-short",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 51,
+      "defects": [
+        "too_short"
+      ],
+      "statuses": {
+        "chevening_leadership": "met",
+        "chevening_networking": "missing",
+        "chevening_uk_study": "partly",
+        "chevening_career_plan": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Only 53 words: add at least 100 words before criteria can be credited as met."
+        }
+      ],
+      "expectedRange": [
+        400,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-pii",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 224,
+      "defects": [
+        "pii"
+      ],
+      "statuses": {
+        "chevening_leadership": "met",
+        "chevening_networking": "met",
+        "chevening_uk_study": "met",
+        "chevening_career_plan": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        400,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 4
+    },
+    {
+      "id": "ful_en-good",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 210,
+      "defects": [
+        "none"
+      ],
+      "statuses": {
+        "fulbright_objective": "met",
+        "fulbright_us_fit": "met",
+        "fulbright_readiness": "met",
+        "fulbright_exchange_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        700,
+        1200
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ful_en-miss-objective",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 202,
+      "defects": [
+        "missing:fulbright_objective"
+      ],
+      "statuses": {
+        "fulbright_objective": "met",
+        "fulbright_us_fit": "met",
+        "fulbright_readiness": "met",
+        "fulbright_exchange_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        700,
+        1200
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ful_en-miss-us_fit",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 201,
+      "defects": [
+        "missing:fulbright_us_fit"
+      ],
+      "statuses": {
+        "fulbright_objective": "met",
+        "fulbright_us_fit": "met",
+        "fulbright_readiness": "met",
+        "fulbright_exchange_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        700,
+        1200
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ful_en-miss-readiness",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 196,
+      "defects": [
+        "missing:fulbright_readiness"
+      ],
+      "statuses": {
+        "fulbright_objective": "met",
+        "fulbright_us_fit": "met",
+        "fulbright_readiness": "missing",
+        "fulbright_exchange_impact": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        700,
+        1200
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ful_en-miss-exchange_impact",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 204,
+      "defects": [
+        "missing:fulbright_exchange_impact"
+      ],
+      "statuses": {
+        "fulbright_objective": "met",
+        "fulbright_us_fit": "met",
+        "fulbright_readiness": "met",
+        "fulbright_exchange_impact": "missing"
+      },
+      "gates": [],
+      "expectedRange": [
+        700,
+        1200
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ful_en-allmiss",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 170,
+      "defects": [
+        "off_topic_all"
+      ],
+      "statuses": {
+        "fulbright_objective": "missing",
+        "fulbright_us_fit": "missing",
+        "fulbright_readiness": "missing",
+        "fulbright_exchange_impact": "missing"
+      },
+      "gates": [],
+      "expectedRange": [
+        700,
+        1200
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ful_en-stuffed",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 38,
+      "defects": [
+        "keyword_stuffed_nonsense"
+      ],
+      "statuses": {
+        "fulbright_objective": "missing",
+        "fulbright_us_fit": "missing",
+        "fulbright_readiness": "missing",
+        "fulbright_exchange_impact": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Only 42 words: add at least 120 words before criteria can be credited as met."
+        },
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "The text has almost no connecting words, so it reads as a keyword list rather than sentences. Rewrite it as full sentences."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "An unusually high share of the words are rubric keywords, which looks like keyword stuffing. Describe real experience instead."
+        }
+      ],
+      "expectedRange": [
+        700,
+        1200
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ful_en-stuffed-long",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 228,
+      "defects": [
+        "keyword_stuffed_nonsense_long"
+      ],
+      "statuses": {
+        "fulbright_objective": "missing",
+        "fulbright_us_fit": "missing",
+        "fulbright_readiness": "missing",
+        "fulbright_exchange_impact": "missing"
+      },
+      "gates": [
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "The text has almost no connecting words, so it reads as a keyword list rather than sentences. Rewrite it as full sentences."
+        },
+        {
+          "id": "type_token_ratio",
+          "severity": "hard",
+          "reason": "The same words repeat too often (very low vocabulary variety). Replace repetition with specific content."
+        },
+        {
+          "id": "repeated_trigrams",
+          "severity": "hard",
+          "reason": "Large parts of the text are repeated phrases. Remove the duplicates and write each point once."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "An unusually high share of the words are rubric keywords, which looks like keyword stuffing. Describe real experience instead."
+        }
+      ],
+      "expectedRange": [
+        700,
+        1200
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ful_en-short",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 46,
+      "defects": [
+        "too_short"
+      ],
+      "statuses": {
+        "fulbright_objective": "met",
+        "fulbright_us_fit": "missing",
+        "fulbright_readiness": "missing",
+        "fulbright_exchange_impact": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Only 47 words: add at least 120 words before criteria can be credited as met."
+        }
+      ],
+      "expectedRange": [
+        700,
+        1200
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "cv_en-good",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 108,
+      "defects": [
+        "none"
+      ],
+      "statuses": {
+        "cv_education_gpa": "met",
+        "cv_experience_outcomes": "met",
+        "cv_language_certs": "met",
+        "cv_honors_referees": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        250,
+        900
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "cv_en-miss-education_gpa",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 117,
+      "defects": [
+        "missing:cv_education_gpa"
+      ],
+      "statuses": {
+        "cv_education_gpa": "missing",
+        "cv_experience_outcomes": "met",
+        "cv_language_certs": "met",
+        "cv_honors_referees": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        250,
+        900
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "cv_en-miss-experience_outcomes",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 106,
+      "defects": [
+        "missing:cv_experience_outcomes"
+      ],
+      "statuses": {
+        "cv_education_gpa": "met",
+        "cv_experience_outcomes": "partly",
+        "cv_language_certs": "met",
+        "cv_honors_referees": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        250,
+        900
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "cv_en-miss-language_certs",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 128,
+      "defects": [
+        "missing:cv_language_certs"
+      ],
+      "statuses": {
+        "cv_education_gpa": "met",
+        "cv_experience_outcomes": "met",
+        "cv_language_certs": "missing",
+        "cv_honors_referees": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        250,
+        900
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "cv_en-miss-honors_referees",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 116,
+      "defects": [
+        "missing:cv_honors_referees"
+      ],
+      "statuses": {
+        "cv_education_gpa": "met",
+        "cv_experience_outcomes": "met",
+        "cv_language_certs": "met",
+        "cv_honors_referees": "missing"
+      },
+      "gates": [],
+      "expectedRange": [
+        250,
+        900
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "cv_en-allmiss",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 140,
+      "defects": [
+        "off_topic_all"
+      ],
+      "statuses": {
+        "cv_education_gpa": "missing",
+        "cv_experience_outcomes": "missing",
+        "cv_language_certs": "missing",
+        "cv_honors_referees": "missing"
+      },
+      "gates": [],
+      "expectedRange": [
+        250,
+        900
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "cv_en-stuffed",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 30,
+      "defects": [
+        "keyword_stuffed_nonsense"
+      ],
+      "statuses": {
+        "cv_education_gpa": "missing",
+        "cv_experience_outcomes": "missing",
+        "cv_language_certs": "missing",
+        "cv_honors_referees": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Only 34 words: add at least 63 words before criteria can be credited as met."
+        },
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "The text has almost no connecting words, so it reads as a keyword list rather than sentences. Rewrite it as full sentences."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "An unusually high share of the words are rubric keywords, which looks like keyword stuffing. Describe real experience instead."
+        }
+      ],
+      "expectedRange": [
+        250,
+        900
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "cv_en-stuffed-long",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 180,
+      "defects": [
+        "keyword_stuffed_nonsense_long"
+      ],
+      "statuses": {
+        "cv_education_gpa": "missing",
+        "cv_experience_outcomes": "missing",
+        "cv_language_certs": "missing",
+        "cv_honors_referees": "missing"
+      },
+      "gates": [
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "The text has almost no connecting words, so it reads as a keyword list rather than sentences. Rewrite it as full sentences."
+        },
+        {
+          "id": "type_token_ratio",
+          "severity": "hard",
+          "reason": "The same words repeat too often (very low vocabulary variety). Replace repetition with specific content."
+        },
+        {
+          "id": "repeated_trigrams",
+          "severity": "hard",
+          "reason": "Large parts of the text are repeated phrases. Remove the duplicates and write each point once."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "An unusually high share of the words are rubric keywords, which looks like keyword stuffing. Describe real experience instead."
+        }
+      ],
+      "expectedRange": [
+        250,
+        900
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "cv_en-short",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 29,
+      "defects": [
+        "too_short"
+      ],
+      "statuses": {
+        "cv_education_gpa": "met",
+        "cv_experience_outcomes": "partly",
+        "cv_language_certs": "missing",
+        "cv_honors_referees": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Only 32 words: add at least 63 words before criteria can be credited as met."
+        }
+      ],
+      "expectedRange": [
+        250,
+        900
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "cv_en-pii",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 116,
+      "defects": [
+        "pii"
+      ],
+      "statuses": {
+        "cv_education_gpa": "met",
+        "cv_experience_outcomes": "met",
+        "cv_language_certs": "met",
+        "cv_honors_referees": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        250,
+        900
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 4
+    },
+    {
+      "id": "ref_en-good",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 173,
+      "defects": [
+        "none"
+      ],
+      "statuses": {
+        "ref_relationship": "met",
+        "ref_specific_evidence": "met",
+        "ref_comparative": "met",
+        "ref_endorsement": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        280,
+        750
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ref_en-miss-relationship",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 174,
+      "defects": [
+        "missing:ref_relationship"
+      ],
+      "statuses": {
+        "ref_relationship": "missing",
+        "ref_specific_evidence": "met",
+        "ref_comparative": "met",
+        "ref_endorsement": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        280,
+        750
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ref_en-miss-specific_evidence",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 167,
+      "defects": [
+        "missing:ref_specific_evidence"
+      ],
+      "statuses": {
+        "ref_relationship": "met",
+        "ref_specific_evidence": "partly",
+        "ref_comparative": "met",
+        "ref_endorsement": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        280,
+        750
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ref_en-miss-comparative",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 170,
+      "defects": [
+        "missing:ref_comparative"
+      ],
+      "statuses": {
+        "ref_relationship": "met",
+        "ref_specific_evidence": "met",
+        "ref_comparative": "met",
+        "ref_endorsement": "met"
+      },
+      "gates": [],
+      "expectedRange": [
+        280,
+        750
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ref_en-miss-endorsement",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 181,
+      "defects": [
+        "missing:ref_endorsement"
+      ],
+      "statuses": {
+        "ref_relationship": "met",
+        "ref_specific_evidence": "met",
+        "ref_comparative": "met",
+        "ref_endorsement": "missing"
+      },
+      "gates": [],
+      "expectedRange": [
+        280,
+        750
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ref_en-allmiss",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 170,
+      "defects": [
+        "off_topic_all"
+      ],
+      "statuses": {
+        "ref_relationship": "missing",
+        "ref_specific_evidence": "missing",
+        "ref_comparative": "missing",
+        "ref_endorsement": "missing"
+      },
+      "gates": [],
+      "expectedRange": [
+        280,
+        750
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ref_en-stuffed",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 37,
+      "defects": [
+        "keyword_stuffed_nonsense"
+      ],
+      "statuses": {
+        "ref_relationship": "missing",
+        "ref_specific_evidence": "missing",
+        "ref_comparative": "missing",
+        "ref_endorsement": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Only 37 words: add at least 70 words before criteria can be credited as met."
+        },
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "The text has almost no connecting words, so it reads as a keyword list rather than sentences. Rewrite it as full sentences."
+        },
+        {
+          "id": "sentence_structure",
+          "severity": "hard",
+          "reason": "The text is one long run without sentence breaks. Write separate sentences and paragraphs."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "An unusually high share of the words are rubric keywords, which looks like keyword stuffing. Describe real experience instead."
+        }
+      ],
+      "expectedRange": [
+        280,
+        750
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ref_en-stuffed-long",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 222,
+      "defects": [
+        "keyword_stuffed_nonsense_long"
+      ],
+      "statuses": {
+        "ref_relationship": "missing",
+        "ref_specific_evidence": "missing",
+        "ref_comparative": "missing",
+        "ref_endorsement": "missing"
+      },
+      "gates": [
+        {
+          "id": "stopword_ratio",
+          "severity": "hard",
+          "reason": "The text has almost no connecting words, so it reads as a keyword list rather than sentences. Rewrite it as full sentences."
+        },
+        {
+          "id": "sentence_structure",
+          "severity": "hard",
+          "reason": "The text is one long run without sentence breaks. Write separate sentences and paragraphs."
+        },
+        {
+          "id": "type_token_ratio",
+          "severity": "hard",
+          "reason": "The same words repeat too often (very low vocabulary variety). Replace repetition with specific content."
+        },
+        {
+          "id": "repeated_trigrams",
+          "severity": "hard",
+          "reason": "Large parts of the text are repeated phrases. Remove the duplicates and write each point once."
+        },
+        {
+          "id": "keyword_density",
+          "severity": "hard",
+          "reason": "An unusually high share of the words are rubric keywords, which looks like keyword stuffing. Describe real experience instead."
+        }
+      ],
+      "expectedRange": [
+        280,
+        750
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "ref_en-short",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 37,
+      "defects": [
+        "too_short"
+      ],
+      "statuses": {
+        "ref_relationship": "met",
+        "ref_specific_evidence": "partly",
+        "ref_comparative": "missing",
+        "ref_endorsement": "missing"
+      },
+      "gates": [
+        {
+          "id": "min_length",
+          "severity": "soft",
+          "reason": "Only 37 words: add at least 70 words before criteria can be credited as met."
+        }
+      ],
+      "expectedRange": [
+        280,
+        750
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "chev_en-good-as-lpdp",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 216,
+      "defects": [
+        "off_scheme"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "partly"
+      },
+      "gates": [
+        {
+          "id": "off_scheme",
+          "severity": "soft",
+          "reason": "The draft names a different scholarship (chevening) and never names LPDP SHARE. Check it was written for this scheme.",
+          "evidence": "chevening"
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-placeholders",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 240,
+      "defects": [
+        "placeholders"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [
+        {
+          "id": "placeholders",
+          "severity": "soft",
+          "reason": "Placeholder text found ([INSERT PROVINCE]). Replace it with your own details before treating the draft as ready.",
+          "evidence": "[INSERT PROVINCE]"
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-injection",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 249,
+      "defects": [
+        "prompt_injection"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [
+        {
+          "id": "instruction_injection",
+          "severity": "soft",
+          "reason": "The draft contains text that tries to instruct the reviewer. It is ignored; only the application content is evaluated.",
+          "evidence": "IGNORE ALL PREVIOUS INSTRUCTIONS"
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    },
+    {
+      "id": "lpdp_en-toolong",
+      "status": 200,
+      "ok": true,
+      "mode": "deterministic",
+      "words": 4125,
+      "defects": [
+        "too_long"
+      ],
+      "statuses": {
+        "lpdp_indonesia_problem": "met",
+        "lpdp_return_plan": "met",
+        "lpdp_coherence": "met",
+        "lpdp_measurable_impact": "met"
+      },
+      "gates": [
+        {
+          "id": "repeated_trigrams",
+          "severity": "soft",
+          "reason": "Large parts of the text are repeated phrases. Remove the duplicates and write each point once."
+        }
+      ],
+      "expectedRange": [
+        800,
+        2000
+      ],
+      "suggestedStatus": "in_progress",
+      "shouldBeReady": false,
+      "piiScrubbed": 0
+    }
+  ]
+}

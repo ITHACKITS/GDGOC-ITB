@@ -20,7 +20,7 @@
     "check-svg": "tsx scripts/check-svg-budget.ts",
     "contrast": "tsx scripts/contrast.ts",
     "build-dataset": "tsx scripts/build-dataset.ts",
-    "validate-data": "node data/research/validate-seed.mjs && tsx scripts/validate-data.ts",
+    "validate-data": "node data/research/validate-seed.mjs --allow-verified && tsx scripts/validate-data.ts --allow-verified",
     "check-sources": "tsx scripts/check-sources.ts",
     "check-status": "tsx scripts/check-status.ts",
     "perf": "tsx scripts/perf.ts",

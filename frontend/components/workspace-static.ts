@@ -121,7 +121,6 @@ export const AGENT_ROSTER: readonly AgentMeta[] = [
     tabLabel: "Community",
     capability: "Rules engine",
     color: "teal",
-    shuttered: true,
   },
 ];
 

@@ -4,6 +4,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  getCommunityLinksForScheme,
   getCurrentCycle,
   getProviderById,
   getRuleById,
@@ -2613,6 +2614,15 @@ export function AgentDetailView({
         }
         if (links.length >= 5) break;
       }
+    }
+
+    for (const item of getCommunityLinksForScheme(activeFocusSchemeId)) {
+      pushChannel(
+        item.title,
+        item.url,
+        lang === "id" ? item.noteId : item.noteEn,
+      );
+      if (links.length >= 8) break;
     }
 
     return links;

@@ -177,6 +177,7 @@
     {
       "id": "G-AAS-1",
       "schemeId": "australia-awards",
+      "verifiedFixture": false,
       "dossier": {
         "plan": { "level": "S2", "track": "goi" },
         "tests": [{ "test": "IELTS", "score": "6.0", "scale": "0-9", "takenOn": "2026-01-01" }]

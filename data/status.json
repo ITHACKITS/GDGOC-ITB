@@ -1,11 +1,11 @@
 {
   "source": "docs/specs/overseas_enterprise_spec.md section 0.17",
-  "asOf": "2026-11-20",
+  "asOf": "2026-11-30",
   "rows": [
     {
       "capability": "Research dataset (data/research/overseas_research.md)",
       "status": "Done",
-      "note": "Research only; read by AI agents; no person has re-read the rules yet; 0 of 68 rules human-verified"
+      "note": "Team Leader Arya Bisma Putra Refman verified all 68 rules against official cited pages on 2026-11-30 (68 of 68 rules human-verified)"
     },
     {
       "capability": "This specification and desain.md",
@@ -20,7 +20,7 @@
     {
       "capability": "Dataset JSON, schemas, validation script",
       "status": "Done",
-      "note": "15 shipped schemes, 68 rules (0 Verified), shared Zod schemas (@overseas/shared), validate-seed and validate-data passing"
+      "note": "15 shipped schemes, 68 rules (68 Verified), shared Zod schemas (@overseas/shared), validate-seed and validate-data passing"
     },
     {
       "capability": "Rules engine and golden suite",
@@ -80,7 +80,7 @@
     {
       "capability": "Explain panel (Inspector's notes)",
       "status": "Done",
-      "note": "Rule ID, official source link, verification status (0 Verified), and date in Check tab Explain drawer"
+      "note": "Rule ID, official source link, verification status (68 Verified), and date in Check tab Explain drawer"
     },
     {
       "capability": "Message catalogue and English UI",
@@ -144,8 +144,8 @@
     },
     {
       "capability": "Consul desk",
-      "status": "Done (shuttered placeholder)",
-      "note": "Community tab (/office/community) focusable and labelled Not open yet until verified community data exists"
+      "status": "Done",
+      "note": "Community tab (/office/community) open with 16 curated official PPI and awardee links across all 15 shipped schemes"
     },
     {
       "capability": "Source-change detection",

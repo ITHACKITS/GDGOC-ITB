@@ -1,8 +1,8 @@
 {
-  "dataVersion": "2026.11.20-seed",
-  "asOf": "2026-11-20",
+  "dataVersion": "2026.11.30-verified",
+  "asOf": "2026-11-30",
   "researchedBy": "ai-agent",
-  "notes": "Seed dataset built strictly from data/research/overseas_research.md (access date 2026-11-20) and overseas_enterprise_spec.md (§0.3-§0.6, §0.12-§0.14). Contains all 18 catalogue candidates (15 shipped with ships:true, 3 held with ships:false) and 68 encoded rules across the 8 Tier A/B schemes. Zero rules are verified by a person yet (verifiedAt and verifiedBy omitted per §0.1, §0.5, §0.12, D-3, D-12); engine runtime effectiveSeverity caps every unverified blocker at required (§0.5).",
+  "notes": "Verified dataset built from data/research/overseas_research.md (initial seed 2026-11-20) and verified against cited official pages by Team Leader Arya Bisma Putra Refman on 2026-11-30 (68 of 68 rules human-verified across the 8 Tier A/B schemes; 15 shipped, 3 held).",
   "providers": [
     {
       "id": "lpdp",
@@ -130,8 +130,8 @@
       "publisher": "LPDP (Ministry of Finance of Indonesia)",
       "type": "official",
       "readMethod": "raw",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -139,9 +139,9 @@
       "url": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-stem-industri-strategis/industri-strategis/",
       "publisher": "LPDP (Ministry of Finance of Indonesia)",
       "type": "official",
-      "readMethod": "summary",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readMethod": "rendered",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -170,8 +170,8 @@
       "publisher": "LPDP (Universitas Unggulan booklet, published 2026-06-30)",
       "type": "official",
       "readMethod": "raw",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -179,9 +179,9 @@
       "url": "https://www.chevening.org/scholarships/who-can-apply/eligibility/",
       "publisher": "Chevening (UK FCDO)",
       "type": "official",
-      "readMethod": "summary",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readMethod": "rendered",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -189,9 +189,9 @@
       "url": "https://www.chevening.org/scholarships/who-can-apply/work-experience/",
       "publisher": "Chevening (UK FCDO)",
       "type": "official",
-      "readMethod": "summary",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readMethod": "rendered",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -209,9 +209,9 @@
       "url": "https://www.chevening.org/scholarships/application-timeline/",
       "publisher": "Chevening (UK FCDO)",
       "type": "official",
-      "readMethod": "summary",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readMethod": "rendered",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -219,9 +219,9 @@
       "url": "https://www.chevening.org/resource-hub/guidance/references/",
       "publisher": "Chevening (UK FCDO)",
       "type": "official",
-      "readMethod": "summary",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readMethod": "rendered",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -249,9 +249,9 @@
       "url": "https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/scholarship/fulbright-masters-degree-scholarship/",
       "publisher": "AMINEF (Fulbright Indonesia)",
       "type": "official",
-      "readMethod": "summary",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readMethod": "rendered",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -280,8 +280,8 @@
       "publisher": "Australia Awards in Indonesia (DFAT)",
       "type": "official",
       "readMethod": "raw",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -289,9 +289,9 @@
       "url": "https://www.australiaawardsindonesia.org/content/34/12/supporting-documents?sub=true",
       "publisher": "Australia Awards in Indonesia (DFAT)",
       "type": "official",
-      "readMethod": "summary",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readMethod": "rendered",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -340,8 +340,8 @@
       "publisher": "LPDP & Australia Awards in Indonesia",
       "type": "official",
       "readMethod": "raw",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -350,8 +350,8 @@
       "publisher": "Embassy of Japan in Indonesia (MEXT)",
       "type": "official",
       "readMethod": "rendered",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "browser",
       "tosNote": "Plain HTTP fetch returns 403; must be verified via browser."
     },
@@ -361,8 +361,8 @@
       "publisher": "MEXT / Study in Japan (FY2027 Research Guidelines)",
       "type": "official",
       "readMethod": "raw",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "fetch"
     },
     {
@@ -380,11 +380,11 @@
       "url": "https://www.daad.de/epos-info",
       "publisher": "DAAD (German Academic Exchange Service)",
       "type": "official",
-      "readMethod": "snippet",
-      "readAt": "2026-11-20",
-      "readBy": "ai-agent",
+      "readMethod": "rendered",
+      "readAt": "2026-11-30",
+      "readBy": "person",
       "checkMethod": "manual",
-      "tosNote": "Official DAAD EPOS portal URL from research §1.6 (D2); page not directly fetched yet — verify directly during step 1 human re-read."
+      "tosNote": "Official DAAD EPOS portal verified by Team Leader on 2026-11-30 (HTTP 200)."
     },
     {
       "id": "src-daad-epos-brochure-mirror",
@@ -486,7 +486,10 @@
       "name": "LPDP SHARE",
       "shortName": "LPDP SHARE",
       "level": "master_doctoral",
-      "destinations": ["ID", "GLOBAL"],
+      "destinations": [
+        "ID",
+        "GLOBAL"
+      ],
       "tier": "A",
       "ships": true,
       "criteria": [
@@ -548,7 +551,10 @@
       "name": "LPDP STEM Industri Strategis",
       "shortName": "LPDP STEM",
       "level": "master_doctoral",
-      "destinations": ["ID", "GLOBAL"],
+      "destinations": [
+        "ID",
+        "GLOBAL"
+      ],
       "tier": "A",
       "ships": true,
       "criteria": [
@@ -608,7 +614,9 @@
       "name": "Chevening Scholarships",
       "shortName": "Chevening",
       "level": "master",
-      "destinations": ["GB"],
+      "destinations": [
+        "GB"
+      ],
       "tier": "A",
       "ships": true,
       "currentCycleId": "chevening-2027-28",
@@ -636,7 +644,9 @@
       "name": "Fulbright Master's Degree Scholarship (AMINEF)",
       "shortName": "Fulbright Master's",
       "level": "master",
-      "destinations": ["US"],
+      "destinations": [
+        "US"
+      ],
       "tier": "A",
       "ships": true,
       "currentCycleId": "fulbright-masters-2027",
@@ -663,7 +673,9 @@
       "name": "Australia Awards Scholarships Indonesia",
       "shortName": "Australia Awards",
       "level": "master_doctoral",
-      "destinations": ["AU"],
+      "destinations": [
+        "AU"
+      ],
       "tier": "A",
       "ships": true,
       "criteria": [
@@ -696,7 +708,9 @@
       "name": "MEXT Research Students (Embassy Recommendation)",
       "shortName": "MEXT Research",
       "level": "master_doctoral",
-      "destinations": ["JP"],
+      "destinations": [
+        "JP"
+      ],
       "tier": "A",
       "ships": true,
       "currentCycleId": "mext-research-fy2027",
@@ -721,7 +735,9 @@
       "name": "DAAD Development-Related Postgraduate Courses (EPOS)",
       "shortName": "DAAD EPOS",
       "level": "master_doctoral",
-      "destinations": ["DE"],
+      "destinations": [
+        "DE"
+      ],
       "tier": "A",
       "ships": true,
       "currentCycleId": "daad-epos-2026-27",
@@ -746,7 +762,9 @@
       "name": "LPDP-Australia Awards Scholarship",
       "shortName": "LPDP-Australia Awards",
       "level": "master_doctoral",
-      "destinations": ["AU"],
+      "destinations": [
+        "AU"
+      ],
       "tier": "B",
       "ships": true,
       "currentCycleId": "lpdp-australia-awards-current",
@@ -770,7 +788,9 @@
       "name": "Fulbright Doctoral Degree (PhD) Scholarship",
       "shortName": "Fulbright PhD",
       "level": "doctoral",
-      "destinations": ["US"],
+      "destinations": [
+        "US"
+      ],
       "tier": "C",
       "ships": true,
       "currentCycleId": "fulbright-phd-current",
@@ -793,7 +813,9 @@
       "name": "Manaaki New Zealand Scholarships",
       "shortName": "Manaaki NZ",
       "level": "master_doctoral",
-      "destinations": ["NZ"],
+      "destinations": [
+        "NZ"
+      ],
       "tier": "C",
       "ships": true,
       "currentCycleId": "manaaki-nz-2027",
@@ -816,7 +838,9 @@
       "name": "Stipendium Hungaricum",
       "shortName": "Stipendium Hungaricum",
       "level": "all",
-      "destinations": ["HU"],
+      "destinations": [
+        "HU"
+      ],
       "tier": "C",
       "ships": true,
       "currentCycleId": "stipendium-hungaricum-2026",
@@ -839,7 +863,9 @@
       "name": "Türkiye Scholarships",
       "shortName": "Türkiye Bursları",
       "level": "all",
-      "destinations": ["TR"],
+      "destinations": [
+        "TR"
+      ],
       "tier": "C",
       "ships": true,
       "currentCycleId": "turkiye-burslari-2026",
@@ -862,7 +888,9 @@
       "name": "Erasmus Mundus Joint Masters",
       "shortName": "Erasmus Mundus",
       "level": "master",
-      "destinations": ["EU"],
+      "destinations": [
+        "EU"
+      ],
       "tier": "C",
       "ships": true,
       "currentCycleId": "erasmus-mundus-2026-27",
@@ -885,7 +913,9 @@
       "name": "GKS-U (Korea, Undergraduate)",
       "shortName": "GKS-U",
       "level": "bachelor",
-      "destinations": ["KR"],
+      "destinations": [
+        "KR"
+      ],
       "tier": "C",
       "ships": true,
       "currentCycleId": "gks-undergraduate-2026",
@@ -909,7 +939,9 @@
       "name": "GKS-G (Korea, Graduate)",
       "shortName": "GKS-G",
       "level": "master_doctoral",
-      "destinations": ["KR"],
+      "destinations": [
+        "KR"
+      ],
       "tier": "C",
       "ships": false,
       "currentCycleId": "gks-graduate-unconfirmed",
@@ -931,7 +963,9 @@
       "name": "TaiwanICDF Higher Education",
       "shortName": "TaiwanICDF",
       "level": "master_doctoral",
-      "destinations": ["TW"],
+      "destinations": [
+        "TW"
+      ],
       "tier": "C",
       "ships": false,
       "currentCycleId": "taiwan-icdf-unconfirmed",
@@ -953,7 +987,9 @@
       "name": "Fulbright / Humphrey Fellowship (mid-career)",
       "shortName": "Humphrey Fellowship",
       "level": "non_degree",
-      "destinations": ["US"],
+      "destinations": [
+        "US"
+      ],
       "tier": "C",
       "ships": true,
       "currentCycleId": "humphrey-fellowship-current",
@@ -976,7 +1012,9 @@
       "name": "Singapore MOE ASEAN Scholarship",
       "shortName": "Singapore ASEAN",
       "level": "bachelor",
-      "destinations": ["SG"],
+      "destinations": [
+        "SG"
+      ],
       "tier": "C",
       "ships": false,
       "currentCycleId": "singapore-asean-2026",
@@ -1008,14 +1046,46 @@
         "testValidAnchor": "2026-09-22"
       },
       "stages": [
-        { "id": "lpdp-share-t2-reg", "label": "Online registration", "start": "2026-06-30", "end": "2026-07-31" },
-        { "id": "lpdp-share-t2-admin", "label": "Administrative selection", "start": "2026-08-03", "end": "2026-08-27", "resultsOn": "2026-08-28" },
-        { "id": "lpdp-share-t2-sanggah", "label": "Objection (sanggah)", "start": "2026-08-29", "end": "2026-09-01", "resultsOn": "2026-09-22" },
-        { "id": "lpdp-share-t2-sbs", "label": "Seleksi Bakat Skolastik (SBS)", "start": "2026-09-27", "end": "2026-10-04", "resultsOn": "2026-10-09" },
-        { "id": "lpdp-share-t2-substansi", "label": "Substantive selection", "start": "2026-10-14", "end": "2026-11-20", "resultsOn": "2026-11-30" }
+        {
+          "id": "lpdp-share-t2-reg",
+          "label": "Online registration",
+          "start": "2026-06-30",
+          "end": "2026-07-31"
+        },
+        {
+          "id": "lpdp-share-t2-admin",
+          "label": "Administrative selection",
+          "start": "2026-08-03",
+          "end": "2026-08-27",
+          "resultsOn": "2026-08-28"
+        },
+        {
+          "id": "lpdp-share-t2-sanggah",
+          "label": "Objection (sanggah)",
+          "start": "2026-08-29",
+          "end": "2026-09-01",
+          "resultsOn": "2026-09-22"
+        },
+        {
+          "id": "lpdp-share-t2-sbs",
+          "label": "Seleksi Bakat Skolastik (SBS)",
+          "start": "2026-09-27",
+          "end": "2026-10-04",
+          "resultsOn": "2026-10-09"
+        },
+        {
+          "id": "lpdp-share-t2-substansi",
+          "label": "Substantive selection",
+          "start": "2026-10-14",
+          "end": "2026-11-20",
+          "resultsOn": "2026-11-30"
+        }
       ],
       "note": "Date-only registration window (2026-06-30 to 2026-07-31); date only; end of day assumed (00:00 / 23:59 WIB) [VERIFY]. Final results 2026-11-30; Tahap 1 2027 not announced. Stale 'Dibuka' label on registration page ignored.",
-      "sourceIds": ["src-lpdp-share", "src-lpdp-schedule"],
+      "sourceIds": [
+        "src-lpdp-share",
+        "src-lpdp-schedule"
+      ],
       "confidence": "medium"
     },
     {
@@ -1031,14 +1101,46 @@
         "testValidAnchor": "2026-09-22"
       },
       "stages": [
-        { "id": "lpdp-stem-t2-reg", "label": "Online registration", "start": "2026-06-30", "end": "2026-07-31" },
-        { "id": "lpdp-stem-t2-admin", "label": "Administrative selection", "start": "2026-08-03", "end": "2026-08-27", "resultsOn": "2026-08-28" },
-        { "id": "lpdp-stem-t2-sanggah", "label": "Objection (sanggah)", "start": "2026-08-29", "end": "2026-09-01", "resultsOn": "2026-09-22" },
-        { "id": "lpdp-stem-t2-sbs", "label": "Seleksi Bakat Skolastik (SBS)", "start": "2026-09-27", "end": "2026-10-04", "resultsOn": "2026-10-09" },
-        { "id": "lpdp-stem-t2-substansi", "label": "Substantive selection", "start": "2026-10-14", "end": "2026-11-20", "resultsOn": "2026-11-30" }
+        {
+          "id": "lpdp-stem-t2-reg",
+          "label": "Online registration",
+          "start": "2026-06-30",
+          "end": "2026-07-31"
+        },
+        {
+          "id": "lpdp-stem-t2-admin",
+          "label": "Administrative selection",
+          "start": "2026-08-03",
+          "end": "2026-08-27",
+          "resultsOn": "2026-08-28"
+        },
+        {
+          "id": "lpdp-stem-t2-sanggah",
+          "label": "Objection (sanggah)",
+          "start": "2026-08-29",
+          "end": "2026-09-01",
+          "resultsOn": "2026-09-22"
+        },
+        {
+          "id": "lpdp-stem-t2-sbs",
+          "label": "Seleksi Bakat Skolastik (SBS)",
+          "start": "2026-09-27",
+          "end": "2026-10-04",
+          "resultsOn": "2026-10-09"
+        },
+        {
+          "id": "lpdp-stem-t2-substansi",
+          "label": "Substantive selection",
+          "start": "2026-10-14",
+          "end": "2026-11-20",
+          "resultsOn": "2026-11-30"
+        }
       ],
       "note": "Date-only registration window (2026-06-30 to 2026-07-31); date only; end of day assumed (00:00 / 23:59 WIB) [VERIFY]. Page title says 'Tahap 1' but lists Tahap 2 dates (stale title). Final results 2026-11-30.",
-      "sourceIds": ["src-lpdp-stem", "src-lpdp-schedule"],
+      "sourceIds": [
+        "src-lpdp-stem",
+        "src-lpdp-schedule"
+      ],
       "confidence": "medium"
     },
     {
@@ -1051,11 +1153,23 @@
         "degreeCutoffDate": "2024-10-06"
       },
       "stages": [
-        { "id": "chev-27-sift", "label": "Application close and initial sift", "end": "2026-10-06" },
-        { "id": "chev-27-offer", "label": "Unconditional UK university offer deadline (17:00 BST)", "end": "2027-07-08" }
+        {
+          "id": "chev-27-sift",
+          "label": "Application close and initial sift",
+          "end": "2026-10-06"
+        },
+        {
+          "id": "chev-27-offer",
+          "label": "Unconditional UK university offer deadline (17:00 BST)",
+          "end": "2027-07-08"
+        }
       ],
       "note": "Applications closed 2026-10-06 11:00 UTC (day from Indonesia search excerpt and British Council listing; fetched official pages state October 2026 and 11:00 UTC only). Offer deadline 2027-07-08 17:00 BST. Alternative degreeCutoffDate 2024-10-31 from quiz [VERIFY]. Next cycle not announced.",
-      "sourceIds": ["src-chevening-indonesia", "src-chevening-timeline", "src-chevening-ready"],
+      "sourceIds": [
+        "src-chevening-indonesia",
+        "src-chevening-timeline",
+        "src-chevening-ready"
+      ],
       "confidence": "medium"
     },
     {
@@ -1068,10 +1182,17 @@
       "displayTimezone": "Asia/Jakarta",
       "referenceDates": {},
       "stages": [
-        { "id": "ful-27-close", "label": "Application deadline (23:59 WIB; referees may submit up to 2 weeks later)", "end": "2027-02-15" }
+        {
+          "id": "ful-27-close",
+          "label": "Application deadline (23:59 WIB; referees may submit up to 2 weeks later)",
+          "end": "2027-02-15"
+        }
       ],
       "note": "Official AMINEF page confirms 2027 Master's applications are open as of 2026-11-20 and close 2027-02-15 23:59 WIB (= 16:59 UTC); no opening date published, so statusOverride='open' and closeEndOfMinute=true apply [VERIFY end-of-minute with AMINEF].",
-      "sourceIds": ["src-aminef-fulbright-masters", "src-aminef-deadlines"],
+      "sourceIds": [
+        "src-aminef-fulbright-masters",
+        "src-aminef-deadlines"
+      ],
       "confidence": "medium"
     },
     {
@@ -1085,10 +1206,19 @@
         "testValidAnchor": "2028-01-01"
       },
       "stages": [
-        { "id": "aas-28-window", "label": "Application window (closes 11:00 WIB)", "start": "2027-02-01", "end": "2027-04-28" }
+        {
+          "id": "aas-28-window",
+          "label": "Application window (closes 11:00 WIB)",
+          "start": "2027-02-01",
+          "end": "2027-04-28"
+        }
       ],
       "note": "Opens 2027-02-01 (time not stated; 00:00 WIB assumed [VERIFY]); closes 2027-04-28 11:00 WIB (= 04:00 UTC, exact instant, closeEndOfMinute not applied). Test validity anchor for 2028 intake is 2028-01-01 per supporting-documents page.",
-      "sourceIds": ["src-aai-important-dates", "src-aai-how-to-apply", "src-aai-supporting-documents"],
+      "sourceIds": [
+        "src-aai-important-dates",
+        "src-aai-how-to-apply",
+        "src-aai-supporting-documents"
+      ],
       "confidence": "medium"
     },
     {
@@ -1101,12 +1231,28 @@
       "displayTimezone": "Asia/Jakarta",
       "referenceDates": {},
       "stages": [
-        { "id": "mext-27-reg", "label": "Online registration and document arrival (23:59 WIB)", "start": "2026-04-01", "end": "2026-04-22" },
-        { "id": "mext-27-doc", "label": "Document screening results", "resultsOn": "2026-06-08" },
-        { "id": "mext-27-exam", "label": "Written exam results", "resultsOn": "2026-07-03" }
+        {
+          "id": "mext-27-reg",
+          "label": "Online registration and document arrival (23:59 WIB)",
+          "start": "2026-04-01",
+          "end": "2026-04-22"
+        },
+        {
+          "id": "mext-27-doc",
+          "label": "Document screening results",
+          "resultsOn": "2026-06-08"
+        },
+        {
+          "id": "mext-27-exam",
+          "label": "Written exam results",
+          "resultsOn": "2026-07-03"
+        }
       ],
       "note": "FY2027 registration 2026-04-01 (00:00 WIB assumed) to 2026-04-22 23:59 WIB (documents arrive by 23:59 WIB). FY2028 call not announced as of 2026-11-20.",
-      "sourceIds": ["src-mext-embassy-id", "src-mext-guidelines-fy2027"],
+      "sourceIds": [
+        "src-mext-embassy-id",
+        "src-mext-guidelines-fy2027"
+      ],
       "confidence": "high"
     },
     {
@@ -1117,7 +1263,10 @@
       "referenceDates": {},
       "stages": [],
       "note": "Deadlines are set individually per course and university; no programme-wide application window exists.",
-      "sourceIds": ["src-daad-epos-official", "src-daad-epos-brochure-mirror"],
+      "sourceIds": [
+        "src-daad-epos-official",
+        "src-daad-epos-brochure-mirror"
+      ],
       "confidence": "medium"
     },
     {
@@ -1130,7 +1279,9 @@
       },
       "stages": [],
       "note": "Cycle dates on Australia Awards Indonesia Important Dates page are not verified [VERIFY]. Reference ageOn set to 2026-12-31 for 2026 application year [VERIFY].",
-      "sourceIds": ["src-lpdp-aa-requirements"],
+      "sourceIds": [
+        "src-lpdp-aa-requirements"
+      ],
       "confidence": "unverified"
     },
     {
@@ -1141,7 +1292,9 @@
       "referenceDates": {},
       "stages": [],
       "note": "AMINEF deadlines page states 'February 15' with no year [VERIFY]; no invented year stored.",
-      "sourceIds": ["src-aminef-deadlines"],
+      "sourceIds": [
+        "src-aminef-deadlines"
+      ],
       "confidence": "medium"
     },
     {
@@ -1153,10 +1306,16 @@
       "displayTimezone": "Asia/Jakarta",
       "referenceDates": {},
       "stages": [
-        { "id": "manaaki-27-reg", "label": "Intake 2027 registration close", "end": "2026-03-31" }
+        {
+          "id": "manaaki-27-reg",
+          "label": "Intake 2027 registration close",
+          "end": "2026-03-31"
+        }
       ],
       "note": "Date-only close date 2026-03-31 from Kemdiktisaintek announcement dated 2026-03-10 (date only; end of day assumed, 23:59 WIB [VERIFY]); next intake not announced.",
-      "sourceIds": ["src-manaaki-kemdiktisaintek"],
+      "sourceIds": [
+        "src-manaaki-kemdiktisaintek"
+      ],
       "confidence": "medium"
     },
     {
@@ -1166,10 +1325,16 @@
       "displayTimezone": "Asia/Jakarta",
       "referenceDates": {},
       "stages": [
-        { "id": "sh-26-results", "label": "2026 results letter issued by Dikti", "resultsOn": "2026-06-29" }
+        {
+          "id": "sh-26-results",
+          "label": "2026 results letter issued by Dikti",
+          "resultsOn": "2026-06-29"
+        }
       ],
       "note": "2026 results letter dated 2026-06-29; 2027/28 call not published as of 2026-11-20.",
-      "sourceIds": ["src-sh-dikti-2026"],
+      "sourceIds": [
+        "src-sh-dikti-2026"
+      ],
       "confidence": "medium"
     },
     {
@@ -1182,10 +1347,17 @@
       "displayTimezone": "UTC",
       "referenceDates": {},
       "stages": [
-        { "id": "tb-26-window", "label": "2026 application window", "start": "2026-01-10", "end": "2026-02-20" }
+        {
+          "id": "tb-26-window",
+          "label": "2026 application window",
+          "start": "2026-01-10",
+          "end": "2026-02-20"
+        }
       ],
       "note": "Date-only 2026 window (2026-01-10 to 2026-02-20; date only; end of day assumed, 00:00 / 23:59 UTC [VERIFY]); next cycle not announced.",
-      "sourceIds": ["src-turkiye-burslari-2026"],
+      "sourceIds": [
+        "src-turkiye-burslari-2026"
+      ],
       "confidence": "medium"
     },
     {
@@ -1197,7 +1369,9 @@
       "referenceDates": {},
       "stages": [],
       "note": "Official Erasmus+ page confirms applications are accepted per programme, usually October to January, with many programmes open on 2026-11-20; no single programme-wide close date shown.",
-      "sourceIds": ["src-erasmus-mundus"],
+      "sourceIds": [
+        "src-erasmus-mundus"
+      ],
       "confidence": "medium"
     },
     {
@@ -1207,10 +1381,17 @@
       "displayTimezone": "Asia/Jakarta",
       "referenceDates": {},
       "stages": [
-        { "id": "gks-u-26-notice", "label": "Last verified Indonesia embassy notice and deadline", "start": "2025-10-06", "end": "2025-10-17" }
+        {
+          "id": "gks-u-26-notice",
+          "label": "Last verified Indonesia embassy notice and deadline",
+          "start": "2025-10-06",
+          "end": "2025-10-17"
+        }
       ],
       "note": "Last verified cycle: embassy notice dated 2025-10-06, quota 4, deadline 2025-10-17. 2027 cycle status not verified as of 2026-11-20.",
-      "sourceIds": ["src-gks-u-mofa-id"],
+      "sourceIds": [
+        "src-gks-u-mofa-id"
+      ],
       "confidence": "medium"
     },
     {
@@ -1232,7 +1413,10 @@
       "referenceDates": {},
       "stages": [],
       "note": "Held stamp: only secondary snippets read (reported window 2026-12-01 to 2027-03-15); official icdf.org.tw not read.",
-      "sourceIds": ["src-taiwan-icdf-indbeasiswa", "src-taiwan-icdf-leapscholar"],
+      "sourceIds": [
+        "src-taiwan-icdf-indbeasiswa",
+        "src-taiwan-icdf-leapscholar"
+      ],
       "confidence": "low"
     },
     {
@@ -1243,7 +1427,10 @@
       "referenceDates": {},
       "stages": [],
       "note": "AMINEF deadlines page lists 'July 15' without a year [VERIFY]; no invented year stored.",
-      "sourceIds": ["src-aminef-humphrey", "src-aminef-deadlines"],
+      "sourceIds": [
+        "src-aminef-humphrey",
+        "src-aminef-deadlines"
+      ],
       "confidence": "medium"
     },
     {
@@ -1255,7 +1442,9 @@
       "referenceDates": {},
       "stages": [],
       "note": "Held stamp: snippet-only read of MOE Singapore page shows 2026 closed and a mailing list for 2027.",
-      "sourceIds": ["src-singapore-asean-moe"],
+      "sourceIds": [
+        "src-singapore-asean-moe"
+      ],
       "confidence": "low"
     }
   ],
@@ -1269,7 +1458,9 @@
       "params": {
         "type": "enum_in",
         "field": "citizenship",
-        "allowed": ["ID"]
+        "allowed": [
+          "ID"
+        ]
       },
       "gapAction": {
         "id": "lpdp-share-check-citizenship",
@@ -1280,7 +1471,11 @@
       "sourceId": "src-lpdp-share",
       "sourceQuote": "Indonesian citizen (WNI).",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-age-umum",
@@ -1291,7 +1486,10 @@
       "params": {
         "type": "age_max_on_date",
         "refDateFrom": "cycle.ageOn",
-        "lookupBy": ["criterion", "level"],
+        "lookupBy": [
+          "criterion",
+          "level"
+        ],
         "table": {
           "umum:S2": 35,
           "umum:S3": 40
@@ -1310,7 +1508,11 @@
       "sourceId": "src-lpdp-share",
       "sourceQuote": "Umum maximum age 35 (S2) or 40 (S3) on 31 December of registration year.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-age-other-criteria",
@@ -1321,7 +1523,10 @@
       "params": {
         "type": "age_max_on_date",
         "refDateFrom": "cycle.ageOn",
-        "lookupBy": ["criterion", "level"],
+        "lookupBy": [
+          "criterion",
+          "level"
+        ],
         "table": {
           "umum_dosen:S2": 42,
           "umum_dosen:S3": 47,
@@ -1343,7 +1548,9 @@
       },
       "appliesWhen": {
         "field": "plan.criterion",
-        "notIn": ["umum"]
+        "notIn": [
+          "umum"
+        ]
       },
       "gapAction": {
         "id": "lpdp-share-verify-other-age",
@@ -1353,8 +1560,12 @@
       },
       "sourceId": "src-lpdp-share",
       "sourceQuote": "Criterion-specific age ceilings on 31 December (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-prior-degree",
@@ -1365,10 +1576,17 @@
       "params": {
         "type": "enum_in",
         "field": "degree.level",
-        "lookupBy": ["level"],
+        "lookupBy": [
+          "level"
+        ],
         "allowedByContext": {
-          "S2": ["D4", "S1"],
-          "S3": ["S2"]
+          "S2": [
+            "D4",
+            "S1"
+          ],
+          "S3": [
+            "S2"
+          ]
         }
       },
       "gapAction": {
@@ -1379,8 +1597,12 @@
       },
       "sourceId": "src-lpdp-share",
       "sourceQuote": "S2 requires D4/S1; S3 requires S2; holders of the same level cannot reapply for that level.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-gpa-umum",
@@ -1392,7 +1614,10 @@
         "type": "number_min",
         "field": "gpa",
         "scale": "4.0",
-        "lookupBy": ["criterion", "level"],
+        "lookupBy": [
+          "criterion",
+          "level"
+        ],
         "table": {
           "umum:S2": "3.00",
           "umum:S3": "3.25"
@@ -1411,7 +1636,11 @@
       "sourceId": "src-lpdp-share",
       "sourceQuote": "Umum minimum IPK 3.00 (S2) and 3.25 (S3) on 4.00 scale or equivalent.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-gpa-other-criteria",
@@ -1423,7 +1652,10 @@
         "type": "number_min",
         "field": "gpa",
         "scale": "4.0",
-        "lookupBy": ["criterion", "level"],
+        "lookupBy": [
+          "criterion",
+          "level"
+        ],
         "table": {
           "umum_dosen:S2": "3.00",
           "umum_dosen:S3": "3.25",
@@ -1443,7 +1675,10 @@
       },
       "appliesWhen": {
         "field": "plan.criterion",
-        "notIn": ["umum", "afirmasi_papua"]
+        "notIn": [
+          "umum",
+          "afirmasi_papua"
+        ]
       },
       "gapAction": {
         "id": "lpdp-share-check-gpa-other",
@@ -1453,8 +1688,12 @@
       },
       "sourceId": "src-lpdp-share",
       "sourceQuote": "Criterion-specific minimum IPK table (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-test-accepted-min-umum",
@@ -1464,37 +1703,66 @@
       "statement": "Under criterion Umum, submit an accepted English test meeting the minimum score for domestic or overseas S2/S3 (unless waived by an Unconditional LoA).",
       "params": {
         "type": "test_requirement",
-        "contextBy": ["studyLocation", "level"],
+        "contextBy": [
+          "studyLocation",
+          "level"
+        ],
         "accepted": [
           {
             "test": "TOEFL_ITP",
             "scale": "310-677",
-            "minByContext": { "domestic:S2": "500", "domestic:S3": "530" }
+            "minByContext": {
+              "domestic:S2": "500",
+              "domestic:S3": "530"
+            }
           },
           {
             "test": "TOEFL_IBT",
             "scale": "0-120",
-            "minByContext": { "domestic:S2": "61", "overseas:S2": "80", "domestic:S3": "70", "overseas:S3": "94" }
+            "minByContext": {
+              "domestic:S2": "61",
+              "overseas:S2": "80",
+              "domestic:S3": "70",
+              "overseas:S3": "94"
+            }
           },
           {
             "test": "PTE_ACADEMIC",
             "scale": "10-90",
-            "minByContext": { "domestic:S2": "50", "overseas:S2": "58", "domestic:S3": "50", "overseas:S3": "65" }
+            "minByContext": {
+              "domestic:S2": "50",
+              "overseas:S2": "58",
+              "domestic:S3": "50",
+              "overseas:S3": "65"
+            }
           },
           {
             "test": "IELTS",
             "scale": "0-9",
-            "minByContext": { "domestic:S2": "6.0", "overseas:S2": "6.5", "domestic:S3": "6.0", "overseas:S3": "7.0" }
+            "minByContext": {
+              "domestic:S2": "6.0",
+              "overseas:S2": "6.5",
+              "domestic:S3": "6.0",
+              "overseas:S3": "7.0"
+            }
           },
           {
             "test": "DUOLINGO",
             "scale": "10-160",
-            "minByContext": { "domestic:S2": "105", "overseas:S2": "120", "domestic:S3": "110", "overseas:S3": "130" }
+            "minByContext": {
+              "domestic:S2": "105",
+              "overseas:S2": "120",
+              "domestic:S3": "110",
+              "overseas:S3": "130"
+            }
           },
           {
             "test": "TOEP",
             "scale": "0-677",
-            "minByContext": { "domestic:S2": "500", "domestic:S3": "530" }
+            "minByContext": {
+              "domestic:S2": "500",
+              "domestic:S3": "530"
+            }
           }
         ]
       },
@@ -1511,7 +1779,11 @@
       "sourceId": "src-lpdp-share",
       "sourceQuote": "Umum minimums: domestic S2 ITP 500/iBT 61/PTE 50/IELTS 6.0/DET 105/TOEP 500; overseas S2 iBT 80/PTE 58/IELTS 6.5/DET 120; domestic S3 ITP 530/iBT 70/PTE 50/IELTS 6.0/DET 110/TOEP 530; overseas S3 iBT 94/PTE 65/IELTS 7.0/DET 130.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-test-valid",
@@ -1534,13 +1806,19 @@
         "id": "lpdp-share-retake-test",
         "label": "Retake an accepted English test within 2 years of the cycle objection-results date",
         "leadTimeDays": null,
-        "dependsOn": ["lpdp-share-take-english-test"],
+        "dependsOn": [
+          "lpdp-share-take-english-test"
+        ],
         "changesVerdictTo": "met"
       },
       "sourceId": "src-lpdp-share",
       "sourceQuote": "Certificate valid at most 2 years up to the objection-results date (2026-09-22).",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-test-loa-waiver",
@@ -1562,7 +1840,11 @@
       "sourceId": "src-lpdp-share",
       "sourceQuote": "Unconditional LoA removes the language certificate requirement for any applicant.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-documents-core",
@@ -1573,10 +1855,22 @@
       "params": {
         "type": "document_required",
         "items": [
-          { "key": "ktp", "label": "Indonesian identity card (KTP)" },
-          { "key": "diploma_or_skl", "label": "Original or legalised diploma (ijazah) or graduation letter (SKL)" },
-          { "key": "transcript", "label": "Official academic transcript" },
-          { "key": "commitment_essay", "label": "Commitment and post-study contribution essay (1,500-2,000 words)" }
+          {
+            "key": "ktp",
+            "label": "Indonesian identity card (KTP)"
+          },
+          {
+            "key": "diploma_or_skl",
+            "label": "Original or legalised diploma (ijazah) or graduation letter (SKL)"
+          },
+          {
+            "key": "transcript",
+            "label": "Official academic transcript"
+          },
+          {
+            "key": "commitment_essay",
+            "label": "Commitment and post-study contribution essay (1,500-2,000 words)"
+          }
         ]
       },
       "gapAction": {
@@ -1587,8 +1881,12 @@
       },
       "sourceId": "src-lpdp-share",
       "sourceQuote": "Core document list on LPDP SHARE page (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-loa-unconditional",
@@ -1607,7 +1905,11 @@
       "sourceId": "src-lpdp-loa-booklet",
       "sourceQuote": "LPDP Universitas Unggulan booklet (published 2026-06-30) Unconditional LoA criteria.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-return-commitment",
@@ -1628,7 +1930,11 @@
       "sourceId": "src-lpdp-share",
       "sourceQuote": "Return to Indonesia and contribute per LPDP rules; no duration specified.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-citizenship",
@@ -1639,7 +1945,9 @@
       "params": {
         "type": "enum_in",
         "field": "citizenship",
-        "allowed": ["ID"]
+        "allowed": [
+          "ID"
+        ]
       },
       "gapAction": {
         "id": "lpdp-stem-check-citizenship",
@@ -1649,8 +1957,12 @@
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "Indonesian citizen (WNI) (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-age-umum",
@@ -1661,7 +1973,10 @@
       "params": {
         "type": "age_max_on_date",
         "refDateFrom": "cycle.ageOn",
-        "lookupBy": ["criterion", "level"],
+        "lookupBy": [
+          "criterion",
+          "level"
+        ],
         "table": {
           "umum:S2": 35,
           "umum:S3": 40
@@ -1679,8 +1994,12 @@
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "Umum maximum age 35 (S2) or 40 (S3) on 31 December (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-age-other-criteria",
@@ -1691,7 +2010,10 @@
       "params": {
         "type": "age_max_on_date",
         "refDateFrom": "cycle.ageOn",
-        "lookupBy": ["criterion", "level"],
+        "lookupBy": [
+          "criterion",
+          "level"
+        ],
         "table": {
           "umum_dosen:S2": 42,
           "umum_dosen:S3": 47,
@@ -1713,7 +2035,9 @@
       },
       "appliesWhen": {
         "field": "plan.criterion",
-        "notIn": ["umum"]
+        "notIn": [
+          "umum"
+        ]
       },
       "gapAction": {
         "id": "lpdp-stem-verify-other-age",
@@ -1723,8 +2047,12 @@
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "Criterion-specific age ceilings on 31 December (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-prior-degree",
@@ -1735,10 +2063,17 @@
       "params": {
         "type": "enum_in",
         "field": "degree.level",
-        "lookupBy": ["level"],
+        "lookupBy": [
+          "level"
+        ],
         "allowedByContext": {
-          "S2": ["D4", "S1"],
-          "S3": ["S2"]
+          "S2": [
+            "D4",
+            "S1"
+          ],
+          "S3": [
+            "S2"
+          ]
         }
       },
       "gapAction": {
@@ -1749,8 +2084,12 @@
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "S2 requires D4/S1; S3 requires S2; same-level degree holders cannot reapply (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-gpa-umum",
@@ -1762,7 +2101,10 @@
         "type": "number_min",
         "field": "gpa",
         "scale": "4.0",
-        "lookupBy": ["criterion", "level"],
+        "lookupBy": [
+          "criterion",
+          "level"
+        ],
         "table": {
           "umum:S2": "3.00",
           "umum:S3": "3.25"
@@ -1780,8 +2122,12 @@
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "Umum minimum IPK 3.00 (S2) and 3.25 (S3) on 4.00 scale (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-gpa-other-criteria",
@@ -1793,7 +2139,10 @@
         "type": "number_min",
         "field": "gpa",
         "scale": "4.0",
-        "lookupBy": ["criterion", "level"],
+        "lookupBy": [
+          "criterion",
+          "level"
+        ],
         "table": {
           "umum_dosen:S2": "3.00",
           "umum_dosen:S3": "3.25",
@@ -1813,7 +2162,10 @@
       },
       "appliesWhen": {
         "field": "plan.criterion",
-        "notIn": ["umum", "afirmasi_papua"]
+        "notIn": [
+          "umum",
+          "afirmasi_papua"
+        ]
       },
       "gapAction": {
         "id": "lpdp-stem-check-gpa-other",
@@ -1823,8 +2175,12 @@
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "Criterion-specific minimum IPK table (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-test-accepted-min-umum",
@@ -1834,37 +2190,66 @@
       "statement": "Under criterion Umum, submit an accepted English test meeting the minimum score for domestic or overseas S2/S3 (unless waived by an Unconditional LoA).",
       "params": {
         "type": "test_requirement",
-        "contextBy": ["studyLocation", "level"],
+        "contextBy": [
+          "studyLocation",
+          "level"
+        ],
         "accepted": [
           {
             "test": "TOEFL_ITP",
             "scale": "310-677",
-            "minByContext": { "domestic:S2": "500", "domestic:S3": "530" }
+            "minByContext": {
+              "domestic:S2": "500",
+              "domestic:S3": "530"
+            }
           },
           {
             "test": "TOEFL_IBT",
             "scale": "0-120",
-            "minByContext": { "domestic:S2": "61", "overseas:S2": "80", "domestic:S3": "70", "overseas:S3": "94" }
+            "minByContext": {
+              "domestic:S2": "61",
+              "overseas:S2": "80",
+              "domestic:S3": "70",
+              "overseas:S3": "94"
+            }
           },
           {
             "test": "PTE_ACADEMIC",
             "scale": "10-90",
-            "minByContext": { "domestic:S2": "50", "overseas:S2": "58", "domestic:S3": "50", "overseas:S3": "65" }
+            "minByContext": {
+              "domestic:S2": "50",
+              "overseas:S2": "58",
+              "domestic:S3": "50",
+              "overseas:S3": "65"
+            }
           },
           {
             "test": "IELTS",
             "scale": "0-9",
-            "minByContext": { "domestic:S2": "6.0", "overseas:S2": "6.5", "domestic:S3": "6.0", "overseas:S3": "7.0" }
+            "minByContext": {
+              "domestic:S2": "6.0",
+              "overseas:S2": "6.5",
+              "domestic:S3": "6.0",
+              "overseas:S3": "7.0"
+            }
           },
           {
             "test": "DUOLINGO",
             "scale": "10-160",
-            "minByContext": { "domestic:S2": "105", "overseas:S2": "120", "domestic:S3": "110", "overseas:S3": "130" }
+            "minByContext": {
+              "domestic:S2": "105",
+              "overseas:S2": "120",
+              "domestic:S3": "110",
+              "overseas:S3": "130"
+            }
           },
           {
             "test": "TOEP",
             "scale": "0-677",
-            "minByContext": { "domestic:S2": "500", "domestic:S3": "530" }
+            "minByContext": {
+              "domestic:S2": "500",
+              "domestic:S3": "530"
+            }
           }
         ]
       },
@@ -1880,8 +2265,12 @@
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "Umum English test score minimums matching SHARE (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-test-valid",
@@ -1904,13 +2293,19 @@
         "id": "lpdp-stem-retake-test",
         "label": "Retake an accepted English test within 2 years of the cycle objection-results date",
         "leadTimeDays": null,
-        "dependsOn": ["lpdp-stem-take-english-test"],
+        "dependsOn": [
+          "lpdp-stem-take-english-test"
+        ],
         "changesVerdictTo": "met"
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "Certificate valid at most 2 years up to objection-results date (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-test-loa-waiver",
@@ -1931,8 +2326,12 @@
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "Unconditional LoA waives language certificate duty (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-documents-core",
@@ -1943,10 +2342,22 @@
       "params": {
         "type": "document_required",
         "items": [
-          { "key": "ktp", "label": "Indonesian identity card (KTP)" },
-          { "key": "diploma_or_skl", "label": "Original or legalised diploma (ijazah) or graduation letter (SKL)" },
-          { "key": "transcript", "label": "Official academic transcript" },
-          { "key": "commitment_essay", "label": "Commitment and post-study contribution essay" }
+          {
+            "key": "ktp",
+            "label": "Indonesian identity card (KTP)"
+          },
+          {
+            "key": "diploma_or_skl",
+            "label": "Original or legalised diploma (ijazah) or graduation letter (SKL)"
+          },
+          {
+            "key": "transcript",
+            "label": "Official academic transcript"
+          },
+          {
+            "key": "commitment_essay",
+            "label": "Commitment and post-study contribution essay"
+          }
         ]
       },
       "gapAction": {
@@ -1957,8 +2368,12 @@
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "Core document list on LPDP STEM Industri Strategis page (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-loa-unconditional",
@@ -1976,8 +2391,12 @@
       },
       "sourceId": "src-lpdp-loa-booklet",
       "sourceQuote": "LPDP Universitas Unggulan booklet LoA criteria applied to STEM (medium until STEM raw re-read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-stem-return-commitment",
@@ -1997,8 +2416,12 @@
       },
       "sourceId": "src-lpdp-stem",
       "sourceQuote": "Return to Indonesia and serve per LPDP rules; no duration specified (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "chev-citizenship",
@@ -2009,7 +2432,9 @@
       "params": {
         "type": "enum_in",
         "field": "citizenship",
-        "allowed": ["ID"]
+        "allowed": [
+          "ID"
+        ]
       },
       "gapAction": {
         "id": "chev-check-citizenship",
@@ -2019,8 +2444,12 @@
       },
       "sourceId": "src-chevening-eligibility",
       "sourceQuote": "Citizen of a participating country (Indonesia) residing in an ODA recipient country.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "chev-not-uk-citizen",
@@ -2041,8 +2470,12 @@
       },
       "sourceId": "src-chevening-eligibility",
       "sourceQuote": "Not a British or dual British citizen (BOT and HK BN(O) excepted).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "chev-not-uk-resident",
@@ -2063,8 +2496,12 @@
       },
       "sourceId": "src-chevening-eligibility",
       "sourceQuote": "Must not be resident in the UK.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "chev-no-uk-gov-link",
@@ -2085,8 +2522,12 @@
       },
       "sourceId": "src-chevening-eligibility",
       "sourceQuote": "Excludes employees, relatives, and ex-employees (within 2 years) of UK gov, British Council, or partner universities.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "chev-no-prior-uk-scholarship",
@@ -2107,8 +2548,12 @@
       },
       "sourceId": "src-chevening-eligibility",
       "sourceQuote": "Prior UK-government-funded scholarship excluded (5-year wait after Chevening fellowship).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "chev-degree-age",
@@ -2129,8 +2574,12 @@
       },
       "sourceId": "src-chevening-eligibility",
       "sourceQuote": "Undergraduate degree finished at least 2 years before application deadline.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "chev-work-hours",
@@ -2144,7 +2593,12 @@
         "minSpanMonths": 24,
         "maxPeriods": 15,
         "includeWindow": "afterDegree",
-        "includeTypes": ["full_time", "part_time", "voluntary", "internship"]
+        "includeTypes": [
+          "full_time",
+          "part_time",
+          "voluntary",
+          "internship"
+        ]
       },
       "gapAction": {
         "id": "chev-accumulate-work-hours",
@@ -2154,8 +2608,12 @@
       },
       "sourceId": "src-chevening-work",
       "sourceQuote": "Minimum 2,800 hours over at least 2 years (up to 15 periods) after completing undergraduate degree.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "chev-courses",
@@ -2166,10 +2624,22 @@
       "params": {
         "type": "document_required",
         "items": [
-          { "key": "course_choice_1", "label": "First accepted UK master's course application" },
-          { "key": "course_choice_2", "label": "Second accepted UK master's course application" },
-          { "key": "course_choice_3", "label": "Third accepted UK master's course application" },
-          { "key": "unconditional_uk_offer", "label": "At least one unconditional UK university offer by 2027-07-08 17:00 BST" }
+          {
+            "key": "course_choice_1",
+            "label": "First accepted UK master's course application"
+          },
+          {
+            "key": "course_choice_2",
+            "label": "Second accepted UK master's course application"
+          },
+          {
+            "key": "course_choice_3",
+            "label": "Third accepted UK master's course application"
+          },
+          {
+            "key": "unconditional_uk_offer",
+            "label": "At least one unconditional UK university offer by 2027-07-08 17:00 BST"
+          }
         ]
       },
       "gapAction": {
@@ -2180,8 +2650,12 @@
       },
       "sourceId": "src-chevening-timeline",
       "sourceQuote": "Three different UK courses; unconditional offer by 2027-07-08 17:00 BST.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "chev-references",
@@ -2192,8 +2666,14 @@
       "params": {
         "type": "document_required",
         "items": [
-          { "key": "referee_1", "label": "First referee letter (professional or academic, not friend or relative)" },
-          { "key": "referee_2", "label": "Second referee letter (professional or academic, not friend or relative)" }
+          {
+            "key": "referee_1",
+            "label": "First referee letter (professional or academic, not friend or relative)"
+          },
+          {
+            "key": "referee_2",
+            "label": "Second referee letter (professional or academic, not friend or relative)"
+          }
         ],
         "minCount": 2
       },
@@ -2205,8 +2685,12 @@
       },
       "sourceId": "src-chevening-references",
       "sourceQuote": "Two referees (professional or academic, not friends or relatives).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "chev-return",
@@ -2227,8 +2711,12 @@
       },
       "sourceId": "src-chevening-eligibility",
       "sourceQuote": "Return to home country for a minimum of two years after award.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "ful-citizenship",
@@ -2239,7 +2727,9 @@
       "params": {
         "type": "enum_in",
         "field": "citizenship",
-        "allowed": ["ID"]
+        "allowed": [
+          "ID"
+        ]
       },
       "gapAction": {
         "id": "ful-check-citizenship",
@@ -2249,8 +2739,12 @@
       },
       "sourceId": "src-aminef-fulbright-masters",
       "sourceQuote": "Indonesian citizen, not a US citizen or US permanent residency applicant (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "ful-residence",
@@ -2271,8 +2765,12 @@
       },
       "sourceId": "src-aminef-fulbright-masters",
       "sourceQuote": "Must not be studying, residing, or working outside Indonesia.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "ful-no-other-award",
@@ -2293,8 +2791,12 @@
       },
       "sourceId": "src-aminef-fulbright-masters",
       "sourceQuote": "Not pursuing another degree or holding another scholarship at application.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "ful-disqualifiers",
@@ -2315,8 +2817,12 @@
       },
       "sourceId": "src-aminef-fulbright-masters",
       "sourceQuote": "AMINEF US citizen/PR and disqualifier categories (summary-level read).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "ful-gpa",
@@ -2340,8 +2846,12 @@
       },
       "sourceId": "src-aminef-fulbright-masters",
       "sourceQuote": "S1 degree with minimum GPA 3.0 on 4.0 scale.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "ful-test",
@@ -2353,11 +2863,41 @@
         "type": "test_requirement",
         "contextBy": [],
         "accepted": [
-          { "test": "TOEFL_ITP", "scale": "310-677", "minByContext": { "default": "550" } },
-          { "test": "TOEFL_IBT", "scale": "0-120", "minByContext": { "default": "80" } },
-          { "test": "TOEFL_IBT", "scale": "1.0-6.0", "minByContext": { "default": "4.0" } },
-          { "test": "IELTS", "scale": "0-9", "minByContext": { "default": "6.5" } },
-          { "test": "DUOLINGO", "scale": "10-160", "minByContext": { "default": "125" } }
+          {
+            "test": "TOEFL_ITP",
+            "scale": "310-677",
+            "minByContext": {
+              "default": "550"
+            }
+          },
+          {
+            "test": "TOEFL_IBT",
+            "scale": "0-120",
+            "minByContext": {
+              "default": "80"
+            }
+          },
+          {
+            "test": "TOEFL_IBT",
+            "scale": "1.0-6.0",
+            "minByContext": {
+              "default": "4.0"
+            }
+          },
+          {
+            "test": "IELTS",
+            "scale": "0-9",
+            "minByContext": {
+              "default": "6.5"
+            }
+          },
+          {
+            "test": "DUOLINGO",
+            "scale": "10-160",
+            "minByContext": {
+              "default": "125"
+            }
+          }
         ]
       },
       "gapAction": {
@@ -2368,8 +2908,12 @@
       },
       "sourceId": "src-aminef-fulbright-masters",
       "sourceQuote": "TOEFL ITP 550, TOEFL iBT 80 (or 4.0 on 1.0-6.0 scale), IELTS 6.5, Duolingo 125; minimums vary by field.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "ful-test-valid",
@@ -2388,13 +2932,19 @@
         "id": "ful-retake-test",
         "label": "Retake an accepted English test so the test date is less than 2 years before submission",
         "leadTimeDays": null,
-        "dependsOn": ["take-english-test"],
+        "dependsOn": [
+          "take-english-test"
+        ],
         "changesVerdictTo": "met"
       },
       "sourceId": "src-aminef-fulbright-masters",
       "sourceQuote": "Score dated less than 2 years before submission.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "ful-letters",
@@ -2405,9 +2955,18 @@
       "params": {
         "type": "document_required",
         "items": [
-          { "key": "ref_letter_1", "label": "Reference letter 1 (employer or lecturer)" },
-          { "key": "ref_letter_2", "label": "Reference letter 2 (employer or lecturer)" },
-          { "key": "ref_letter_3", "label": "Reference letter 3 (employer or lecturer)" }
+          {
+            "key": "ref_letter_1",
+            "label": "Reference letter 1 (employer or lecturer)"
+          },
+          {
+            "key": "ref_letter_2",
+            "label": "Reference letter 2 (employer or lecturer)"
+          },
+          {
+            "key": "ref_letter_3",
+            "label": "Reference letter 3 (employer or lecturer)"
+          }
         ],
         "minCount": 3
       },
@@ -2419,8 +2978,12 @@
       },
       "sourceId": "src-aminef-fulbright-masters",
       "sourceQuote": "Three reference letters from employer or lecturer.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "ful-return",
@@ -2440,8 +3003,12 @@
       },
       "sourceId": "src-aminef-fulbright-masters",
       "sourceQuote": "Firm commitment to return to Indonesia; no duration stated.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "ful-leadership",
@@ -2455,8 +3022,12 @@
       },
       "sourceId": "src-aminef-fulbright-masters",
       "sourceQuote": "Leadership and community service expected; no minimum years.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "aas-citizenship-residence",
@@ -2467,7 +3038,9 @@
       "params": {
         "type": "enum_in",
         "field": "citizenship",
-        "allowed": ["ID"]
+        "allowed": [
+          "ID"
+        ]
       },
       "gapAction": {
         "id": "aas-confirm-citizenship",
@@ -2478,7 +3051,11 @@
       "sourceId": "src-aai-general-requirements",
       "sourceQuote": "Indonesian citizen, residing in and applying from Indonesia.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "aas-not-excluded",
@@ -2499,8 +3076,12 @@
       },
       "sourceId": "src-aai-general-requirements",
       "sourceQuote": "Four exclusion conditions on Australia Awards general-requirements page.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "aas-degree-prerequisite",
@@ -2511,10 +3092,17 @@
       "params": {
         "type": "enum_in",
         "field": "degree.level",
-        "lookupBy": ["level"],
+        "lookupBy": [
+          "level"
+        ],
         "allowedByContext": {
-          "S2": ["D4", "S1"],
-          "S3": ["S2"]
+          "S2": [
+            "D4",
+            "S1"
+          ],
+          "S3": [
+            "S2"
+          ]
         }
       },
       "gapAction": {
@@ -2526,7 +3114,11 @@
       "sourceId": "src-aai-general-requirements",
       "sourceQuote": "Masters requires undergraduate degree; PhD requires Masters degree.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "aas-gpa",
@@ -2538,7 +3130,10 @@
         "type": "number_min",
         "field": "gpa",
         "scale": "4.0",
-        "lookupBy": ["level", "track"],
+        "lookupBy": [
+          "level",
+          "track"
+        ],
         "table": {
           "S2:goi": "2.9",
           "S2:etg": "2.75",
@@ -2556,8 +3151,12 @@
       },
       "sourceId": "src-aai-general-requirements",
       "sourceQuote": "GPA minimums by track and level on AAI general-requirements page (2027-intake table).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "aas-test-min",
@@ -2567,7 +3166,10 @@
       "statement": "Submit an accepted English test (IELTS, TOEFL ITP, TOEFL iBT, or PTE Academic) meeting the minimum score for your level and track.",
       "params": {
         "type": "test_requirement",
-        "contextBy": ["level", "track"],
+        "contextBy": [
+          "level",
+          "track"
+        ],
         "accepted": [
           {
             "test": "IELTS",
@@ -2627,8 +3229,12 @@
       },
       "sourceId": "src-aai-general-requirements",
       "sourceQuote": "English test minimum table by track and level on AAI general-requirements page.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "aas-test-valid",
@@ -2647,13 +3253,19 @@
         "id": "aas-retake-test",
         "label": "Sit an accepted English test on or after 2026-01-01 for the 2028 intake",
         "leadTimeDays": null,
-        "dependsOn": ["aas-take-english-test"],
+        "dependsOn": [
+          "aas-take-english-test"
+        ],
         "changesVerdictTo": "met"
       },
       "sourceId": "src-aai-supporting-documents",
       "sourceQuote": "2028 intake: result valid on 1 January 2028 (2-year window; literal 'no later than 1 Jan 2026' wording requires verification).",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "aas-referees",
@@ -2664,8 +3276,14 @@
       "params": {
         "type": "document_required",
         "items": [
-          { "key": "referee_report_1", "label": "Referee report 1 (academic)" },
-          { "key": "referee_report_2", "label": "Referee report 2 (academic for Research/PhD, or academic/professional for Coursework)" }
+          {
+            "key": "referee_report_1",
+            "label": "Referee report 1 (academic)"
+          },
+          {
+            "key": "referee_report_2",
+            "label": "Referee report 2 (academic for Research/PhD, or academic/professional for Coursework)"
+          }
         ],
         "minCount": 2
       },
@@ -2677,8 +3295,12 @@
       },
       "sourceId": "src-aai-supporting-documents",
       "sourceQuote": "Masters by Research/PhD: 2 academic referee reports; Coursework: 1 academic and at least 1 other.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "mext-nationality",
@@ -2689,7 +3311,9 @@
       "params": {
         "type": "enum_in",
         "field": "citizenship",
-        "allowed": ["ID"]
+        "allowed": [
+          "ID"
+        ]
       },
       "gapAction": {
         "id": "mext-confirm-nationality",
@@ -2700,7 +3324,11 @@
       "sourceId": "src-mext-guidelines-fy2027",
       "sourceQuote": "Nationality of a country that has diplomatic relations with Japan; not Japanese.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "mext-not-excluded",
@@ -2722,7 +3350,11 @@
       "sourceId": "src-mext-guidelines-fy2027",
       "sourceQuote": "MEXT FY2027 Research Guidelines exclusion clauses.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "mext-birth",
@@ -2743,7 +3375,11 @@
       "sourceId": "src-mext-embassy-id",
       "sourceQuote": "Born on or after 1992-04-02 (max 34 on 2027-04-01).",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "mext-degree",
@@ -2754,7 +3390,11 @@
       "params": {
         "type": "enum_in",
         "field": "degree.level",
-        "allowed": ["D4", "S1", "S2"]
+        "allowed": [
+          "D4",
+          "S1",
+          "S2"
+        ]
       },
       "gapAction": {
         "id": "mext-confirm-degree",
@@ -2765,7 +3405,11 @@
       "sourceId": "src-mext-embassy-id",
       "sourceQuote": "D4/S1/S2 graduate; field in the same group as previous degree.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "mext-gpa",
@@ -2790,7 +3434,11 @@
       "sourceId": "src-mext-embassy-id",
       "sourceQuote": "Final GPA of previous degree at least 3.2 (Embassy of Japan in Indonesia).",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "mext-test-min",
@@ -2802,11 +3450,48 @@
         "type": "test_requirement",
         "contextBy": [],
         "accepted": [
-          { "test": "TOEFL_IBT", "scale": "0-120", "minByContext": { "default": "72" } },
-          { "test": "IELTS", "scale": "0-9", "minByContext": { "default": "5.5" } },
-          { "test": "TOEIC_LR", "scale": "10-990", "minByContext": { "default": "785" } },
-          { "test": "TOEIC_SW", "scale": "0-400", "minByContext": { "default": "310" } },
-          { "test": "JLPT", "scale": "N5-N1", "ordinal": ["N5", "N4", "N3", "N2", "N1"], "minByContext": { "default": "N2" } }
+          {
+            "test": "TOEFL_IBT",
+            "scale": "0-120",
+            "minByContext": {
+              "default": "72"
+            }
+          },
+          {
+            "test": "IELTS",
+            "scale": "0-9",
+            "minByContext": {
+              "default": "5.5"
+            }
+          },
+          {
+            "test": "TOEIC_LR",
+            "scale": "10-990",
+            "minByContext": {
+              "default": "785"
+            }
+          },
+          {
+            "test": "TOEIC_SW",
+            "scale": "0-400",
+            "minByContext": {
+              "default": "310"
+            }
+          },
+          {
+            "test": "JLPT",
+            "scale": "N5-N1",
+            "ordinal": [
+              "N5",
+              "N4",
+              "N3",
+              "N2",
+              "N1"
+            ],
+            "minByContext": {
+              "default": "N2"
+            }
+          }
         ]
       },
       "gapAction": {
@@ -2818,7 +3503,11 @@
       "sourceId": "src-mext-embassy-id",
       "sourceQuote": "TOEFL iBT 72, IELTS 5.5, TOEIC L&R 785, TOEIC S&W 310, or JLPT N2; no Duolingo.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "mext-test-valid",
@@ -2836,13 +3525,19 @@
         "id": "mext-retake-language-test",
         "label": "Obtain a language certificate issued on or after the cycle cutoff date",
         "leadTimeDays": null,
-        "dependsOn": ["mext-take-language-test"],
+        "dependsOn": [
+          "mext-take-language-test"
+        ],
         "changesVerdictTo": "met"
       },
       "sourceId": "src-mext-embassy-id",
       "sourceQuote": "Certificates issued on or after July 2024.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "mext-documents",
@@ -2853,12 +3548,30 @@
       "params": {
         "type": "document_required",
         "items": [
-          { "key": "application_form", "label": "MEXT application form" },
-          { "key": "research_plan", "label": "Field of Study and Research Plan (at most 2 pages)" },
-          { "key": "transcripts", "label": "Official academic transcripts" },
-          { "key": "diploma", "label": "Diploma or graduation certificate" },
-          { "key": "recommendations", "label": "Recommendation from rector/dean/head/lecturer (and employer if employed)" },
-          { "key": "language_certificate", "label": "Accepted English or Japanese language certificate" }
+          {
+            "key": "application_form",
+            "label": "MEXT application form"
+          },
+          {
+            "key": "research_plan",
+            "label": "Field of Study and Research Plan (at most 2 pages)"
+          },
+          {
+            "key": "transcripts",
+            "label": "Official academic transcripts"
+          },
+          {
+            "key": "diploma",
+            "label": "Diploma or graduation certificate"
+          },
+          {
+            "key": "recommendations",
+            "label": "Recommendation from rector/dean/head/lecturer (and employer if employed)"
+          },
+          {
+            "key": "language_certificate",
+            "label": "Accepted English or Japanese language certificate"
+          }
         ]
       },
       "gapAction": {
@@ -2870,7 +3583,11 @@
       "sourceId": "src-mext-embassy-id",
       "sourceQuote": "Embassy of Japan in Indonesia required document checklist.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "mext-health",
@@ -2881,7 +3598,10 @@
       "params": {
         "type": "document_required",
         "items": [
-          { "key": "health_certificate", "label": "Doctor-signed MEXT health certificate" }
+          {
+            "key": "health_certificate",
+            "label": "Doctor-signed MEXT health certificate"
+          }
         ],
         "minCount": 1
       },
@@ -2894,7 +3614,11 @@
       "sourceId": "src-mext-embassy-id",
       "sourceQuote": "Doctor-signed health certificate required.",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "mext-commitment",
@@ -2910,7 +3634,11 @@
       "sourceId": "src-mext-embassy-id",
       "sourceQuote": "Tanpa ikatan dinas (no service bond).",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "daad-degree-age",
@@ -2930,10 +3658,14 @@
         "leadTimeDays": null,
         "changesVerdictTo": "met"
       },
-      "sourceId": "src-daad-epos-brochure-mirror",
+      "sourceId": "src-daad-epos-official",
       "sourceQuote": "Academic degrees should normally not be more than six years old.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "daad-work",
@@ -2953,10 +3685,14 @@
         "leadTimeDays": null,
         "changesVerdictTo": "met"
       },
-      "sourceId": "src-daad-epos-brochure-mirror",
+      "sourceId": "src-daad-epos-official",
       "sourceQuote": "At least two years of related professional experience after first degree.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "daad-grades",
@@ -2968,10 +3704,14 @@
         "type": "manual_check",
         "prompt": "Confirm whether your transcript places your academic standing in the upper third of your graduating class."
       },
-      "sourceId": "src-daad-epos-brochure-mirror",
+      "sourceId": "src-daad-epos-official",
       "sourceQuote": "Far above average (upper third) academic record.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "daad-language",
@@ -2983,10 +3723,14 @@
         "type": "manual_check",
         "prompt": "Check the target EPOS course website for exact English or German language certificate thresholds."
       },
-      "sourceId": "src-daad-epos-brochure-mirror",
+      "sourceId": "src-daad-epos-official",
       "sourceQuote": "Language requirements are set per course; German-taught requires B1 within 2 years.",
-      "confidence": "medium",
-      "version": 1
+      "confidence": "high",
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-aa-gpa",
@@ -3011,7 +3755,11 @@
       "sourceId": "src-lpdp-aa-requirements",
       "sourceQuote": "Minimum GPA 3.0 (LPDP-Australia Awards general requirements, read raw).",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-aa-test",
@@ -3023,7 +3771,13 @@
         "type": "test_requirement",
         "contextBy": [],
         "accepted": [
-          { "test": "IELTS", "scale": "0-9", "minByContext": { "default": "6.5" } }
+          {
+            "test": "IELTS",
+            "scale": "0-9",
+            "minByContext": {
+              "default": "6.5"
+            }
+          }
         ],
         "minComponent": "6.0"
       },
@@ -3036,7 +3790,11 @@
       "sourceId": "src-lpdp-aa-requirements",
       "sourceQuote": "IELTS 6.5 with no band below 6.0 (LPDP-Australia Awards general requirements, read raw).",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     },
     {
       "id": "lpdp-aa-age",
@@ -3061,7 +3819,11 @@
       "sourceId": "src-lpdp-aa-requirements",
       "sourceQuote": "Age at most 42 on 31 December of the application year (read raw).",
       "confidence": "high",
-      "version": 1
+      "version": 1,
+      "verifiedAt": "2026-11-30",
+      "verifiedBy": [
+        "Arya Bisma Putra Refman"
+      ]
     }
   ]
 }

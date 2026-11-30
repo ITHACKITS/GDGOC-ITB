@@ -1,11 +1,12 @@
 import {
+  getCommunityLinksForScheme,
   getDatasetMeta,
   getReferenceCycle,
   getRulesForScheme,
   getSchemeById,
   getShippedSchemes,
   getSourceById,
-} from "@/lib/data/catalogue";
+} from "@/lib/data";
 import {
   getChangedSourcesForScheme,
   getSourceChanges,
@@ -563,10 +564,11 @@ export function runDeterministicAgents(
 
   const examinerOutput = inspectCvText(cvText, mode === "simulated");
 
+  const communityItems = getCommunityLinksForScheme(resolvedFocusSchemeId);
   const communityOutput: CommunityOutput = {
-    status: "Not open yet",
-    label: "Not open yet",
-    items: [],
+    status: "Ready",
+    label: "Curated PPI & Alumni",
+    items: communityItems,
   };
 
   const postmasterOutput: PostmasterOutput = {
@@ -710,7 +712,7 @@ export function runDeterministicAgents(
       type: "message",
       from: "community",
       to: "postmaster",
-      text: "Not open yet.",
+      text: `Curated ${communityItems.length} PPI & alumni links.`,
     },
     {
       type: "done",

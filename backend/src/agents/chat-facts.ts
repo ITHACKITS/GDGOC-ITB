@@ -4,6 +4,7 @@
  * and its answer is rejected when it contains a number or date that is not in that block.
  */
 import {
+  getCommunityLinksForScheme,
   getCurrentCycle,
   getRulesForScheme,
   getSchemeById,
@@ -247,6 +248,7 @@ const TOPIC_NAME: Readonly<Record<ChatTopic, readonly [string, string]>> = {
   return: ["return or service commitment", "komitmen kembali atau pengabdian"],
   citizenship: ["citizenship rule", "syarat kewarganegaraan"],
   deadline: ["application dates", "tanggal pendaftaran"],
+  community: ["Indonesian student associations (PPI) and alumni links", "komunitas mahasiswa Indonesia (PPI) dan tautan alumni"],
 };
 
 function notInData(scheme: Scheme, topic: ChatTopic, lang: ChatLang, extra = ""): DeterministicAnswer {
@@ -324,6 +326,23 @@ export function answerUnansweredSchemeQuestion(params: {
   return { text, citations: url ? [{ schemeId: scheme.id, url }] : [], abstained: true, schemeId: scheme.id, guard: false };
 }
 
+function answerCommunity(scheme: Scheme, lang: ChatLang): DeterministicAnswer {
+  const items = getCommunityLinksForScheme(scheme.id).slice(0, 4);
+  if (items.length === 0) return notInData(scheme, "community", lang);
+  const linksText = items.map((item) => `${item.title} (${item.url})`).join("; ");
+  const text =
+    lang === "id"
+      ? `Tautan komunitas PPI dan alumni resmi untuk tujuan ${scheme.shortName}: ${linksText}.`
+      : `Curated Indonesian student community (PPI) and official alumni channels for ${scheme.shortName}: ${linksText}.`;
+  return {
+    text,
+    citations: items.map((item) => ({ schemeId: scheme.id, url: item.url })),
+    abstained: false,
+    schemeId: scheme.id,
+    guard: false,
+  };
+}
+
 function answerTopic(
   topic: ChatTopic,
   scheme: Scheme,
@@ -333,6 +352,7 @@ function answerTopic(
 ): DeterministicAnswer {
   if (topic === "money") return notInData(scheme, "money", lang);
   if (topic === "deadline") return answerDeadline(scheme, message, lang, todayIso);
+  if (topic === "community") return answerCommunity(scheme, lang);
   const rules = getRulesForScheme(scheme.id);
   const { picked, hidden } = rulesForTopic(topic, rules, message);
   if (picked.length === 0) return notInData(scheme, topic, lang);

@@ -1,0 +1,257 @@
+{
+  "simulated": false,
+  "checkedAt": "2026-11-30T01:38:48.837Z",
+  "dataVersion": "2026.11.20-seed",
+  "totalDurationMs": 14639.8,
+  "summary": {
+    "total": 27,
+    "ok": 26,
+    "blockedOrHttpError": 1,
+    "failedOrTimeout": 0
+  },
+  "entries": [
+    {
+      "sourceId": "src-lpdp-share",
+      "url": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-share/beasiswa-share/",
+      "publisher": "LPDP (Ministry of Finance of Indonesia)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "c3c03fda09999d1fb9b0c4275f4182f9bfbe16f697fb47c2fac23ed443c826e6",
+      "latencyMs": 418.7
+    },
+    {
+      "sourceId": "src-lpdp-stem",
+      "url": "https://lpdp.kemenkeu.go.id/en/beasiswa/beasiswa-stem-industri-strategis/industri-strategis/",
+      "publisher": "LPDP (Ministry of Finance of Indonesia)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "8a3c11b3997f4c13522011667a65c43f3f3ab3b39444321689e8be8bb33ad6bc",
+      "latencyMs": 356.9
+    },
+    {
+      "sourceId": "src-lpdp-schedule",
+      "url": "https://lpdp.kemenkeu.go.id/beasiswa/pendaftaran-beasiswa/",
+      "publisher": "LPDP (Ministry of Finance of Indonesia)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "5f7c705e9fe2eb6a3a607ec3ecfbe38700aad4531a38a89c84fd4b86248f34c1",
+      "latencyMs": 352.4
+    },
+    {
+      "sourceId": "src-lpdp-loa-booklet",
+      "url": "https://lpdp-belakang.kemenkeu.go.id/storage/programs/files/gFsullYNXUdvWMhYEFxPW6fP1AAXbO2xQo2raD8K.pdf",
+      "publisher": "LPDP (Universitas Unggulan booklet, published 2026-06-30)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "3057c5e9bb4c5dbc4278150f3cfc1c0ba85959f7542046735842c9c0c39ab88d",
+      "latencyMs": 387.7
+    },
+    {
+      "sourceId": "src-chevening-eligibility",
+      "url": "https://www.chevening.org/scholarships/who-can-apply/eligibility/",
+      "publisher": "Chevening (UK FCDO)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "42677e81874a7a5d481693cf25eb7b15fc8921665ce5058ad0fb8d41c4666ee3",
+      "latencyMs": 7662.4
+    },
+    {
+      "sourceId": "src-chevening-work",
+      "url": "https://www.chevening.org/scholarships/who-can-apply/work-experience/",
+      "publisher": "Chevening (UK FCDO)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "a9ea3b1beaf324e3d1aa79fdead04f12326bd86d5db508dcb6f321f4e5a0ec1b",
+      "latencyMs": 3604.5
+    },
+    {
+      "sourceId": "src-chevening-indonesia",
+      "url": "https://www.chevening.org/scholarship/indonesia/",
+      "publisher": "Chevening (UK FCDO)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "bd5f882c53086ba7a110904533bb4a0c20457f357731abef8b8a1443f6fe005f",
+      "latencyMs": 5332.1
+    },
+    {
+      "sourceId": "src-chevening-timeline",
+      "url": "https://www.chevening.org/scholarships/application-timeline/",
+      "publisher": "Chevening (UK FCDO)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "664c2bc9a60e4e123496f972140287d1fea8a45dea3911d8d63c464e30d48fde",
+      "latencyMs": 5303.1
+    },
+    {
+      "sourceId": "src-chevening-references",
+      "url": "https://www.chevening.org/resource-hub/guidance/references/",
+      "publisher": "Chevening (UK FCDO)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "27f5f3970cb781d62e584e57cb79eac6ee1a3c1e7e5af7a1cd03620a04906b7b",
+      "latencyMs": 5088.4
+    },
+    {
+      "sourceId": "src-chevening-ready",
+      "url": "https://www.chevening.org/are-you-ready",
+      "publisher": "Chevening (UK FCDO)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "e2e8ab297bd13e0b37437d7dab96df02f11cda92b19154fee7bfb52640f36b4b",
+      "latencyMs": 6090.7
+    },
+    {
+      "sourceId": "src-aminef-fulbright-masters",
+      "url": "https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/scholarship/fulbright-masters-degree-scholarship/",
+      "publisher": "AMINEF (Fulbright Indonesia)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "6db632204dd2c660228e618ad5265b6063850576ab22f955b04519b104c39404",
+      "latencyMs": 1151.1
+    },
+    {
+      "sourceId": "src-aminef-deadlines",
+      "url": "https://www.aminef.or.id/grants-for-indonesians/deadlines-timeline/",
+      "publisher": "AMINEF (Fulbright Indonesia)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "670fcfa0a8c19bade10240ae94a6f7fc33a7a5bae9c247f3d7c7c055c281a048",
+      "latencyMs": 1034.5
+    },
+    {
+      "sourceId": "src-aminef-humphrey",
+      "url": "https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/fellowships/hubert-h-humphrey-fellowship-program-mid-career-professionals/",
+      "publisher": "AMINEF (Fulbright Indonesia)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "854a09817460427458ada3ac74fae28071da555ba86df90f541039c3260c23bc",
+      "latencyMs": 1020.7
+    },
+    {
+      "sourceId": "src-aai-general-requirements",
+      "url": "https://www.australiaawardsindonesia.org/content/158/12/general-requirements?sub=true",
+      "publisher": "Australia Awards in Indonesia (DFAT)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "fa7ae3319c27ad216ec3c761d2d52870f8d71cb8cd808dc3dabeb1d489b5a350",
+      "latencyMs": 1793.2
+    },
+    {
+      "sourceId": "src-aai-supporting-documents",
+      "url": "https://www.australiaawardsindonesia.org/content/34/12/supporting-documents?sub=true",
+      "publisher": "Australia Awards in Indonesia (DFAT)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "3277ec95419db0f480ecc32839b3534b28b33f6f94d20bbcbb28e078c759f38f",
+      "latencyMs": 1746.8
+    },
+    {
+      "sourceId": "src-aai-important-dates",
+      "url": "https://www.australiaawardsindonesia.org/content/31/12/important-dates?sub=true",
+      "publisher": "Australia Awards in Indonesia (DFAT)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "dd480598eb21219b1931b3fada5593f47291052f42ea4424237920b83d801211",
+      "latencyMs": 1747.5
+    },
+    {
+      "sourceId": "src-aai-how-to-apply",
+      "url": "https://www.australiaawardsindonesia.org/content/35/12/how-to-apply?sub=true",
+      "publisher": "Australia Awards in Indonesia (DFAT)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "f55ec8ee5500a60d57b7c83107264d496905e34f271505c52bdc787dee67af4a",
+      "latencyMs": 1669.6
+    },
+    {
+      "sourceId": "src-lpdp-aa-requirements",
+      "url": "https://www.australiaawardsindonesia.org/content/1000279/12/general-requirements?sub=true",
+      "publisher": "LPDP & Australia Awards in Indonesia",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "aa7ee4d050c57f4cbdf788e11a63d663bd80829d72073fc7563d55caead95c66",
+      "latencyMs": 1919.9
+    },
+    {
+      "sourceId": "src-mext-embassy-id",
+      "url": "https://www.id.emb-japan.go.jp/itpr_id/sch_rs.html",
+      "publisher": "Embassy of Japan in Indonesia (MEXT)",
+      "outcome": "blocked",
+      "httpStatus": 403,
+      "contentHash": null,
+      "latencyMs": 209.4
+    },
+    {
+      "sourceId": "src-mext-guidelines-fy2027",
+      "url": "https://www.studyinjapan.go.jp/en/_mt/2026/04/01-2027_Research_Guidelines_E.pdf",
+      "publisher": "MEXT / Study in Japan (FY2027 Research Guidelines)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "757357d7c3cd56822c05bbffd0d3e51a7d0467abcbb776a85a8bfa101f9a7432",
+      "latencyMs": 416
+    },
+    {
+      "sourceId": "src-daad-epos-official",
+      "url": "https://www.daad.de/epos-info",
+      "publisher": "DAAD (German Academic Exchange Service)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "ea137240de277f14140db990bd11340481a0fca59c0408ad4f0b7fdc4a179f06",
+      "latencyMs": 2067.1
+    },
+    {
+      "sourceId": "src-daad-epos-brochure-mirror",
+      "url": "https://utp.ac.pa/sites/default/files/daad_programmbroschuere_epos_2026-27.pdf",
+      "publisher": "DAAD (mirrored by Universidad Tecnológica de Panamá)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "9fba8dbe006bf3490fc672567e15ba7388ae9a2ca0f5d0d442e487cc1f8cd06e",
+      "latencyMs": 1765.1
+    },
+    {
+      "sourceId": "src-manaaki-kemdiktisaintek",
+      "url": "https://kemdiktisaintek.go.id/announcement/article/pembukaan-manaaki-new-zealand-scholarship-programme-intake-2027",
+      "publisher": "Kemdiktisaintek (Indonesia Ministry of Higher Education, Science and Technology)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "0c08bfd320d6023f4ab56a8f308638340b7e7c1e9ad2aa114ac7e46d2b25ce6a",
+      "latencyMs": 392.7
+    },
+    {
+      "sourceId": "src-sh-dikti-2026",
+      "url": "https://dikti.go.id/api/file/humas-production/announcements/2026/6/files/cc2bbf9d-07e6-4d5e-92ea-ba6bffb6e210/20260629174021Surat_Pengumuman_SH_2026.pdf",
+      "publisher": "Ditjen Dikti (Kemdiktisaintek)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "b6c740d2dfcb71773e1c367bb90c4f1ed2f1dea0735767f68259e37384da1f43",
+      "latencyMs": 234.7
+    },
+    {
+      "sourceId": "src-turkiye-burslari-2026",
+      "url": "https://turkiyeburslari.gov.tr/announcements/turkiye-scholarships-2026-applications-121",
+      "publisher": "Türkiye Scholarships (YTB)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "e093c686b518a30d3c5aa72a4b80f24a3bdd97309129df4ac2f074ae6d281eec",
+      "latencyMs": 984.4
+    },
+    {
+      "sourceId": "src-erasmus-mundus",
+      "url": "https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters",
+      "publisher": "European Commission (Erasmus+)",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "80ed3bf4c1bdb3551095be44b6cd081e9e2cb681e5d4671bb65cbb8781acea99",
+      "latencyMs": 1781.5
+    },
+    {
+      "sourceId": "src-gks-u-mofa-id",
+      "url": "https://id.mofa.go.kr/id-id/brd/m_2707/view.do?seq=761620",
+      "publisher": "Embassy of the Republic of Korea in Indonesia",
+      "outcome": "ok",
+      "httpStatus": 200,
+      "contentHash": "decc6bd84427779e7a50a61d37e042399cc733b44dfc0a97f471abc95f1fb120",
+      "latencyMs": 1105.8
+    }
+  ]
+}
