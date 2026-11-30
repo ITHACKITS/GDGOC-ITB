@@ -57,7 +57,7 @@ All screenshots were taken at 1280x800 from a production build, using a syntheti
 
 | Landing footer (`/`) | About page (`/about`) |
 | :---: | :---: |
-| <img src="docs/screenshots/03-landing-antarctic-footer.png" width="440" alt="Landing page footer with workspace and project links above an Antarctic coast with penguins" /> | <img src="docs/screenshots/15-about-transparency.png" width="440" alt="About page opening: built in the open, 15 official programmes, 68 published rules, 0 verified" /> |
+| <img src="docs/screenshots/03-landing-antarctic-footer.png" width="440" alt="Landing page footer with workspace and project links above an Antarctic coast with penguins" /> | <img src="docs/screenshots/15-about-transparency.png" width="440" alt="About page opening: built in the open, 15 official programmes, and 68 published rules" /> |
 
 | CV upload (`/start`) | CV preview and follow-up questions (`/start`) |
 | :---: | :---: |
@@ -218,7 +218,7 @@ pnpm palette-check   # design token check
 pnpm test:e2e        # Playwright end-to-end and accessibility specs
 ```
 
-Last local run of `pnpm test` (30 November 2026): 47 test files, 523 tests, all passing. CI (`.github/workflows/ci.yml`) runs install, lint, typecheck, test, build and the performance budget, plus a Docker image build, on pushes to `main` and on pull requests.
+Last local run of `pnpm test` (30 November 2026): 48 test files, 529 tests, all passing. CI (`.github/workflows/ci.yml`) runs install, lint, typecheck, test, build and the performance budget, plus a Docker image build, on pushes to `main` and on pull requests.
 
 ## Data sources and verification
 
